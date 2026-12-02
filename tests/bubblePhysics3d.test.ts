@@ -124,16 +124,16 @@ describe('air under a plunging board rail', () => {
     expect(kWwBody3).toContain('if (board && !entering && tilt > 0.09 && penetration > 0.0) {');
     expect(kWwBody3).toContain('RAIL_BUBBLE_RATE * smoothstep(0.09, 0.55, tilt) * smoothstep(25.0, 200.0, impact)');
     expect(kWwBody3).toContain('let count = u32(min(floor(expected + hash11(h * 71.3 + 5.0)), 12.0));');
-    expect(kWwBody3).toContain('emitRailBubbles(count, h * 517.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.6);');
+    expect(kWwBody3).toContain('emitRailBubbles(count, h * 517.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.6, false);');
   });
 
   it('keeps the first-contact burst and starts every bubble below the lowest support point', () => {
     expect(kWwBody3).toContain('let bubbles = u32(round(clamp((2.0 + 5.0 * amount) * WP.scale, 0.0, 9.0)));');
-    expect(kWwBody3).toContain('emitRailBubbles(bubbles, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22);');
+    expect(kWwBody3).toContain('emitRailBubbles(bubbles, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22, false);');
     expect(kWwBody3).toContain('let pos = bd.xyz + arm - waterNormal * (dot(arm - lowArm, waterNormal) + clearance);');
-    expect(kWwBody3).toContain('ww[slot * 2u + 1u] = vec4f(carry * motion, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));');
-    // Only the board branch sheds rail bubbles; the call sites are the two above.
-    expect(kWwBody3.match(/emitRailBubbles\(/g)).toHaveLength(3);
+    expect(kWwBody3).toContain('ww[slot * 2u + 1u] = vec4f(launch, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));');
+    expect(kWwBody3).toContain('penetration - impact * WP.dt < filmDepth');
+    expect(kWwBody3.match(/emitRailBubbles\(/g)).toHaveLength(4);
   });
 });
 
@@ -165,8 +165,8 @@ describe('crown drops and film drawing', () => {
     expect(wwBillboardProgram).toContain('let lipA = 0.5 * (rec.xyz + neighbour.xyz);');
     expect(wwBillboardProgram).toContain('let lipB = select(neighbour.xyz, 0.5 * (neighbour.xyz + ww[after * 2u].xyz), afterLive);');
     expect(wwBillboardProgram).toContain('depth * mix(0.22, 1.0, intact)');
-    expect(wwBillboardProgram).toContain('let edge = 1.0 - smoothstep(0.80 + 0.12 * cells, 1.0, height);');
-    expect(wwBillboardProgram).toContain('density *= mix(piece, edge, intact);');
+    expect(wwBillboardProgram).toContain('mix(crownMaterialCoord(ii), crownMaterialCoord(next), u)');
+    expect(wwBillboardProgram).toContain('density = membrane * silhouette * tip');
   });
 });
 

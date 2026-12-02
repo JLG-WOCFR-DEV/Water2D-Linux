@@ -1,3 +1,4 @@
+import { boardReplayAngle, boardReplayRandom } from './boardReplay3d';
 import { SURFBOARD_TYPE, surfboardExtent } from './floatingBodies3d';
 import { installStirControls } from './stirControls';
 import { WaterPiston, installPistonControls } from './waterPiston';
@@ -142,7 +143,11 @@ const FRAME_DT = PHYSICS_TICK_SECONDS;
 export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, solver: 'pbf' | 'flex' = 'pbf', onRuntimeError?: (error: string) => void){
   const resources = new ResourceScope();
   const canvas = (document.getElementById('c') as HTMLCanvasElement);
-  const qs = new URLSearchParams(location.search);
+  const route = new URLSearchParams(location.search);
+  const boardAngle = solver === 'pbf' ? boardReplayAngle(route) : null;
+  const boardPaused = boardAngle !== null && route.get('boardPaused') === '1';
+  const qs = boardAngle === null ? route
+    : new URLSearchParams('pcount=6000&renderer=hybrid&cameraangle=close&gravity=earth&container=glass');
   const waterBall = qs.get('scene') === 'waterball';
   const flags = parseFlags3D(qs);
   const selftest = flags.selftest;
@@ -718,7 +723,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   bindOpt('o_vort', 'v_vort', v => { TUNE3.vortEps = v; });
   bindOpt('o_coh', 'v_coh', v => { TUNE3.cohK = v; });
   {
-    const saved = loadSettings(solver);
+    const saved = boardAngle === null ? loadSettings(solver) : null;
     const vortEl = document.getElementById('o_vort') as HTMLInputElement | null;
     const cohEl = document.getElementById('o_coh') as HTMLInputElement | null;
     const savedV = saved && saved.o_vort !== undefined ? parseFloat(String(saved.o_vort)) : NaN;
@@ -3702,7 +3707,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   if (qs.get('container')) urlOwnedControls.add('o_container3');
   if (qs.get('gravity')) urlOwnedControls.add('o_gravMode3');
-  attachPersist('pbody', solver, () => {
+  if (boardAngle === null) attachPersist('pbody', solver, () => {
     applyContainerMode();
     applyGravityMode();
   }, signal, urlOwnedControls);
@@ -3799,7 +3804,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     refreshSceneList();
   };
   let skipViewRestore = false;
-  if (selftest === null){
+  if (selftest === null && boardAngle === null){
     if (!waterBall && !hasExplicitScene3D(flags)) {
       const persist = attachSceneDocumentPersist(
         solver,
@@ -4074,6 +4079,45 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     updateGizmo();
     raf = requestAnimationFrame(loop);
+  }
+  if (boardAngle !== null) {
+    await Promise.all([boxScaleChain, particleSpawnChain]);
+    assertSessionAlive();
+    sim.tap.on = false;
+    sim.pour = null;
+    sim.clearRocks();
+    while (sim.bodies.length) sim.removeBody(sim.bodies.length - 1);
+    setOpt('o_sub', 2);
+    setOpt('o_ww', 0);
+    sim.spawn(1, undefined, boardReplayRandom());
+    heightfield?.reset();
+    await runFrameAndWait(async () => {
+      for (let tick = 0; tick < 65; tick++) await frameOnce(99, 99, FRAME_DT, true, 2);
+      await sim.syncTelemetry(activeFrameLease);
+      assertSessionAlive();
+      const level = sim.measuredWaterLevel;
+      if (level === null || !Number.isFinite(level)) throw new Error('Niveau du bain indisponible');
+      const body = sim.dropBody(SURFBOARD_TYPE, 0, level + 37, -19);
+      const halfRoll = boardAngle * Math.PI / 360;
+      Object.assign(body, { vy: -160, vz: 138, qz: Math.sin(halfRoll), qw: Math.cos(halfRoll) });
+      setOpt('o_ww', 1);
+      ren.yaw = 0.14;
+      ren.pitch = -0.74;
+      ren.dist = 129;
+      ren.target = [0, level + 8, 11];
+      ren.flyEye = null;
+      await frameOnce(99, 99, FRAME_DT, false);
+    }, 90_000);
+    assertSessionAlive();
+    paused = boardPaused;
+    setPlaybackAction(pauseBtn, paused ? 'Reprendre' : 'Pause');
+    playback.sync(paused);
+    syncFluidControls();
+    syncPistonControls();
+    refreshSceneList();
+    publishScene();
+    syncCameraChrome();
+    clock.update(performance.now(), !paused && !document.hidden, playback.scale());
   }
   raf = requestAnimationFrame(t => { lastT = t; loop(t); });
 }

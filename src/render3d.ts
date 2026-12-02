@@ -1,4 +1,8 @@
 import { shadeProgramWithTargets } from './shaders/3d/shade';
+import {
+  SCENE_RASTER_DEPTH_CLEAR, SCENE_RASTER_DEPTH_COMPARE, SCENE_RASTER_DEPTH_FORMAT, SCENE_RASTER_FORMATS,
+  sceneRasterProgram, sceneRasterRanges,
+} from './sceneRaster3d';
 import { MaterialError } from './fluidMaterial';
 import { InkProxyError3D, type InkProxyFrameRequest3D, type InkProxyFrameInputs3D, type InkProxyPublication3D } from './inkProxyProducer3d';
 import type { InkNativeFrontFrameRequest3D, InkNativeFrontPublication3D, InkNativeFrontRendererTargets3D } from './inkNativeFrontGpu3d';
@@ -328,6 +332,12 @@ export class Render3D {
   pipeShade!: GPURenderPipeline; pipeWw!: GPURenderPipeline; pipeTemporal!: GPURenderPipeline;
   pipeCaustic?: GPURenderPipeline;
   L_cam!: GPUBindGroupLayout; L_blur!: GPUBindGroupLayout; L_shade!: GPUBindGroupLayout; L_ww!: GPUBindGroupLayout; L_temporal!: GPUBindGroupLayout;
+  /** Primary hits of the tank frame and the tap come from a raster pass (src/sceneRaster3d.ts). */
+  primaryRaster = true;
+  L_sceneRaster?: GPUBindGroupLayout; pipeSceneRaster?: GPURenderPipeline; bgSceneRaster?: GPUBindGroup;
+  sceneRasterRangeBuf?: GPUBuffer;
+  rasterHitTex?: GPUTexture; rasterNormalTex?: GPUTexture; rasterAlbedoTex?: GPUTexture; rasterDepthTex?: GPUTexture;
+  rasterViews?: { hit: GPUTextureView; normal: GPUTextureView; albedo: GPUTextureView; depth: GPUTextureView };
   L_caustic?: GPUBindGroupLayout;
   bgCaustic?: GPUBindGroup;
   causticTex?: GPUTexture;
@@ -379,6 +389,10 @@ export class Render3D {
   dirBufBloomV?: GPUBuffer;
   bloomW = 0; bloomH = 0;
   sceneTex!: GPUTexture; viewScene!: GPUTextureView;
+  historyColorViews!: GPUTextureView[];
+  temporalGroups!: GPUBindGroup[];
+  bloomGroups?: { bright: GPUBindGroup; horizontal: GPUBindGroup; vertical: GPUBindGroup; composite: GPUBindGroup };
+  private uploadedBloomAmount = NaN;
   historyColor!: [GPUTexture, GPUTexture];
   historyDepth!: [GPUTexture, GPUTexture];
   temporalBuf!: GPUBuffer;
@@ -399,10 +413,11 @@ export class Render3D {
   dummyHfBuf!: GPUBuffer;
   private readonly _deviceErrorHandler: (event: GPUUncapturedErrorEvent) => void;
 
-  static async create(canvas: HTMLCanvasElement, device: GPUDevice, opts?: { aniso?: boolean; hybrid?: boolean; signal?: AbortSignal }){
+  static async create(canvas: HTMLCanvasElement, device: GPUDevice, opts?: { aniso?: boolean; hybrid?: boolean; primaryRaster?: boolean; signal?: AbortSignal }){
     opts?.signal?.throwIfAborted();
     const r = new Render3D(canvas, device, opts?.hybrid ? 'hybrid' : 'ssfr');
     r.aniso = opts?.aniso !== false;
+    r.primaryRaster = opts?.primaryRaster !== false;
     r.ssfr.range = r.aniso ? 40 : 36;
     try { await r.init(opts?.signal); opts?.signal?.throwIfAborted(); } catch (error) { r.destroy(); throw error; }
     return r;
@@ -457,7 +472,9 @@ export class Render3D {
       blur: d.createShaderModule({ label: 'ssfr.blur', code: blurDProgram(this.aniso ? 16 : 12) }),
       gauss: d.createShaderModule({ label: 'ssfr.gauss', code: gaussProgram(8) }),
       cf: d.createShaderModule({ label: 'ssfr.curvatureFlow', code: curvatureFlowProgram }),
-      shade: d.createShaderModule({ label: 'ssfr.shade', code: shadeProgramWithTargets(true) }),
+      shade: d.createShaderModule({ label: 'ssfr.shade', code: shadeProgramWithTargets(true, this.primaryRaster) }),
+      sceneRaster: this.primaryRaster
+        ? d.createShaderModule({ label: 'ssfr.sceneRaster', code: sceneRasterProgram }) : undefined,
       ww: d.createShaderModule({ label: 'ssfr.whitewater', code: wwBillboardProgram }),
       bloomBright: d.createShaderModule({ label: 'ssfr.bloomBright', code: bloomBright3Program }),
       bloomBlur: d.createShaderModule({ label: 'ssfr.bloomBlur', code: bloomBlur3Program }),
@@ -466,6 +483,7 @@ export class Render3D {
       caustic: d.createShaderModule({ label: 'ssfr.causticMap', code: causticMap3Program })
     };
     for (const [name, mod] of Object.entries(mods)){
+      if (!mod) continue;
       const info = await Promise.race<GPUCompilationInfo | null>([
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
@@ -493,7 +511,7 @@ export class Render3D {
   /** Pipelines du renderer. Pas de plafond en octets : un pipeline n’a pas de taille portable. */
   async allocatePipelines(mods: {
     sph: GPUShaderModule; thick: GPUShaderModule; blur: GPUShaderModule; gauss: GPUShaderModule;
-    cf: GPUShaderModule; shade: GPUShaderModule; ww: GPUShaderModule; bloomBright: GPUShaderModule;
+    cf: GPUShaderModule; shade: GPUShaderModule; sceneRaster?: GPUShaderModule; ww: GPUShaderModule; bloomBright: GPUShaderModule;
     bloomBlur: GPUShaderModule; bloomComp: GPUShaderModule; temporal: GPUShaderModule;
     caustic?: GPUShaderModule;
   }, signal?: AbortSignal): Promise<void> {
@@ -609,9 +627,30 @@ export class Render3D {
         { binding: 16, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 17, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
         { binding: 18, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 19, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+        { binding: 19, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        ...(this.primaryRaster ? [
+          { binding: 20, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
+          { binding: 21, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+          { binding: 22, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        ] : []),
       ]
     });
+    const L_sceneRaster = this.primaryRaster ? d.createBindGroupLayout({
+      label: 'ssfr.sceneRaster',
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+        { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+      ],
+    }) : undefined;
+    const pipeSceneRaster = L_sceneRaster && mods.sceneRaster ? d.createRenderPipeline({
+      label: 'ssfr.sceneRaster',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_sceneRaster, this.sceneAsset.rasterLayout] }),
+      vertex: { module: mods.sceneRaster, entryPoint: 'vs' },
+      fragment: { module: mods.sceneRaster, entryPoint: 'fs', targets: SCENE_RASTER_FORMATS.map(format => ({ format })) },
+      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      depthStencil: { format: SCENE_RASTER_DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: SCENE_RASTER_DEPTH_COMPARE },
+    }) : undefined;
     const L_caustic = d.createBindGroupLayout({
       entries: [
         { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
@@ -734,7 +773,7 @@ export class Render3D {
       primitive: { topology: 'triangle-strip' }
     });
     return {
-      L_cam, L_blur, L_shade, L_ww, L_bright, L_temporal, L_caustic,
+      L_cam, L_blur, L_shade, L_ww, L_bright, L_temporal, L_caustic, L_sceneRaster, pipeSceneRaster,
       pipeSph, pipeBack, pipeThick, pipeBlur, pipeGauss, pipeCf, pipeShade, pipeWw,
       pipeBright3, pipeBloomBlur, pipeBloomComp, pipeTemporal, pipeCaustic,
     };
@@ -757,6 +796,7 @@ export class Render3D {
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
     const owned = await checkedRenderTargetAllocation3D(this.device, () => {
       const r3pBuf = make({ label: 'ssfr.r3p', size: 128, usage: U });
+      const sceneRasterRangeBuf = this.primaryRaster ? make({ label: 'ssfr.sceneRasterRanges', size: 16, usage: U }) : undefined;
       const sphBuf = make({ label: 'ssfr.sph', size: 64, usage: U });
       const dirBufH = make({ label: 'ssfr.nrH', size: 32, usage: U });
       const dirBufV = make({ label: 'ssfr.nrV', size: 32, usage: U });
@@ -799,7 +839,7 @@ export class Render3D {
       return {
         r3pBuf, sphBuf, dirBufH, dirBufV, dirBufCf, envBuf, dummyHfBuf, lightBuf, ssfrBuf,
         dummySolidBuf, dummyClusterBuf, dummyWw, icoBuf, dirBufBloomH, dirBufBloomV,
-        temporalBuf, previousBodyBuf, sphBufBody,
+        temporalBuf, previousBodyBuf, sphBufBody, sceneRasterRangeBuf,
       };
     }, () => { for (const buffer of created) buffer.destroy(); }, signal);
     try { signal?.throwIfAborted(); }
@@ -862,14 +902,15 @@ export class Render3D {
     const bsz = bloomFieldSize(bw, bh);
     checkRenderTargetBudget3D(
       this.bw ? ssfrRenderTargetBytes3D(this.bw, this.bh, this.fw, this.fh,
-        this.bloomW, this.bloomH, this.offscreen) : 0,
-      ssfrRenderTargetBytes3D(bw, bh, fw, fh, bsz.bw, bsz.bh, this.offscreen),
+        this.bloomW, this.bloomH, this.offscreen, this.primaryRaster) : 0,
+      ssfrRenderTargetBytes3D(bw, bh, fw, fh, bsz.bw, bsz.bh, this.offscreen, this.primaryRaster),
     );
     const d = this.device;
     const oldTextures = [
       this.fieldA, this.fieldB, this.fieldRaw, this.fieldBack, this.fieldThick, this.depthTex,
       this.sceneTex, ...(this.historyColor ?? []), ...(this.historyDepth ?? []),
       this.bloomA, this.bloomB, this.offTex,
+      this.rasterHitTex, this.rasterNormalTex, this.rasterAlbedoTex, this.rasterDepthTex,
     ];
     const fieldUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST;
     const created: GPUTexture[] = [];
@@ -929,6 +970,19 @@ export class Render3D {
     });
       next.viewBloomA = next.bloomA.createView();
       next.viewBloomB = next.bloomB.createView();
+      if (this.primaryRaster) {
+        const rasterUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+        next.rasterHitTex = make({ label: 'ssfr.rasterHit', size: [bw, bh], format: SCENE_RASTER_FORMATS[0], usage: rasterUsage });
+        next.rasterNormalTex = make({ label: 'ssfr.rasterNormal', size: [bw, bh], format: SCENE_RASTER_FORMATS[1], usage: rasterUsage });
+        next.rasterAlbedoTex = make({ label: 'ssfr.rasterAlbedo', size: [bw, bh], format: SCENE_RASTER_FORMATS[2], usage: rasterUsage });
+        next.rasterDepthTex = make({
+          label: 'ssfr.rasterDepth', size: [bw, bh], format: SCENE_RASTER_DEPTH_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        next.rasterViews = {
+          hit: next.rasterHitTex.createView(), normal: next.rasterNormalTex.createView(),
+          albedo: next.rasterAlbedoTex.createView(), depth: next.rasterDepthTex.createView(),
+        };
+      }
 
     const view = (t: GPUTexture) => t.createView();
       if (next.particleBuf) next._rebuildSphBg();
@@ -958,6 +1012,24 @@ export class Render3D {
       { binding: 2, resource: { buffer: this.dirBufCf } }
     ]});
       next._rebuildShadeBg();
+      next.historyColorViews = next.historyColor.map(texture => texture.createView());
+      next._rebuildTemporalGroups();
+      if (next.dirBufBloomH && next.dirBufBloomV && next.L_bright) {
+        const blur = (image: GPUTextureView, buffer: GPUBuffer) => d.createBindGroup({
+          layout: next.L_blur, entries: [
+            { binding: 0, resource: next.sampler }, { binding: 1, resource: image },
+            { binding: 2, resource: { buffer } },
+          ],
+        });
+        next.bloomGroups = {
+          bright: d.createBindGroup({ layout: next.L_bright, entries: [
+            { binding: 0, resource: next.sampler }, { binding: 1, resource: next.viewScene },
+          ] }),
+          horizontal: blur(next.viewBloomA, next.dirBufBloomH),
+          vertical: blur(next.viewBloomB, next.dirBufBloomV),
+          composite: blur(next.viewBloomA, next.dirBufBloomV),
+        };
+      }
       next._rebuildWwBg();
       if (this.offscreen){
         next.offTex = make({
@@ -976,7 +1048,8 @@ export class Render3D {
       'viewA', 'viewB', 'viewRaw', 'viewBack', 'viewThick', 'viewDepth',
       'sceneTex', 'viewScene', 'historyColor', 'historyDepth', 'bloomA', 'bloomB',
       'viewBloomA', 'viewBloomB', 'bgSph', 'bgBlurAH', 'bgBlurBV', 'bgGaussThH',
-      'bgCfA', 'bgCfB', 'bgShade', 'bgWw', 'offTex',
+      'bgCfA', 'bgCfB', 'bgShade', 'bgWw', 'offTex', 'historyColorViews', 'temporalGroups', 'bloomGroups',
+      'rasterHitTex', 'rasterNormalTex', 'rasterAlbedoTex', 'rasterDepthTex', 'rasterViews', 'bgSceneRaster',
     ] as const) (this as unknown as Record<string, unknown>)[key] =
       (stage as unknown as Record<string, unknown>)[key];
     this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
@@ -986,12 +1059,18 @@ export class Render3D {
     this.temporalIndex = 0; this.temporalFrame = 0;
     this.temporalValid = false; this._prevTemporalCamera = undefined;
     this.canvas.width = bw; this.canvas.height = bh;
-    if (this.dirBufBloomH && this.dirBufBloomV){
-      d.queue.writeBuffer(this.dirBufBloomH, 0, new Float32Array([1 / this.bloomW, 0, 0, this.bloomAmt]));
-      d.queue.writeBuffer(this.dirBufBloomV, 0, new Float32Array([0, 1 / this.bloomH, 0, this.bloomAmt]));
-    }
+    this.uploadedBloomAmount = NaN;
+    this._writeBloomUniforms();
     this._writeNrDir();
     for (const texture of oldTextures) texture?.destroy();
+  }
+
+  private _writeBloomUniforms(){
+    if (this.dirBufBloomH && this.dirBufBloomV && this.uploadedBloomAmount !== this.bloomAmt){
+      this.uploadedBloomAmount = this.bloomAmt;
+      this.device.queue.writeBuffer(this.dirBufBloomH, 0, new Float32Array([1 / this.bloomW, 0, 0, this.bloomAmt]));
+      this.device.queue.writeBuffer(this.dirBufBloomV, 0, new Float32Array([0, 1 / this.bloomH, 0, this.bloomAmt]));
+    }
   }
 
   attachParticles(buf: GPUBuffer): void {
@@ -1008,6 +1087,7 @@ export class Render3D {
     if (this.previousBodyBuf) {
       this.device.queue.writeBuffer(this.previousBodyBuf, 0, new Float32Array(MAX_BODIES * 16));
     }
+    if (this.historyColorViews) this._rebuildTemporalGroups();
     this._rebuildBodyBg();
     if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
   }
@@ -1016,6 +1096,23 @@ export class Render3D {
     this.assertProxyMutable();
     this.wwBuf = buf;
     this._rebuildWwBg();
+  }
+
+  private _rebuildTemporalGroups(){
+    this.temporalGroups = this.historyColorViews.map((color, src) => this.device.createBindGroup({
+      layout: this.L_temporal,
+      entries: [
+        { binding: 0, resource: this.sampler },
+        { binding: 1, resource: this.viewScene },
+        { binding: 2, resource: color },
+        { binding: 3, resource: this.viewA },
+        { binding: 4, resource: this.historyDepth[src].createView() },
+        { binding: 5, resource: { buffer: this.temporalBuf } },
+        { binding: 6, resource: { buffer: this.r3pBuf } },
+        { binding: 7, resource: { buffer: this.bodyBuf ?? this.dummySolidBuf } },
+        { binding: 8, resource: { buffer: this.previousBodyBuf } },
+      ],
+    }));
   }
 
   _rebuildWwBg(){
@@ -1136,9 +1233,26 @@ export class Render3D {
         { binding: 16, resource: this.iblIrrTex.createView() },
         { binding: 17, resource: { buffer: this.heightfieldSource?.stateBuffer ?? this.dummyHfBuf } },
         { binding: 18, resource: view(this.fieldBack) },
-        { binding: 19, resource: this.causticView ?? this.iblIrrTex.createView() }
+        { binding: 19, resource: this.causticView ?? this.iblIrrTex.createView() },
+        ...(this.primaryRaster && this.rasterViews ? [
+          { binding: 20, resource: this.rasterViews.hit },
+          { binding: 21, resource: this.rasterViews.normal },
+          { binding: 22, resource: this.rasterViews.albedo },
+        ] : []),
       ]
     });
+    if (this.L_sceneRaster && this.sceneRasterRangeBuf && !this.bgSceneRaster) {
+      const [tap, tank] = this.sceneAsset.triangleRanges;
+      this.device.queue.writeBuffer(this.sceneRasterRangeBuf, 0, sceneRasterRanges(tap, tank));
+      this.bgSceneRaster = this.device.createBindGroup({
+        layout: this.L_sceneRaster,
+        entries: [
+          { binding: 0, resource: { buffer: this.r3pBuf } },
+          { binding: 1, resource: { buffer: this.envBuf } },
+          { binding: 2, resource: { buffer: this.sceneRasterRangeBuf } },
+        ],
+      });
+    }
     if (this.L_caustic && this.envBuf && this.ssfrBuf) {
       this.bgCaustic = this.device.createBindGroup({
         layout: this.L_caustic,
@@ -1222,8 +1336,8 @@ export class Render3D {
       return;
     }
     checkRenderTargetBudget3D(
-      ssfrRenderTargetBytes3D(this.bw, this.bh, this.fw, this.fh, this.bloomW, this.bloomH, false),
-      ssfrRenderTargetBytes3D(this.bw, this.bh, this.fw, this.fh, this.bloomW, this.bloomH, true),
+      ssfrRenderTargetBytes3D(this.bw, this.bh, this.fw, this.fh, this.bloomW, this.bloomH, false, this.primaryRaster),
+      ssfrRenderTargetBytes3D(this.bw, this.bh, this.fw, this.fh, this.bloomW, this.bloomH, true, this.primaryRaster),
     );
     const previous = this.offTex;
     const created: GPUTexture[] = [];
@@ -1633,6 +1747,28 @@ export class Render3D {
       pc.end();
     }
 
+    // SSFR-4.9 primary hits of the tank frame and the tap, read by shade.
+    if (pi < maxPass && this.pipeSceneRaster && this.bgSceneRaster && this.rasterViews) {
+      const [tap, tank] = this.sceneAsset.triangleRanges;
+      const clear = { r: 0, g: 0, b: 0, a: 0 };
+      const pr = beginPass('sceneRaster', {
+        colorAttachments: [
+          { view: this.rasterViews.hit, clearValue: clear, loadOp: 'clear', storeOp: 'store' },
+          { view: this.rasterViews.normal, clearValue: clear, loadOp: 'clear', storeOp: 'store' },
+          { view: this.rasterViews.albedo, clearValue: clear, loadOp: 'clear', storeOp: 'store' },
+        ],
+        depthStencilAttachment: {
+          view: this.rasterViews.depth, depthClearValue: SCENE_RASTER_DEPTH_CLEAR, depthLoadOp: 'clear', depthStoreOp: 'discard',
+        },
+      });
+      pr.setPipeline(this.pipeSceneRaster);
+      pr.setBindGroup(0, this.bgSceneRaster);
+      pr.setBindGroup(1, this.sceneAsset.rasterBindGroup);
+      pr.draw(tank[1] * 3, 1, 0, 0);
+      pr.draw(tap[1] * 3, 1, 0, 1);
+      pr.end();
+    }
+
     // SSFR-5 shade (termes isolables via S.view / S.w*)
     if (++pi <= maxPass){
       const outputTex = this.offscreen ? this.offTex! : this.ctx.getCurrentTexture();
@@ -1650,7 +1786,7 @@ export class Render3D {
           clearValue: { r: 0.02, g: 0.03, b: 0.05, a: 1 },
           loadOp: 'clear', storeOp: 'store'
         }, {
-          view: this.historyColor[dst].createView(), loadOp: 'clear',
+          view: this.historyColorViews[dst], loadOp: 'clear',
           clearValue: { r: 65504, g: 0, b: 0, a: 0 }, storeOp: drawWhitewater ? 'store' : 'discard',
         }]
       });
@@ -1676,16 +1812,8 @@ export class Render3D {
         && this.pipeBright3 && this.pipeBloomBlur && this.pipeBloomComp
         && this.viewBloomA && this.viewBloomB && this.L_bright && this.L_blur
         && this.dirBufBloomH && this.dirBufBloomV;
-      if (doBloom){
-        this.device.queue.writeBuffer(this.dirBufBloomH!, 0, new Float32Array([1 / this.bloomW, 0, 0, this.bloomAmt]));
-        this.device.queue.writeBuffer(this.dirBufBloomV!, 0, new Float32Array([0, 1 / this.bloomH, 0, this.bloomAmt]));
-        const bgBright = this.device.createBindGroup({
-          layout: this.L_bright!,
-          entries: [
-            { binding: 0, resource: this.sampler },
-            { binding: 1, resource: cv }
-          ]
-        });
+      if (doBloom && this.bloomGroups){
+        this._writeBloomUniforms();
         if (++pi <= maxPass){
           const pb = beginPass('bloomBright', {
             colorAttachments: [{
@@ -1695,26 +1823,10 @@ export class Render3D {
             }]
           });
           pb.setPipeline(this.pipeBright3!);
-          pb.setBindGroup(0, bgBright);
+          pb.setBindGroup(0, this.bloomGroups.bright);
           pb.draw(4);
           pb.end();
         }
-        const bgH = this.device.createBindGroup({
-          layout: this.L_blur,
-          entries: [
-            { binding: 0, resource: this.sampler },
-            { binding: 1, resource: this.viewBloomA! },
-            { binding: 2, resource: { buffer: this.dirBufBloomH! } }
-          ]
-        });
-        const bgV = this.device.createBindGroup({
-          layout: this.L_blur,
-          entries: [
-            { binding: 0, resource: this.sampler },
-            { binding: 1, resource: this.viewBloomB! },
-            { binding: 2, resource: { buffer: this.dirBufBloomV! } }
-          ]
-        });
         if (++pi <= maxPass){
           const ph = beginPass('bloomBlurH', {
             colorAttachments: [{
@@ -1724,7 +1836,7 @@ export class Render3D {
             }]
           });
           ph.setPipeline(this.pipeBloomBlur!);
-          ph.setBindGroup(0, bgH);
+          ph.setBindGroup(0, this.bloomGroups.horizontal);
           ph.draw(4);
           ph.end();
         }
@@ -1737,18 +1849,10 @@ export class Render3D {
             }]
           });
           pv.setPipeline(this.pipeBloomBlur!);
-          pv.setBindGroup(0, bgV);
+          pv.setBindGroup(0, this.bloomGroups.vertical);
           pv.draw(4);
           pv.end();
         }
-        const bgC = this.device.createBindGroup({
-          layout: this.L_blur,
-          entries: [
-            { binding: 0, resource: this.sampler },
-            { binding: 1, resource: this.viewBloomA! },
-            { binding: 2, resource: { buffer: this.dirBufBloomV! } }
-          ]
-        });
         if (++pi <= maxPass){
           const pc = beginPass('bloomComposite', {
             colorAttachments: [{
@@ -1757,27 +1861,13 @@ export class Render3D {
             }]
           });
           pc.setPipeline(this.pipeBloomComp!);
-          pc.setBindGroup(0, bgC);
+          pc.setBindGroup(0, this.bloomGroups.composite);
           pc.draw(4);
           pc.end();
         }
       }
       if (++pi <= maxPass) {
         const src = this.temporalIndex;
-        const bgTemporal = d.createBindGroup({
-          layout: this.L_temporal,
-          entries: [
-            { binding: 0, resource: this.sampler },
-            { binding: 1, resource: this.viewScene },
-            { binding: 2, resource: this.historyColor[src].createView() },
-            { binding: 3, resource: this.viewA },
-            { binding: 4, resource: this.historyDepth[src].createView() },
-            { binding: 5, resource: { buffer: this.temporalBuf } },
-            { binding: 6, resource: { buffer: this.r3pBuf } },
-            { binding: 7, resource: { buffer: this.bodyBuf ?? this.dummySolidBuf } },
-            { binding: 8, resource: { buffer: this.previousBodyBuf } },
-          ],
-        });
         const pt = beginPass('temporalResolve', {
           colorAttachments: [
             {
@@ -1786,14 +1876,14 @@ export class Render3D {
               loadOp: 'clear', storeOp: 'store',
             },
             {
-              view: this.historyColor[dst].createView(),
+              view: this.historyColorViews[dst],
               clearValue: { r: 0, g: 0, b: 0, a: 0 },
               loadOp: 'clear', storeOp: 'store',
             },
           ],
         });
         pt.setPipeline(this.pipeTemporal);
-        pt.setBindGroup(0, bgTemporal);
+        pt.setBindGroup(0, this.temporalGroups[src]);
         pt.draw(4);
         pt.end();
         enc.copyTextureToTexture(
@@ -1846,17 +1936,19 @@ export class Render3D {
       this.r3pBuf, this.sphBuf, this.dirBufH, this.dirBufV, this.dirBufCf,
       this.envBuf, this.ssfrBuf, this.icoBuf, this.sphBufBody,
       this.dummySolidBuf, this.dummyClusterBuf, this.lightBuf, this.dummyWw, this.dummyHfBuf,
-      this.dirBufBloomH, this.dirBufBloomV, this.temporalBuf, this.previousBodyBuf,
+      this.dirBufBloomH, this.dirBufBloomV, this.temporalBuf, this.previousBodyBuf, this.sceneRasterRangeBuf,
     ]) buffer?.destroy();
     for (const texture of [
       this.fieldA, this.fieldB, this.fieldRaw, this.fieldBack, this.fieldThick, this.depthTex,
       this.sceneTex, ...(this.historyColor ?? []), ...(this.historyDepth ?? []),
       this.offTex, this.bloomA, this.bloomB,
       this.iblSpecTex, this.iblIrrTex, this.causticTex,
+      this.rasterHitTex, this.rasterNormalTex, this.rasterAlbedoTex, this.rasterDepthTex,
     ]) texture?.destroy();
     this.bgSph = undefined;
     this.sceneAsset?.release();
     this.bgShade = undefined;
+    this.bgSceneRaster = undefined;
     this.bgCaustic = undefined;
     this.bgWw = undefined;
   }

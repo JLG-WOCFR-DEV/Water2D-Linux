@@ -37,7 +37,8 @@ describe('WebGPU smoke launch options', () => {
     const board = readFileSync(new URL('../scripts/board-drop-smoke.mjs', import.meta.url), 'utf8');
     expect(board).toContain("import { hardwareAdapterProblem, webgpuLaunchOptions } from './webgpuLaunch.mjs';");
     expect(board).toContain('if (problem) throw new Error(problem);');
-    expect(board).toContain('assert.equal(d.crown?.points, 32');
+    expect(board).toContain('assert(d.crown?.openEnds >= 2');
+    expect(board).toContain('assert(d.crown.extended');
     expect(board).toContain('assert(tap.poking <= 0.01');
   });
 

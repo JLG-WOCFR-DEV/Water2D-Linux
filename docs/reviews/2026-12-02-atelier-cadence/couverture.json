@@ -1,0 +1,195 @@
+{
+  "nodes": 2047,
+  "poses": [
+    {
+      "name": "lâcher",
+      "width": 1280,
+      "height": 800,
+      "tileSize": 16,
+      "cuts": [
+        {
+          "depth": 0,
+          "boxes": 1,
+          "candidate": 1505,
+          "total": 4000
+        },
+        {
+          "depth": 2,
+          "boxes": 4,
+          "candidate": 1505,
+          "total": 4000
+        },
+        {
+          "depth": 4,
+          "boxes": 16,
+          "candidate": 1491,
+          "total": 4000
+        },
+        {
+          "depth": 6,
+          "boxes": 64,
+          "candidate": 1472,
+          "total": 4000
+        },
+        {
+          "depth": 8,
+          "boxes": 256,
+          "candidate": 1471,
+          "total": 4000
+        }
+      ]
+    },
+    {
+      "name": "face",
+      "width": 1280,
+      "height": 800,
+      "tileSize": 16,
+      "cuts": [
+        {
+          "depth": 0,
+          "boxes": 1,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 2,
+          "boxes": 4,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 4,
+          "boxes": 16,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 6,
+          "boxes": 64,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 8,
+          "boxes": 256,
+          "candidate": 1040,
+          "total": 4000
+        }
+      ]
+    },
+    {
+      "name": "côté",
+      "width": 1280,
+      "height": 800,
+      "tileSize": 16,
+      "cuts": [
+        {
+          "depth": 0,
+          "boxes": 1,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 2,
+          "boxes": 4,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 4,
+          "boxes": 16,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 6,
+          "boxes": 64,
+          "candidate": 1040,
+          "total": 4000
+        },
+        {
+          "depth": 8,
+          "boxes": 256,
+          "candidate": 1040,
+          "total": 4000
+        }
+      ]
+    },
+    {
+      "name": "plongée",
+      "width": 1280,
+      "height": 800,
+      "tileSize": 16,
+      "cuts": [
+        {
+          "depth": 0,
+          "boxes": 1,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 2,
+          "boxes": 4,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 4,
+          "boxes": 16,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 6,
+          "boxes": 64,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 8,
+          "boxes": 256,
+          "candidate": 4000,
+          "total": 4000
+        }
+      ]
+    },
+    {
+      "name": "sous l’eau",
+      "width": 1280,
+      "height": 800,
+      "tileSize": 16,
+      "cuts": [
+        {
+          "depth": 0,
+          "boxes": 1,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 2,
+          "boxes": 4,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 4,
+          "boxes": 16,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 6,
+          "boxes": 64,
+          "candidate": 4000,
+          "total": 4000
+        },
+        {
+          "depth": 8,
+          "boxes": 256,
+          "candidate": 4000,
+          "total": 4000
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1010 @@
+[
+  {
+    "mode": "avant",
+    "drop": [
+      {
+        "startedAt": 3876.9000000059605,
+        "completedAt": 3896.5,
+        "physicsWallMs": 0.5999999940395355,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 0,
+        "ticks": 1,
+        "id": 16,
+        "totalMs": 19.599999994039536
+      },
+      {
+        "startedAt": 3910.2999999970198,
+        "completedAt": 3933,
+        "physicsWallMs": 3.5,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 3.1000000089406967,
+        "ticks": 2,
+        "id": 17,
+        "totalMs": 22.700000002980232
+      },
+      {
+        "startedAt": 3943.5,
+        "completedAt": 3964.1000000089407,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.4000000059604645,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 18,
+        "totalMs": 20.600000008940697
+      },
+      {
+        "startedAt": 3976.9000000059605,
+        "completedAt": 3999.5,
+        "physicsWallMs": 3.2000000029802322,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 2.7999999970197678,
+        "ticks": 2,
+        "id": 19,
+        "totalMs": 22.599999994039536
+      },
+      {
+        "startedAt": 4010.1000000089407,
+        "completedAt": 4035.7999999970198,
+        "physicsWallMs": 0.699999988079071,
+        "cpuEncodeMs": 0.9000000059604645,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 20,
+        "totalMs": 25.69999998807907
+      },
+      {
+        "startedAt": 4043.5,
+        "completedAt": 4065.2000000029802,
+        "physicsWallMs": 3.2999999970197678,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 2.9000000059604645,
+        "ticks": 2,
+        "id": 21,
+        "totalMs": 21.700000002980232
+      },
+      {
+        "startedAt": 4076.7999999970198,
+        "completedAt": 4097.100000008941,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 22,
+        "totalMs": 20.30000001192093
+      },
+      {
+        "startedAt": 4110.100000008941,
+        "completedAt": 4133,
+        "physicsWallMs": 3.2999999970197678,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 2.7999999970197678,
+        "ticks": 2,
+        "id": 23,
+        "totalMs": 22.899999991059303
+      },
+      {
+        "startedAt": 4143.5,
+        "completedAt": 4164.29999999702,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 24,
+        "totalMs": 20.799999997019768
+      },
+      {
+        "startedAt": 4176.9000000059605,
+        "completedAt": 4200.600000008941,
+        "physicsWallMs": 3.2000000029802322,
+        "cpuEncodeMs": 0.3999999910593033,
+        "telemetryWaitMs": 3,
+        "ticks": 2,
+        "id": 25,
+        "totalMs": 23.700000002980232
+      },
+      {
+        "startedAt": 4210.20000000298,
+        "completedAt": 4232.100000008941,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 26,
+        "totalMs": 21.900000005960464
+      },
+      {
+        "startedAt": 4243.5,
+        "completedAt": 4265.4000000059605,
+        "physicsWallMs": 3.2999999970197678,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 3,
+        "ticks": 2,
+        "id": 27,
+        "totalMs": 21.900000005960464
+      },
+      {
+        "startedAt": 4276.79999999702,
+        "completedAt": 4297.9000000059605,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 28,
+        "totalMs": 21.100000008940697
+      },
+      {
+        "startedAt": 4310.100000008941,
+        "completedAt": 4331.79999999702,
+        "physicsWallMs": 3.2999999970197678,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 2.7999999970197678,
+        "ticks": 2,
+        "id": 29,
+        "totalMs": 21.69999998807907
+      },
+      {
+        "startedAt": 4343.5,
+        "completedAt": 4366.600000008941,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 30,
+        "totalMs": 23.100000008940697
+      },
+      {
+        "startedAt": 4376.79999999702,
+        "completedAt": 4401.600000008941,
+        "physicsWallMs": 3.4000000059604645,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 3,
+        "ticks": 2,
+        "id": 31,
+        "totalMs": 24.80000001192093
+      },
+      {
+        "startedAt": 4410.100000008941,
+        "completedAt": 4433.70000000298,
+        "physicsWallMs": 0.5999999940395355,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 32,
+        "totalMs": 23.599999994039536
+      },
+      {
+        "startedAt": 4443.5,
+        "completedAt": 4467.9000000059605,
+        "physicsWallMs": 3.5,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 3.0999999940395355,
+        "ticks": 2,
+        "id": 33,
+        "totalMs": 24.400000005960464
+      },
+      {
+        "startedAt": 4477.20000000298,
+        "completedAt": 4499.9000000059605,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 34,
+        "totalMs": 22.700000002980232
+      }
+    ],
+    "start": {
+      "lastId": 14,
+      "ticks": 62,
+      "level": 71.69989414616089
+    },
+    "health": {
+      "ready": true,
+      "mode": "3d-pbf",
+      "elapsedMs": 4437.20000000298,
+      "frameCount": 57,
+      "completedFrameCount": 57,
+      "rendererFrameCount": 57,
+      "firstFrameMs": 2767.1000000089407,
+      "rendererKind": "ssfr",
+      "rendererSwitchError": null,
+      "rendererTransition": null,
+      "lastFrameAt": 4478,
+      "particleCount": 4000,
+      "capacity": 12000,
+      "paused": false,
+      "hidden": false,
+      "queuePending": true,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "cameraYaw": 0.52,
+      "cameraPitch": -0.38,
+      "cameraMode": "orbit",
+      "cameraEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "cameraFwd": [
+        -0.46143501213586,
+        -0.37092046941298273,
+        -0.8059129822416509
+      ],
+      "simulationElapsedTime": 1.6666666666666656,
+      "guideElapsedTime": 1.6666666666666656,
+      "physicsTicks": 100,
+      "clock": {
+        "tickSeconds": 0.016666666666666666,
+        "maxTicksPerBatch": 4,
+        "activeSeconds": 1.5556000000089407,
+        "scheduledSeconds": 1.283333333333334,
+        "pendingSeconds": 0.014200000002980245,
+        "droppedSeconds": 0.2580666666726271,
+        "overloadSeconds": 0.21940000000596044,
+        "suspensionSeconds": 0.03866666666666666
+      }
+    },
+    "adapter": "nvidia",
+    "size": [
+      1280,
+      800
+    ]
+  },
+  {
+    "mode": "après",
+    "drop": [
+      {
+        "startedAt": 3813,
+        "completedAt": 3828.7999999970198,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 0,
+        "ticks": 1,
+        "id": 16,
+        "totalMs": 15.799999997019768
+      },
+      {
+        "startedAt": 3846.2000000029802,
+        "completedAt": 3866,
+        "physicsWallMs": 4.699999988079071,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 4.299999997019768,
+        "ticks": 2,
+        "id": 17,
+        "totalMs": 19.799999997019768
+      },
+      {
+        "startedAt": 3879.5999999940395,
+        "completedAt": 3897.7999999970198,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 18,
+        "totalMs": 18.200000002980232
+      },
+      {
+        "startedAt": 3912.8999999910593,
+        "completedAt": 3932.7999999970198,
+        "physicsWallMs": 4.700000002980232,
+        "cpuEncodeMs": 0.699999988079071,
+        "telemetryWaitMs": 4.300000011920929,
+        "ticks": 2,
+        "id": 19,
+        "totalMs": 19.900000005960464
+      },
+      {
+        "startedAt": 3946.2000000029802,
+        "completedAt": 3967.5,
+        "physicsWallMs": 0.3999999910593033,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 20,
+        "totalMs": 21.299999997019768
+      },
+      {
+        "startedAt": 3979.5999999940395,
+        "completedAt": 3999.2000000029802,
+        "physicsWallMs": 4.700000002980232,
+        "cpuEncodeMs": 0.3999999910593033,
+        "telemetryWaitMs": 4.4000000059604645,
+        "ticks": 2,
+        "id": 21,
+        "totalMs": 19.600000008940697
+      },
+      {
+        "startedAt": 4012.8999999910593,
+        "completedAt": 4029.7000000029802,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.5000000149011612,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 22,
+        "totalMs": 16.80000001192093
+      },
+      {
+        "startedAt": 4046.2000000029802,
+        "completedAt": 4065.7999999970198,
+        "physicsWallMs": 4.699999988079071,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 4.299999997019768,
+        "ticks": 2,
+        "id": 23,
+        "totalMs": 19.599999994039536
+      },
+      {
+        "startedAt": 4079.5,
+        "completedAt": 4096.0999999940395,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 24,
+        "totalMs": 16.599999994039536
+      },
+      {
+        "startedAt": 4112.899999991059,
+        "completedAt": 4134,
+        "physicsWallMs": 4.9000000059604645,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 4.4000000059604645,
+        "ticks": 2,
+        "id": 25,
+        "totalMs": 21.100000008940697
+      },
+      {
+        "startedAt": 4146.29999999702,
+        "completedAt": 4164.79999999702,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 26,
+        "totalMs": 18.5
+      },
+      {
+        "startedAt": 4179.5999999940395,
+        "completedAt": 4199.5999999940395,
+        "physicsWallMs": 4.799999997019768,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 4.299999997019768,
+        "ticks": 2,
+        "id": 27,
+        "totalMs": 20
+      },
+      {
+        "startedAt": 4213,
+        "completedAt": 4230.29999999702,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 28,
+        "totalMs": 17.299999997019768
+      },
+      {
+        "startedAt": 4246.399999991059,
+        "completedAt": 4266.399999991059,
+        "physicsWallMs": 4.9000000059604645,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 29,
+        "totalMs": 20
+      },
+      {
+        "startedAt": 4279.5999999940395,
+        "completedAt": 4301.79999999702,
+        "physicsWallMs": 0.6000000089406967,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 30,
+        "totalMs": 22.200000002980232
+      },
+      {
+        "startedAt": 4313.0999999940395,
+        "completedAt": 4335.0999999940395,
+        "physicsWallMs": 5.100000008940697,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 4.600000008940697,
+        "ticks": 2,
+        "id": 31,
+        "totalMs": 22
+      },
+      {
+        "startedAt": 4346.399999991059,
+        "completedAt": 4366.899999991059,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000178813934,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 32,
+        "totalMs": 20.5
+      },
+      {
+        "startedAt": 4379.70000000298,
+        "completedAt": 4400.899999991059,
+        "physicsWallMs": 5.299999997019768,
+        "cpuEncodeMs": 0.699999988079071,
+        "telemetryWaitMs": 4.9000000059604645,
+        "ticks": 2,
+        "id": 33,
+        "totalMs": 21.19999998807907
+      },
+      {
+        "startedAt": 4413,
+        "completedAt": 4432.5999999940395,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 34,
+        "totalMs": 19.599999994039536
+      }
+    ],
+    "start": {
+      "lastId": 14,
+      "ticks": 65,
+      "level": 71.32135251191406
+    },
+    "health": {
+      "ready": true,
+      "mode": "3d-pbf",
+      "elapsedMs": 4371.899999991059,
+      "frameCount": 57,
+      "completedFrameCount": 57,
+      "rendererFrameCount": 57,
+      "firstFrameMs": 2735.5999999940395,
+      "rendererKind": "ssfr",
+      "rendererSwitchError": null,
+      "rendererTransition": null,
+      "lastFrameAt": 4413.79999999702,
+      "particleCount": 4000,
+      "capacity": 12000,
+      "paused": false,
+      "hidden": false,
+      "queuePending": true,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "cameraYaw": 0.52,
+      "cameraPitch": -0.38,
+      "cameraMode": "orbit",
+      "cameraEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "cameraFwd": [
+        -0.46143501213586,
+        -0.37092046941298273,
+        -0.8059129822416509
+      ],
+      "simulationElapsedTime": 1.733333333333332,
+      "guideElapsedTime": 1.733333333333332,
+      "physicsTicks": 104,
+      "clock": {
+        "tickSeconds": 0.016666666666666666,
+        "maxTicksPerBatch": 4,
+        "activeSeconds": 1.5927999999970204,
+        "scheduledSeconds": 1.3333333333333344,
+        "pendingSeconds": 0.014900000005960479,
+        "droppedSeconds": 0.24456666665772603,
+        "overloadSeconds": 0.20670000000298028,
+        "suspensionSeconds": 0.03786666665474574
+      }
+    },
+    "adapter": "nvidia",
+    "size": [
+      1280,
+      800
+    ]
+  },
+  {
+    "mode": "après",
+    "drop": [
+      {
+        "startedAt": 3662.5999999940395,
+        "completedAt": 3680.5999999940395,
+        "physicsWallMs": 3.4000000059604645,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 3,
+        "ticks": 1,
+        "id": 16,
+        "totalMs": 18
+      },
+      {
+        "startedAt": 3696,
+        "completedAt": 3713.2999999970198,
+        "physicsWallMs": 0.3999999910593033,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 17,
+        "totalMs": 17.299999997019768
+      },
+      {
+        "startedAt": 3729.2999999970198,
+        "completedAt": 3749.3999999910593,
+        "physicsWallMs": 5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 18,
+        "totalMs": 20.099999994039536
+      },
+      {
+        "startedAt": 3762.699999988079,
+        "completedAt": 3780.5,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 19,
+        "totalMs": 17.80000001192093
+      },
+      {
+        "startedAt": 3796,
+        "completedAt": 3819,
+        "physicsWallMs": 4.799999997019768,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 20,
+        "totalMs": 23
+      },
+      {
+        "startedAt": 3829.2999999970198,
+        "completedAt": 3846.699999988079,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 21,
+        "totalMs": 17.399999991059303
+      },
+      {
+        "startedAt": 3862.5999999940395,
+        "completedAt": 3882.7999999970198,
+        "physicsWallMs": 5.0999999940395355,
+        "cpuEncodeMs": 0.7000000178813934,
+        "telemetryWaitMs": 4.699999988079071,
+        "ticks": 2,
+        "id": 22,
+        "totalMs": 20.200000002980232
+      },
+      {
+        "startedAt": 3896.0999999940395,
+        "completedAt": 3913.5999999940395,
+        "physicsWallMs": 0.7999999970197678,
+        "cpuEncodeMs": 1,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 23,
+        "totalMs": 17.5
+      },
+      {
+        "startedAt": 3929.5,
+        "completedAt": 3949.2999999970198,
+        "physicsWallMs": 4.899999991059303,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 24,
+        "totalMs": 19.799999997019768
+      },
+      {
+        "startedAt": 3962.5999999940395,
+        "completedAt": 3981.7999999970198,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 25,
+        "totalMs": 19.200000002980232
+      },
+      {
+        "startedAt": 3996,
+        "completedAt": 4016,
+        "physicsWallMs": 4.799999997019768,
+        "cpuEncodeMs": 0.3999999910593033,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 26,
+        "totalMs": 20
+      },
+      {
+        "startedAt": 4029.2999999970198,
+        "completedAt": 4047.2999999970198,
+        "physicsWallMs": 0.20000000298023224,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 27,
+        "totalMs": 18
+      },
+      {
+        "startedAt": 4062.5,
+        "completedAt": 4082.2999999970198,
+        "physicsWallMs": 4.699999988079071,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 4.299999997019768,
+        "ticks": 2,
+        "id": 28,
+        "totalMs": 19.799999997019768
+      },
+      {
+        "startedAt": 4095.8999999910593,
+        "completedAt": 4113,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.5,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 29,
+        "totalMs": 17.100000008940697
+      },
+      {
+        "startedAt": 4129.199999988079,
+        "completedAt": 4150.0999999940395,
+        "physicsWallMs": 4.9000000059604645,
+        "cpuEncodeMs": 0.5000000149011612,
+        "telemetryWaitMs": 4.5999999940395355,
+        "ticks": 2,
+        "id": 30,
+        "totalMs": 20.900000005960464
+      },
+      {
+        "startedAt": 4162.5,
+        "completedAt": 4182.5999999940395,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.699999988079071,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 31,
+        "totalMs": 20.099999994039536
+      },
+      {
+        "startedAt": 4195.79999999702,
+        "completedAt": 4216.79999999702,
+        "physicsWallMs": 4.799999997019768,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 4.4000000059604645,
+        "ticks": 2,
+        "id": 32,
+        "totalMs": 21
+      },
+      {
+        "startedAt": 4229.199999988079,
+        "completedAt": 4249.29999999702,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 33,
+        "totalMs": 20.100000008940697
+      },
+      {
+        "startedAt": 4262.5,
+        "completedAt": 4282.199999988079,
+        "physicsWallMs": 4.5,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 4,
+        "ticks": 2,
+        "id": 34,
+        "totalMs": 19.69999998807907
+      }
+    ],
+    "start": {
+      "lastId": 14,
+      "ticks": 59,
+      "level": 72.18430943212738
+    },
+    "health": {
+      "ready": true,
+      "mode": "3d-pbf",
+      "elapsedMs": 4232,
+      "frameCount": 58,
+      "completedFrameCount": 57,
+      "rendererFrameCount": 57,
+      "firstFrameMs": 2692.8999999910593,
+      "rendererKind": "ssfr",
+      "rendererSwitchError": null,
+      "rendererTransition": null,
+      "lastFrameAt": 4296.399999991059,
+      "particleCount": 4000,
+      "capacity": 12000,
+      "paused": false,
+      "hidden": false,
+      "queuePending": true,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "cameraYaw": 0.52,
+      "cameraPitch": -0.38,
+      "cameraMode": "orbit",
+      "cameraEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "cameraFwd": [
+        -0.46143501213586,
+        -0.37092046941298273,
+        -0.8059129822416509
+      ],
+      "simulationElapsedTime": 1.6333333333333324,
+      "guideElapsedTime": 1.6333333333333324,
+      "physicsTicks": 98,
+      "clock": {
+        "tickSeconds": 0.016666666666666666,
+        "maxTicksPerBatch": 4,
+        "activeSeconds": 1.4902000000178814,
+        "scheduledSeconds": 1.233333333333334,
+        "pendingSeconds": 0.013900000005960492,
+        "droppedSeconds": 0.24296666667858757,
+        "overloadSeconds": 0.22276666667560735,
+        "suspensionSeconds": 0.020200000002980233
+      }
+    },
+    "adapter": "nvidia",
+    "size": [
+      1280,
+      800
+    ]
+  },
+  {
+    "mode": "avant",
+    "drop": [
+      {
+        "startedAt": 3887.7999999970198,
+        "completedAt": 3908.7999999970198,
+        "physicsWallMs": 3.5,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 3.1000000089406967,
+        "ticks": 1,
+        "id": 16,
+        "totalMs": 21
+      },
+      {
+        "startedAt": 3921.0999999940395,
+        "completedAt": 3941.8999999910593,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 17,
+        "totalMs": 20.799999997019768
+      },
+      {
+        "startedAt": 3954.5,
+        "completedAt": 3977.5999999940395,
+        "physicsWallMs": 4.899999991059303,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 4.399999991059303,
+        "ticks": 2,
+        "id": 18,
+        "totalMs": 23.099999994039536
+      },
+      {
+        "startedAt": 3987.7999999970198,
+        "completedAt": 4009.0999999940395,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.8999999910593033,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 19,
+        "totalMs": 21.299999997019768
+      },
+      {
+        "startedAt": 4021.0999999940395,
+        "completedAt": 4047.8999999910593,
+        "physicsWallMs": 5,
+        "cpuEncodeMs": 0.7999999970197678,
+        "telemetryWaitMs": 4.4000000059604645,
+        "ticks": 2,
+        "id": 20,
+        "totalMs": 26.799999997019768
+      },
+      {
+        "startedAt": 4054.3999999910593,
+        "completedAt": 4076,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 21,
+        "totalMs": 21.600000008940697
+      },
+      {
+        "startedAt": 4087.7999999970198,
+        "completedAt": 4111,
+        "physicsWallMs": 4.899999991059303,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 22,
+        "totalMs": 23.200000002980232
+      },
+      {
+        "startedAt": 4121.199999988079,
+        "completedAt": 4142.699999988079,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 23,
+        "totalMs": 21.5
+      },
+      {
+        "startedAt": 4154.399999991059,
+        "completedAt": 4177.5,
+        "physicsWallMs": 4.9000000059604645,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 24,
+        "totalMs": 23.100000008940697
+      },
+      {
+        "startedAt": 4187.79999999702,
+        "completedAt": 4210.399999991059,
+        "physicsWallMs": 0.3999999910593033,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 25,
+        "totalMs": 22.599999994039536
+      },
+      {
+        "startedAt": 4221.0999999940395,
+        "completedAt": 4244.29999999702,
+        "physicsWallMs": 4.9000000059604645,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 4.4000000059604645,
+        "ticks": 2,
+        "id": 26,
+        "totalMs": 23.200000002980232
+      },
+      {
+        "startedAt": 4254.399999991059,
+        "completedAt": 4275.79999999702,
+        "physicsWallMs": 0.4000000059604645,
+        "cpuEncodeMs": 0.6000000089406967,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 27,
+        "totalMs": 21.400000005960464
+      },
+      {
+        "startedAt": 4287.79999999702,
+        "completedAt": 4310.79999999702,
+        "physicsWallMs": 5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 28,
+        "totalMs": 23
+      },
+      {
+        "startedAt": 4321,
+        "completedAt": 4342.5,
+        "physicsWallMs": 0.699999988079071,
+        "cpuEncodeMs": 0.8999999910593033,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 29,
+        "totalMs": 21.5
+      },
+      {
+        "startedAt": 4354.5,
+        "completedAt": 4378.899999991059,
+        "physicsWallMs": 4.799999997019768,
+        "cpuEncodeMs": 0.5999999940395355,
+        "telemetryWaitMs": 4.4000000059604645,
+        "ticks": 2,
+        "id": 30,
+        "totalMs": 24.399999991059303
+      },
+      {
+        "startedAt": 4387.699999988079,
+        "completedAt": 4411.29999999702,
+        "physicsWallMs": 0.5,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 31,
+        "totalMs": 23.600000008940697
+      },
+      {
+        "startedAt": 4421.0999999940395,
+        "completedAt": 4445.5999999940395,
+        "physicsWallMs": 5.0999999940395355,
+        "cpuEncodeMs": 0.7000000029802322,
+        "telemetryWaitMs": 4.5,
+        "ticks": 2,
+        "id": 32,
+        "totalMs": 24.5
+      },
+      {
+        "startedAt": 4454.5999999940395,
+        "completedAt": 4478.399999991059,
+        "physicsWallMs": 0.29999999701976776,
+        "cpuEncodeMs": 0.4999999850988388,
+        "telemetryWaitMs": 0,
+        "ticks": 2,
+        "id": 33,
+        "totalMs": 23.799999997019768
+      },
+      {
+        "startedAt": 4487.899999991059,
+        "completedAt": 4514.5,
+        "physicsWallMs": 6.100000008940697,
+        "cpuEncodeMs": 1.2999999970197678,
+        "telemetryWaitMs": 5,
+        "ticks": 2,
+        "id": 34,
+        "totalMs": 26.600000008940697
+      }
+    ],
+    "start": {
+      "lastId": 14,
+      "ticks": 63,
+      "level": 72.18430943212738
+    },
+    "health": {
+      "ready": true,
+      "mode": "3d-pbf",
+      "elapsedMs": 4450.79999999702,
+      "frameCount": 58,
+      "completedFrameCount": 57,
+      "rendererFrameCount": 57,
+      "firstFrameMs": 2726.2999999970198,
+      "rendererKind": "ssfr",
+      "rendererSwitchError": null,
+      "rendererTransition": null,
+      "lastFrameAt": 4521.899999991059,
+      "particleCount": 4000,
+      "capacity": 12000,
+      "paused": false,
+      "hidden": false,
+      "queuePending": true,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "cameraYaw": 0.52,
+      "cameraPitch": -0.38,
+      "cameraMode": "orbit",
+      "cameraEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "cameraFwd": [
+        -0.46143501213586,
+        -0.37092046941298273,
+        -0.8059129822416509
+      ],
+      "simulationElapsedTime": 1.6999999999999988,
+      "guideElapsedTime": 1.6999999999999988,
+      "physicsTicks": 102,
+      "clock": {
+        "tickSeconds": 0.016666666666666666,
+        "maxTicksPerBatch": 4,
+        "activeSeconds": 1.59209999999404,
+        "scheduledSeconds": 1.3000000000000007,
+        "pendingSeconds": 0.014200000002980231,
+        "droppedSeconds": 0.2778999999910593,
+        "overloadSeconds": 0.23983333333333332,
+        "suspensionSeconds": 0.03806666665772597
+      }
+    },
+    "adapter": "nvidia",
+    "size": [
+      1280,
+      800
+    ]
+  }
+]

@@ -97,6 +97,8 @@ async function boardDrop(seed, rollDegrees) {
   }, rollDegrees);
   let impact = null, crown = null, rest = null, finite = true;
   const births = new Map();
+  const firstSlots = new Set();
+  const tagView = new DataView(new ArrayBuffer(4));
   for (let t = 0; t <= 130; t++) {
     const state = await page.evaluate(ticks => window.smokeStep(ticks), t === 0 ? 0 : 1);
     finite &&= state.finite;
@@ -112,7 +114,15 @@ async function boardDrop(seed, rollDegrees) {
         const a = Math.abs(vx * along[0] + vz * along[1]), s = Math.abs(-vx * along[1] + vz * along[0]);
         return s > a;
       }).length;
-      crown = { points: rim.length, sideways };
+      for (const r of rim) firstSlots.add(r[0]);
+      const openEnds = rim.filter(r => {
+        tagView.setFloat32(0, r[8]);
+        return ((tagView.getUint32(0) >>> 16) & 0xfff) === r[0];
+      }).length;
+      const lowSide = rim.filter(r => (r[1] - state.body.p[0]) * rollDegrees < 0).length;
+      crown = { points: rim.length, sideways, openEnds, lowSide, extended: false };
+    } else if (crown && t <= impact + 5 && rim.some(r => !firstSlots.has(r[0]))) {
+      crown.extended = true;
     }
     const seen = new Set();
     for (const r of state.records) {
@@ -206,7 +216,7 @@ try {
   for (const rollDegrees of [25, -25]) for (const seed of [1, 2, 3]) drops.push(await boardDrop(seed, rollDegrees));
   const tap = await tapBubbles();
   for (const d of drops) {
-    console.log(`roll ${d.rollDegrees} seed ${d.seed}: crown ${d.crown?.points} (${d.crown?.sideways} sideways), `
+    console.log(`roll ${d.rollDegrees} seed ${d.seed}: crown ${d.crown?.points} (${d.crown?.sideways} sideways, ${d.crown?.openEnds} ends, ${d.crown?.lowSide} low side, extended ${d.crown?.extended}), `
       + `rail bubbles ${d.emitted}, under water at 150 ms ${d.under150ms}, median under ${quantile(d.underSeconds, 0.5).toFixed(3)} s, `
       + `rest ${d.rest.aboveLevel.toFixed(1)} above level, tilt ${d.rest.tiltDegrees.toFixed(1)}°, speed ${d.rest.speed.toFixed(1)}`);
   }
@@ -226,8 +236,10 @@ try {
     // 150 ms, median 0.10-0.15 s; floating bubbles +9.4 (|p90| 13.5), 4.4%.
     for (const d of drops) {
       assert(d.finite, 'non-finite whitewater record');
-      assert.equal(d.crown?.points, 32, 'the crown must open as one closed loop at contact');
-      assert(d.crown.sideways >= 24, `crown going sideways: ${d.crown.sideways}/32`);
+      assert(d.crown?.openEnds >= 2, 'the first sheet must have open ends');
+      assert(d.crown.extended, 'the wetting front must emit further sections during entry');
+      assert(d.crown.lowSide > d.crown.points / 2, 'first sheet must start on the plunging rail');
+      assert(d.crown.sideways >= 0.75 * d.crown.points, 'the sheet must spread sideways');
       assert(d.emitted >= 12 && d.emitted <= 60, `rail bubbles: ${d.emitted}`);
       assert(d.under150ms >= 5, `rail bubbles still under water at 150 ms: ${d.under150ms}`);
       assert(quantile(d.underSeconds, 0.5) >= 0.12, 'rail bubbles surface too fast');

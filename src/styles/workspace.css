@@ -12,6 +12,11 @@ canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
 #modebar{position:fixed;top:0;left:0;right:0;min-height:52px;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;pointer-events:none;background:var(--ui-panel);border-bottom:1px solid var(--ui-line);box-shadow:0 8px 30px rgba(0,0,0,.22);overflow-x:clip}
 #modebarPrimary,#modebarSecondary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space);pointer-events:none}
 #modebarSecondary{padding-top:6px;border-top:1px solid var(--ui-line)}
+#boardReplayControls:not([hidden]),.board-replay-angles{display:flex;align-items:center;flex-wrap:wrap;gap:4px;pointer-events:auto}
+#boardReplayControls{grid-column:1 / -1;font:600 var(--ui-fs)/1 var(--ui-font)}
+#boardReplayControls a{display:inline-flex;align-items:center;justify-content:center;min-width:var(--ui-hit);min-height:var(--ui-hit);padding:0 10px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);color:var(--ui-text);background:var(--ui-surface);text-decoration:none}
+#boardReplayControls a[aria-current="true"]{border-color:var(--ui-accent);background:var(--ui-fill-strong);color:var(--ui-accent)}
+#boardReplayControls a:focus-visible,#bootBoardReplay:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #fluidBar{display:flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap;grid-column:1 / -1}
 #fluidBar select{min-height:44px;max-width:100%;min-width:0;padding:0 10px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface)}
 #fluidDebugLabel{display:flex;flex:1;max-width:240px;min-width:130px}
@@ -76,6 +81,8 @@ body.show-debug:not(.menu) #debug{display:block}
 #helpDialog h2,#libraryDialog h2{margin:0 0 8px;font:650 var(--ui-fs-title)/1.3 var(--ui-font)}
 #helpDialog ul{margin:0 0 12px;padding-left:1.2em}
 #helpDialog li{margin:0 0 6px}
+.help-preference{display:flex;align-items:center;gap:8px;min-height:var(--ui-hit);margin-bottom:8px;cursor:pointer}
+body:not(.context-hints) [data-context-hint]{display:none}
 #libraryDialog p,#libraryCount{margin:0 0 10px;color:var(--ui-muted);font-size:var(--ui-fs-meta)}
 #libraryTitle{width:100%;box-sizing:border-box;margin:0 0 10px;padding:8px 10px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:var(--ui-fs)/1.3 var(--ui-font)}
 #libraryActions,#libraryCaptureRow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
@@ -223,6 +230,7 @@ body.mode3d .help-2d,body:not(.mode3d) .help-3d{display:none}
 #boot-row .boot-copy{display:block;font-size:14px;color:#b8cbd3;line-height:1.4;flex:1;overflow-wrap:break-word}
 #boot-row .boot-cta{display:inline-block;margin-top:14px;font:650 14px/1 system-ui,sans-serif;color:#67d7f3}
 #boot-guided{margin:28px 0 0;border:1px solid rgba(120,220,255,.16);border-radius:12px;background:#14242e;padding:4px 12px 12px}
+#bootBoardReplay{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 6px;min-height:var(--ui-hit);margin-top:8px;color:#67d7f3}
 #boot-guided-title{margin:0;font:650 16px/1.3 system-ui,sans-serif;color:#e8f4f8;cursor:pointer;padding:12px 0}
 #boot-guided-lead{margin:0 0 12px;color:#b8cbd3;font-size:14px;line-height:1.4;max-width:36em}
 #boot-guided-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
@@ -249,7 +257,6 @@ body.menu #guidedCoach{display:none!important}
 #boot-tech p{margin:0;padding:0 12px 12px}
 #boot-tech code{font-size:12px;color:#e8f4f8;overflow-wrap:anywhere}
 #boot ::selection{background:rgba(103,215,243,.35);color:#e8f4f8}
-#boot-hint{margin:14px 0 0;font-size:13px;color:#b8cbd3}
 #boot-status{margin:16px 0 0;font-size:14px;color:#67d7f3}
 @media (max-width:1199px){
   body:has(#panel:not(.closed)):not(.sheet-panel) #hud{max-width:min(28em,calc(100vw - var(--ui-panel-w) - 48px))}
@@ -259,6 +266,7 @@ body.menu #guidedCoach{display:none!important}
   #modebar:not(.more-open) #modebarSecondary{display:none}
   #modebar.more-open #modebarSecondary{display:flex;align-items:flex-start;max-height:min(42dvh,calc(100dvh - 96px));overflow:auto;overscroll-behavior:contain;padding-top:8px;pointer-events:auto}
   #modebarPrimary{flex-wrap:nowrap}
+  #modebarPrimary:has(#boardReplayControls:not([hidden])){flex-wrap:wrap}
 }
 @media (max-width:720px), (max-height:500px){
   :root{--ui-hit:44px}
@@ -279,6 +287,8 @@ body.menu #guidedCoach{display:none!important}
   #fluidBar{gap:4px}
   #fluidDebugLabel{min-width:90px}
   #modebarPrimary #tools,#modebarPrimary #playbar{display:contents}
+  #modebar:not(.more-open) :is(#o_slow,#camRecenter,#fluidBar,#waterBallStudio),
+  #modebar:not(.more-open) #o_step:disabled{display:none}
   #modebarPrimary #tools > .tool,#modebarPrimary #addBtn,#playbar button,#modebarMore{
     pointer-events:auto;min-width:0;width:auto;min-height:var(--ui-hit);height:var(--ui-hit);justify-content:center;padding:0 6px;font-size:12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text)
   }

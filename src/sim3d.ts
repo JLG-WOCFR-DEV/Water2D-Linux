@@ -1302,9 +1302,9 @@ export class Sim3D {
     if(this.ink)this.inkGeometryRevision++;
   }
 
-  spawn(frac = 1,lease?:GpuLease3D): void {
+  spawn(frac = 1, lease?: GpuLease3D, random = Math.random): void {
     if(this.ink&&(!Number.isFinite(frac)||frac<0||frac>1))throw new MaterialError('invalid');
-    this.materialSync(()=>{this.spawnUnreserved(frac);this.publishSeedTelemetry();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);
+    this.materialSync(()=>{this.spawnUnreserved(frac, random);this.publishSeedTelemetry();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);
   }
   /** Publish the final seed census without borrowing the step's zero scratch. */
   private publishSeedTelemetry(): void {
@@ -1320,7 +1320,7 @@ export class Sim3D {
     this.renderSelectedN = this.renderSurfaceN = this.N;
     this.renderInteriorStride = 1;
   }
-  private spawnUnreserved(frac = 1): void {
+  private spawnUnreserved(frac = 1, random = Math.random): void {
     this.renderProducerCurrent=false;
     this.spawnRenderDirty = true;
     this.measuredWaterLevel = null;
@@ -1353,10 +1353,10 @@ export class Sim3D {
         const oz = (ly & 1) ? s * 0.5 : 0;
         const j = 7.5;
         data[i*4]   = Math.min(this.boxMax[0] - M, Math.max(this.boxMin[0] + M,
-          this.boxMin[0] + M + x0 + s/2 + x * s + ox + (Math.random() - 0.5) * j));
-        data[i*4+1] = M + s/2 + ly * s + (Math.random() - 0.5) * j;
+          this.boxMin[0] + M + x0 + s/2 + x * s + ox + (random() - 0.5) * j));
+        data[i*4+1] = M + s/2 + ly * s + (random() - 0.5) * j;
         data[i*4+2] = Math.min(this.boxMax[2] - M, Math.max(this.boxMin[2] + M,
-          this.boxMin[2] + M + z0 + s/2 + z * s + oz + (Math.random() - 0.5) * j));
+          this.boxMin[2] + M + z0 + s/2 + z * s + oz + (random() - 0.5) * j));
         data[i*4+3] = 1;
         i++;
       }

@@ -132,6 +132,7 @@ export const VIEW_OPTIONS_2D: { value: string; label: string }[] = [
 export type PanelMode = '2d' | 'pbf' | 'flex' | '3d';
 export type UiDepth = 'simple' | 'expert';
 export const UI_DEPTH_KEY = 'water2d.uiDepth';
+const CONTEXT_HINTS_KEY = 'water2d.contextHints';
 
 export function parseUiDepth(raw: unknown): UiDepth {
   return raw === 'expert' ? 'expert' : 'simple';
@@ -383,6 +384,19 @@ export function setPanelMode(mode: PanelMode): void {
   if (!is3) paintLampCapability('2d');
   document.body.classList.toggle('mode3d', is3);
   document.body.classList.toggle('modeflex', mode === 'flex');
+  const replayControls = document.getElementById('boardReplayControls');
+  if (replayControls) {
+    const url = new URLSearchParams(location.search);
+    const angle = url.get('boardReplay');
+    const currentAngle = [...replayControls.querySelectorAll<HTMLAnchorElement>('[data-board-angle]')]
+      .find(link => link.dataset.boardAngle === angle);
+    replayControls.hidden = !is3 || mode === 'flex' || !currentAngle;
+    for (const link of replayControls.querySelectorAll('[aria-current]')) link.removeAttribute('aria-current');
+    if (!replayControls.hidden && currentAngle) {
+      currentAngle.setAttribute('aria-current', 'true');
+      document.getElementById('boardReplayAgain')?.setAttribute('href', currentAngle.href);
+    }
+  }
   const tools = document.getElementById('tools');
   if (tools) tools.hidden = false;
   const ball = tools?.querySelector<HTMLButtonElement>('button[data-tool="ball"]');
@@ -675,6 +689,17 @@ export function wirePanelChrome(): void {
 
   const addBtn = document.getElementById('addBtn');
   const helpBtn = document.getElementById('helpBtn');
+  const contextHints = document.querySelector<HTMLInputElement>('#contextHints');
+  if (contextHints) {
+    let enabled = false;
+    try { enabled = localStorage.getItem(CONTEXT_HINTS_KEY) === 'true'; } catch { /* stockage indisponible */ }
+    contextHints.checked = enabled;
+    document.body.classList.toggle('context-hints', enabled);
+    contextHints.addEventListener('change', () => {
+      document.body.classList.toggle('context-hints', contextHints.checked);
+      try { localStorage.setItem(CONTEXT_HINTS_KEY, String(contextHints.checked)); } catch { /* stockage indisponible */ }
+    });
+  }
   const setHelpOpen = (open: boolean) => {
     if (open) {
       setAddMenuOpen(false);

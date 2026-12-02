@@ -1,0 +1,210 @@
+[
+ {
+  "run": 1,
+  "raster": "0",
+  "setup": {
+   "size": [
+    1280,
+    800
+   ],
+   "primaryRaster": false,
+   "hasRasterPipe": false,
+   "bg": false,
+   "views": false,
+   "rangeBuf": false,
+   "layout": false,
+   "ranges": [
+    [
+     0,
+     18494
+    ],
+    [
+     18494,
+     4800
+    ],
+    [
+     23294,
+     22556
+    ],
+    [
+     45850,
+     1080
+    ],
+    [
+     46930,
+     1080
+    ]
+   ],
+   "level": 70.96890785382385
+  },
+  "health": {
+   "rendererError": null,
+   "simulationError": null,
+   "fatal": null,
+   "lastErr": null
+  },
+  "errors": [],
+  "shadeMedian": 10.534784,
+  "shadeP95": 13.384192,
+  "rasterMedian": 0,
+  "totalMedian": 11.990431999999998,
+  "totalP95": 14.836480000000002,
+  "passes": 26
+ },
+ {
+  "run": 2,
+  "raster": "1",
+  "setup": {
+   "size": [
+    1280,
+    800
+   ],
+   "primaryRaster": true,
+   "hasRasterPipe": true,
+   "bg": true,
+   "views": true,
+   "rangeBuf": true,
+   "layout": true,
+   "ranges": [
+    [
+     0,
+     18494
+    ],
+    [
+     18494,
+     4800
+    ],
+    [
+     23294,
+     22556
+    ],
+    [
+     45850,
+     1080
+    ],
+    [
+     46930,
+     1080
+    ]
+   ],
+   "level": 70.143690202771
+  },
+  "health": {
+   "rendererError": null,
+   "simulationError": null,
+   "fatal": null,
+   "lastErr": null
+  },
+  "errors": [],
+  "shadeMedian": 6.214336,
+  "shadeP95": 9.539616,
+  "rasterMedian": 0.199328,
+  "totalMedian": 7.86384,
+  "totalP95": 11.188512,
+  "passes": 27
+ },
+ {
+  "run": 3,
+  "raster": "1",
+  "setup": {
+   "size": [
+    1280,
+    800
+   ],
+   "primaryRaster": true,
+   "hasRasterPipe": true,
+   "bg": true,
+   "views": true,
+   "rangeBuf": true,
+   "layout": true,
+   "ranges": [
+    [
+     0,
+     18494
+    ],
+    [
+     18494,
+     4800
+    ],
+    [
+     23294,
+     22556
+    ],
+    [
+     45850,
+     1080
+    ],
+    [
+     46930,
+     1080
+    ]
+   ],
+   "level": 70.5346914520157
+  },
+  "health": {
+   "rendererError": null,
+   "simulationError": null,
+   "fatal": null,
+   "lastErr": null
+  },
+  "errors": [],
+  "shadeMedian": 6.154592,
+  "shadeP95": 9.653824,
+  "rasterMedian": 0.200064,
+  "totalMedian": 7.802047999999999,
+  "totalP95": 11.304447999999999,
+  "passes": 27
+ },
+ {
+  "run": 4,
+  "raster": "0",
+  "setup": {
+   "size": [
+    1280,
+    800
+   ],
+   "primaryRaster": false,
+   "hasRasterPipe": false,
+   "bg": false,
+   "views": false,
+   "rangeBuf": false,
+   "layout": false,
+   "ranges": [
+    [
+     0,
+     18494
+    ],
+    [
+     18494,
+     4800
+    ],
+    [
+     23294,
+     22556
+    ],
+    [
+     45850,
+     1080
+    ],
+    [
+     46930,
+     1080
+    ]
+   ],
+   "level": 70.143690202771
+  },
+  "health": {
+   "rendererError": null,
+   "simulationError": null,
+   "fatal": null,
+   "lastErr": null
+  },
+  "errors": [],
+  "shadeMedian": 10.64336,
+  "shadeP95": 13.589088,
+  "rasterMedian": 0,
+  "totalMedian": 12.0912,
+  "totalP95": 15.038688,
+  "passes": 26
+ }
+]

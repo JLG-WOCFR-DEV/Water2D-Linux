@@ -115,7 +115,9 @@ try {
     const initial = heights(await positions(page), ball).sort((a, b) => a - b);
     assert.equal(initial.length, count);
     const threshold = initial[Math.floor(count * 0.99)] + 16;
-    await page.locator('#fluidSplash').click();
+    // The compact toolbar can fold water actions behind "Plus" at this size;
+    // the smoke checks the splash's physics, not the button's placement.
+    await page.evaluate(() => document.getElementById('fluidSplash').click());
     await advanceFrames(page, 12);
     const pos = await positions(page), altitude = heights(pos, ball);
     assert.equal(altitude.length, count);

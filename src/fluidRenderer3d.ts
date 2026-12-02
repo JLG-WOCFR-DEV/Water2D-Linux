@@ -1,3 +1,4 @@
+import { primaryRasterRequested3D } from './sceneRaster3d';
 import { BillboardRenderer3D } from './billboardRender3d';
 import { HeightfieldRenderer3D } from './heightfieldRender3d';
 import type { HeightfieldRenderSource3D } from './heightfieldSurface3d';
@@ -188,7 +189,9 @@ export async function createFluidRenderer3D(
   signal?.throwIfAborted();
   const renderer = kind === 'billboard' ? await BillboardRenderer3D.create(canvas, device)
     : kind === 'heightfield' ? await HeightfieldRenderer3D.create(canvas, device, signal)
-    : await Render3D.create(canvas, device, { aniso: true, hybrid: kind === 'hybrid', signal });
+    : await Render3D.create(canvas, device, {
+      aniso: true, hybrid: kind === 'hybrid', primaryRaster: primaryRasterRequested3D(), signal,
+    });
   if (signal?.aborted) { renderer.destroy(); signal.throwIfAborted(); }
   return renderer;
 }
@@ -218,7 +221,7 @@ export function resizableTargetBytes3D(
   if (kind === 'heightfield') return heightfieldRenderTargetBytes3D(width, height, offscreen);
   const field = ssfrFieldSize(width, height, fullResolutionPixelBudget);
   const bloom = bloomFieldSize(width, height);
-  return ssfrRenderTargetBytes3D(width, height, field.fw, field.fh, bloom.bw, bloom.bh, offscreen);
+  return ssfrRenderTargetBytes3D(width, height, field.fw, field.fh, bloom.bw, bloom.bh, offscreen, primaryRasterRequested3D());
 }
 
 /** Attend la dernière soumission avant de libérer les seules ressources du renderer sortant. */

@@ -13,8 +13,13 @@ import { HYBRID_SHEET_WGSL } from '../../hybridSheet3d';
 import { LOCAL_LIGHTS_3D_WGSL } from '../../localLights3d';
 import { HEIGHTFIELD_GUIDE_WGSL } from './heightfieldGuide';
 import { WATER_MATERIAL_OPTICS_WGSL } from '../../ssfrOptics3d';
+import { SCENE_RASTER_KIND, SCENE_RASTER_SHADE_BINDINGS_WGSL } from '../../sceneRaster3d';
 
-export function shadeProgramWithTargets(writeOpaqueDistance: boolean): string {
+/**
+ * With rasterPrimary, primary rays read the tank frame and tap hits from the
+ * scene raster targets (src/sceneRaster3d.ts) instead of traversing their BVH.
+ */
+export function shadeProgramWithTargets(writeOpaqueDistance: boolean, rasterPrimary = false): string {
   return /* wgsl */`
 // src/shaders/3d/shade.wgsl
 struct R3P {
@@ -63,7 +68,7 @@ struct Ssfr {
 @group(0) @binding(17) var<storage, read> waveState : array<vec2f>;
 @group(0) @binding(18) var texBack : texture_2d<f32>;
 @group(0) @binding(19) var texCaustic : texture_2d<f32>;
-${HEIGHTFIELD_GUIDE_WGSL}
+${rasterPrimary ? SCENE_RASTER_SHADE_BINDINGS_WGSL : ''}${HEIGHTFIELD_GUIDE_WGSL}
 ${ENV_SKY_WGSL}
 ${CAUSTIC_SUN_FADE_WGSL}
 ${SHEET_SOLAR_SPEC_WGSL}
@@ -1891,7 +1896,17 @@ fn shadeColor(distance: f32, color: vec4f) -> FOut {
     }
   }
 
-  if (!invisibleTank() || ENV.extra.z < 0.5) {
+${rasterPrimary ? `  // The raster pass applied the same visibility rules and kept the nearest of
+  // the frame and the tap; only analytic geometry remains to compare.
+  let rasterPx = vec2i(in.pos.xy);
+  let raster = textureLoad(rasterHit, rasterPx, 0);
+  if (raster.y > 0.5 && raster.x > 0.02 && raster.x < tHit) {
+    let rasterN = textureLoad(rasterNormal, rasterPx, 0);
+    let rasterHitInfo = TapHit(raster.x, rasterN.xyz, textureLoad(rasterAlbedo, rasterPx, 0).rgb, raster.z, raster.w, rasterN.w);
+    // tapMaterial and sceneAssetMaterial shade both kinds alike (kind ${SCENE_RASTER_KIND.tap} is the tap).
+    col = sceneAssetMaterial(rasterHitInfo, rd, sunDir(), keyI(), fillI());
+    tHit = raster.x;
+  }` : `  if (!invisibleTank() || ENV.extra.z < 0.5) {
     if (!invisibleTank()) {
       let frameHit = tankAssetSurface(ro, rd, tHit);
       if (frameHit.distance > 0.02) {
@@ -1906,7 +1921,7 @@ fn shadeColor(distance: f32, color: vec4f) -> FOut {
         tHit = tapHit.distance;
       }
     }
-  }
+  }`}
 
   // L4 : pas de sphère émissive monde (rayon 8, glow 1.2+intensité).
   // Le marqueur d'éditeur est DOM ; l'émission réelle vient de localLights3D.

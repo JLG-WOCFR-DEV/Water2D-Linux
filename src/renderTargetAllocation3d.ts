@@ -1,3 +1,4 @@
+import { sceneRasterBytes3D } from './sceneRaster3d';
 /** Estimates only renderer-owned, resizable render targets, not driver or swapchain memory. */
 export const RENDER_TARGET_CANDIDATE_LIMIT_3D = 384 * 1024 * 1024;
 export const RENDER_TARGET_TRANSITION_LIMIT_3D = 768 * 1024 * 1024;
@@ -18,12 +19,13 @@ export interface RenderTargetBudget3D {
 
 export function ssfrRenderTargetBytes3D(
   width: number, height: number, fieldWidth: number, fieldHeight: number,
-  bloomWidth: number, bloomHeight: number, offscreen: boolean,
+  bloomWidth: number, bloomHeight: number, offscreen: boolean, sceneRaster = false,
 ): number {
   // Five field colors, one field depth, two history depths; scene and two
   // history colors at viewport size; two quarter-resolution bloom colors.
+  // The primary-hit raster adds three colors and a depth at viewport size.
   return 60 * fieldWidth * fieldHeight + (24 + (offscreen ? 4 : 0)) * width * height
-    + 16 * bloomWidth * bloomHeight;
+    + 16 * bloomWidth * bloomHeight + (sceneRaster ? sceneRasterBytes3D(width, height) : 0);
 }
 
 export function heightfieldRenderTargetBytes3D(width: number, height: number, offscreen: boolean): number {

@@ -242,7 +242,7 @@ describe('barre compacte G16', () => {
     expect(primary).toContain('id="camRecenter"');
     expect(html).toContain('id="insp_float"');
     expect(primary).toContain('id="modebarMore"');
-    expect(primary).toContain('aria-controls="modebarSecondary"');
+    expect(primary).toContain('aria-controls="modebarSecondary o_slow camRecenter fluidBar waterBallStudio"');
     expect(primary).not.toContain('id="o_library"');
     expect(primary).not.toContain('id="bootHome"');
     expect(secondary).toContain('id="bootHome"');
@@ -275,6 +275,18 @@ describe('dialogues et menu G17', () => {
     expect(html).toContain('role="menu"');
   });
 
+  it('propose les conseils facultatifs dans le dialogue Aide', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const help = html.match(/<dialog id="helpDialog"[\s\S]*?<\/dialog>/)?.[0];
+    expect(help).toMatch(/<input type="checkbox" id="contextHints">/);
+    expect(help).toContain('2 ouvre la coupe, 3 le bassin et 4 l’eau et les objets.');
+    expect(workspace).toContain('body:not(.context-hints) [data-context-hint]{display:none}');
+    expect(html).toMatch(/id="insp_hint" data-context-hint hidden/);
+    expect(html).toMatch(/id="guidedCoach" hidden/);
+    expect(html).toMatch(/id="actionStatus" class="sr-only" role="status"/);
+    expect(html).toMatch(/id="qualityEffective" class="hint" hidden/);
+  });
+
   it('cycle les items du menu Ajouter', () => {
     expect(cycleMenuIndex(0, 1, 4)).toBe(1);
     expect(cycleMenuIndex(3, 1, 4)).toBe(0);
@@ -301,6 +313,19 @@ describe('dialogues et menu G17', () => {
     expect(fluid).toContain('id="fluidWater"');
     expect(fluid.indexOf('id="fluidWater"')).toBeLessThan(fluid.indexOf('id="fluidParticles"'));
     expect(fluid.indexOf('id="fluidParticles"')).toBeLessThan(fluid.indexOf('id="fluidSplash"'));
+  });
+});
+
+describe('commandes du rejeu de la planche', () => {
+  it('ouvre une scène dédiée depuis l’accueil et expose les trois inclinaisons', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const home = html.match(/<a id="bootBoardReplay"[^>]+>/)?.[0];
+    expect(home).toContain('boardReplay=25');
+    expect(html).toMatch(/id="boardReplayControls"[^>]* hidden/);
+    for (const angle of [-25, 0, 25]) {
+      expect(html).toContain(`data-board-angle="${angle}" href="?mode=3d&amp;boardReplay=${angle}"`);
+    }
+    expect(html).toMatch(/id="boardReplayAgain"[^>]+>Rejouer<\/a>/);
   });
 });
 

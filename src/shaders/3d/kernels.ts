@@ -2224,6 +2224,55 @@ fn rimOutward(dir: vec3f, extents: vec3f, q: vec4f, slope: vec2f, board: bool) -
   return side / max(length(side), 1e-6);
 }
 
+// Emit only the strip the descending hull swept through the water plane this
+// step. In ellipsoid coordinates the contact front is at acos(-depth/extent).
+// Each new strip ends in a self-link, so it cannot close across the dry rail.
+fn emitBoardFront(bd: vec4f, q: vec4f, extents: vec3f, normal: vec3f, slope: vec2f,
+                  level: f32, firstAngle: f32, lastAngle: f32, extent: f32, depth: f32,
+                  velocity: vec3f, omega: vec3f, impact: f32, tilt: f32, seed: f32) {
+  let end = min(lastAngle, 1.52);
+  if (end <= firstAngle + 0.001) { return; }
+  let flat = tilt < 0.13;
+  var across = vec3f(1, 0, 0);
+  if (!flat) { across = normalize(vec3f(-normal.x, 0, -normal.z)); }
+  let edge = vec3f(-across.z, 0, across.x);
+  let rails = select(1u, 2u, flat);
+  let count = u32(ceil((end - firstAngle) * 6.0)) + 1u;
+  let total = 2u * rails * count;
+  let cap = min(WP.cap, CAPWW);
+  if (cap < total || atomicAdd(&counters[8], total) + total > MAX_WW_SPAWN) { return; }
+  let base = atomicAdd(&counters[9], total) % cap;
+  for (var k = 0u; k < total; k++) {
+    let rec = ((base + k) % cap) * 2u;
+    if (ww[rec].w > 0.02 && ww[rec+1u].w < 0.0) { return; }
+  }
+  for (var strip = 0u; strip < 2u * rails; strip++) {
+    let side = select(across, -across, strip >= 2u);
+    let start = select(-normal, normalize(side - vec3f(0, 0.45, 0)), flat);
+    for (var k = 0u; k < count; k++) {
+      let theta = mix(firstAngle, end, f32(k) / f32(count-1u));
+      let wing = select(-1.0, 1.0, (strip & 1u) != 0u);
+      let unit = start * cos(theta) + wing * edge * sin(theta);
+      let arm = qRotate(q, unit * extents);
+      let direction = qRotate(q, (side * cos(theta) + wing * edge * sin(theta)) / extents).xz;
+      let outward = direction / max(length(direction), 1e-6);
+      let pointVelocity = velocity + cross(omega, arm);
+      let speed = clamp(-pointVelocity.y + dot(slope, pointVelocity.xz), 0.0, 440.0);
+      let grain = hash11(seed + f32(strip * count + k) * 13.71);
+      let launch = vec3f(outward.x, 0.0, outward.y) * speed * (0.50 + 0.12 * grain)
+                 + vec3f(velocity.x * 0.62, speed * (0.22 + 0.13 * cos(theta) + 0.08 * grain), velocity.z * 0.62);
+      let xz = bd.xz + arm.xz;
+      let y = level + dot(slope, arm.xz);
+      let age = clamp((depth + extent * cos(theta)) / impact, 0.0, WP.dt);
+      let pos = vec3f(xz.x, y + 1.0, xz.y) + (launch - pointVelocity * vec3f(1,0,1)) * age;
+      let slot = (base + strip * count + k) % cap;
+      let next = select((slot + 1u) % cap, slot, k+1u == count);
+      ww[slot * 2u] = vec4f(pos, 0.49 + 0.06 * grain - age);
+      ww[slot * 2u + 1u] = vec4f(launch, crownTag(next, y, grain));
+    }
+  }
+}
+
 // Bubbles per second shed by a rail that keeps sinking at a steep tilt.
 const RAIL_BUBBLE_RATE : f32 = 1500.0;
 
@@ -2231,15 +2280,36 @@ const RAIL_BUBBLE_RATE : f32 = 1500.0;
 // rail (or across the nose on a pitched entry) and starts each bubble below
 // the lowest support point, so bubbles start deeper as the rail sinks.
 fn emitRailBubbles(count : u32, seedBase : f32, bd : vec4f, q : vec4f, normal : vec3f, extents : vec3f,
-                   lowArm : vec3f, waterNormal : vec3f, v : vec3f, omega : vec3f, carry : f32) {
+                   lowArm : vec3f, waterNormal : vec3f, v : vec3f, omega : vec3f, carry : f32, underFace : bool) {
   let cap = min(WP.cap, CAPWW);
-  let edge = normalize(cross(normal, vec3f(0, 1, 0)));
+  let edge = cross(normal, vec3f(0, 1, 0));
+  let edgeDir = edge / max(length(edge), 1e-6);
   for (var k = 0u; k < count; k++) {
     let seed = seedBase + 13.71 * f32(k);
     let offset = 0.7 * ((f32(k) + hash11(seed)) / f32(count) - 0.5);
-    let arm = qRotate(q, (edge * offset - normal * sqrt(1.0 - offset*offset)) * extents);
+    var surface = edgeDir * offset - normal * sqrt(1.0 - offset*offset);
+    // Keep about one third of the trapped air below the hull. The rest
+    // fragments near the two rails as the film is squeezed sideways.
+    let escaping = underFace && k % 3u != 0u;
+    let side = select(-1.0, 1.0, k % 2u == 0u);
+    if (underFace) {
+      let phi = 6.2831853 * hash11(seed + 3.2);
+      let radial = 0.48 * sqrt(hash11(seed + 1.5));
+      var footprint = radial * vec2f(cos(phi), sin(phi));
+      if (escaping) {
+        let aft = 1.1 * (hash11(seed + 1.5) - 0.5);
+        let rail = sqrt(1.0 - aft*aft);
+        footprint = vec2f(side * rail * mix(0.75, 0.94, hash11(seed + 3.2)), aft);
+      }
+      surface = vec3f(footprint.x, -sign(normal.y) * sqrt(1.0 - dot(footprint, footprint)), footprint.y);
+    }
+    let arm = qRotate(q, surface * extents);
     let radius = bubbleSampleRadius(hash11(seed + 11.3), 0.65, 1.8);
-    let clearance = radius + 3.0 + 4.0 * hash11(seed + 7.9);
+    let motion = v + cross(omega, arm);
+    let plunge = max(0.0, -dot(motion, waterNormal));
+    let filmTravel = select(0.0, min(0.035 * plunge, 2.0 * extents.y), underFace && !escaping);
+    let gap = select(3.0, 0.8, escaping) + select(4.0, 2.0, escaping) * hash11(seed + 7.9);
+    let clearance = radius + gap + filmTravel;
     // Stay below the lowest support plane even on a steep entry.
     let pos = bd.xyz + arm - waterNormal * (dot(arm - lowArm, waterNormal) + clearance);
     if (any(pos < vec3f(P.minX, P.minY, P.minZ) + radius) ||
@@ -2247,9 +2317,13 @@ fn emitRailBubbles(count : u32, seedBase : f32, bd : vec4f, q : vec4f, normal : 
     if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
     let slot = atomicAdd(&counters[9], 1u) % cap;
     if (ww[slot * 2u].w > 0.02 && ww[slot * 2u + 1u].w < 0.0) { continue; }
-    let motion = v + cross(omega, arm);
+    var launch = carry * motion;
+    if (escaping) {
+      let railward = qRotate(q, vec3f(side, 0, 0));
+      launch += (railward - waterNormal * dot(railward, waterNormal)) * min(0.8 * plunge, 190.0);
+    }
     ww[slot * 2u] = vec4f(pos, 1.2);
-    ww[slot * 2u + 1u] = vec4f(carry * motion, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));
+    ww[slot * 2u + 1u] = vec4f(launch, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));
   }
 }
 
@@ -2294,6 +2368,21 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     let penetration = depth + planeExtent;
     // A thin board can pass through the whole waterline between samples.
     let entering = impact > 60.0 && penetration > 0.0 && penetration <= impact * WP.dt;
+    let waterNormal = normalize(vec3f(-slope.x, 1.0, -slope.y));
+    let tilt = length(cross(qRotate(q, vec3f(0, 1, 0)), waterNormal));
+    if (board && impact > 60.0 && penetration > 0.0) {
+      let firstAngle = acos(clamp((impact * WP.dt - depth) / planeExtent, -1.0, 1.0));
+      let lastAngle = acos(clamp(-depth / planeExtent, -1.0, 1.0));
+      emitBoardFront(bd, q, extents, normal, slope, waterY, firstAngle, lastAngle, planeExtent, depth, v, omega, impact, tilt, h);
+    }
+    // Approximate fragments of the thin air film as the underside wets.
+    let filmDepth = 0.6 * extents.y;
+    if (board && tilt <= 0.09 && impact > 60.0 && penetration >= filmDepth
+        && penetration - impact * WP.dt < filmDepth) {
+      let amount = smoothstep(60.0, 230.0, impact);
+      let count = u32(round(clamp(7.0 * amount * WP.scale, 0.0, 12.0)));
+      emitRailBubbles(count, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22, true);
+    }
     if (abs(depth) >= planeExtent && !entering) { return; }
     let d = select(depth / planeExtent, min(depth / planeExtent, -0.35), entering);
     let tangent = normalize(cross(normal, select(vec3f(1,0,0), vec3f(0,0,1), abs(normal.x) > 0.9)));
@@ -2331,8 +2420,6 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         ww[slot * 2u + 1u] = vec4f(drift.x, 0.0, drift.y, BOARD_WAKE);
       }
     }
-    let waterNormal = normalize(vec3f(-slope.x, 1.0, -slope.y));
-    let tilt = length(cross(qRotate(q, vec3f(0, 1, 0)), waterNormal));
     // After the first contact, a tilted rail that keeps sinking keeps
     // entraining air, at a rate set by its tilt and its sinking speed.
     if (board && !entering && tilt > 0.09 && penetration > 0.0) {
@@ -2340,8 +2427,17 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
                    * WP.dt * clamp(WP.scale, 0.0, 2.0);
       let count = u32(min(floor(expected + hash11(h * 71.3 + 5.0)), 12.0));
       if (count > 0u) {
-        emitRailBubbles(count, h * 517.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.6);
+        emitRailBubbles(count, h * 517.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.6, false);
       }
+    }
+    if (board && impact > 60.0) {
+      // The first contact of a tilted rail releases a small burst of air.
+      if (entering && tilt > 0.09) {
+        let amount = smoothstep(0.09, 0.55, tilt) * smoothstep(60.0, 260.0, impact);
+        let bubbles = u32(round(clamp((2.0 + 5.0 * amount) * WP.scale, 0.0, 9.0)));
+        emitRailBubbles(bubbles, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22, false);
+      }
+      return;
     }
     // A descending rim crosses this level once. Reserve an entire closed loop
     // so pool pressure cannot leave half a crown at birth. A negative tag
@@ -2354,8 +2450,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       let base = atomicAdd(&counters[9], count) % cap;
       for (var k = 0u; k < count; k++) {
         let rec = ((base + k) % cap) * 2u;
-        // A board impact can displace old particles, but never cut another live sheet.
-        if (ww[rec].w > 0.02 && (!board || ww[rec + 1u].w < 0.0)) { return; }
+        if (ww[rec].w > 0.02) { return; }
       }
       for (var k = 0u; k < count; k++) {
         let grain = hash11(f32(k) * 13.71 + h * 293.0);
@@ -2373,10 +2468,10 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         let lobe = mix(hash11(seed + knot * 9.71), hash11(seed + ((knot+1.0) % 7.0) * 9.71),
                        smoothstep(0.0, 1.0, fract(cell)));
         let pointVelocity = v + cross(omega, arm);
-        let front = dot(pointVelocity.xz, radial) / max(select(spd, length(pointVelocity), board), 1.0);
+        let front = dot(pointVelocity.xz, radial) / max(spd, 1.0);
         let finger = clamp(0.55 * lobe + 0.45 * grain + 0.27 * front, 0.0, 1.0);
         let thickness = clamp(0.81 * grain + 0.45 * lobe + 0.16 * front - 0.12, 0.0, 1.0);
-        let spread = select(0.84, 0.53, board) * (0.66 + 0.60 * lobe + 0.20 * grain + 0.18 * front);
+        let spread = 0.84 * (0.66 + 0.60 * lobe + 0.20 * grain + 0.18 * front);
         let lateral = radial * speed * spread + v.xz * 0.62;
         let xz = bd.xz + arm.xz + radial;
         let pos = vec3f(xz.x, waterY + dot(slope, xz - bd.xz) + 1.5, xz.y);
@@ -2384,12 +2479,6 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         let next = (base + ((k + 1u) % count)) % cap;
         ww[slot * 2u] = vec4f(pos, 0.466 + 0.080 * lobe + 0.023 * grain);
         ww[slot * 2u + 1u] = vec4f(lateral.x, speed * (0.35 + 0.52 * finger * finger), lateral.y, crownTag(next, pos.y - 1.5, thickness));
-      }
-      // The first contact of a tilted rail releases a small burst of air.
-      if (board && tilt > 0.09) {
-        let amount = smoothstep(0.09, 0.55, tilt) * smoothstep(60.0, 260.0, impact);
-        let bubbles = u32(round(clamp((2.0 + 5.0 * amount) * WP.scale, 0.0, 9.0)));
-        emitRailBubbles(bubbles, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22);
       }
       return;
     }

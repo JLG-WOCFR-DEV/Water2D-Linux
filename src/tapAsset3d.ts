@@ -71,6 +71,11 @@ export class SceneAsset3D {
   private readonly bodyAlbedo: GPUTexture;
   private readonly data = new Float32Array(28);
   readonly triangleCount: number;
+  /** Triangle [first, count] of the tap, tank, duck, ball and surfboard meshes. */
+  readonly triangleRanges: [number, number][];
+  /** Triangles readable from a vertex shader, for the primary-hit raster pass. */
+  readonly rasterLayout: GPUBindGroupLayout;
+  readonly rasterBindGroup: GPUBindGroup;
   private readonly ranges: [number, number][];
   private refs = 0;
   private alive = true;
@@ -113,6 +118,12 @@ export class SceneAsset3D {
       const mesh = packMeshBvhs(meshes);
       this.ranges = mesh.ranges;
       this.triangleCount = meshes.reduce((n, m) => n + m.triangleCount, 0);
+      let firstTriangle = 0;
+      this.triangleRanges = meshes.map(m => {
+        const range: [number, number] = [firstTriangle, m.triangleCount];
+        firstTriangle += m.triangleCount;
+        return range;
+      });
       const buffer = (label: string, data: ArrayBuffer) => {
         const b = resources.own(device.createBuffer({
           label,
@@ -169,6 +180,24 @@ export class SceneAsset3D {
           { binding: 6, resource: this.bodyAlbedo.createView({ dimension: '2d-array' }) },
         ],
       });
+      this.rasterLayout = device.createBindGroupLayout({
+        label: 'scene.raster',
+        entries: [
+          { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+          { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+          { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+          { binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } },
+        ],
+      });
+      this.rasterBindGroup = device.createBindGroup({
+        layout: this.rasterLayout,
+        entries: [
+          { binding: 1, resource: { buffer: this.triangles } },
+          { binding: 2, resource: { buffer: this.params } },
+          { binding: 3, resource: this.pbr.sampler },
+          { binding: 6, resource: this.bodyAlbedo.createView({ dimension: '2d-array' }) },
+        ],
+      });
     } catch (error) { resources.dispose(); throw error; }
   }
   update(env: ArrayLike<number> | null): void {
@@ -220,21 +249,24 @@ struct TapParams { originScale: vec4f, flags: vec4f, tankOrigin: vec4f, tankScal
 @group(1) @binding(2) var<uniform> tapParams: TapParams;
 @group(1) @binding(6) var sceneBodyAlbedo: texture_2d_array<f32>;
 struct TapHit { distance: f32, normal: vec3f, color: vec3f, roughness: f32, metallic: f32, selected: f32 }
-fn tapBoxHit(ro: vec3f, rd: vec3f, lo: vec3f, hi: vec3f, limit: f32) -> bool {
-  var near = 0.0; var far = limit;
-  for (var k=0u; k<3u; k++) {
-    if (abs(rd[k]) < 1e-9) { if (ro[k]<lo[k] || ro[k]>hi[k]) { return false; } }
-    else { let a=(lo[k]-ro[k])/rd[k]; let b=(hi[k]-ro[k])/rd[k]; near=max(near,min(a,b)); far=min(far,max(a,b)); }
-  }
-  return far >= near;
+fn tapBoxHit(ro: vec3f, rd: vec3f, parallel: vec3<bool>, lo: vec3f, hi: vec3f, limit: f32) -> bool {
+  if (any(select(vec3<bool>(false), ro < lo, parallel)) || any(select(vec3<bool>(false), ro > hi, parallel))) { return false; }
+  let a = (lo - ro) / rd;
+  let b = (hi - ro) / rd;
+  let near = select(min(a, b), vec3f(0.0), parallel);
+  let far = select(max(a, b), vec3f(limit), parallel);
+  return min(limit, min(far.x, min(far.y, far.z))) >= max(0.0, max(near.x, max(near.y, near.z)));
 }
 fn sceneMeshSurface(ro: vec3f, rd: vec3f, maxDistance: f32, first: u32, end: u32, lod: f32) -> TapHit {
   var result = TapHit(-1.0,vec3f(0.0,1.0,0.0),vec3f(0.0),0.2,1.0,0.0);
+  // Classify parallel slabs once per ray and never divide by zero.
+  let parallel = abs(rd) < vec3f(1e-9);
+  let slabDirection = select(rd, vec3f(1.0), parallel);
   var nearest=maxDistance; var at=first;
   var triangle = 0u; var barycentric = vec2f(0.0);
   while (at<end) {
     let node=tapNodes[at];
-    if (!tapBoxHit(ro,rd,node.lo,node.hi,nearest)) {
+    if (!tapBoxHit(ro,slabDirection,parallel,node.lo,node.hi,nearest)) {
       if (node.first==0xffffffffu) { at=node.count; } else { at++; }
       continue;
     }
@@ -246,13 +278,16 @@ fn sceneMeshSurface(ro: vec3f, rd: vec3f, maxDistance: f32, first: u32, end: u32
       let d=ro-tri.a.xyz; let u=dot(d,p)/det; let q=cross(d,e1); let v=dot(rd,q)/det; let t=dot(e2,q)/det;
       if (u<0.0 || v<0.0 || u+v>1.0 || t<=0.00001 || t>=nearest) { continue; }
       nearest=t; triangle=i; barycentric=vec2f(u,v);
-      let normal=normalize(tri.na.xyz*(1.0-u-v)+tri.nb.xyz*u+tri.nc.xyz*v);
-      result=TapHit(t,normal,tri.colorRough.xyz,clamp(tri.colorRough.w,0.06,1.0),tri.metal.x,0.0);
     }
     at++;
   }
-  if (result.distance > 0.0) {
+  if (nearest < maxDistance) {
     let tri = tapTriangles[triangle];
+    // Shade only the winning triangle. The traversal needs distance and barycentrics.
+    let u = barycentric.x;
+    let v = barycentric.y;
+    let normal = normalize(tri.na.xyz * (1.0-u-v) + tri.nb.xyz * u + tri.nc.xyz * v);
+    result = TapHit(nearest, normal, tri.colorRough.xyz, clamp(tri.colorRough.w, 0.06, 1.0), tri.metal.x, 0.0);
     if (tri.metal.y >= 1.0 && lod >= 0.0) {
       let uv = vec2f(tri.a.w, tri.b.w) * (1.0 - barycentric.x - barycentric.y)
         + vec2f(tri.c.w, tri.na.w) * barycentric.x + vec2f(tri.nb.w, tri.nc.w) * barycentric.y;

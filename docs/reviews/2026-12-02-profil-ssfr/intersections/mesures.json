@@ -1,0 +1,1746 @@
+{
+  "shaBefore": "94d9088e8e68d5cbb58ed6697a24e24e9d5b8d990e680385c2aa2e5f4d0e6f80",
+  "shaAfter": "183c5c1867ca00a3ec5498ff60c1eb10ab6ce1117fd3f5df1bdd2617069ccafe",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "fallback": false
+  },
+  "size": [
+    1280,
+    800
+  ],
+  "level": 72.18430943212738,
+  "health": {
+    "ready": true,
+    "mode": "3d-pbf",
+    "elapsedMs": 9403.79999999702,
+    "frameCount": 91,
+    "completedFrameCount": 74,
+    "rendererFrameCount": 74,
+    "firstFrameMs": 2788.2000000029802,
+    "rendererKind": "ssfr",
+    "rendererSwitchError": null,
+    "rendererTransition": null,
+    "lastFrameAt": 9454.70000000298,
+    "particleCount": 4000,
+    "capacity": 12000,
+    "paused": true,
+    "hidden": false,
+    "queuePending": false,
+    "fatalGpuError": null,
+    "rendererError": null,
+    "simulationError": null,
+    "cameraYaw": 0.52,
+    "cameraPitch": -0.38,
+    "cameraMode": "orbit",
+    "cameraEye": [
+      422.3772607654361,
+      489.52424005995806,
+      737.697203077231
+    ],
+    "cameraFwd": [
+      -0.46143501213586,
+      -0.37092046941298273,
+      -0.8059129822416509
+    ],
+    "simulationElapsedTime": 1.7166666666666655,
+    "guideElapsedTime": 1.7166666666666655,
+    "physicsTicks": 103,
+    "clock": {
+      "tickSeconds": 0.016666666666666666,
+      "maxTicksPerBatch": 4,
+      "activeSeconds": 0.9544999999999995,
+      "scheduledSeconds": 0.7166666666666668,
+      "pendingSeconds": 0,
+      "droppedSeconds": 0.23783333333333329,
+      "overloadSeconds": 0.21603333333631353,
+      "suspensionSeconds": 0.021799999997019766
+    }
+  },
+  "states": [
+    {
+      "frame": 1,
+      "native": 10.6152,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.60048
+        },
+        {
+          "version": 1,
+          "ms": 10.638656
+        },
+        {
+          "version": 1,
+          "ms": 10.518368
+        },
+        {
+          "version": 0,
+          "ms": 14.443872
+        },
+        {
+          "version": 1,
+          "ms": 10.700032
+        },
+        {
+          "version": 0,
+          "ms": 14.248064
+        },
+        {
+          "version": 0,
+          "ms": 14.37136
+        },
+        {
+          "version": 1,
+          "ms": 10.48064
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 2,
+      "native": 10.791232,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.705312
+        },
+        {
+          "version": 1,
+          "ms": 10.546144
+        },
+        {
+          "version": 0,
+          "ms": 14.495616
+        },
+        {
+          "version": 1,
+          "ms": 10.515008
+        },
+        {
+          "version": 0,
+          "ms": 14.33392
+        },
+        {
+          "version": 0,
+          "ms": 14.13152
+        },
+        {
+          "version": 1,
+          "ms": 10.46656
+        },
+        {
+          "version": 0,
+          "ms": 14.133216
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 3,
+      "native": 10.37824,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.524032
+        },
+        {
+          "version": 0,
+          "ms": 14.599712
+        },
+        {
+          "version": 1,
+          "ms": 10.745184
+        },
+        {
+          "version": 0,
+          "ms": 14.777088
+        },
+        {
+          "version": 0,
+          "ms": 14.737568
+        },
+        {
+          "version": 1,
+          "ms": 10.546176
+        },
+        {
+          "version": 0,
+          "ms": 14.563296
+        },
+        {
+          "version": 1,
+          "ms": 10.759328
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 4,
+      "native": 10.715776,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.653184
+        },
+        {
+          "version": 1,
+          "ms": 10.582848
+        },
+        {
+          "version": 0,
+          "ms": 14.645696
+        },
+        {
+          "version": 0,
+          "ms": 14.297024
+        },
+        {
+          "version": 1,
+          "ms": 10.767104
+        },
+        {
+          "version": 0,
+          "ms": 14.462624
+        },
+        {
+          "version": 1,
+          "ms": 10.766176
+        },
+        {
+          "version": 1,
+          "ms": 10.563328
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 5,
+      "native": 11.023136,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.619616
+        },
+        {
+          "version": 0,
+          "ms": 14.421568
+        },
+        {
+          "version": 0,
+          "ms": 14.464992
+        },
+        {
+          "version": 1,
+          "ms": 10.66784
+        },
+        {
+          "version": 0,
+          "ms": 14.261056
+        },
+        {
+          "version": 1,
+          "ms": 10.46624
+        },
+        {
+          "version": 1,
+          "ms": 10.763904
+        },
+        {
+          "version": 0,
+          "ms": 14.394976
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 6,
+      "native": 10.588544,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.53328
+        },
+        {
+          "version": 0,
+          "ms": 14.667072
+        },
+        {
+          "version": 1,
+          "ms": 10.697696
+        },
+        {
+          "version": 0,
+          "ms": 14.449184
+        },
+        {
+          "version": 1,
+          "ms": 10.390112
+        },
+        {
+          "version": 1,
+          "ms": 10.707904
+        },
+        {
+          "version": 0,
+          "ms": 14.35904
+        },
+        {
+          "version": 1,
+          "ms": 10.65408
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 7,
+      "native": 10.451264,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.38336
+        },
+        {
+          "version": 1,
+          "ms": 10.80224
+        },
+        {
+          "version": 0,
+          "ms": 14.385632
+        },
+        {
+          "version": 1,
+          "ms": 10.381632
+        },
+        {
+          "version": 1,
+          "ms": 10.601024
+        },
+        {
+          "version": 0,
+          "ms": 14.323072
+        },
+        {
+          "version": 1,
+          "ms": 10.408096
+        },
+        {
+          "version": 0,
+          "ms": 14.279296
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 8,
+      "native": 10.624288,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.620128
+        },
+        {
+          "version": 0,
+          "ms": 14.264896
+        },
+        {
+          "version": 1,
+          "ms": 10.437088
+        },
+        {
+          "version": 1,
+          "ms": 10.659936
+        },
+        {
+          "version": 0,
+          "ms": 14.364576
+        },
+        {
+          "version": 1,
+          "ms": 10.634304
+        },
+        {
+          "version": 0,
+          "ms": 14.131328
+        },
+        {
+          "version": 0,
+          "ms": 14.326144
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 9,
+      "native": 14.766752,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 17.838496
+        },
+        {
+          "version": 1,
+          "ms": 14.39296
+        },
+        {
+          "version": 1,
+          "ms": 14.399296
+        },
+        {
+          "version": 0,
+          "ms": 18.205504
+        },
+        {
+          "version": 1,
+          "ms": 14.588384
+        },
+        {
+          "version": 0,
+          "ms": 17.990592
+        },
+        {
+          "version": 0,
+          "ms": 17.9096
+        },
+        {
+          "version": 1,
+          "ms": 14.854464
+        }
+      ],
+      "rim": 20,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 10,
+      "native": 10.487488,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.551648
+        },
+        {
+          "version": 1,
+          "ms": 10.693536
+        },
+        {
+          "version": 0,
+          "ms": 14.388832
+        },
+        {
+          "version": 1,
+          "ms": 10.5752
+        },
+        {
+          "version": 0,
+          "ms": 14.378432
+        },
+        {
+          "version": 0,
+          "ms": 14.511392
+        },
+        {
+          "version": 1,
+          "ms": 10.293824
+        },
+        {
+          "version": 0,
+          "ms": 14.08
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 11,
+      "native": 10.593792,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.245056
+        },
+        {
+          "version": 0,
+          "ms": 14.154784
+        },
+        {
+          "version": 1,
+          "ms": 10.273952
+        },
+        {
+          "version": 0,
+          "ms": 14.218528
+        },
+        {
+          "version": 0,
+          "ms": 14.2056
+        },
+        {
+          "version": 1,
+          "ms": 10.384448
+        },
+        {
+          "version": 0,
+          "ms": 14.15008
+        },
+        {
+          "version": 1,
+          "ms": 10.712704
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 12,
+      "native": 10.32768,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.233888
+        },
+        {
+          "version": 1,
+          "ms": 10.207392
+        },
+        {
+          "version": 0,
+          "ms": 14.226848
+        },
+        {
+          "version": 0,
+          "ms": 14.284736
+        },
+        {
+          "version": 1,
+          "ms": 10.402496
+        },
+        {
+          "version": 0,
+          "ms": 14.186304
+        },
+        {
+          "version": 1,
+          "ms": 10.494624
+        },
+        {
+          "version": 1,
+          "ms": 10.299072
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 13,
+      "native": 10.316256,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.33408
+        },
+        {
+          "version": 0,
+          "ms": 14.625664
+        },
+        {
+          "version": 0,
+          "ms": 14.26112
+        },
+        {
+          "version": 1,
+          "ms": 10.38912
+        },
+        {
+          "version": 0,
+          "ms": 14.288384
+        },
+        {
+          "version": 1,
+          "ms": 10.349984
+        },
+        {
+          "version": 1,
+          "ms": 10.35312
+        },
+        {
+          "version": 0,
+          "ms": 14.436448
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 14,
+      "native": 10.253344,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.07568
+        },
+        {
+          "version": 0,
+          "ms": 14.046528
+        },
+        {
+          "version": 1,
+          "ms": 10.318464
+        },
+        {
+          "version": 0,
+          "ms": 14.562368
+        },
+        {
+          "version": 1,
+          "ms": 10.426144
+        },
+        {
+          "version": 1,
+          "ms": 10.303968
+        },
+        {
+          "version": 0,
+          "ms": 14.472448
+        },
+        {
+          "version": 1,
+          "ms": 10.277312
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 15,
+      "native": 10.371168,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.243456
+        },
+        {
+          "version": 1,
+          "ms": 10.520608
+        },
+        {
+          "version": 0,
+          "ms": 14.507264
+        },
+        {
+          "version": 1,
+          "ms": 10.344896
+        },
+        {
+          "version": 1,
+          "ms": 10.480896
+        },
+        {
+          "version": 0,
+          "ms": 14.123264
+        },
+        {
+          "version": 1,
+          "ms": 10.516032
+        },
+        {
+          "version": 0,
+          "ms": 14.215392
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 16,
+      "native": 10.348448,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.483008
+        },
+        {
+          "version": 0,
+          "ms": 14.339456
+        },
+        {
+          "version": 1,
+          "ms": 10.424768
+        },
+        {
+          "version": 1,
+          "ms": 10.275776
+        },
+        {
+          "version": 0,
+          "ms": 14.2048
+        },
+        {
+          "version": 1,
+          "ms": 10.405888
+        },
+        {
+          "version": 0,
+          "ms": 14.253792
+        },
+        {
+          "version": 0,
+          "ms": 14.319776
+        }
+      ],
+      "rim": 24,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 17,
+      "native": 10.274624,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.140864
+        },
+        {
+          "version": 1,
+          "ms": 10.193152
+        },
+        {
+          "version": 1,
+          "ms": 10.399008
+        },
+        {
+          "version": 0,
+          "ms": 14.304224
+        },
+        {
+          "version": 1,
+          "ms": 10.21776
+        },
+        {
+          "version": 0,
+          "ms": 14.18224
+        },
+        {
+          "version": 0,
+          "ms": 14.3648
+        },
+        {
+          "version": 1,
+          "ms": 10.324512
+        }
+      ],
+      "rim": 17,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 18,
+      "native": 10.323424,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.411776
+        },
+        {
+          "version": 1,
+          "ms": 10.389344
+        },
+        {
+          "version": 0,
+          "ms": 14.093248
+        },
+        {
+          "version": 1,
+          "ms": 10.466016
+        },
+        {
+          "version": 0,
+          "ms": 14.305856
+        },
+        {
+          "version": 0,
+          "ms": 14.1624
+        },
+        {
+          "version": 1,
+          "ms": 10.479328
+        },
+        {
+          "version": 0,
+          "ms": 14.434944
+        }
+      ],
+      "rim": 11,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 19,
+      "native": 12.21552,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 12.454912
+        },
+        {
+          "version": 0,
+          "ms": 15.729504
+        },
+        {
+          "version": 1,
+          "ms": 12.112544
+        },
+        {
+          "version": 0,
+          "ms": 16.113248
+        },
+        {
+          "version": 0,
+          "ms": 16.525504
+        },
+        {
+          "version": 1,
+          "ms": 11.845312
+        },
+        {
+          "version": 0,
+          "ms": 15.425504
+        },
+        {
+          "version": 1,
+          "ms": 12.351936
+        }
+      ],
+      "rim": 1,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 20,
+      "native": 12.503488,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 16.592
+        },
+        {
+          "version": 1,
+          "ms": 12.884416
+        },
+        {
+          "version": 0,
+          "ms": 16.269088
+        },
+        {
+          "version": 0,
+          "ms": 16.664224
+        },
+        {
+          "version": 1,
+          "ms": 12.262816
+        },
+        {
+          "version": 0,
+          "ms": 15.815072
+        },
+        {
+          "version": 1,
+          "ms": 13.139904
+        },
+        {
+          "version": 1,
+          "ms": 12.63488
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 21,
+      "native": 10.858944,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 11.568
+        },
+        {
+          "version": 0,
+          "ms": 14.498368
+        },
+        {
+          "version": 0,
+          "ms": 14.414048
+        },
+        {
+          "version": 1,
+          "ms": 10.985984
+        },
+        {
+          "version": 0,
+          "ms": 14.561376
+        },
+        {
+          "version": 1,
+          "ms": 11.119072
+        },
+        {
+          "version": 1,
+          "ms": 10.747872
+        },
+        {
+          "version": 0,
+          "ms": 14.518816
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 22,
+      "native": 10.459872,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.2472
+        },
+        {
+          "version": 0,
+          "ms": 14.380064
+        },
+        {
+          "version": 1,
+          "ms": 10.529312
+        },
+        {
+          "version": 0,
+          "ms": 14.140896
+        },
+        {
+          "version": 1,
+          "ms": 10.410112
+        },
+        {
+          "version": 1,
+          "ms": 10.371872
+        },
+        {
+          "version": 0,
+          "ms": 14.287136
+        },
+        {
+          "version": 1,
+          "ms": 10.372256
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 23,
+      "native": 10.401344,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.239968
+        },
+        {
+          "version": 1,
+          "ms": 10.409664
+        },
+        {
+          "version": 0,
+          "ms": 14.605472
+        },
+        {
+          "version": 1,
+          "ms": 10.483392
+        },
+        {
+          "version": 1,
+          "ms": 10.389248
+        },
+        {
+          "version": 0,
+          "ms": 14.316224
+        },
+        {
+          "version": 1,
+          "ms": 10.325056
+        },
+        {
+          "version": 0,
+          "ms": 14.346368
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 24,
+      "native": 10.30304,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.65552
+        },
+        {
+          "version": 0,
+          "ms": 14.176576
+        },
+        {
+          "version": 1,
+          "ms": 10.414944
+        },
+        {
+          "version": 1,
+          "ms": 10.432896
+        },
+        {
+          "version": 0,
+          "ms": 14.589952
+        },
+        {
+          "version": 1,
+          "ms": 10.396512
+        },
+        {
+          "version": 0,
+          "ms": 14.282752
+        },
+        {
+          "version": 0,
+          "ms": 14.316448
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 25,
+      "native": 10.420896,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.333536
+        },
+        {
+          "version": 1,
+          "ms": 10.451872
+        },
+        {
+          "version": 1,
+          "ms": 10.34704
+        },
+        {
+          "version": 0,
+          "ms": 14.424736
+        },
+        {
+          "version": 1,
+          "ms": 10.553408
+        },
+        {
+          "version": 0,
+          "ms": 14.334752
+        },
+        {
+          "version": 0,
+          "ms": 14.28528
+        },
+        {
+          "version": 1,
+          "ms": 10.396768
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 26,
+      "native": 10.457632,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.398752
+        },
+        {
+          "version": 1,
+          "ms": 10.481536
+        },
+        {
+          "version": 0,
+          "ms": 14.314784
+        },
+        {
+          "version": 1,
+          "ms": 10.325984
+        },
+        {
+          "version": 0,
+          "ms": 14.417152
+        },
+        {
+          "version": 0,
+          "ms": 14.464992
+        },
+        {
+          "version": 1,
+          "ms": 10.576224
+        },
+        {
+          "version": 0,
+          "ms": 14.280896
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 27,
+      "native": 10.614784,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 10.594656
+        },
+        {
+          "version": 0,
+          "ms": 14.36512
+        },
+        {
+          "version": 1,
+          "ms": 10.493696
+        },
+        {
+          "version": 0,
+          "ms": 14.248896
+        },
+        {
+          "version": 0,
+          "ms": 14.1752
+        },
+        {
+          "version": 1,
+          "ms": 10.34
+        },
+        {
+          "version": 0,
+          "ms": 14.351936
+        },
+        {
+          "version": 1,
+          "ms": 10.311264
+        }
+      ],
+      "rim": 0,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 28,
+      "native": 10.4296,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 14.294432
+        },
+        {
+          "version": 1,
+          "ms": 10.414784
+        },
+        {
+          "version": 0,
+          "ms": 14.627648
+        },
+        {
+          "version": 0,
+          "ms": 14.443904
+        },
+        {
+          "version": 1,
+          "ms": 10.346528
+        },
+        {
+          "version": 0,
+          "ms": 14.3752
+        },
+        {
+          "version": 1,
+          "ms": 10.33264
+        },
+        {
+          "version": 1,
+          "ms": 10.334656
+        }
+      ],
+      "rim": 12,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 29,
+      "native": 12.9984,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 12.576416
+        },
+        {
+          "version": 0,
+          "ms": 15.99472
+        },
+        {
+          "version": 0,
+          "ms": 15.802272
+        },
+        {
+          "version": 1,
+          "ms": 12.307104
+        },
+        {
+          "version": 0,
+          "ms": 15.756704
+        },
+        {
+          "version": 1,
+          "ms": 12.830272
+        },
+        {
+          "version": 1,
+          "ms": 12.663328
+        },
+        {
+          "version": 0,
+          "ms": 16.343648
+        }
+      ],
+      "rim": 26,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 30,
+      "native": 13.562016,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 17.20432
+        },
+        {
+          "version": 0,
+          "ms": 16.08
+        },
+        {
+          "version": 1,
+          "ms": 12.92272
+        },
+        {
+          "version": 0,
+          "ms": 17.074944
+        },
+        {
+          "version": 1,
+          "ms": 13.618752
+        },
+        {
+          "version": 1,
+          "ms": 13.376576
+        },
+        {
+          "version": 0,
+          "ms": 17.089792
+        },
+        {
+          "version": 1,
+          "ms": 13.188896
+        }
+      ],
+      "rim": 38,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 31,
+      "native": 12.831008,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 17.079968
+        },
+        {
+          "version": 1,
+          "ms": 12.726336
+        },
+        {
+          "version": 0,
+          "ms": 17.113792
+        },
+        {
+          "version": 1,
+          "ms": 12.664608
+        },
+        {
+          "version": 1,
+          "ms": 12.672896
+        },
+        {
+          "version": 0,
+          "ms": 16.804544
+        },
+        {
+          "version": 1,
+          "ms": 12.968416
+        },
+        {
+          "version": 0,
+          "ms": 16.518112
+        }
+      ],
+      "rim": 38,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 32,
+      "native": 13.162912,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 12.89648
+        },
+        {
+          "version": 0,
+          "ms": 16.41856
+        },
+        {
+          "version": 1,
+          "ms": 12.862624
+        },
+        {
+          "version": 1,
+          "ms": 12.650208
+        },
+        {
+          "version": 0,
+          "ms": 16.628224
+        },
+        {
+          "version": 1,
+          "ms": 12.47776
+        },
+        {
+          "version": 0,
+          "ms": 17.42384
+        },
+        {
+          "version": 0,
+          "ms": 17.210848
+        }
+      ],
+      "rim": 38,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 33,
+      "native": 12.054176,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 16.048512
+        },
+        {
+          "version": 1,
+          "ms": 12.557248
+        },
+        {
+          "version": 1,
+          "ms": 12.536256
+        },
+        {
+          "version": 0,
+          "ms": 17.927936
+        },
+        {
+          "version": 1,
+          "ms": 13.063776
+        },
+        {
+          "version": 0,
+          "ms": 15.845376
+        },
+        {
+          "version": 0,
+          "ms": 17.467648
+        },
+        {
+          "version": 1,
+          "ms": 12.189952
+        }
+      ],
+      "rim": 38,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 34,
+      "native": 12.495264,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 12.492544
+        },
+        {
+          "version": 1,
+          "ms": 12.897856
+        },
+        {
+          "version": 0,
+          "ms": 16.567456
+        },
+        {
+          "version": 1,
+          "ms": 12.285088
+        },
+        {
+          "version": 0,
+          "ms": 16.421376
+        },
+        {
+          "version": 0,
+          "ms": 16.701056
+        },
+        {
+          "version": 1,
+          "ms": 12.453984
+        },
+        {
+          "version": 0,
+          "ms": 16.095104
+        }
+      ],
+      "rim": 38,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 35,
+      "native": 12.206976,
+      "frames": [
+        {
+          "version": 1,
+          "ms": 12.276672
+        },
+        {
+          "version": 0,
+          "ms": 15.811616
+        },
+        {
+          "version": 1,
+          "ms": 11.844576
+        },
+        {
+          "version": 0,
+          "ms": 16.379968
+        },
+        {
+          "version": 0,
+          "ms": 16.282368
+        },
+        {
+          "version": 1,
+          "ms": 12.184032
+        },
+        {
+          "version": 0,
+          "ms": 16.37616
+        },
+        {
+          "version": 1,
+          "ms": 12.552448
+        }
+      ],
+      "rim": 36,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    },
+    {
+      "frame": 36,
+      "native": 12.008704,
+      "frames": [
+        {
+          "version": 0,
+          "ms": 15.945376
+        },
+        {
+          "version": 1,
+          "ms": 12.137216
+        },
+        {
+          "version": 0,
+          "ms": 16.332736
+        },
+        {
+          "version": 0,
+          "ms": 15.961344
+        },
+        {
+          "version": 1,
+          "ms": 12.249632
+        },
+        {
+          "version": 0,
+          "ms": 15.662432
+        },
+        {
+          "version": 1,
+          "ms": 12.207456
+        },
+        {
+          "version": 1,
+          "ms": 11.843616
+        }
+      ],
+      "rim": 25,
+      "parity": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      }
+    }
+  ],
+  "finalImages": [
+    {
+      "frame": 9,
+      "pixels": 0,
+      "maximum": 0
+    },
+    {
+      "frame": 12,
+      "pixels": 0,
+      "maximum": 0
+    },
+    {
+      "frame": 16,
+      "pixels": 0,
+      "maximum": 0
+    },
+    {
+      "frame": 35,
+      "pixels": 0,
+      "maximum": 0
+    }
+  ],
+  "cameraChecks": [
+    {
+      "name": "face",
+      "shade": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      },
+      "final": {
+        "pixels": 0,
+        "maximum": 0
+      }
+    },
+    {
+      "name": "côté",
+      "shade": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      },
+      "final": {
+        "pixels": 0,
+        "maximum": 0
+      }
+    },
+    {
+      "name": "depuis l’eau",
+      "shade": {
+        "colorPixels": 0,
+        "colorMax": 0,
+        "depthPixels": 0,
+        "depthMax": 0
+      },
+      "final": {
+        "pixels": 0,
+        "maximum": 0
+      }
+    }
+  ]
+}

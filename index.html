@@ -39,6 +39,11 @@
         <span class="boot-copy">Soulevez une crête sur une boule de particules et suivez les gouttes au ralenti.</span>
         <span class="boot-cta">Ouvrir la sphère</span>
       </a>
+      <a id="bootLab" class="boot-link-card" href="./labo.html" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:var(--radius-md,12px);border:1px solid var(--ui-border,rgba(148,185,204,.24));background:var(--ui-surface,rgba(15,31,42,.82));text-align:left;cursor:pointer">
+        <strong>Labo : Tuyaux, Fontaines &amp; 0g</strong>
+        <span class="boot-copy">Siphon de verre, fontaine à cascades, roue à aubes dynamique, hélice anti-gravité et lévitation acoustique.</span>
+        <span class="boot-cta">Ouvrir le Labo 3D</span>
+      </a>
     </div>
     <details id="boot-guided" aria-labelledby="boot-guided-title">
       <summary id="boot-guided-title">Trois expériences courtes</summary>
@@ -61,11 +66,11 @@
         </button>
       </div>
     </details>
+    <a id="bootBoardReplay" href="?mode=3d&amp;boardReplay=25">Rejouer le lâcher de planche en 3D</a>
     <details id="boot-tech">
       <summary id="boot-tech-summary">Détails techniques</summary>
       <p>Bassin 3D : fluide PBF en volume, rendu hybride nappe et particules. Eau 2D : une coupe du même type de fluide. Eau + objets : le fluide 3D avec des solides à clusters. Le GPU et les shaders démarrent seulement après votre choix. Les adresses <code>?mode=2d</code>, <code>?mode=3d</code>, <code>?mode=pbf</code> et <code>?mode=flex</code> restent valides.</p>
     </details>
-    <p id="boot-hint">Clavier : 3 ouvre le bassin, 2 la coupe, 4 l'eau et les objets. En 2D, Calme et Écoulement sont dans la barre.</p>
     <p id="boot-status" role="status" aria-live="polite" tabindex="-1" hidden></p>
   </div>
 </main>
@@ -81,8 +86,8 @@
       <option value="">— aucun objet —</option>
     </select>
   </label>
-  <p class="hint" id="insp_empty">L’inspecteur décrit l’objet choisi. Sélectionnez-le dans le bassin ou dans la liste. Ciel et soleil : Midi/Nuit ; lampes : Ajouter.</p>
-  <p class="hint" id="insp_hint" hidden>Glissez la pastille cyan pour viser. Molette : tourner.</p>
+  <p class="hint" id="insp_empty">Sélectionnez un objet dans le bassin ou dans la liste.</p>
+  <p class="hint" id="insp_hint" data-context-hint hidden>Glissez la pastille cyan pour viser. Molette : tourner.</p>
   <div id="insp_lamp" hidden>
     <div class="lamp-capability" data-lamp-capability hidden>
       <p data-lamp-capability-copy></p>
@@ -107,7 +112,7 @@
       <span id="insp_floatMark" class="float-mark" aria-hidden="true"></span>
       <div>
         <span id="insp_floatText"></span>
-        <p class="hint" id="insp_floatHint">Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.</p>
+        <p class="hint" id="insp_floatHint" data-context-hint>Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.</p>
       </div>
     </div>
     <label id="insp_sizeLab"><span>Taille <b id="v_inspSize">30</b></span><input id="insp_size" type="range" min="10" max="56" step="1" value="30"></label>
@@ -166,8 +171,8 @@
     <button type="button" id="o_step" title="En pause, avancer d’une image" disabled>Pas</button>
     <button type="button" id="camRecenter" data-action-icon="focus" title="Recentrer la vue sur le bac">Recentrer</button>
   </div>
-  <button type="button" id="modebarMore" aria-expanded="false" aria-controls="modebarSecondary" title="Modes, scène et réglages">
-    <i data-lucide="layers"></i><span class="tool-lab">Scène</span>
+  <button type="button" id="modebarMore" aria-expanded="false" aria-controls="modebarSecondary o_slow camRecenter fluidBar waterBallStudio" title="Plus de commandes">
+    <i data-lucide="layers"></i><span class="tool-lab">Plus</span>
   </button>
   <div id="fluidBar" role="group" aria-label="Eau et diagnostics">
     <div class="switch" role="group" aria-label="Affichage de l'eau">
@@ -184,14 +189,22 @@
         <input id="fluidStirRadius" aria-label="Rayon de poussée" type="range" min="25" max="160" step="5" value="62" disabled>
         <label for="fluidStirForce">Force <output id="fluidStirForceValue">100 %</output></label>
         <input id="fluidStirForce" aria-label="Force de poussée" type="range" min="25" max="200" step="25" value="100" disabled>
-        <p><span class="stir-help-orbit">Outil Agiter : glissez sur l’eau. Relâchez pour arrêter la poussée.</span><span class="stir-help-swim">En nage, glisser oriente la vue. Revenez à Orbite pour pousser l’eau par geste.</span></p>
+        <p data-context-hint><span class="stir-help-orbit">Outil Agiter : glissez sur l’eau. Relâchez pour arrêter la poussée.</span><span class="stir-help-swim">En nage, glisser oriente la vue. Revenez à Orbite pour pousser l’eau par geste.</span></p>
         <p class="interaction-heading">Paroi droite</p>
         <label for="fluidPiston">Compression <output id="fluidPistonValue">0 %</output></label>
         <input id="fluidPiston" aria-label="Compression du bac par la paroi droite" type="range" min="0" max="30" step="1" value="0" disabled aria-describedby="fluidPistonHelp">
-        <p id="fluidPistonHelp">La paroi droite pousse l’eau. Revenez à 0 % pour rouvrir le bac. La pause arrête le mouvement.</p>
+        <p id="fluidPistonHelp" data-context-hint>La paroi droite pousse l’eau. Revenez à 0 % pour rouvrir le bac. La pause arrête le mouvement.</p>
       </div>
     </details>
     <span id="fluidFeedback" class="sr-only" role="status" aria-live="polite"></span>
+  </div>
+  <div id="boardReplayControls" role="group" aria-label="Rejeu de la planche" hidden>
+    <div class="board-replay-angles" role="group" aria-label="Inclinaison de la planche">
+      <a data-board-angle="-25" href="?mode=3d&amp;boardReplay=-25">−25°</a>
+      <a data-board-angle="0" href="?mode=3d&amp;boardReplay=0">0°</a>
+      <a data-board-angle="25" href="?mode=3d&amp;boardReplay=25">+25°</a>
+    </div>
+    <a id="boardReplayAgain" href="?mode=3d&amp;boardReplay=25">Rejouer</a>
   </div>
   </div>
   <div id="modebarSecondary">
@@ -280,9 +293,11 @@
 </div>
 <dialog id="helpDialog" aria-labelledby="helpTitle" tabindex="-1">
   <h2 id="helpTitle" tabindex="-1">Gestes et raccourcis</h2>
+  <label class="help-preference"><input type="checkbox" id="contextHints"> Afficher les conseils contextuels</label>
   <ul>
     <li>Glissez sur l'eau pour l'agiter.</li>
-    <li>Ajouter pose un objet ; Échap annule.</li>
+    <li>Ajouter pose un objet. Échap annule.</li>
+    <li>2 ouvre la coupe, 3 le bassin et 4 l’eau et les objets.</li>
     <li class="help-3d">F : Orbite / Nager. Sous l’eau, Recentrer lit la fenêtre ; hors de l’eau il cadre le bac.</li>
     <li class="help-2d">Recentrer cadre le bac. Calme : bac au repos, robinet fermé. Écoulement : un passage s’ouvre.</li>
     <li>Espace maintenu : déplacer la vue. H : main.</li>
@@ -291,7 +306,6 @@
     <li>Exporter enregistre les objets et la caméra, pas l’eau. Importer remplace les objets.</li>
     <li>Bibliothèque garde une scène nommée sur cet appareil : composition et réglages, sans l’état instantané de l’eau. Ajouter une copie crée toujours une nouvelle entrée. Image du bassin ou Avec titre et légende : PNG 1280×720.</li>
     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
-    <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
     <li class="help-3d">En 3D, Midi et Nuit changent le ciel et le soleil. Les lampes du bassin restent distinctes.</li>
     <li>Ralenti joue au quart de la vitesse. En pause, Pas avance d’une image. L’inspecteur dit si l’objet flotte ou coule. La hauteur immergée est une estimation de la hauteur sous le niveau moyen, pas un volume.</li>
     <li>Survolez une icône, ou placez le focus dessus avec Tab, pour lire son action. Le menu Ajouter regroupe les objets.</li>
@@ -346,7 +360,7 @@
       <span class="sr-only" id="visualPresetStatus" role="status"></span>
     </fieldset>
     <div class="quality-controls" role="group" aria-label="Image et qualité">
-    <p class="hint">Image et qualité. La physique est dans Laboratoire. Le volume est dans Son.</p>
+    <p class="hint" data-context-hint>Image et qualité. La physique est dans Laboratoire. Le volume est dans Son.</p>
     <label><span>Qualité visuelle</span>
       <select id="o_preset" aria-describedby="qualityHelp">
         <option value="low">Fluidité</option>
@@ -355,7 +369,7 @@
         <option value="ultra">Détail maximal</option>
       </select>
     </label>
-    <p id="qualityHelp" class="hint">Ces réglages concernent l’image affichée, sans changer la physique ni les objets. L’adaptation automatique conserve votre demande ; le rendu appliqué peut en différer.</p>
+    <p id="qualityHelp" data-context-hint class="hint">Ces réglages concernent l’image affichée, sans changer la physique ni les objets. L’adaptation automatique conserve votre demande ; le rendu appliqué peut en différer.</p>
     <p id="qualityStatus">Qualité demandée appliquée</p>
     <p id="qualityEffective" class="hint" hidden></p>
     <label class="row"><span>Adapter automatiquement</span><input id="o_auto" type="checkbox" aria-describedby="qualityHelp"></label>
@@ -413,7 +427,7 @@
     <details data-expert id="sec_perf" data-reset-group="Reconstruction">
       <summary>Reconstruction et stabilité</summary>
       <div class="grp">
-        <p class="hint">Ces réglages changent l'image. Ils ne modifient ni le nombre de particules ni le temps simulé.</p>
+        <p class="hint" data-context-hint>Ces réglages changent l'image. Ils ne modifient ni le nombre de particules ni le temps simulé.</p>
         <label class="row"><span>Surface continue (anti-boules)</span><input id="o_liquidSurface" type="checkbox" checked></label>
         <label><span>Lissage champ — passes <b id="v_blur"></b></span><input id="o_blur" type="range" min="0" max="6" step="1" value="4"></label>
         <label style="display:none"><span>Curvature flow <b id="v_cf"></b></span><input id="o_cf" type="range" min="0" max="4" step="1" value="3"></label>
@@ -441,7 +455,7 @@
     <details data-expert data-reset-group="Surface">
       <summary>Surface, couleur et absorption</summary>
       <div class="grp">
-        <p class="hint">Couleur, absorption et reflets de l'eau visible. Aucun effet sur le mouvement.</p>
+        <p class="hint" data-context-hint>Couleur, absorption et reflets de l'eau visible. Aucun effet sur le mouvement.</p>
         <label><span>Caustiques <b id="v_caustics"></b></span><input id="o_caustics" type="range" min="0" max="3" step="0.1" value="1"></label>
         <label><span>Bloom <b id="v_bloom"></b></span><input id="o_bloom" type="range" min="0" max="3" step="0.1" value="0.6"></label>
         <label><span>Réfraction <b id="v_refr"></b></span><input id="o_refr" type="range" min="0" max="40" step="1" value="16"></label>
@@ -471,7 +485,7 @@
     </div>
         <label id="lab_ssfrSpec"><span>Spéculaire <b id="v_ssfrSpec"></b></span><input id="o_ssfrSpec" type="range" min="0" max="3" step="0.05" value="1"></label>
         <div data-expert>
-        <p class="hint">Réglez l’apparence de l’eau. Les vues de diagnostic permettent d’examiner séparément certains effets.</p>
+        <p class="hint" data-context-hint>Réglez l’apparence de l’eau. Les vues de diagnostic permettent d’examiner séparément certains effets.</p>
         <label><span>Reflets selon l’angle <b id="v_ssfrF"></b></span><input id="o_ssfrF" type="range" min="0" max="3" step="0.05" value="1" aria-describedby="h_ssfrFresnel"></label>
         <label><span>Atténuation avec l’épaisseur <b id="v_ssfrBeer"></b></span><input id="o_ssfrBeer" type="range" min="0" max="3" step="0.05" value="1"></label>
         <label><span>Réfraction <b id="v_ssfrRefr"></b></span><input id="o_ssfrRefr" type="range" min="0" max="3" step="0.05" value="1"></label>
@@ -481,24 +495,24 @@
         <label><span>Absorption — rouge <b id="v_ssfrSigR"></b></span><input id="o_ssfrSigR" type="range" min="0" max="0.08" step="0.001" value="0.008" aria-describedby="h_ssfrAbsorption"></label>
         <label><span>Absorption — vert <b id="v_ssfrSigG"></b></span><input id="o_ssfrSigG" type="range" min="0" max="0.08" step="0.001" value="0.004" aria-describedby="h_ssfrAbsorption"></label>
         <label><span>Absorption — bleu <b id="v_ssfrSigB"></b></span><input id="o_ssfrSigB" type="range" min="0" max="0.08" step="0.001" value="0.002" aria-describedby="h_ssfrAbsorption"></label>
-        <p class="hint" id="h_ssfrAbsorption">Augmenter un canal retire davantage de cette couleur à la lumière qui traverse l’eau. La couleur du volume règle une contribution distincte.</p>
+        <p class="hint" id="h_ssfrAbsorption" data-context-hint>Augmenter un canal retire davantage de cette couleur à la lumière qui traverse l’eau. La couleur du volume règle une contribution distincte.</p>
         <label><span>Indice de réfraction <b id="v_ssfrIor"></b></span><input id="o_ssfrIor" type="range" min="1.05" max="1.8" step="0.01" value="1.33" aria-describedby="h_ssfrFresnel"></label>
-        <p class="hint" id="h_ssfrFresnel">L’indice de réfraction règle la déviation de la lumière et les reflets selon l’angle. Le réglage des reflets en dose l’intensité.</p>
+        <p class="hint" id="h_ssfrFresnel" data-context-hint>L’indice de réfraction règle la déviation de la lumière et les reflets selon l’angle. Le réglage des reflets en dose l’intensité.</p>
         <label><span>Rayon visuel de surface <b id="v_ssfrRadius"></b></span><input id="o_ssfrRadius" type="range" min="10" max="28" step="0.5" value="15" aria-describedby="h_ssfrRadius"></label>
-        <p class="hint" id="h_ssfrRadius">Ce rayon change la surface reconstruite à l’écran, sans modifier les particules simulées ni le volume d’eau.</p>
+        <p class="hint" id="h_ssfrRadius" data-context-hint>Ce rayon change la surface reconstruite à l’écran, sans modifier les particules simulées ni le volume d’eau.</p>
         <label><span>Tolérance de profondeur <b id="v_ssfrRange"></b></span><input id="o_ssfrRange" type="range" min="4" max="80" step="1" value="40" aria-describedby="h_ssfrDepthRange"></label>
-        <p class="hint" id="h_ssfrDepthRange">Écarte du lissage les points trop éloignés en profondeur. Ce seuil est distinct du rayon de lissage en pixels.</p>
+        <p class="hint" id="h_ssfrDepthRange" data-context-hint>Écarte du lissage les points trop éloignés en profondeur. Ce seuil est distinct du rayon de lissage en pixels.</p>
         <label><span>Rayon du lissage de profondeur <b id="v_depthRadiusScale"></b></span><input id="o_depthRadiusScale" type="range" min="0.5" max="1" step="0.05" value="1" aria-describedby="h_depthRadiusScale"></label>
-        <p class="hint" id="h_depthRadiusScale">Réduit la zone de lissage autour de chaque point de surface. Agit sur l’image, sans changer le volume d’eau.</p>
+        <p class="hint" id="h_depthRadiusScale" data-context-hint>Réduit la zone de lissage autour de chaque point de surface. Agit sur l’image, sans changer le volume d’eau.</p>
         <label><span>Rayon maximal du lissage <b id="v_depthMaxRadiusPx"></b></span><input id="o_depthMaxRadiusPx" type="range" min="2" max="16" step="1" value="16" aria-describedby="h_depthMaxRadiusPx"></label>
-        <p class="hint" id="h_depthMaxRadiusPx">Plafond en pixels de l’image interne. Un rayon plus faible préserve les détails, mais peut rendre le grain plus visible.</p>
+        <p class="hint" id="h_depthMaxRadiusPx" data-context-hint>Plafond en pixels de l’image interne. Un rayon plus faible préserve les détails, mais peut rendre le grain plus visible.</p>
         <label><span>Lissage de l’épaisseur <b id="v_thicknessBlur"></b></span><input id="o_thicknessBlur" type="range" min="0" max="3" step="1" value="1" aria-describedby="h_thicknessBlur h_reconstructionSave"></label>
-        <p class="hint" id="h_thicknessBlur">0 désactive ce lissage. Chaque passage filtre dans les deux directions. Son effet concerne surtout les gouttes et nappes séparées ; il peut être discret dans un volume continu.</p>
-        <p class="hint" id="h_reconstructionSave">Ces trois réglages sont conservés sur cet appareil, par mode, mais ne sont pas inclus dans les scènes exportées.</p>
+        <p class="hint" id="h_thicknessBlur" data-context-hint>0 désactive ce lissage. Chaque passage filtre dans les deux directions. Son effet concerne surtout les gouttes et nappes séparées ; il peut être discret dans un volume continu.</p>
+        <p class="hint" id="h_reconstructionSave" data-context-hint>Ces trois réglages sont conservés sur cet appareil, par mode, mais ne sont pas inclus dans les scènes exportées.</p>
         <label><span>Stabilité temporelle <b id="v_taa3"></b></span><input id="o_taa3" type="range" min="0" max="0.82" step="0.02" value="0.68"></label>
         <label><span>Raccord eau/paroi <b id="v_ssfrWall"></b></span><input id="o_ssfrWall" type="range" min="0" max="1" step="0.05" value="0.45" aria-describedby="h_ssfrWall"></label>
-        <p class="hint" id="h_ssfrWall">Ajuste le raccord visuel entre l’eau et la vitre, sans changer la friction physique.</p>
-        <p class="hint">Midi et Nuit règlent ciel et soleil. Les lampes du bassin sont une lumière locale, dans Ajouter.</p>
+        <p class="hint" id="h_ssfrWall" data-context-hint>Ajuste le raccord visuel entre l’eau et la vitre, sans changer la friction physique.</p>
+        <p class="hint" data-context-hint>Midi et Nuit règlent ciel et soleil. Les lampes du bassin sont une lumière locale, dans Ajouter.</p>
         <label><span>Azimut soleil <b id="v_sunAz3"></b></span><input id="o_sunAz3" type="range" min="0" max="360" step="5" value="129"></label>
         <label><span>Élévation soleil <b id="v_sunEl3"></b></span><input id="o_sunEl3" type="range" min="8" max="80" step="1" value="59"></label>
         <label><span>Clé (soleil) <b id="v_keyI3"></b></span><input id="o_keyI3" type="range" min="0" max="2.5" step="0.05" value="1"></label>
@@ -511,7 +525,7 @@
     <details data-expert data-reset-group="Éclairage">
       <summary>Éclairage</summary>
       <div class="grp">
-        <p class="hint">Lumière de la scène. L'eau continue de bouger de la même façon.</p>
+        <p class="hint" data-context-hint>Lumière de la scène. L'eau continue de bouger de la même façon.</p>
         <label><span>Modèle</span>
           <select id="o_lightModel">
             <option value="classic" selected>Classique (lisse)</option>
@@ -559,7 +573,7 @@
     <details data-expert data-reset-group="Physique">
       <summary>Physique</summary>
       <div class="grp">
-        <p class="hint">Ces valeurs changent le mouvement de l'eau, pas seulement l'image.</p>
+        <p class="hint" data-context-hint>Ces valeurs changent le mouvement de l'eau, pas seulement l'image.</p>
         <label><span>Particules <b id="v_pcount"></b></span><input id="o_pcount" type="range" min="400" max="100000" step="200" value="6000"></label>
         <label><span>Sous-pas physique <b id="v_sub"></b></span><input id="o_sub" type="range" min="1" max="4" step="1" value="2"></label>
         <label data-expert><span>Cohésion <b id="v_coh"></b></span><input id="o_coh" type="range" min="0" max="120" step="5" value="45"></label>

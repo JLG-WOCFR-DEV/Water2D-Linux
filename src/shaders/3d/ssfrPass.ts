@@ -90,6 +90,9 @@ fn wwDisplayedSurfaceY(xz : vec2f) -> f32 {
   @location(4) @interpolate(flat) seed : f32,
   @location(5) @interpolate(flat) cover : f32,
   @location(6) filmXZ : vec2f,
+  @location(7) @interpolate(flat) rimBend : f32,
+  @location(8) tearCoord : vec2f,
+  @location(9) @interpolate(flat) openEnds : vec2f,
 };
 fn corner(i: u32) -> vec2f {
   if (i == 1u || i == 4u) { return vec2f( 1.0, -1.0); }
@@ -112,6 +115,12 @@ fn wwHash32(seed : u32) -> u32 {
 }
 fn wwHashUnit(seed : u32) -> f32 {
   return f32(wwHash32(seed) >> 8u) * (1.0 / 16777216.0);
+}
+// Assign the same material coordinate on both sides of each rim joint so
+// perforations travel with the film and can grow across triangles and sectors.
+fn crownMaterialCoord(slot : u32) -> vec2f {
+  let phase = f32(slot % 32u) * (6.2831853 / 32.0);
+  return 3.8 * vec2f(cos(phase), sin(phase));
 }
 @vertex
 fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut {
@@ -142,6 +151,7 @@ ${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 
   if (typ == IMPACT_FOAM) { rad = 2.5 + 1.8 * hSize; }
   if (isCrownDrop(typ)) { rad = crownDropDrawRadius(typ); }
   var wp = rec.xyz;
+  o.life = rec.w;
 ${surface ? `  // The simulation classifies bubbles against its particle surface, which the
   // displayed waves do not follow exactly. Keep underwater bubbles under the
   // displayed surface, and put floating foam and bubbles on it. Foam falling
@@ -162,8 +172,7 @@ ${surface ? `  // The simulation classifies bubbles against its particle surface
       // Adjacent sectors share both lip and foot endpoints. As the film
       // thins, its first gaps open around the shortest-lived lobes.
       let u = 0.5 + 0.5 * q.x;
-      let intact = smoothstep(0.38, 0.412, rec.w);
-      let span = mix(0.32, 1.0, intact);
+      o.tearCoord = mix(crownMaterialCoord(ii), crownMaterialCoord(next), u);
       // Each rim vertex is averaged with the next one, so isolated teeth
       // soften while broad lobes keep their height. Both sectors sharing a
       // vertex compute the same average, so the rim stays closed.
@@ -171,10 +180,26 @@ ${surface ? `  // The simulation classifies bubbles against its particle surface
       let afterLive = ww[after * 2u].w > 0.02 && ww[after * 2u + 1u].w < 0.0;
       let lipA = 0.5 * (rec.xyz + neighbour.xyz);
       let lipB = select(neighbour.xyz, 0.5 * (neighbour.xyz + ww[after * 2u].xyz), afterLive);
-      wp = mix(lipA, lipB, u * span);
-      let flow = mix(motion.xyz, neighbourMotion.xyz, u * span);
+      if (afterLive) {
+        let incoming = neighbour.xyz - rec.xyz;
+        let outgoing = ww[after * 2u].xyz - neighbour.xyz;
+        let lengths = length(incoming) * length(outgoing);
+        if (lengths > 1e-4) {
+          o.rimBend = smoothstep(0.025, 0.36, 1.0 - dot(incoming, outgoing) / lengths);
+        }
+      }
+      let endLife = select(neighbour.w, 0.5 * (neighbour.w + ww[after * 2u].w), afterLive);
+      o.life = mix(0.5 * (rec.w + neighbour.w), endLife, u);
+      let intact = smoothstep(0.38, 0.45, o.life);
+      let poolSize = arrayLength(&ww) / 2u;
+      let previous = (ii + poolSize - 1u) % poolSize;
+      let previousTag = ww[previous * 2u + 1u].w;
+      let joined = ww[previous * 2u].w > 0.02 && previousTag < 0.0 && crownNext(previousTag) == ii;
+      o.openEnds = vec2f(select(1.0, 0.0, joined), select(0.0, 1.0, after == next || !afterLive));
+      wp = mix(lipA, lipB, u);
+      let flow = mix(motion.xyz, neighbourMotion.xyz, u);
       let foot = 0.5 - 0.5 * q.y;
-      let baseY = mix(crownLevel(typ), crownLevel(neighbourMotion.w), u * span);
+      let baseY = mix(crownLevel(typ), crownLevel(neighbourMotion.w), u);
       // Leave the foot on the contact plane while the lip rises and spreads.
       // Torn pieces keep only their upper fifth, a short ligament at the lip.
       let depth = max(0.0, wp.y - baseY);
@@ -211,7 +236,6 @@ ${surface ? `  // The simulation classifies bubbles against its particle surface
   o.uv = q;
   o.filmXZ = wp.xz;
   o.kind = drawKind;
-  o.life = rec.w;
   o.dist = length(wp - R.camPos.xyz);
   o.seed = wwHashUnit(ii) * 6.2831853;
   return o;
@@ -269,20 +293,36 @@ ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la tail
   var rgb = vec3f(0.93, 0.97, 1.0);
   if (in.kind < 0.0) {
     let height = 0.5 + 0.5 * in.uv.y;
-    let lip = smoothstep(0.68, 0.93, height);
     let cells = wwCellular(in.filmXZ * 0.55);
-    rgb = mix(vec3f(0.60, 0.82, 0.85), vec3f(0.97, 1.0, 1.0), lip);
-    let thinning = 1.0 - smoothstep(0.38, 0.425, in.life);
-    let seam = abs(in.uv.x) * 0.65 + (1.0 - height) * 0.48 + cells * 0.34;
-    let film = 1.0 - smoothstep(0.77, 0.99, seam * thinning);
-    density = film * smoothstep(0.0, 0.24, height) * (0.40 + 0.85 * cells + lip * 1.4);
-    // A soft, uneven top edge instead of a straight cut between sectors.
-    let edge = 1.0 - smoothstep(0.80 + 0.12 * cells, 1.0, height);
-    // Torn pieces read as ligaments with rounded ends, not rectangles.
     let intact = smoothstep(0.38, 0.412, in.life);
-    let capsule = length(vec2f(max(abs(in.uv.x) - 0.45, 0.0) / 0.55, in.uv.y));
-    let piece = 1.0 - smoothstep(0.80, 1.0, capsule);
-    density *= mix(piece, edge, intact);
+    // Aerated water collects at the attached foot and in narrow pleats
+    // below bends in the rim. The clear film between them transmits the scene.
+    let foot = intact * (1.0 - smoothstep(0.03, 0.22 + 0.14 * cells, height));
+    let creaseX = in.uv.x + (height - 0.75) * 0.35 * sin(in.seed);
+    let crease = in.rimBend * (1.0 - smoothstep(0.04, 0.50, abs(creaseX)));
+    let aeration = max(foot, crease * smoothstep(0.0, 0.32, height)) * (0.66 + 0.34 * cells);
+    rgb = mix(vec3f(0.55, 0.77, 0.83), vec3f(0.98, 1.0, 1.0), smoothstep(0.04, 0.62, aeration));
+    let tear = 1.0 - smoothstep(0.38, 0.48, in.life);
+    let warp = sin(in.tearCoord.y * 1.8 + height * 3.2);
+    let material = in.tearCoord + vec2f(0.24 * warp + height * 0.46, height * 1.8);
+    let pores = wwCellular(material);
+    // Small holes open inland first. Their rounded margins meet and leave
+    // irregular strands near the lip before those strands pinch out.
+    let radius = tear * (0.65 - 0.20 * height);
+    let membrane = smoothstep(radius - 0.04, radius + 0.05, pores + 0.06);
+    let lower = tear * (0.32 + 0.45 * (0.5 + 0.5 * warp));
+    let upper = 0.98 - 0.10 * pores - tear * (0.10 + 0.08 * warp);
+    let silhouette = smoothstep(lower - 0.055, lower + 0.035, height)
+                   * (1.0 - smoothstep(upper - 0.09, upper, height));
+    // Round free ends even on young strips. Adjacent live sectors retain
+    // full coverage across their common edge.
+    let ends = max(-in.uv.x * in.openEnds.x, in.uv.x * in.openEnds.y);
+    let tip = 1.0 - smoothstep(0.86, 1.0, length(vec2f(ends, 0.82 * (height * 2.0 - 1.0))));
+    // Thickened rims of growing holes catch a narrow highlight, so the
+    // last curved ligaments stay visible through the translucent interior.
+    let poreRim = tear * (1.0 - smoothstep(0.03, 0.17, abs(pores + 0.06 - radius)));
+    rgb = mix(rgb, vec3f(0.84, 0.94, 0.98), poreRim);
+    density = membrane * silhouette * tip * (0.10 + 0.07 * cells + 1.75 * aeration + 1.15 * poreRim);
   } else if (bubbleIsSurface(in.kind)) {
     // Floating bubble: a clear dome whose thin wall shows only at the rim,
     // with a sky highlight near the top.

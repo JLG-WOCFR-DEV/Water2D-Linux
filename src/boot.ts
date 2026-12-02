@@ -123,7 +123,7 @@ function revealApp(): void {
       location.assign(location.pathname + '?mode=' + mode);
       return;
     }
-    if (current?.mode === mode) return;
+    if (current?.mode === mode && !new URLSearchParams(location.search).has('boardReplay')) return;
     void startMode(mode);
   };
   document.getElementById('bootHome')?.addEventListener('click', e => {
@@ -257,6 +257,10 @@ function applyBootFocus(phase: BootFocusPhase, retryVisible = false): void {
 }
 
 export async function startMode(mode: BootMode): Promise<void> {
+  if (current && new URLSearchParams(location.search).has('boardReplay')) {
+    location.assign(location.pathname + '?mode=' + (mode === 'pbf' ? '3d' : mode));
+    return;
+  }
   stripDeepLinksIfModeDiffers(mode);
   const my = ++bootGen;
   if (current) stopCurrent();
