@@ -533,8 +533,10 @@ impl Gpu {
         data[32..48].copy_from_slice(&model.inverse().to_cols_array());
         data[48..51].copy_from_slice(&rotation.inverse().transform_point3(scene.eye()).to_array());
         data[51] = f32::from_bits(self.simulated_steps());
+        let visual_flags = (if scene.invisible_walls { 1.0 } else { 0.0 })
+            + (if scene.sunset { 2.0 } else { 0.0 });
         data[52..].copy_from_slice(&[
-            self.simulated_steps as f32 * crate::physics::FIXED_DT,
+            visual_flags,
             if scene.slosh {
                 -1.
             } else {

@@ -1,5 +1,6 @@
 mod gpu;
 mod host;
+pub mod nsh_bridge;
 mod physics;
 mod roll;
 mod scene;
@@ -369,7 +370,25 @@ impl Render for Basin {
         }
         let sidebar = panel
             .child(div().text_xl().child("Water2D"))
-            .child(div().text_sm().child("Inspecteur du bassin"))
+            .child(div().text_sm().child("GPUI Fast · NSH · WebGPU"))
+            .child(row(
+                self.button(
+                    "invisible-walls",
+                    if self.scene.invisible_walls {
+                        "Aquarium verre"
+                    } else {
+                        "Mur invisible"
+                    },
+                    Command::ToggleInvisibleWalls,
+                    cx,
+                ),
+                self.button(
+                    "ambiance",
+                    if self.scene.sunset { "Jour" } else { "Coucher" },
+                    Command::ToggleAmbiance,
+                    cx,
+                ),
+            ))
             .child(div().mt_4().child("Sélection"))
             .child(if self.scene.selected {
                 "Canard en vinyle"

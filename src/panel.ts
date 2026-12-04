@@ -415,6 +415,8 @@ export function setPanelMode(mode: PanelMode): void {
   if (scene2dSwitch) scene2dSwitch.hidden = is3;
   const ambiance3Switch = document.getElementById('ambiance3Switch');
   if (ambiance3Switch) ambiance3Switch.hidden = !is3;
+  const wallInvisibleBtn = document.getElementById('wallInvisibleBtn');
+  if (wallInvisibleBtn) wallInvisibleBtn.hidden = !is3;
   if (!is3) {
     const swimPad = document.getElementById('swimPad');
     if (swimPad) swimPad.hidden = true;

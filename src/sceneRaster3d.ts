@@ -103,9 +103,14 @@ struct VOut {
   o.pos = project(world);
   o.world = world;
   o.uv = uv;
-  o.material = vec4f(tri.colorRough.xyz, clamp(tri.colorRough.w, 0.06, 1.0));
-  o.extra = vec4f(tri.metal.x, tri.metal.y, select(${SCENE_RASTER_KIND.tank}.0, ${SCENE_RASTER_KIND.tap}.0, tap),
-    select(0.0, tapParams.flags.y, tap));
+  if (tap) {
+    o.material = vec4f(tri.colorRough.xyz, clamp(tri.colorRough.w, 0.06, 1.0));
+    o.extra = vec4f(tri.metal.x, tri.metal.y, ${SCENE_RASTER_KIND.tap}.0, tapParams.flags.y);
+  } else {
+    // Sleek dark anodized titanium/slate gallery frame instead of dull grey plastic.
+    o.material = vec4f(0.068, 0.078, 0.095, 0.24);
+    o.extra = vec4f(0.82, 0.0, ${SCENE_RASTER_KIND.tank}.0, 0.0);
+  }
   return o;
 }
 

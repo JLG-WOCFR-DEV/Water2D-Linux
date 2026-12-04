@@ -316,6 +316,12 @@ fn tankAssetSurface(ro: vec3f, rd: vec3f, maxDistance: f32) -> TapHit {
   var hit=sceneMeshSurface((ro-tapParams.tankOrigin.xyz)/scale,rd/scale,maxDistance,u32(tapParams.ranges.z),u32(tapParams.ranges.w),0.0);
   hit.normal=normalize(hit.normal/scale);
   if (dot(hit.normal,rd)>0.0) { hit.normal=-hit.normal; }
+  if (hit.distance > 0.0) {
+    // Match the primary raster pass: brushed anodized titanium gallery frame.
+    hit.color = vec3f(0.068, 0.078, 0.095);
+    hit.roughness = 0.24;
+    hit.metallic = 0.82;
+  }
   return hit;
 }
 fn duckAssetSurface(ro: vec3f, rd: vec3f, radius: f32) -> TapHit {

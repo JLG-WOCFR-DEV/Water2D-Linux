@@ -813,13 +813,20 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   bindOpt('o_bloom', 'v_bloom', v => { bloom3 = v; ren.bloomAmt = v; }, v => v.toFixed(1));
   const cutEl = document.getElementById('o_cutaway') as HTMLInputElement | null;
   const containerEl = document.getElementById('o_container3') as HTMLSelectElement | null;
+  const wallInvisibleBtn = document.getElementById('wallInvisibleBtn') as HTMLButtonElement | null;
   const gravModeEl = document.getElementById('o_gravMode3') as HTMLSelectElement | null;
   let containerMode = 0;
   let gravityMode: GravityMode3D = 'earth';
   const applyContainerMode = () => {
     containerMode = containerEl?.value === 'invisible' ? 1 : 0;
+    wallInvisibleBtn?.setAttribute('aria-pressed', containerMode ? 'true' : 'false');
     markRenderDirty();
   };
+  wallInvisibleBtn?.addEventListener('click', () => {
+    if (!containerEl) return;
+    containerEl.value = containerEl.value === 'invisible' ? 'glass' : 'invisible';
+    containerEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }, so);
   const applyGravityMode = () => {
     const raw = gravModeEl?.value;
     gravityMode = (raw === 'sphere' || raw === 'zero' || raw === 'invert' || raw === 'tilt') ? raw : 'earth';

@@ -56,9 +56,11 @@ body.mode3d #lightsw,body.ui-simple #lightsw{display:none!important}
 #waterReset #o_resetWater{letter-spacing:0;min-width:0;padding:8px 12px;white-space:nowrap}
 #sceneFileStatus{pointer-events:none;position:fixed;left:50%;right:auto;top:auto;bottom:max(16px, env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:min(22em,calc(100vw - 24px));padding:6px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-panel);font:var(--ui-fs-meta)/1.2 var(--ui-font);color:var(--ui-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--ui-shadow)}
 #sceneFileStatus:empty{display:none}
-#camSwitch[hidden],#scene2dSwitch[hidden],#ambiance3Switch[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
+#camSwitch[hidden],#scene2dSwitch[hidden],#ambiance3Switch[hidden],#wallInvisibleBtn[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
 body.guided #scene2dSwitch,body.mode3d #scene2dSwitch{display:none!important}
-body:not(.mode3d) #ambiance3Switch{display:none!important}
+body:not(.mode3d) #ambiance3Switch,body:not(.mode3d) #wallInvisibleBtn{display:none!important}
+#wallInvisibleBtn{pointer-events:auto;min-height:36px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer;white-space:nowrap}
+#wallInvisibleBtn[aria-pressed="true"]{background:var(--ui-fill-strong);color:var(--ui-accent);border-color:color-mix(in srgb, var(--ui-accent) 55%, var(--ui-line));box-shadow:0 0 0 1px color-mix(in srgb, var(--ui-accent) 40%, transparent)}
 #swimPad{position:fixed;left:12px;bottom:12px;z-index:8;display:grid;grid-template-columns:repeat(3,48px);gap:6px;padding:8px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);touch-action:none;user-select:none}
 #swimPad button{width:48px;height:48px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-fill);color:var(--ui-text);font:700 var(--ui-fs-meta)/1 var(--ui-font);filter:none}
 #swimPad button:active,#swimPad button.active{background:var(--ui-fill-strong)}

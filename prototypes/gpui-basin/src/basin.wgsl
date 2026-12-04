@@ -147,20 +147,36 @@ fn duck_hit(ray: Ray, best: Hit) -> Hit {
     return current;
 }
 
+fn invisible_walls() -> bool {
+    return (u32(max(scene.view.x, 0.0) + 0.5) & 1u) != 0u;
+}
+
+fn sunset_mode() -> bool {
+    return (u32(max(scene.view.x, 0.0) + 0.5) & 2u) != 0u;
+}
+
 fn world_hit(ray: Ray) -> Hit {
     var best = Hit(FAR, 0u, vec3f(0., 1., 0.), vec3f(0.));
     if (ray.direction.y < -0.0001) {
         let ground = (-0.651 - ray.origin.y) / ray.direction.y;
         if (ground >= EPS && ground < FAR) { best.distance = ground; best.kind = STUDIO; }
     }
-    let exterior = box_times(ray, vec3f(-OUTER.x, -0.65, -OUTER.y), vec3f(OUTER.x, RIM, OUTER.y));
-    if (exterior.y >= max(exterior.x, EPS) && exterior.x < best.distance) {
-        // Five touching solids define a single open-top tank.
-        best = box_hit(ray, vec3f(-OUTER.x, -0.65, -OUTER.y), vec3f(OUTER.x, FLOOR, OUTER.y), best);
-        best = box_hit(ray, vec3f(-OUTER.x, FLOOR, -OUTER.y), vec3f(-HALF.x, RIM, OUTER.y), best);
-        best = box_hit(ray, vec3f(HALF.x, FLOOR, -OUTER.y), vec3f(OUTER.x, RIM, OUTER.y), best);
-        best = box_hit(ray, vec3f(-HALF.x, FLOOR, -OUTER.y), vec3f(HALF.x, RIM, -HALF.y), best);
-        best = box_hit(ray, vec3f(-HALF.x, FLOOR, HALF.y), vec3f(HALF.x, RIM, OUTER.y), best);
+    if (!invisible_walls()) {
+        let exterior = box_times(ray, vec3f(-OUTER.x, -0.65, -OUTER.y), vec3f(OUTER.x, RIM, OUTER.y));
+        if (exterior.y >= max(exterior.x, EPS) && exterior.x < best.distance) {
+            // Five touching solids define a single open-top tank.
+            best = box_hit(ray, vec3f(-OUTER.x, -0.65, -OUTER.y), vec3f(OUTER.x, FLOOR, OUTER.y), best);
+            best = box_hit(ray, vec3f(-OUTER.x, FLOOR, -OUTER.y), vec3f(-HALF.x, RIM, OUTER.y), best);
+            best = box_hit(ray, vec3f(HALF.x, FLOOR, -OUTER.y), vec3f(OUTER.x, RIM, OUTER.y), best);
+            best = box_hit(ray, vec3f(-HALF.x, FLOOR, -OUTER.y), vec3f(HALF.x, RIM, -HALF.y), best);
+            best = box_hit(ray, vec3f(-HALF.x, FLOOR, HALF.y), vec3f(HALF.x, RIM, OUTER.y), best);
+        }
+    } else {
+        // Mode mur invisible : garder uniquement le sol caustique discret sous le bloc d'eau libre.
+        let floor_box = box_times(ray, vec3f(-HALF.x, -0.52, -HALF.y), vec3f(HALF.x, FLOOR, HALF.y));
+        if (floor_box.y >= max(floor_box.x, EPS) && floor_box.x < best.distance) {
+            best = box_hit(ray, vec3f(-HALF.x, -0.52, -HALF.y), vec3f(HALF.x, FLOOR, HALF.y), best);
+        }
     }
     if scene.view.y < 0. {
         for (var i=0; i<2; i++) {
@@ -326,13 +342,21 @@ fn water_radiance(radiance: vec3f, distance: f32, direction: vec3f) -> vec3f {
 }
 
 fn sky(direction: vec3f) -> vec3f {
-    let elevation = smoothstep(-0.4, 0.85, direction.y);
+    let elevation = smoothstep(-0.25, 0.85, direction.y);
     let primary = direction - KEY;
     let secondary = direction - FILL;
-    let panel = exp(-22. * primary.x * primary.x - 85. * primary.z * primary.z - 7. * primary.y * primary.y);
-    let strip = exp(-130. * secondary.x * secondary.x - 14. * secondary.z * secondary.z - 10. * secondary.y * secondary.y);
-    return mix(vec3f(.033, .048, .062), vec3f(.158, .239, .291), elevation)
-        + vec3f(1.88, 2.23, 2.12) * panel + vec3f(.22, .46, .59) * strip;
+    let panel = exp(-20. * primary.x * primary.x - 75. * primary.z * primary.z - 6. * primary.y * primary.y);
+    let strip = exp(-110. * secondary.x * secondary.x - 14. * secondary.z * secondary.z - 10. * secondary.y * secondary.y);
+    if (sunset_mode()) {
+        let horizon = vec3f(0.88, 0.42, 0.20);
+        let zenith = vec3f(0.11, 0.22, 0.48);
+        return mix(horizon, zenith, elevation)
+            + vec3f(2.40, 1.48, 0.86) * panel + vec3f(0.32, 0.46, 0.72) * strip;
+    }
+    let horizon = vec3f(0.56, 0.72, 0.88);
+    let zenith = vec3f(0.10, 0.36, 0.78);
+    return mix(horizon, zenith, elevation)
+        + vec3f(2.15, 2.25, 2.15) * panel + vec3f(0.28, 0.56, 0.78) * strip;
 }
 
 fn tile_color(point: vec3f, normal: vec3f, projected_pixel: f32) -> vec3f {
@@ -450,12 +474,15 @@ fn hit_radiance(ray: Ray, hit: Hit, wet: bool) -> vec3f {
     }
     if (hit.kind == STUDIO) {
         let contact = length(max(abs(at.xz) - OUTER, vec2f(0.)));
-        let ambient = 0.56 + 0.44 * (1. - exp(-1.1 * contact));
-        return vec3f(.066, .095, .109) * ambient / (1. + 0.019 * dot(at.xz, at.xz));
+        let ambient = 0.62 + 0.38 * (1. - exp(-1.1 * contact));
+        let floor_tint = select(vec3f(0.26, 0.31, 0.36), vec3f(0.24, 0.19, 0.18), sunset_mode());
+        let dist_fade = 1. / (1. + 0.015 * dot(at.xz, at.xz));
+        return mix(sky(normalize(vec3f(at.x, 0.08 * length(at.xz), at.z))) * 0.65, floor_tint * ambient, dist_fade);
     }
-    let stone = select(vec3f(.093, .151, .161), vec3f(.291, .376, .358), hit.kind == RIM_STONE);
-    let bevel_light = .055 * pow(max(dot(reflected, KEY), 0.), 7.);
-    let seam = select(.91, 1., abs(fract((at.y + 0.65) * 6.) - .5) < .48);
+    // Cadre / socle galerie en ardoise sombre anodisée + bord supérieur biseauté élégant.
+    let stone = select(vec3f(0.058, 0.068, 0.082), vec3f(0.11, 0.14, 0.165), hit.kind == RIM_STONE);
+    let bevel_light = 0.14 * pow(max(dot(reflected, KEY), 0.), 24.);
+    let seam = select(0.94, 1., abs(fract((at.y + 0.65) * 6.) - .5) < .48);
     return stone * light * seam + vec3f(bevel_light);
 }
 

@@ -17,6 +17,8 @@ pub enum Command {
     Bottle,
     Tilt(i8),
     Upright,
+    ToggleInvisibleWalls,
+    ToggleAmbiance,
 }
 
 #[derive(Default, Debug)]
@@ -31,6 +33,8 @@ pub struct Scene {
     pub bottle: bool,
     pub tilt: i16,
     pub bottle_angle: f32,
+    pub invisible_walls: bool,
+    pub sunset: bool,
 
     pub reset_epoch: u32,
     pub pending_strength: u8,
@@ -55,6 +59,8 @@ impl Scene {
             }
             Command::Tilt(delta) => self.tilt = (self.tilt + i16::from(delta)).clamp(-150, 150),
             Command::Upright => self.tilt = 0,
+            Command::ToggleInvisibleWalls => self.invisible_walls = !self.invisible_walls,
+            Command::ToggleAmbiance => self.sunset = !self.sunset,
             Command::Pick(value) => self.selected = value,
             Command::TogglePause => self.paused = !self.paused,
             Command::SingleStep => {

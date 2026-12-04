@@ -82,16 +82,17 @@ export function envColor(
   const miePhase = (1 - g * g) / Math.max(Math.pow(1 + g * g - 2 * g * mu, 1.5), 1e-4);
   const airMass = 1 / Math.max(0.10, up + 0.15 * Math.pow(93.885 - Math.acos(up) * 57.2958, -1.253));
   const haze = Math.min(1, (ATMOSPHERE_TURBIDITY - 1.5) * 0.16 * airMass);
-  const zenith = mix3([0.16, 0.28, 0.52], [0.12, 0.36, 0.82], sunHeight);
-  const horizon = mix3([0.82, 0.36, 0.15], [0.56, 0.70, 0.88], sunHeight);
-  const vertical = Math.pow(up, 0.38);
+  // Ciel architectural lumineux : zénith azur profond, horizon clair et coucher doré riche.
+  const zenith = mix3([0.10, 0.22, 0.48], [0.09, 0.42, 0.92], sunHeight);
+  const horizon = mix3([0.92, 0.42, 0.18], [0.70, 0.85, 0.97], sunHeight);
+  const vertical = Math.pow(up, 0.42);
   let c = mix3(horizon, zenith, vertical);
-  const rayleighTint: [number, number, number] = [0.20, 0.43, 0.92];
-  const mieTint = mix3([1.0, 0.42, 0.16], [1.0, 0.78, 0.52], sunHeight);
-  c[0] += rayleighTint[0] * rayleighPhase * (0.08 + 0.08 * f);
-  c[1] += rayleighTint[1] * rayleighPhase * (0.08 + 0.08 * f);
-  c[2] += rayleighTint[2] * rayleighPhase * (0.08 + 0.08 * f);
-  const aureole = miePhase * haze * 0.018 * k;
+  const rayleighTint: [number, number, number] = [0.18, 0.46, 0.96];
+  const mieTint = mix3([1.0, 0.46, 0.18], [1.0, 0.84, 0.60], sunHeight);
+  c[0] += rayleighTint[0] * rayleighPhase * (0.07 + 0.08 * f);
+  c[1] += rayleighTint[1] * rayleighPhase * (0.07 + 0.08 * f);
+  c[2] += rayleighTint[2] * rayleighPhase * (0.07 + 0.08 * f);
+  const aureole = miePhase * haze * 0.022 * k;
   c[0] += mieTint[0] * aureole;
   c[1] += mieTint[1] * aureole;
   c[2] += mieTint[2] * aureole;
@@ -104,8 +105,8 @@ export function envColor(
   c[2] *= skyScale;
 
   if (y < 0) {
-    const ground = mix3([0.18, 0.20, 0.21], [0.34, 0.38, 0.40], sunHeight);
-    const groundMix = smoothstep(0.06, -0.18, y);
+    const ground = mix3([0.22, 0.23, 0.25], [0.46, 0.48, 0.50], sunHeight);
+    const groundMix = smoothstep(0.06, -0.20, y);
     c = mix3(c, [ground[0] * skyScale, ground[1] * skyScale, ground[2] * skyScale], groundMix);
   }
 
