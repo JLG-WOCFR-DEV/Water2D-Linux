@@ -474,10 +474,16 @@ fn hit_radiance(ray: Ray, hit: Hit, wet: bool) -> vec3f {
     }
     if (hit.kind == STUDIO) {
         let contact = length(max(abs(at.xz) - OUTER, vec2f(0.)));
-        let ambient = 0.62 + 0.38 * (1. - exp(-1.1 * contact));
-        let floor_tint = select(vec3f(0.26, 0.31, 0.36), vec3f(0.24, 0.19, 0.18), sunset_mode());
-        let dist_fade = 1. / (1. + 0.015 * dot(at.xz, at.xz));
-        return mix(sky(normalize(vec3f(at.x, 0.08 * length(at.xz), at.z))) * 0.65, floor_tint * ambient, dist_fade);
+        let ambient = 0.55 + 0.45 * (1. - exp(-1.2 * contact));
+        let pool = exp(-0.08 * dot(at.xz, at.xz));
+        let base_day = mix(vec3f(0.055, 0.088, 0.138), vec3f(0.24, 0.32, 0.41), pool);
+        let base_sunset = mix(vec3f(0.085, 0.068, 0.088), vec3f(0.28, 0.19, 0.17), pool);
+        let floor_tint = select(base_day, base_sunset, sunset_mode());
+        let grid_uv = abs(fract(at.xz * 1.25 + 0.5) - 0.5);
+        let grid_line = 1. - smoothstep(0., 0.02, min(grid_uv.x, grid_uv.y));
+        let accented = floor_tint * ambient + vec3f(0.018, 0.032, 0.048) * grid_line * pool;
+        let dist_fade = 1. / (1. + 0.018 * dot(at.xz, at.xz));
+        return mix(sky(normalize(vec3f(at.x, 0.08 * length(at.xz), at.z))) * 0.42, accented, dist_fade);
     }
     // Cadre / socle galerie en ardoise sombre anodisée + bord supérieur biseauté élégant.
     let stone = select(vec3f(0.058, 0.068, 0.082), vec3f(0.11, 0.14, 0.165), hit.kind == RIM_STONE);

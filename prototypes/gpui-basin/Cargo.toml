@@ -7,7 +7,7 @@ edition = "2024"
 crate-type = ["cdylib", "rlib"]
 
 [features]
-default = ["gpui-fast"]
+default = ["gpui-fast", "nsh-gpui"]
 gpui-fast = ["gpui-kit/gpui-fast"]
 nsh-gpui = ["dep:nsh-core", "dep:nsh-platform-gpui"]
 

@@ -252,15 +252,15 @@ fn floorCol(p : vec3f) -> vec3f {
   if (invisibleTank()) {
     // Luminous architectural studio cyclorama floor (Particles4All / gallery style) with projected caustics.
     let L = sunDir();
-    let fade = exp(-length(p.xz) * 0.00115);
-    var baseAlb = mix(vec3f(0.085, 0.125, 0.185), vec3f(0.26, 0.34, 0.43), fade);
+    let fade = exp(-length(p.xz) * 0.00145);
+    var baseAlb = mix(vec3f(0.045, 0.075, 0.125), vec3f(0.24, 0.33, 0.44), fade);
     if (waterBallStudio()) { baseAlb *= vec3f(0.18, 0.24, 0.34); }
     let irr = (0.34 * keyI() + 0.42 * fillI() + 0.34 * max(L.y, 0.18) * keyI()) * max(dot(vec3f(0.0, 1.0, 0.0), L) * 0.5 + 0.5, 0.25);
     var lit = baseAlb * max(irr, 0.08) + baseAlb * lampDiffuse(p, vec3f(0.0, 1.0, 0.0)) * 0.32;
     // Soft contact occlusion under the floating water block.
     let dx = max(max(ENV.bmin.x - p.x, 0.0), p.x - ENV.bmax.x);
     let dz = max(max(ENV.bmin.z - p.z, 0.0), p.z - ENV.bmax.z);
-    let underShadow = mix(0.68, 1.0, smoothstep(0.0, 110.0, length(vec2f(dx, dz))));
+    let underShadow = mix(0.58, 1.0, smoothstep(0.0, 120.0, length(vec2f(dx, dz))));
     lit *= underShadow;
     if (!outsideTank) {
       if (forwardCausticActive()) { lit *= sampleForwardCausticRgb(p); }
@@ -269,8 +269,8 @@ fn floorCol(p : vec3f) -> vec3f {
     lit *= objectCaustic(p) * lampCaustics(p);
     let toFloor = p - R.camPos.xyz;
     let horizonDir = normalize(vec3f(toFloor.x, max(toFloor.y, 0.02 * length(toFloor.xz)), toFloor.z));
-    let fog = (1.0 - exp(-length(toFloor) * 0.00095)) * 0.62;
-    return mix(lit, envSkyRough(horizonDir, 0.45) * select(0.42, 0.12, waterBallStudio()), clamp(fog, 0.0, 0.68));
+    let fog = (1.0 - exp(-length(toFloor) * 0.00090)) * 0.58;
+    return mix(lit, envSkyRough(horizonDir, 0.36) * select(0.32, 0.10, waterBallStudio()), clamp(fog, 0.0, 0.64));
   }
   let material = select(0, 1, outsideTank);
   let scanned = sceneTileMaps(p, R.camPos.xyz, material);
@@ -304,12 +304,14 @@ fn floorCol(p : vec3f) -> vec3f {
   lit *= tankContactAo(p) * mix(0.65, 1.0, scanned.ao);
   if (outsideTank) {
     let toFloor = p - R.camPos.xyz;
-    let studioPool = exp(-length(p.xz) * 0.0022);
-    let galleryTint = mix(vec3f(0.16, 0.21, 0.28), vec3f(0.42, 0.49, 0.57), studioPool);
-    lit *= galleryTint;
+    let studioPool = exp(-length(p.xz) * 0.0028);
+    let galleryTint = mix(vec3f(0.055, 0.085, 0.135), vec3f(0.32, 0.40, 0.49), studioPool);
+    let gridUv = abs(fract(p.xz / 140.0 + 0.5) - 0.5);
+    let gridLine = 1.0 - smoothstep(0.0, 0.016, min(gridUv.x, gridUv.y));
+    lit = lit * galleryTint + vec3f(0.018, 0.032, 0.048) * gridLine * studioPool * max(keyI(), 0.25);
     let horizonDir = normalize(vec3f(toFloor.x, max(toFloor.y, 0.02 * length(toFloor.xz)), toFloor.z));
-    let fog = (1.0 - exp(-length(toFloor) * 0.00105)) * 0.68;
-    lit = mix(lit, envSkyRough(horizonDir, 0.42) * 0.44, clamp(fog, 0.0, 0.72));
+    let fog = (1.0 - exp(-length(toFloor) * 0.00095)) * 0.62;
+    lit = mix(lit, envSkyRough(horizonDir, 0.35) * 0.30, clamp(fog, 0.0, 0.66));
   }
   return lit;
 }
@@ -1121,10 +1123,10 @@ fn applyGlass(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f, tGlass : f32, 
   let tint = glassSlabTransmittance(cosI, WALL, edgeFactor);
   let trans = colIn * tint;
   let glass = mix(trans, envMap(reflect(rd, n)), F);
-  let spec = pow(max(dot(reflect(rd, n), sunDir()), 0.0), 140.0);
-  let rimGlow = vec3f(0.04, 0.24, 0.21) * edgeFactor * (0.38 + 0.62 * primaryF) * max(keyI(), 0.25);
-  let meniscusGlint = vec3f(0.32, 0.62, 0.74) * waterline * (0.14 + 0.32 * primaryF) * max(keyI(), 0.20);
-  return glass + vec3f(0.16, 0.20, 0.22) * spec * primaryF + rimGlow + meniscusGlint;
+  let spec = pow(max(dot(reflect(rd, n), sunDir()), 0.0), 180.0);
+  let rimGlow = vec3f(0.05, 0.32, 0.27) * edgeFactor * (0.42 + 0.58 * primaryF) * max(keyI(), 0.25);
+  let meniscusGlint = vec3f(0.38, 0.78, 0.90) * waterline * (0.18 + 0.36 * primaryF) * max(keyI(), 0.22);
+  return glass + vec3f(0.32, 0.38, 0.42) * spec * primaryF + rimGlow + meniscusGlint;
 }
 
 fn selBody(i : u32) -> bool { return abs(ENV.sun.w - (f32(i) + 1.0)) < 0.45; }
