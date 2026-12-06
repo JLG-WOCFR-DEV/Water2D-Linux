@@ -59,6 +59,12 @@ const CAUSTIC_MAX = 12.0;
 // Light on floor point p relative to a flat surface, mixed by the caustic strength (the panorama's light, without a
 // sun). Floor not reached through the top surface (along the far wall, where the sun comes in through the glass) is
 // lit as under flat water.
+fn causticTap(uv: vec2f) -> f32 {
+  let o = 0.6 / vec2f(textureDimensions(causticMap));
+  let c = 0.25 * (textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv + vec2f(-o.x, o.y), 0.0)
+    + textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, -o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv - o, 0.0));
+  return c.r + max(1.0 - c.g, 0.0);
+}
 fn caustic(p: vec3f) -> f32 { return mix(1.0, causticLight(p), F.floorTiles.w); }
 // The sun's light alone on floor point p relative to a flat surface (full strength: the focusing is physical). Four
 // bilinear taps 0.6 texel off centre (a tent about two texels wide): focused triangles smaller than a texel otherwise
@@ -66,11 +72,23 @@ fn caustic(p: vec3f) -> f32 { return mix(1.0, causticLight(p), F.floorTiles.w); 
 fn causticLight(p: vec3f) -> f32 {
   if (F.floorTiles.w <= 0.0) { return 1.0; }
   let uv = (p.xz - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
-  let o = 0.6 / vec2f(textureDimensions(causticMap));
-  let c = 0.25 * (textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv + vec2f(-o.x, o.y), 0.0)
-    + textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, -o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv - o, 0.0));
-  return c.r + max(1.0 - c.g, 0.0);
+  return causticTap(uv);
 }
+// Chromatic dispersion on sharp caustic filaments (prism-like R/G/B separation along the sun direction; neutral on flat water).
+fn causticRGB(p: vec3f) -> vec3f {
+  if (F.floorTiles.w <= 0.0) { return vec3f(1.0); }
+  let uv = (p.xz - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
+  let sunXZ = lightDirection().xz;
+  let sunLen = length(sunXZ);
+  let dir = select(vec2f(0.707, 0.707), sunXZ / max(sunLen, 1e-4), sunLen > 1e-3);
+  let disp = dir * (2.1 / vec2f(textureDimensions(causticMap)));
+  let g = causticTap(uv);
+  let r = causticTap(uv + disp);
+  let b = causticTap(uv - disp);
+  let chroma = clamp(abs(r - b) * 0.9, 0.0, 1.0);
+  return mix(vec3f(g), vec3f(r, g, b), 0.72 + 0.28 * chroma);
+}
+fn causticTint(p: vec3f) -> vec3f { return mix(vec3f(1.0), causticRGB(p), F.floorTiles.w); }
 const MAX_WATER_LIGHTS_WGSL = 6u;
 fn waterLightCount() -> u32 { return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMood.z, 0.0) + 0.5)); }
 
@@ -269,11 +287,11 @@ fn floorLight(p: vec3f, inWater: bool) -> vec3f {
   let up = vec3f(0.0, 1.0, 0.0);
   let occlusion = bodyOcclusion(p, up);
   let subLights = waterLightsDiffuse(p, up, inWater);
-  if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())) + subLights; }
+  if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(vec3f(1.0), causticTint(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())) + subLights; }
   let incoming = -lightDirection();
   // Under water the sun arrives refracted by the flat surface (the caustic map holds the departures from it).
   let arriving = select(incoming, refract(incoming, up, 1.0 / WATER_IOR), inWater && incoming.y < -1e-3);
-  let direct = F.sunLight.rgb * 0.9 * max(-arriving.y, 0.0) * bodyShadow(p, lightDirection()) * select(1.0, causticLight(p), inWater);
+  let direct = F.sunLight.rgb * 0.9 * max(-arriving.y, 0.0) * bodyShadow(p, lightDirection()) * select(vec3f(1.0), causticRGB(p), inWater);
   return ambientLight(up) * occlusion + direct + subLights;
 }
 // Ambient occlusion of the objects, as spheres (closed-form cosine-weighted solid angle, as in WebGL Water's sphere).
@@ -351,10 +369,18 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
   let arriving = select(-l, refract(-l, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR), inWater && l.y > 1e-3);
   let toSun = -arriving;
   let occlusion = bodyOcclusionExcept(point, n, index) * (1.0 - 0.6 * max(-n.y, 0.0) * exp(-3.0 * (point.y - F.tankMin.y) / bodyRadius(b)));
-  var colour = albedo * (1.0 - look.metallic) * (1.0 - specular) * ambientLight(n) * occlusion
+  var bodyCaustic = vec3f(1.0);
+  if (inWater && F.floorTiles.w > 0.0) {
+    let hFloor = max(point.y - F.tankMin.y, 0.0);
+    let causticXZ = point.xz + arriving.xz * (hFloor / max(-arriving.y, 0.25));
+    bodyCaustic = causticRGB(vec3f(causticXZ.x, F.tankMin.y, causticXZ.y));
+  }
+  let ambCaustic = select(vec3f(1.0), mix(vec3f(1.0), bodyCaustic, 0.30 * F.floorTiles.w * max(n.y, 0.0)), inWater && F.sunLight.w < 0.5);
+  var colour = albedo * (1.0 - look.metallic) * (1.0 - specular) * ambientLight(n) * ambCaustic * occlusion
     + glossyRadiance(reflect(direction, n), alpha) * specular * occlusion;
   if (F.sunLight.w > 0.5 || F.eye.w < 0.5) {
-    let sun = select(vec3f(0.5), F.sunLight.rgb, F.eye.w > 0.5) * 0.9 * bodyShadowExcept(point + n * 1e-3, toSun, index);
+    let sunCaustic = select(vec3f(1.0), mix(vec3f(1.0), bodyCaustic, smoothstep(0.0, 0.35, max(dot(n, toSun), 0.0))), inWater);
+    let sun = select(vec3f(0.5), F.sunLight.rgb, F.eye.w > 0.5) * 0.9 * bodyShadowExcept(point + n * 1e-3, toSun, index) * sunCaustic;
     let h = normalize(toSun + v);
     let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
     colour += sun * (albedo * (1.0 - look.metallic) * (1.0 - fresnel) * max(dot(n, toSun), 0.0) + PI * fresnel * ggxLobe(n, v, toSun, alpha));
@@ -363,6 +389,21 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     let wlDiff = waterLightsDiffuse(point, n, inWater);
     let wlSpec = waterLightsSpec(point, n, v, alpha);
     colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
+  }
+  // Analytic 1-bounce indirect light from the lit tank floor (including caustics & submerged LEDs) onto the underside.
+  let downFacing = max(-n.y, 0.0);
+  if (downFacing > 0.01 && !bowl()) {
+    let floorPt = vec3f(point.x, F.tankMin.y, point.z);
+    let floorH = max(point.y - F.tankMin.y, 0.0);
+    let prox = exp(-floorH / max(0.11, 2.2 * bodyRadius(b)));
+    let upN = vec3f(0.0, 1.0, 0.0);
+    var floorIrr = ambientLight(upN) * 0.75 + waterLightsSimple(floorPt, upN);
+    if (F.sunLight.w > 0.5) {
+      floorIrr += F.sunLight.rgb * 0.75 * max(lightDirection().y, 0.0) * select(vec3f(1.0), causticRGB(floorPt), inWater);
+    } else if (inWater) {
+      floorIrr *= causticTint(floorPt);
+    }
+    colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * tiles(floorPt) * floorIrr * downFacing * prox * 0.45;
   }
   // G7 selection: a rim of the interface accent on the object itself, so it follows its shape, rotation and refraction.
   if (f32(index) == F.selection.x) {
@@ -512,6 +553,22 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
       if (waterLightCount() > 0u) {
         colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * 0.42;
       }
+      // Sunlit / bright-room caustics refracted through the tank water & glass onto the oak table beside the tank shadow.
+      if (nightAmount() < 0.5 && F.floorTiles.w > 0.0 && !bowl()) {
+        let sunTank = lightDirection();
+        if (sunTank.y > 0.08) {
+          let tSpan = boxHit(receiver, sunTank, F.tankMin.xyz, F.tankMax.xyz);
+          if (tSpan.x > 0.0 && tSpan.x < tSpan.y && tSpan.x < 0.28) {
+            let tankHit = receiver + sunTank * (tSpan.x + 0.005);
+            if (wet(tankHit)) {
+              let cProj = max(causticRGB(tankHit) - vec3f(0.45), vec3f(0.0));
+              let falloff = exp(-tSpan.x / 0.14) * smoothstep(0.28, 0.04, tSpan.x);
+              let sunCol = select(vec3f(0.95, 0.97, 1.0) * 0.36 * (1.0 - nightAmount()), F.sunLight.rgb * 0.65, F.sunLight.w > 0.5);
+              colour += top.albedo * sunCol * cProj * falloff * (1.0 - fresnel);
+            }
+          }
+        }
+      }
       return colour;
     }
   }
@@ -555,6 +612,47 @@ fn throughShell(point: vec3f, direction: vec3f, normal: vec3f, incidentIor: f32,
   return PaneRay(point + glassDirection * distance + outgoing * 1e-4, outgoing, reflection, reflectance);
 }
 
+// Local 1-bounce reflection on the air->water surface: reflects bodies, solids, and submerged lights before falling
+// back to the room panorama, plus analytic GGX highlights for sun, night room lamp, and submerged LEDs/neons.
+fn surfaceReflection(p: vec3f, direction: vec3f, facing: vec3f) -> vec3f {
+  let reflDir = reflect(direction, facing);
+  let reflOrigin = p + facing * 1e-3;
+  var box = boxHit(reflOrigin, reflDir, F.tankMin.xyz, F.tankMax.xyz);
+  if (bowl()) { box = sphereHit(reflOrigin, reflDir, bowlCentre(), bowlRadius()); }
+  let body = bodyHit(reflOrigin, reflDir);
+  let plate = solidHit(reflOrigin, reflDir);
+  let wlight = waterLightHit(reflOrigin, reflDir);
+  if (wlight.index >= 0 && wlight.distance <= min(plate, body.x) && wlight.distance < box.y) {
+    return shadeWaterLight(wlight, reflOrigin + reflDir * wlight.distance, reflDir);
+  }
+  if (plate < body.x && plate < box.y) {
+    return shadeSolid(reflOrigin + reflDir * plate, reflDir, false);
+  }
+  if (body.y >= 0.0 && body.x < box.y) {
+    return shadeBody(u32(body.y), reflOrigin + reflDir * body.x, reflDir, false);
+  }
+  return environmentRadiance(reflDir);
+}
+fn surfaceSpecular(p: vec3f, v: vec3f, facing: vec3f) -> vec3f {
+  var spec = vec3f(0.0);
+  if (F.sunLight.w > 0.5) {
+    let l = lightDirection();
+    let h = normalize(l + v);
+    let f = dielectricFresnel(max(dot(v, h), 0.0), 1.0, WATER_IOR);
+    spec += F.sunLight.rgb * (0.9 * PI) * f * ggxLobe(facing, v, l, 0.014) * bodyShadow(p + facing * 2e-3, l);
+  }
+  if (roomLampAmount() > 0.01) {
+    let l = toTankDir(normalize(vec3f(0.76, 0.28, -0.58)));
+    let h = normalize(l + v);
+    let f = dielectricFresnel(max(dot(v, h), 0.0), 1.0, WATER_IOR);
+    spec += vec3f(1.25, 0.68, 0.28) * roomLampAmount() * 1.5 * f * ggxLobe(facing, v, l, 0.042);
+  }
+  if (waterLightCount() > 0u) {
+    spec += waterLightsSpec(p, facing, v, 0.045) * 0.22;
+  }
+  return spec;
+}
+
 // A ray inside the tank interior: alternate water/air spans through the field, then floor, body, pane or open top.
 fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
   var origin = start;
@@ -591,7 +689,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
       let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
-      if (!inWater) { colour += throughput * fresnel * environmentRadiance(reflect(direction, facing)); }
+      if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
       inWater = !inWater;
@@ -678,7 +776,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
       let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
-      if (!inWater) { colour += throughput * fresnel * environmentRadiance(reflect(direction, facing)); }
+      if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
       inWater = !inWater;

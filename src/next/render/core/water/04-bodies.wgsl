@@ -180,7 +180,7 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   // Sand: warm grains, darker once wet (below the water it was drawn through).
   let grain = 0.85 + 0.3 * valueNoise(p * 900.0);
   let albedo = vec3f(0.78, 0.66, 0.47) * grain * select(1.0, 0.62, inWater);
-  let light = diffuseLight(n) * select(1.0, caustic(p), inWater);
+  let light = diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
   return albedo * light;
 }
 fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(plateHit(origin, direction), obstacleHit(origin, direction)); }
