@@ -330,7 +330,13 @@ fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
   let cover = 0.9 * in.style.y * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
   // Diffuse white, under the sky and in the sun (it scatters what falls on it, as the floor does).
   var light = diffuseLight(in.normal);
+  let nAmt = nightAmount();
+  if (nAmt > 0.01) {
+    let luma = dot(light, vec3f(0.2126, 0.7152, 0.0722));
+    light = mix(light, vec3f(luma) * vec3f(0.88, 0.95, 1.12), 0.65 * nAmt);
+  }
   if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * 0.9 * max(dot(in.normal, lightDirection()), 0.0); }
+  if (waterLightCount() > 0u) { light += waterLightsSimple(in.world, in.normal) * 0.55; }
   return vec4f(0.85 * light * cover, cover);
 }
 // Whether a sprite's fragment is hidden: behind an opaque thing, behind a jet's surface (R4) or, but for bubbles, behind

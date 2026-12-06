@@ -19,16 +19,37 @@ fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32)
   out.style = vec4f(2.0, clamp(d.pos.w, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), CLOUD_PUFF * F.particle.w); out.world = d.pos.xyz;
   return out;
 }
+// Clean underwater illumination for bubbles & fine bubble clouds: silvery-cool ambient at night (no muddy brown lamp cast)
+// plus direct light from submerged LEDs/neons.
+fn bubbleAmbient(world: vec3f, up: vec3f) -> vec3f {
+  var lit = diffuseLight(up);
+  let nAmt = nightAmount();
+  if (nAmt > 0.01) {
+    let luma = dot(lit, vec3f(0.2126, 0.7152, 0.0722));
+    lit = mix(lit, vec3f(luma) * vec3f(0.84, 0.94, 1.16), 0.78 * nAmt);
+  }
+  if (waterLightCount() > 0u) { lit += waterLightsSimple(world, up) * 0.8; }
+  return lit;
+}
 @fragment
 fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0 || spriteHidden(in)) { discard; }
   let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
   let seen = distance(in.world, F.eye.xyz);
+  let underwaterEye = eyeInTank() && wet(F.eye.xyz);
+  // Clip underwater bubble puffs to the water silhouette so they never float in empty air above the surface.
+  if (!underwaterEye && depths.y > 1e5) { discard; }
+  let submerge = select(smoothstep(depths.y - 0.55 * in.style.w, depths.y + 0.1 * in.style.w, seen), 1.0, underwaterEye);
+  if (submerge <= 0.001) { discard; }
   // Lit from above through the water, its light crossing the water in front as a bead's does.
-  let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
-  let density = 0.2 * in.style.y * exp(-3.0 * r2) * (1.0 - r2);
-  return vec4f(diffuseLight(upAxis(in.world)) * exp(-F.absorb.rgb * crossed) * density, density);
+  let crossed = select(max(seen - depths.y, 0.0), seen, underwaterEye);
+  let up = upAxis(in.world);
+  let lit = bubbleAmbient(in.world, up);
+  let litBoost = clamp(length(waterLightsSimple(in.world, up)), 0.0, 1.0);
+  let nightFade = mix(1.0, mix(0.45, 0.95, litBoost), nightAmount());
+  let density = 0.2 * in.style.y * exp(-3.0 * r2) * (1.0 - r2) * submerge * nightFade;
+  return vec4f(lit * exp(-F.absorb.rgb * crossed) * density, density);
 }
 @fragment
 fn cloudShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
@@ -71,7 +92,8 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // A drop transmits what lies behind it, which this pass cannot read: it is drawn as its reflection (rim and
   // highlight) over the composite, transparent in the middle.
   let reflection = environmentRadiance(reflect(incident, normal));
-  let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0;
+  let sunVis = select(envNightScale(), clamp(dot(F.sunLight.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 2.0), F.sunLight.w > 0.5);
+  let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0 * sunVis;
   var colour = reflection + vec3f(highlight);
   if (kind == 3.0 && jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
@@ -80,18 +102,25 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   if (kind == 3.0) { alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w); }
   if (kind == 2.0) {
     if (fineInCloud(in.foam.x)) { discard; } // R5: drawn in the cloud (bubbleCloudFs)
+    let underwaterEye = eyeInTank() && wet(F.eye.xyz);
+    // A bubble lives strictly inside the water: discard pixels in empty air above or in front of the water surface.
+    if (!underwaterEye && (depths.y > 1e5 || seen + in.foam.x * 1.5 < depths.y)) { discard; }
     // A resolved bubble is a bead of air: light meeting its wall farther than 1 / 1.33 of its radius from its centre
     // (r² > 0.57) passes the critical angle and is totally reflected, a silver band lit by the bright water above; inside
     // it the light goes through, a little brightened; the light above glints near its top. An unresolved one is a speck
     // as bright as its share of the pixel.
     let up = upAxis(in.world);
-    let silver = smoothstep(0.5, 0.6, r2) * (1.0 - 0.5 * smoothstep(0.9, 1.0, r2));
-    let lit = diffuseLight(up) * (1.0 + 0.5 * max(dot(normal, up), 0.0));
-    let bead = clamp(0.18 + 0.75 * silver + highlight, 0.0, 0.95);
-    alpha = in.style.y * clamp(mix(0.9 * in.style.w * (1.0 - r2), bead, smoothstep(0.6, 1.0, in.style.w)), 0.0, 0.95);
+    let edgeFade = 1.0 - smoothstep(0.84, 1.0, r2);
+    let silver = smoothstep(0.5, 0.62, r2) * edgeFade;
+    let amb = bubbleAmbient(in.world, up);
+    let lit = amb * (1.0 + 0.5 * max(dot(normal, up), 0.0));
+    let litBoost = clamp(length(waterLightsSimple(in.world, up)), 0.0, 1.0);
+    let nightOpacity = mix(1.0, mix(0.45, 0.9, litBoost), nightAmount());
+    let bead = clamp((0.14 + 0.72 * silver) * nightOpacity + highlight, 0.0, 0.92);
+    alpha = in.style.y * clamp(mix(0.9 * in.style.w * (1.0 - r2) * nightOpacity, bead, smoothstep(0.6, 1.0, in.style.w)), 0.0, 0.92);
     // Its light crosses the water between it and the eye, as the composite's does: from the surface it is seen through
     // (depths.y), or all the way from an eye under the water (the depth target holds no surface then).
-    let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
+    let crossed = select(max(seen - depths.y, 0.0), seen, underwaterEye);
     colour = (1.2 * lit + vec3f(highlight)) * exp(-F.absorb.rgb * crossed);
     // A bubble under the foam layer is hidden by it; one in front of it (through the glass, or from under the water) is not.
     alpha *= 1.0 - foamCover(vec2i(in.clip.xy), seen);

@@ -57,7 +57,15 @@ const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 export const MAX_OBSTACLES = 8;
 /** M1: object slots whose look the frame carries (two vec4 each, liquid/solidLooks.ts packBodyLooks). */
 const LOOK_SLOTS = 8;
-const FRAME_FLOATS = 64 + (37 + 2 * LOOK_SLOTS + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
+/** Submersible coloured LEDs and neon tubes inside the tank (water/00-bindings.wgsl). */
+export const MAX_WATER_LIGHTS = 6;
+const FRAME_FLOATS =
+  64 +
+  (37 + 2 * LOOK_SLOTS + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 +
+  16 +
+  4 +
+  9 * 4 +
+  (1 + 3 * MAX_WATER_LIGHTS) * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -246,6 +254,21 @@ export class WaterRenderer {
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
   /** P6: a movable sun (linear colour × intensity) on top of the panorama; null keeps the panorama's light alone. */
   sunLight: V3 | null = null;
+  /** Room day/night mood (window daylight, night dim, warm room lamp beside the tank). */
+  roomMood: { nightAmount: number; roomLamp: number; windowGlow: number } = {
+    nightAmount: 0,
+    roomLamp: 0,
+    windowGlow: 1,
+  };
+  /** Submersible coloured LEDs and neon tubes inside the tank (tank-local metres). */
+  waterLights: readonly {
+    kind: 'led' | 'neon';
+    positionMetres: V3;
+    axisMetres: V3;
+    sizeMetres: number;
+    colorLinear: V3;
+    intensity: number;
+  }[] = [];
   /** P8 Colladon, P10 nozzles: lit jets (nozzle, initial velocity, radius, light intensity), MAX_JETS at most. */
   jets: readonly { nozzleMetres: V3; velocityMPerSecond: V3; radiusMetres: number; intensity: number }[] = [];
   /** P10: the jet nozzles on the walls, MAX_JETS at most. */
@@ -932,6 +955,38 @@ export class WaterRenderer {
     data.set(drawTap ? this.tap!.model : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tapAt);
     data.set([drawTap ? 1 : 0, 0, 0, particles.strideBytes / 16], tapAt + 16);
     data.set(this.environment.sh, tapAt + 20);
+    const waterLightCount = Math.min(this.waterLights.length, MAX_WATER_LIGHTS);
+    const moodAt = tapAt + 56;
+    data.set(
+      [this.roomMood.nightAmount, this.roomMood.roomLamp, waterLightCount, this.roomMood.windowGlow],
+      moodAt,
+    );
+    for (let i = 0; i < MAX_WATER_LIGHTS; i++) {
+      const base = moodAt + 4 + i * 12;
+      const item = this.waterLights[i];
+      if (!item) {
+        data.set([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], base);
+        continue;
+      }
+      const axLen = Math.hypot(item.axisMetres[0], item.axisMetres[1], item.axisMetres[2]) || 1;
+      data.set(
+        [
+          item.positionMetres[0],
+          item.positionMetres[1],
+          item.positionMetres[2],
+          item.kind === 'neon' ? 2 : 1,
+          item.axisMetres[0] / axLen,
+          item.axisMetres[1] / axLen,
+          item.axisMetres[2] / axLen,
+          item.sizeMetres,
+          item.colorLinear[0],
+          item.colorLinear[1],
+          item.colorLinear[2],
+          item.intensity,
+        ],
+        base,
+      );
+    }
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {

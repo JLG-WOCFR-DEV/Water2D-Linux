@@ -121,6 +121,16 @@ export const OPENINGS: Readonly<Record<string, readonly OpeningAction[]>> = {
     radiusMetres: 0.035,
     deltaVelocityMPerSecond: [0.7, 0, 0],
   })),
+  // Night LED pool: a gentle ripple makes the coloured submerged LEDs & neons shimmer right away.
+  'piscine-nuit': [
+    {
+      tick: 24,
+      kind: 'impulse',
+      centerMetres: [0, 0.16, 0],
+      radiusMetres: 0.06,
+      deltaVelocityMPerSecond: [0.22, -0.55, 0.14],
+    },
+  ],
 };
 
 /**

@@ -201,6 +201,27 @@ export interface TankMotion {
   readonly offsetMetres: Vec3;
   readonly angleRadians: number;
 }
+export type WaterLightKind = 'led' | 'neon';
+
+export interface WaterLightSpec {
+  readonly id: string;
+  readonly kind: WaterLightKind;
+  /** Position in tank-local metres. */
+  readonly positionMetres: Vec3;
+  /** Horizontal unit axis in tank-local frame (used by neon tubes). */
+  readonly axisMetres?: Vec3;
+  /** Half-length (m) for neon tubes or emitter radius (m) for LEDs. */
+  readonly sizeMetres?: number;
+  /** Linear RGB colour in [0, 1]. */
+  readonly colorLinear: Vec3;
+  /** Emitter intensity in [0, 4]. */
+  readonly intensity: number;
+}
+
+export type RoomAmbiance = 'day' | 'night';
+
+export const MAX_WATER_LIGHTS = 6 as const;
+
 export interface LightSpec {
   readonly sun: {
     readonly azimuthDeg: number;
@@ -214,6 +235,12 @@ export interface LightSpec {
     readonly coneDeg: number;
     readonly intensity: number;
   };
+  /** Room day/night atmosphere; omitted means `'day'` (sunlit studio window). */
+  readonly ambiance?: RoomAmbiance;
+  /** Warm architectural room lamp beside the tank at night (default true when ambiance is `'night'`). */
+  readonly roomLamp?: boolean;
+  /** Submersible coloured LEDs and neon tubes inside the tank (up to MAX_WATER_LIGHTS). */
+  readonly waterLights?: readonly WaterLightSpec[];
 }
 
 export interface PourRequest {
@@ -481,6 +508,31 @@ export function checkLight(light: LightSpec): Result<LightSpec> {
       !within(spot.intensity, limits.intensity))
   ) {
     return refusal('invalid-input', 'Invalid spot position, target, cone or intensity');
+  }
+  if (
+    light.ambiance !== undefined &&
+    light.ambiance !== 'day' &&
+    light.ambiance !== 'night'
+  ) {
+    return refusal('invalid-input', 'Invalid room ambiance');
+  }
+  if (light.waterLights !== undefined) {
+    if (!Array.isArray(light.waterLights) || light.waterLights.length > MAX_WATER_LIGHTS) {
+      return refusal('invalid-input', `At most ${MAX_WATER_LIGHTS} underwater lights are allowed`);
+    }
+    for (const emitter of light.waterLights) {
+      if (
+        !emitter ||
+        (emitter.kind !== 'led' && emitter.kind !== 'neon') ||
+        !finiteVec(emitter.positionMetres, 3) ||
+        !finiteVec(emitter.colorLinear, 3) ||
+        !Number.isFinite(emitter.intensity) ||
+        emitter.intensity < 0 ||
+        emitter.intensity > 4
+      ) {
+        return refusal('invalid-input', 'Invalid underwater light specification');
+      }
+    }
   }
   return success(light);
 }

@@ -73,7 +73,7 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
 }
 
 /** Phase 3: the app opens on the water. A free workshop with every playable action; experiments are in the drawer. */
-const FREE_TOOLS: readonly ExperienceTool[] = ['stir', 'grab', 'orbit', 'ball', 'waves', 'forces'];
+const FREE_TOOLS: readonly ExperienceTool[] = ['stir', 'grab', 'orbit', 'ball', 'waves', 'light', 'forces'];
 /** P10: workshop vignettes of the drawer are settings of the free workshop (`#/atelier/boule`…), not scenes. */
 const PRESET_TITLES = {
   boule: liquidWorkshopCopy.presetBall,

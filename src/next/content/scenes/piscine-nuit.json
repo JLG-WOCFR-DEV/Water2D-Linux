@@ -1,0 +1,144 @@
+{
+  "schema": "water2d.scene",
+  "version": 4,
+  "contractVersion": 2,
+  "units": "si",
+  "id": "piscine-nuit",
+  "title": "Piscine LED de nuit",
+  "dimension": 3,
+  "seed": 1,
+  "extrusionDepthMetres": null,
+  "tank": {
+    "bounds": {
+      "min": [-0.3, 0, -0.2],
+      "max": [0.3, 0.4, 0.2]
+    },
+    "wallThicknessMetres": 0.008
+  },
+  "world": {
+    "bounds": {
+      "min": [-0.3, 0, -0.2],
+      "max": [0.3, 0.4, 0.2]
+    },
+    "boundary": "closed",
+    "tankTopBoundary": "open",
+    "exteriorColliderIds": []
+  },
+  "gravityMPerSecond2": [0, -9.81, 0],
+  "gravityFields": [],
+  "colliders": [],
+  "bodies": [
+    {
+      "id": "balle-piscine-nuit",
+      "shape": {
+        "kind": "sphere",
+        "radiusMetres": 0.036
+      },
+      "transform": {
+        "position": [0.08, 0.185, -0.04],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0.5,
+      "massKg": 0.186,
+      "pbrMaterialId": "polyethylene",
+      "velocityMPerSecond": [0, 0, 0],
+      "angularVelocityRadPerSecond": [0, 0, 0]
+    },
+    {
+      "id": "canard-piscine-nuit",
+      "shape": {
+        "kind": "sphere",
+        "radiusMetres": 0.038
+      },
+      "transform": {
+        "position": [-0.09, 0.185, 0.04],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0.5,
+      "massKg": 0.0804,
+      "pbrMaterialId": "rubber-duck",
+      "velocityMPerSecond": [0, 0, 0],
+      "angularVelocityRadPerSecond": [0, 0, 0]
+    }
+  ],
+  "emitters": [],
+  "drains": [],
+  "lights": [
+    {
+      "id": "moon",
+      "kind": "directional",
+      "transform": {
+        "position": [-0.6, 0.9, 0.5],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "colorLinear": [0.65, 0.78, 1],
+      "illuminanceLux": 80
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera",
+      "position": [0.55, 0.42, 0.75],
+      "orientation": [0, 0, 0, 1],
+      "verticalFovRadians": 0.7853981633974483,
+      "nearMetres": 0.01,
+      "farMetres": 20
+    }
+  ],
+  "activeCameraId": "camera",
+  "trajectories": [],
+  "pbrMaterials": [
+    {
+      "id": "polyethylene",
+      "baseColorLinear": [0.8962693533742664, 0.8796223968878317, 0.8227857543962835, 1],
+      "roughness": 0.35,
+      "metalness": 0,
+      "ior": 1.5,
+      "transmission": 0
+    },
+    {
+      "id": "rubber-duck",
+      "baseColorLinear": [0.95, 0.72, 0.06, 1],
+      "roughness": 0.38,
+      "metalness": 0,
+      "ior": 1.5,
+      "transmission": 0
+    }
+  ],
+  "fluidMaterials": [
+    {
+      "id": "water",
+      "model": "liquid",
+      "densityKgPerM3": 998.2,
+      "viscosityPaSeconds": 0.001002,
+      "surfaceTensionNewtonsPerMetre": 0.0728,
+      "ior": 1.333,
+      "absorptionPerMetre": [0.34, 0.057, 0.0092],
+      "dyeDiffusivityM2PerSecond": 0
+    }
+  ],
+  "dyeZones": [],
+  "parameters": {},
+  "thumbnail": null,
+  "waterState": null,
+  "provenance": {
+    "legacyMetresPerWorldUnit": null,
+    "sourceVersion": null
+  },
+  "initialFluidRegions": [
+    {
+      "id": "water-initial",
+      "bounds": {
+        "min": [-0.3, 0, -0.2],
+        "max": [0.3, 0.18, 0.2]
+      },
+      "fluidMaterialId": "water",
+      "velocityMPerSecond": [0, 0, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0]
+    }
+  ]
+}

@@ -88,10 +88,18 @@
   display: grid;
   min-width: 200px;
   padding: 6px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 38%));
+  border-radius: 14px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 74%, transparent),
+    color-mix(in oklch, var(--ui-surface) 58%, transparent)
+  );
+  -webkit-backdrop-filter: blur(8px) saturate(1.22);
+  backdrop-filter: blur(8px) saturate(1.22);
+  box-shadow:
+    0 12px 30px rgb(0 12 22 / 18%),
+    inset 0 1px 0 rgb(255 255 255 / 32%);
 }
 .liquid-menu-options button {
   display: grid;
@@ -108,7 +116,10 @@
 }
 /* Light: presets in two rows, then live sliders (value read on the right of each label). */
 .liquid-light-panel {
-  width: 300px;
+  width: 316px;
+  max-height: calc(100dvh - 148px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   gap: 6px;
   padding: 10px;
 }
@@ -129,6 +140,97 @@
   color: var(--ui-on-accent);
   background: var(--ui-accent);
   border-color: var(--ui-accent);
+}
+.liquid-light-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.liquid-light-toggle input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--ui-accent);
+}
+.liquid-water-lights {
+  display: grid;
+  gap: 6px;
+  padding: 8px 4px 6px;
+  border-top: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--ui-line);
+}
+.liquid-water-lights-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+.liquid-light-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.liquid-menu-options .liquid-light-swatch {
+  display: inline-block;
+  flex: 0 0 24px;
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid color-mix(in oklch, var(--ui-text) 25%, transparent);
+  background: var(--swatch, #00e5ff);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
+}
+.liquid-menu-options .liquid-light-swatch.is-selected {
+  border-color: var(--ui-text);
+  transform: scale(1.12);
+}
+.liquid-water-lights-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.liquid-menu-options .liquid-water-lights-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--ui-surface) 75%, transparent);
+}
+.liquid-water-lights-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.liquid-menu-options .liquid-water-light-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 11px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--ui-surface) 70%, transparent);
+}
+.liquid-water-light-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
 }
 .liquid-light-slider {
   display: grid;
@@ -278,10 +380,19 @@
   width: 264px;
   padding: 12px 14px 14px;
   color: var(--ui-text);
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 68%, rgb(255 255 255 / 44%));
+  border-radius: 16px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 64%, transparent),
+    color-mix(in oklch, var(--ui-surface) 48%, transparent)
+  );
+  -webkit-backdrop-filter: blur(8px) saturate(1.26);
+  backdrop-filter: blur(8px) saturate(1.26);
+  box-shadow:
+    0 14px 36px rgb(0 12 24 / 20%),
+    inset 0 1px 0 rgb(255 255 255 / 38%),
+    inset 0 -1px 0 rgb(0 10 20 / 12%);
   will-change: transform;
 }
 .liquid-callout[data-placed='false'] {
@@ -299,8 +410,8 @@
   left: calc(var(--tail-x) - 7px);
   width: 14px;
   height: 14px;
-  border: 1px solid var(--ui-line);
-  background: var(--ui-surface);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 68%, rgb(255 255 255 / 44%));
+  background: color-mix(in oklch, var(--ui-surface) 58%, transparent);
   transform: rotate(45deg);
 }
 .liquid-callout[data-side='above'] .liquid-callout-tail {

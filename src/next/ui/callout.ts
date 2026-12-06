@@ -100,3 +100,36 @@ export function easeToward(current: number, target: number, elapsedMs: number, t
   if (!Number.isFinite(current)) return target;
   return target + (current - target) * Math.exp(-Math.max(0, elapsedMs) / timeConstantMs);
 }
+
+/** Smooth presentation lag for floating object callouts (longer than raw anchor read-back smoothing). */
+export const CALLOUT_EASE_MS = 185;
+
+export interface CalloutPose {
+  readonly x: number;
+  readonly y: number;
+  readonly tailX: number;
+}
+
+/**
+ * Eases the floating object callout smoothly behind a bobbing body (e.g. a ball on waves).
+ * Snaps on first placement or reduced motion, and pauses while the pointer hovers or focuses a control inside.
+ */
+export function easeCalloutPose(
+  current: CalloutPose | null,
+  target: CalloutPose,
+  elapsedMs: number,
+  options?: { readonly freeze?: boolean; readonly reducedMotion?: boolean; readonly timeConstantMs?: number },
+): CalloutPose {
+  if (!current || options?.reducedMotion) return target;
+  if (options?.freeze) return current;
+  const tau = options?.timeConstantMs ?? CALLOUT_EASE_MS;
+  const step = (from: number, to: number) => {
+    const next = easeToward(from, to, elapsedMs, tau);
+    return Math.abs(to - next) < 0.25 ? to : next;
+  };
+  return {
+    x: step(current.x, target.x),
+    y: step(current.y, target.y),
+    tailX: step(current.tailX, target.tailX),
+  };
+}

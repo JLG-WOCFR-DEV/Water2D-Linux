@@ -1111,6 +1111,35 @@
           }
         ]
       }
+    },
+    {
+      "id": "piscine-nuit",
+      "tranche": "T6",
+      "title": {
+        "fr": "Piscine LED de nuit",
+        "en": "Night LED pool"
+      },
+      "summary": {
+        "fr": "Un bassin nocturne éclairé de l’intérieur par des LEDs colorées et des néons immergés.",
+        "en": "A nighttime pool lit from within by coloured LEDs and submerged neon tubes."
+      },
+      "scene": "piscine-nuit",
+      "tools": ["stir", "grab", "light", "ball", "orbit", "time"],
+      "requires": ["caustics", "bodies"],
+      "science": {
+        "text": {
+          "fr": "La nuit, quand la pièce s’assombrit, la lumière immergée révèle la réfraction et la diffusion dans le volume d’eau : chaque ride dévie les rayons colorés des LEDs et des néons, tandis que les parois de verre piègent une partie de la lumière par réflexion totale interne.",
+          "en": "At night, as the room dims, submerged light reveals refraction and volume scattering inside the water: every ripple bends the coloured rays from LEDs and neon tubes, while the glass panes trap part of the glow through total internal reflection."
+        },
+        "sources": [
+          {
+            "title": "Lynch & Livingston, Color and Light in Nature",
+            "publisher": "Cambridge University Press",
+            "year": 2001,
+            "url": "https://www.cambridge.org/9780521775045"
+          }
+        ]
+      }
     }
   ]
 }

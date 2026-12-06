@@ -27,6 +27,7 @@ import { plageScene } from './plageScene';
 import { ileScene } from './ileScene';
 import { fontaineScene } from './fontaineScene';
 import { bocalScene } from './bocalScene';
+import { piscineNuitScene } from './piscineNuitScene';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
 // Thermophysical properties of seawater, tables 2/8/21, 2023 (35 g/kg at 20°C: 1024.9 kg/m³),
@@ -112,6 +113,7 @@ export const T6_SCENES = Object.freeze({
   ile: validatedScene('ile', ileScene, 'T6'),
   'fontaine-vasques': validatedScene('fontaine-vasques', fontaineScene, 'T6'),
   'bocal-rond': validatedScene('bocal-rond', bocalScene, 'T6'),
+  'piscine-nuit': validatedScene('piscine-nuit', piscineNuitScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({
   encre: validatedScene('encre', inkJson, 'T3'),

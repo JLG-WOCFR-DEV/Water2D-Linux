@@ -21,7 +21,7 @@ import type { BodyInspectorProps } from './BodyInspector';
 import { bodyListLabel, bodyName } from './bodyLabels';
 export { selectionView } from './bodyLabels';
 import { deferred } from './deferred';
-import { calloutPlacement, easeToward, menuShift } from './callout';
+import { CALLOUT_EASE_MS, calloutPlacement, easeCalloutPose, easeToward, menuShift, type CalloutPose } from './callout';
 import { BubbleSound } from './bubbleSound';
 import { Loading } from './Loading';
 import { TimeBar } from './TimeBar';
@@ -44,7 +44,7 @@ import {
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
-import { LIGHT_PRESETS, LightMenu, lightLabel, presetOf } from './LightMenu';
+import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec, presetOf } from './LightMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
@@ -533,7 +533,12 @@ export function LiquidWorkshop({
   const [spin, setSpin] = useState<SpinPresetId>(() =>
     spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond),
   );
-  const [sun, setSun] = useState<LightSpec['sun']>(() => ({ ...DEFAULT_LIGHT.sun }));
+  const defaultLightForScene = (): LightSpec =>
+    scene.id === 'piscine-nuit'
+      ? nightPoolLightSpec(scene.tank.bounds)
+      : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
+  const [light, setLight] = useState<LightSpec>(defaultLightForScene);
+  const sun = light.sun;
   const [underwater, setUnderwater] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
@@ -631,7 +636,7 @@ export function LiquidWorkshop({
     setGravity(presetFor(scene.gravityMPerSecond2));
     setShake(shakePresetOf(scene.tankMotion?.shake));
     setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
-    setSun({ ...DEFAULT_LIGHT.sun });
+    setLight(defaultLightForScene());
     setUnderwater(false);
     setSelectedId(null);
     setPending(null);
@@ -729,6 +734,7 @@ export function LiquidWorkshop({
     let frame = 0,
       last = performance.now(),
       calloutRoom = -1;
+    let calloutState: { id: string; pose: CalloutPose } | null = null;
     const shown = new Map<string, { cx: number; cy: number; top: number; bottom: number }>();
     const tick = (now: number) => {
       const elapsed = now - last;
@@ -808,12 +814,37 @@ export function LiquidWorkshop({
               bottom: card.bottom - rect.top,
             },
           );
-          box.style.transform = `translate(${offsetX + placement.x}px, ${offsetY + placement.y}px)`;
-          box.style.setProperty('--tail-x', `${placement.tailX}px`);
+          const id = selectedRef.current!;
+          const targetPose: CalloutPose = {
+            x: offsetX + placement.x,
+            y: offsetY + placement.y,
+            tailX: placement.tailX,
+          };
+          const interacting =
+            box.matches(':hover') ||
+            (document.activeElement instanceof Node && box.contains(document.activeElement));
+          const reducedMotion =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const prevPose = calloutState && calloutState.id === id ? calloutState.pose : null;
+          const nextPose = easeCalloutPose(prevPose, targetPose, elapsed, {
+            freeze: interacting,
+            reducedMotion,
+            timeConstantMs: CALLOUT_EASE_MS,
+          });
+          calloutState = { id, pose: nextPose };
+          box.style.transform = `translate3d(${nextPose.x.toFixed(1)}px, ${nextPose.y.toFixed(1)}px, 0)`;
+          box.style.setProperty('--tail-x', `${nextPose.tailX.toFixed(1)}px`);
           box.dataset.side = placement.side;
           box.dataset.placed = 'true';
-        } else if (box) box.dataset.placed = 'false';
-        if (!box) calloutRoom = -1; // a new callout element starts without the variable
+        } else if (box) {
+          box.dataset.placed = 'false';
+          calloutState = null;
+        }
+        if (!box) {
+          calloutRoom = -1; // a new callout element starts without the variable
+          calloutState = null;
+        }
       }
       frame = requestAnimationFrame(tick);
     };
@@ -877,11 +908,16 @@ export function LiquidWorkshop({
       if (id === 'vertical') seedFaraday();
     }
   };
-  const applySun = (next: LightSpec['sun']) => {
-    if (!runtimeRef.current?.setLight({ sun: next, spot: null }).ok) return false;
-    setSun(next);
+  const applyLightSpec = (next: LightSpec) => {
+    if (!runtimeRef.current?.setLight(next).ok) return false;
+    setLight(next);
     return true;
   };
+  useEffect(() => {
+    if (status?.phase !== 'ready' || scene.id !== 'piscine-nuit') return;
+    const initial = nightPoolLightSpec(scene.tank.bounds);
+    if (runtimeRef.current?.setLight(initial).ok) setLight(initial);
+  }, [status?.phase, runtime, scene.id]);
   const togglePour = () => {
     const instance = runtimeRef.current;
     if (!instance) return;
@@ -979,8 +1015,16 @@ export function LiquidWorkshop({
     const instance = runtimeRef.current,
       f = forces.state;
     return {
-      light: visible.includes('light') && sameSun(sun, DEFAULT_LIGHT.sun) ? null : presetOf(sun),
-      sun: visible.includes('light') && !sameSun(sun, DEFAULT_LIGHT.sun) && !presetOf(sun) ? sun : null,
+      light:
+        visible.includes('light') && sameSun(sun, DEFAULT_LIGHT.sun) && (light.ambiance ?? 'day') === 'day'
+          ? null
+          : presetOf(sun, light.ambiance ?? 'day'),
+      sun:
+        visible.includes('light') &&
+        !sameSun(sun, DEFAULT_LIGHT.sun) &&
+        !presetOf(sun, light.ambiance ?? 'day')
+          ? sun
+          : null,
       forces: visible.includes('forces')
         ? {
             gravity: f.gravity,
@@ -1015,7 +1059,14 @@ export function LiquidWorkshop({
       return;
     }
     const preset = LIGHT_PRESETS.find((item) => item.id === shared.light);
-    if (visible.includes('light') && (preset || shared.sun)) applySun(shared.sun ?? { ...preset!.sun });
+    if (visible.includes('light') && (preset || shared.sun)) {
+      applyLightSpec({
+        ...light,
+        sun: shared.sun ?? { ...preset!.sun },
+        ambiance: preset?.ambiance ?? 'day',
+        roomLamp: preset?.roomLamp ?? false,
+      });
+    }
     if (shared.forces && visible.includes('forces')) forces.applyShared(shared.forces);
     const refused = sharedBodyRequests(shared.objects).filter(
       (request) => !runtime.addBody(request).ok,
@@ -1513,7 +1564,9 @@ export function LiquidWorkshop({
     visible.includes('forces') || tides
       ? ''
       : `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
-    visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${lightLabel(sun)}.` : '',
+    visible.includes('light')
+      ? `${text(liquidWorkshopCopy.summaryLight)} : ${lightLabel(sun, light.ambiance ?? 'day')}.`
+      : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
     visible.includes('pour')
@@ -1930,7 +1983,8 @@ export function LiquidWorkshop({
             spinCopy,
             chooseSpin,
           ),
-        visible.includes('light') && h(LightMenu, { sun, disabled: !ready, apply: applySun }),
+        visible.includes('light') &&
+          h(LightMenu, { light, tankBounds: scene.tank.bounds, disabled: !ready, apply: applyLightSpec }),
         overflowedMl !== null &&
           h(
             'span',

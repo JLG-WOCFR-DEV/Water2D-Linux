@@ -1699,9 +1699,23 @@ export function blackbodyLinear(kelvin: number): V3 {
 }
 function applyLight(renderer: WaterRenderer, light: LightSpec): void {
   const { sun } = light;
+  const night = light.ambiance === 'night';
   renderer.sun = sunDirection(sun.azimuthDeg, sun.elevationDeg);
   renderer.sunLight =
     sun.intensity > 0
       ? (blackbodyLinear(sun.colorTemperatureK).map((v) => v * sun.intensity) as unknown as V3)
       : null;
+  renderer.roomMood = {
+    nightAmount: night ? 1 : 0,
+    roomLamp: night && light.roomLamp !== false ? 1 : 0,
+    windowGlow: 1,
+  };
+  renderer.waterLights = (light.waterLights ?? []).map((item) => ({
+    kind: item.kind,
+    positionMetres: item.positionMetres,
+    axisMetres: item.axisMetres ?? [1, 0, 0],
+    sizeMetres: item.sizeMetres ?? (item.kind === 'neon' ? 0.11 : 0.015),
+    colorLinear: item.colorLinear,
+    intensity: item.intensity,
+  }));
 }

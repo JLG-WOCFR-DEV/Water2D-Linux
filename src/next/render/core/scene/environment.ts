@@ -51,4 +51,4 @@ export const FLOOR_STYLES = {
 >;
 export type FloorStyle = keyof typeof FLOOR_STYLES;
 /** Scenes laid on the pool floor; every other scene keeps the atelier's. */
-export const POOL_FLOOR_SCENES: ReadonlySet<string> = new Set(['piscine']);
+export const POOL_FLOOR_SCENES: ReadonlySet<string> = new Set(['piscine', 'piscine-nuit']);

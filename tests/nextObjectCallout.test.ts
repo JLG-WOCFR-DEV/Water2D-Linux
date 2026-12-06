@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calloutPlacement, easeToward, menuShift } from '../src/next/ui/callout';
+import { calloutPlacement, easeCalloutPose, easeToward, menuShift } from '../src/next/ui/callout';
 import { toastDuration } from '../src/next/ui/overlays';
 import { apparentCss, cssRay, refractIntoBox } from '../src/next/liquid/apparentPosition';
 import { OrbitCamera, invert, projectToCss, type V3 } from '../src/next/render/core/math';
@@ -119,6 +119,18 @@ describe('U5 callout placement', () => {
       twice = easeToward(easeToward(0, 100, 16), 100, 16);
     expect(twice).toBeCloseTo(once, 9);
     expect(easeToward(Number.NaN, 7, 16)).toBe(7);
+  });
+
+  it('eases the floating callout smoothly behind a bobbing object and freezes while hovered', () => {
+    const first = easeCalloutPose(null, { x: 100, y: 120, tailX: 132 }, 16);
+    expect(first).toEqual({ x: 100, y: 120, tailX: 132 });
+    const mid = easeCalloutPose(first, { x: 200, y: 120, tailX: 132 }, 16);
+    expect(mid.x).toBeGreaterThan(100);
+    expect(mid.x).toBeLessThan(120);
+    const frozen = easeCalloutPose(mid, { x: 300, y: 200, tailX: 80 }, 16, { freeze: true });
+    expect(frozen).toEqual(mid);
+    const reduced = easeCalloutPose(mid, { x: 300, y: 200, tailX: 80 }, 16, { reducedMotion: true });
+    expect(reduced).toEqual({ x: 300, y: 200, tailX: 80 });
   });
 });
 

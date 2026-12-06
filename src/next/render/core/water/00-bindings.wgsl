@@ -59,6 +59,8 @@ struct Frame {
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
+  roomMood: vec4f,               // x: nightAmount [0..1], y: roomLamp [0..1], z: waterLightCount, w: windowGlow [0..1]
+  waterLights: array<vec4f, 18>, // up to 6 submersible LEDs/neons x 3 vec4f (pos+kind, axis+size, colour+intensity)
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

@@ -71,18 +71,210 @@ fn causticLight(p: vec3f) -> f32 {
     + textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, -o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv - o, 0.0));
   return c.r + max(1.0 - c.g, 0.0);
 }
+const MAX_WATER_LIGHTS_WGSL = 6u;
+fn waterLightCount() -> u32 { return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMood.z, 0.0) + 0.5)); }
+
+fn waterLightSource(i: u32, p: vec3f) -> vec3f {
+  let posKind = F.waterLights[3u * i];
+  let axisSize = F.waterLights[3u * i + 1u];
+  if (posKind.w > 1.5) {
+    let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
+    let halfLen = max(axisSize.w, 0.02);
+    let proj = clamp(dot(p - posKind.xyz, axis), -halfLen, halfLen);
+    return posKind.xyz + axis * proj;
+  }
+  return posKind.xyz;
+}
+
+// Lightweight underwater LED/neon diffuse illumination using only uniform F (safe in sprite/cloud/foam passes).
+fn waterLightsSimple(p: vec3f, n: vec3f) -> vec3f {
+  let count = waterLightCount();
+  if (count == 0u) { return vec3f(0.0); }
+  var acc = vec3f(0.0);
+  for (var i = 0u; i < count; i++) {
+    let posKind = F.waterLights[3u * i];
+    let colInt = F.waterLights[3u * i + 2u];
+    if (colInt.w <= 0.001) { continue; }
+    let src = waterLightSource(i, p);
+    let delta = src - p;
+    let d2 = dot(delta, delta);
+    let dir = delta * inverseSqrt(max(d2, 1e-6));
+    let ndl = max(dot(n, dir), 0.0) * 0.65 + 0.35;
+    let range = select(0.24, 0.30, posKind.w > 1.5);
+    let att = colInt.w * select(1.15, 1.35, posKind.w > 1.5) / (1.0 + d2 / (range * range));
+    acc += colInt.rgb * att * ndl;
+  }
+  return acc;
+}
+
+// Direct diffuse light from submersible LEDs (kind 1) and horizontal neon tubes (kind 2) in tank metres.
+fn waterLightsDiffuse(p: vec3f, n: vec3f, inWater: bool) -> vec3f {
+  let count = waterLightCount();
+  if (count == 0u) { return vec3f(0.0); }
+  var acc = vec3f(0.0);
+  let shimmer = select(1.0, 0.85 + 0.28 * clamp(causticLight(p), 0.35, 2.2), inWater && F.floorTiles.w > 0.0);
+  for (var i = 0u; i < count; i++) {
+    let posKind = F.waterLights[3u * i];
+    let colInt = F.waterLights[3u * i + 2u];
+    if (colInt.w <= 0.001) { continue; }
+    let src = waterLightSource(i, p);
+    let delta = src - p;
+    let d2 = dot(delta, delta);
+    let dist = sqrt(max(d2, 1e-6));
+    let dir = delta / dist;
+    let ndl = max(dot(n, dir), 0.0) * 0.78 + 0.22;
+    let range = select(0.24, 0.30, posKind.w > 1.5);
+    let att = colInt.w * select(1.15, 1.35, posKind.w > 1.5) / (1.0 + d2 / (range * range));
+    let occ = 0.25 + 0.75 * bodyShadow(p + n * 2e-3, dir);
+    acc += colInt.rgb * att * ndl * occ * shimmer;
+  }
+  return acc;
+}
+
+fn waterLightsSpec(p: vec3f, n: vec3f, v: vec3f, alpha: f32) -> vec3f {
+  let count = waterLightCount();
+  if (count == 0u) { return vec3f(0.0); }
+  var acc = vec3f(0.0);
+  for (var i = 0u; i < count; i++) {
+    let posKind = F.waterLights[3u * i];
+    let colInt = F.waterLights[3u * i + 2u];
+    if (colInt.w <= 0.001) { continue; }
+    let src = waterLightSource(i, p);
+    let delta = src - p;
+    let d2 = dot(delta, delta);
+    let dist = sqrt(max(d2, 1e-6));
+    let dir = delta / dist;
+    let range = select(0.24, 0.30, posKind.w > 1.5);
+    let att = colInt.w / (1.0 + d2 / (range * range));
+    acc += colInt.rgb * att * ggxLobe(n, v, dir, alpha) * 2.2;
+  }
+  return acc;
+}
+
+// Capsule hit for submerged neon tube; returns (t, axisParam in [0,1]), t < 0 on miss.
+fn waterCapsuleHit(ro: vec3f, rd: vec3f, pa: vec3f, pb: vec3f, ra: f32) -> vec2f {
+  let ba = pb - pa;
+  let oa = ro - pa;
+  let baba = dot(ba, ba);
+  let bard = dot(ba, rd);
+  let baoa = dot(ba, oa);
+  let rdoa = dot(rd, oa);
+  let oaoa = dot(oa, oa);
+  let a = baba - bard * bard;
+  let b = baba * rdoa - baoa * bard;
+  let c = baba * oaoa - baoa * baoa - ra * ra * baba;
+  let h = b * b - a * c;
+  if (h >= 0.0) {
+    let t = (-b - sqrt(h)) / max(a, 1e-7);
+    let y = baoa + t * bard;
+    if (y > 0.0 && y < baba) { return vec2f(t, y / max(baba, 1e-7)); }
+    let oc = select(ro - pb, oa, y <= 0.0);
+    let b2 = dot(rd, oc);
+    let c2 = dot(oc, oc) - ra * ra;
+    let h2 = b2 * b2 - c2;
+    if (h2 > 0.0) { return vec2f(-b2 - sqrt(h2), select(1.0, 0.0, y <= 0.0)); }
+  }
+  return vec2f(-1.0, 0.0);
+}
+
+struct WaterLightHit { distance: f32, index: i32, param: f32 }
+fn waterLightHit(ro: vec3f, rd: vec3f) -> WaterLightHit {
+  let count = waterLightCount();
+  var best = WaterLightHit(1e9, -1, 0.0);
+  for (var i = 0u; i < count; i++) {
+    let posKind = F.waterLights[3u * i];
+    let axisSize = F.waterLights[3u * i + 1u];
+    let colInt = F.waterLights[3u * i + 2u];
+    if (colInt.w <= 0.001) { continue; }
+    if (posKind.w > 1.5) {
+      let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
+      let halfLen = max(axisSize.w, 0.02);
+      let hit = waterCapsuleHit(ro, rd, posKind.xyz - axis * halfLen, posKind.xyz + axis * halfLen, 0.0095);
+      if (hit.x > 1e-4 && hit.x < best.distance) { best = WaterLightHit(hit.x, i32(i), hit.y); }
+    } else {
+      let r = clamp(axisSize.w, 0.010, 0.024);
+      let oc = ro - posKind.xyz;
+      let b = dot(oc, rd);
+      let c = dot(oc, oc) - r * r;
+      let d = b * b - c;
+      if (d > 0.0) {
+        let t = -b - sqrt(d);
+        if (t > 1e-4 && t < best.distance) { best = WaterLightHit(t, i32(i), 0.5); }
+      }
+    }
+  }
+  return best;
+}
+
+fn shadeWaterLight(hit: WaterLightHit, p: vec3f, rd: vec3f) -> vec3f {
+  let i = u32(hit.index);
+  let posKind = F.waterLights[3u * i];
+  let axisSize = F.waterLights[3u * i + 1u];
+  let colInt = F.waterLights[3u * i + 2u];
+  if (posKind.w > 1.5) {
+    let isCap = hit.param < 0.08 || hit.param > 0.92;
+    if (isCap) { return vec3f(0.06, 0.075, 0.095); }
+    let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
+    let halfLen = max(axisSize.w, 0.02);
+    let q = posKind.xyz + axis * ((hit.param * 2.0 - 1.0) * halfLen);
+    let n = normalize(p - q);
+    let fres = pow(1.0 - max(dot(n, -rd), 0.0), 1.5);
+    return mix(vec3f(1.0), colInt.rgb, 0.28 + 0.62 * fres) * (0.9 + colInt.w * 2.1);
+  }
+  let n = normalize(p - posKind.xyz);
+  let rim = 1.0 - max(dot(n, -rd), 0.0);
+  let bezel = smoothstep(0.68, 0.90, rim);
+  let lens = mix(vec3f(1.0), colInt.rgb, 0.25 + 0.68 * rim) * (0.8 + colInt.w * 2.2);
+  return mix(lens, vec3f(0.06, 0.08, 0.11), bezel);
+}
+
+// Analytic underwater volumetric glow around submerged neons and LEDs along a water ray segment.
+fn waterLightVolumeGlow(ro: vec3f, rd: vec3f, travelled: f32) -> vec3f {
+  let count = waterLightCount();
+  if (count == 0u || travelled <= 1e-4) { return vec3f(0.0); }
+  var glow = vec3f(0.0);
+  for (var i = 0u; i < count; i++) {
+    let posKind = F.waterLights[3u * i];
+    let axisSize = F.waterLights[3u * i + 1u];
+    let colInt = F.waterLights[3u * i + 2u];
+    if (colInt.w <= 0.001) { continue; }
+    var d = 1e6;
+    if (posKind.w > 1.5) {
+      let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
+      let halfLen = max(axisSize.w, 0.02);
+      let pa = posKind.xyz - axis * halfLen;
+      let ba = axis * (2.0 * halfLen);
+      let ao = ro - pa;
+      let bb = dot(ba, ba);
+      let rb = dot(rd, ba);
+      let det = max(bb - rb * rb, 1e-6);
+      let t = clamp((rb * dot(ba, ao) - bb * dot(rd, ao)) / det, 0.0, travelled);
+      let s = clamp(dot(ba, (ro + rd * t) - pa) / max(bb, 1e-6), 0.0, 1.0);
+      d = length((ro + rd * t) - (pa + ba * s));
+    } else {
+      let t = clamp(dot(posKind.xyz - ro, rd), 0.0, travelled);
+      d = length((ro + rd * t) - posKind.xyz);
+    }
+    let rad = select(0.055, 0.070, posKind.w > 1.5);
+    let halo = exp(-d / (rad * 0.35)) * 0.42 + exp(-d / rad) * 0.24 + exp(-d / (rad * 2.5)) * 0.08;
+    glow += colInt.rgb * halo * min(colInt.w, 3.0) * clamp(travelled / 0.10, 0.15, 1.0);
+  }
+  return glow;
+}
+
 // R3: light on the tank floor. With a sun, the panorama's irradiance is the ambient term (occluded at the foot of the
 // objects) and the sun the direct one, which alone the water focuses into caustics and the objects shadow. Without one
 // (the panorama alone), its light is modulated as a whole.
 fn floorLight(p: vec3f, inWater: bool) -> vec3f {
   let up = vec3f(0.0, 1.0, 0.0);
   let occlusion = bodyOcclusion(p, up);
-  if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())); }
+  let subLights = waterLightsDiffuse(p, up, inWater);
+  if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())) + subLights; }
   let incoming = -lightDirection();
   // Under water the sun arrives refracted by the flat surface (the caustic map holds the departures from it).
   let arriving = select(incoming, refract(incoming, up, 1.0 / WATER_IOR), inWater && incoming.y < -1e-3);
   let direct = F.sunLight.rgb * 0.9 * max(-arriving.y, 0.0) * bodyShadow(p, lightDirection()) * select(1.0, causticLight(p), inWater);
-  return shIrradiance(toWorldDir(up)) * F.glass.w * occlusion + direct;
+  return ambientLight(up) * occlusion + direct + subLights;
 }
 // Ambient occlusion of the objects, as spheres (closed-form cosine-weighted solid angle, as in WebGL Water's sphere).
 fn bodyOcclusion(p: vec3f, n: vec3f) -> f32 { return bodyOcclusionExcept(p, n, 0xffffffffu); }
@@ -121,10 +313,12 @@ fn ggxLobe(n: vec3f, v: vec3f, l: vec3f, alpha: f32) -> f32 {
   let d = a2 / (PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
   return d * 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2)) * nl;
 }
-// Ambient light on a tank-frame normal: the panorama's irradiance (no sun).
+// Ambient light on a tank-frame normal: the panorama's irradiance (no sun), dimmed realistically at night.
 fn ambientLight(tankNormal: vec3f) -> vec3f {
-  if (F.eye.w < 0.5) { return vec3f(0.6); }
-  return shIrradiance(toWorldDir(tankNormal)) * F.glass.w;
+  let roomFill = vec3f(0.08, 0.06, 0.042) * roomLampAmount() * (0.45 + 0.55 * max(dot(toWorldDir(tankNormal), normalize(vec3f(0.75, 0.45, -0.48))), 0.0));
+  if (F.eye.w < 0.5) { return vec3f(0.6) * envNightScale() + roomFill; }
+  let nightTint = mix(vec3f(1.0), vec3f(0.62, 0.76, 1.15), nightAmount());
+  return shIrradiance(toWorldDir(tankNormal)) * F.glass.w * envNightScale() * nightTint + roomFill;
 }
 // World normal of body `index` at point (a world point on its surface), with its pattern's bump.
 fn bodyNormal(index: u32, visual: u32, q: vec3f, bump: vec3f) -> vec3f {
@@ -164,6 +358,11 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     let h = normalize(toSun + v);
     let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
     colour += sun * (albedo * (1.0 - look.metallic) * (1.0 - fresnel) * max(dot(n, toSun), 0.0) + PI * fresnel * ggxLobe(n, v, toSun, alpha));
+  }
+  if (waterLightCount() > 0u) {
+    let wlDiff = waterLightsDiffuse(point, n, inWater);
+    let wlSpec = waterLightsSpec(point, n, v, alpha);
+    colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
   }
   // G7 selection: a rim of the interface accent on the object itself, so it follows its shape, rotation and refraction.
   if (f32(index) == F.selection.x) {
@@ -290,6 +489,29 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
         + glossyRadiance(toTankDir(reflect(direction, top.normal)), alpha) * fresnel * occlusion;
       // diffuseLight's sun term is albedo x 0.9 x sunLight x n.l, an irradiance of 0.9 pi sunLight.
       if (F.sunLight.w > 0.5) { colour += F.sunLight.rgb * (0.9 * PI) * ggxSpecular(top.normal, v, normalize(F.sun.xyz), alpha) * shadow; }
+      // Realistic room feel on the oak table: sunlit window panes by day, cool moonlit window + cozy warm room lamp by night.
+      let nAmt = nightAmount();
+      let winRel = p.xz - vec2f(-0.34, 0.14);
+      let winRot = vec2f(winRel.x * 0.86 + winRel.y * 0.50, -winRel.x * 0.50 + winRel.y * 0.86);
+      let winBox = (1.0 - smoothstep(0.22, 0.42, abs(winRot.x))) * (1.0 - smoothstep(0.28, 0.48, abs(winRot.y)));
+      let mullion = smoothstep(0.008, 0.026, abs(winRot.x)) * smoothstep(0.008, 0.026, abs(winRot.y));
+      let windowPatch = winBox * (0.35 + 0.65 * mullion) * clamp(F.roomMood.w, 0.0, 1.0);
+      colour += top.albedo * vec3f(0.32, 0.34, 0.36) * windowPatch * (1.0 - nAmt) * shadow * 0.52;
+      colour += top.albedo * vec3f(0.035, 0.070, 0.165) * windowPatch * nAmt * shadow * 0.72;
+      if (roomLampAmount() > 0.01) {
+        let lampPos = vec3f(0.56, tableY + 0.34, -0.34);
+        let toLamp = lampPos - p;
+        let d2 = dot(toLamp, toLamp);
+        let lampDir = toLamp / sqrt(max(d2, 1e-6));
+        let lampAtt = roomLampAmount() / (1.0 + d2 / 0.28);
+        let lampCol = vec3f(1.25, 0.68, 0.28) * lampAtt * occlusion;
+        colour += top.albedo * lampCol * max(dot(top.normal, lampDir), 0.0) * (1.0 - fresnel);
+        colour += lampCol * ggxSpecular(top.normal, v, lampDir, alpha) * 1.4;
+      }
+      // Subtle coloured glow spilling out through the tank glass onto the oak table when underwater LEDs/neons are on.
+      if (waterLightCount() > 0u) {
+        colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * 0.42;
+      }
       return colour;
     }
   }
@@ -348,13 +570,15 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
     let plate = solidHit(origin, direction);
-    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
+    let wlight = waterLightHit(origin, direction);
+    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, min(plate, wlight.distance)))));
     let t = marchSurface(origin, direction, limit, inWater);
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
+      if (waterLightCount() > 0u) { colour += throughput * waterLightVolumeGlow(origin, direction, travelled); }
       throughput *= transmission;
     } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
     if (t >= 0.0) {
@@ -375,6 +599,9 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       continue;
     }
     let p = origin + direction * limit;
+    if (wlight.index >= 0 && wlight.distance <= min(plate, min(body.x, nozzle)) && wlight.distance <= box.y + 1e-4) {
+      return colour + throughput * shadeWaterLight(wlight, p, direction);
+    }
     if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) {
@@ -480,14 +707,86 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
   return colour + throughput * environmentRadiance(direction);
 }
 fn n1Of(inWater: bool) -> f32 { return select(1.0, WATER_IOR, inWater); }
-// In-scattered glow of the guided light along a water segment (eight samples; the jet is thin, the segment short).
+struct JetApproach { dist: f32, time: f32, rayT: f32, point: vec3f, tangent: vec3f }
+// Light in a Colladon jet is guided by total internal reflection against air: once the stream enters the bulk pool,
+// surrounding water breaks confinement so the glow dissipates at the surface instead of marching to the tank floor.
+fn jetAirConfined(q: vec3f, tangent: vec3f, r: f32) -> f32 {
+  let probe = max(2.2 * r, 1.8 * F.volumeMin.w);
+  let refAxis = select(vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0), abs(tangent.z) > 0.8);
+  let p1 = normalize(cross(tangent, refAxis));
+  let p2 = cross(tangent, p1);
+  let surround = 0.25 * (density(q + p1 * probe) + density(q - p1 * probe) + density(q + p2 * probe) + density(q - p2 * probe));
+  return 1.0 - smoothstep(0.26, 0.58, surround);
+}
+fn curvedJetApproach(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> JetApproach {
+  var bestSquared = 1e18; var bestTime = 0.0; var bestRayT = 0.0;
+  var bestPoint = F.jets[2u * j].xyz; var bestTangent = vec3f(0.0, -1.0, 0.0);
+  let radius = F.jets[2u * j].w;
+  for (var i = 0u; i < 24u; i++) {
+    let a = J.points[j * 25u + i]; let b = J.points[j * 25u + i + 1u]; let edge = b.xyz - a.xyz;
+    let e2 = dot(edge, edge); if (e2 < 1e-12) { continue; }
+    let centre = 0.5 * (a.xyz + b.xyz);
+    let separation = centre - (origin + direction * clamp(dot(centre - origin, direction), 0.0, travelled));
+    if (dot(separation, separation) > 0.5 * e2 + 18.0 * radius * radius) { continue; }
+    let along = dot(edge, direction); let offset = a.xyz - origin;
+    var t = clamp((along * dot(direction, offset) - dot(edge, offset)) / max(e2 - along * along, 1e-12), 0.0, 1.0);
+    var rayT = clamp(dot(a.xyz + t * edge - origin, direction), 0.0, travelled);
+    t = clamp(dot(origin + rayT * direction - a.xyz, edge) / e2, 0.0, 1.0);
+    let q = a.xyz + t * edge;
+    rayT = clamp(dot(q - origin, direction), 0.0, travelled);
+    let delta = q - (origin + rayT * direction); let d2 = dot(delta, delta);
+    if (d2 < bestSquared) { bestSquared = d2; bestTime = mix(a.w, b.w, t); bestRayT = rayT; bestPoint = q; bestTangent = edge * inverseSqrt(e2); }
+  }
+  return JetApproach(sqrt(bestSquared), bestTime, bestRayT, bestPoint, bestTangent);
+}
+fn jetApproach(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> JetApproach {
+  if (F.gravity.w > 0.0) { return curvedJetApproach(j, origin, direction, travelled); }
+  let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz;
+  var best = 1e9; var bestT = 0.0;
+  for (var i = 0u; i <= 24u; i++) {
+    let t = f32(i) * 0.05;
+    let q = n + v * t + 0.5 * g * t * t;
+    if (q.y < F.tankMin.y) { break; }
+    let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
+    if (d < best) { best = d; bestT = t; }
+  }
+  var lo = max(bestT - 0.05, 0.0); var hi = bestT + 0.05;
+  for (var k = 0u; k < 8u; k++) {
+    let m1 = mix(lo, hi, 0.382); let m2 = mix(lo, hi, 0.618);
+    let q1 = n + v * m1 + 0.5 * g * m1 * m1; let q2 = n + v * m2 + 0.5 * g * m2 * m2;
+    let d1 = distance(q1, origin + direction * clamp(dot(q1 - origin, direction), 0.0, travelled));
+    let d2 = distance(q2, origin + direction * clamp(dot(q2 - origin, direction), 0.0, travelled));
+    if (d1 < d2) { hi = m2; } else { lo = m1; }
+  }
+  let t = 0.5 * (lo + hi);
+  let q = n + v * t + 0.5 * g * t * t;
+  let rayT = clamp(dot(q - origin, direction), 0.0, travelled);
+  let d = distance(q, origin + direction * rayT);
+  let vel = v + g * t;
+  let vel2 = dot(vel, vel);
+  let tangent = select(vec3f(0.0, -1.0, 0.0), vel * inverseSqrt(vel2), vel2 > 1e-8);
+  return JetApproach(d, t, rayT, q, tangent);
+}
+// In-scattered glow of the guided light along a water segment: continuous analytic chord through the air-confined jet
+// (no discrete ray-sample slicing or phantom underwater discs in the pool).
 fn jetLight(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   var glow = 0.0;
   for (var j = 0u; j < jetCount(); j++) {
     if (!jetNear(j, origin, direction, travelled)) { continue; }
-    for (var i = 0u; i < 8u; i++) { glow += jetGlowOf(j, origin + direction * (f32(i) + 0.5) / 8.0 * travelled); }
+    let r = F.jets[2u * j].w;
+    if (r <= 0.0) { continue; }
+    let hit = jetApproach(j, origin, direction, travelled);
+    let outer = 1.4 * r;
+    if (hit.dist >= outer) { continue; }
+    let confined = jetAirConfined(hit.point, hit.tangent, r);
+    if (confined <= 0.001) { continue; }
+    let sinTheta = max(length(direction - hit.tangent * dot(direction, hit.tangent)), 0.25);
+    let halfChord = sqrt(max(outer * outer - hit.dist * hit.dist, 0.0)) / sinTheta;
+    let chord = max(min(hit.rayT + halfChord, travelled) - max(hit.rayT - halfChord, 0.0), 0.0);
+    let inside = 1.0 - smoothstep(0.6 * r, outer, hit.dist);
+    glow += inside * confined * exp(-hit.time * 1.5) * F.jets[2u * j + 1u].w * chord;
   }
-  return vec3f(1.0, 0.95, 0.8) * glow * travelled / 8.0 * 60.0;
+  return vec3f(1.0, 0.95, 0.8) * glow * 60.0;
 }
 // P10: several jets at once. Their arcs are searched on flight times up to JET_FLIGHT_SECONDS; a segment far from the
 // box of an arc (enlarged by three jet radii) skips that jet, so four jets cost little more than one where they are not.
@@ -522,63 +821,19 @@ fn jetThreads(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
 }
 
 // The jet in the air is thinner than the density volume resolves (about two cells): the lit thread is drawn from the
-// parabola itself. Nearest approach between the ray's air span and the parabola (sampled on the flight time, then
-// refined), so a thin bright arc never falls between ray samples. The glow leaks along the arc as in jetGlow.
+// parabola itself. Nearest approach between the ray's air span and the parabola (or curved jet path), fading out once
+// the stream enters bulk water so no glow leaks below the surface.
 fn jetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
-  if (F.gravity.w > 0.0) { return curvedJetThread(j, origin, direction, travelled); }
-  let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
-  var best = 1e9; var bestT = 0.0;
-  for (var i = 0u; i <= 24u; i++) {
-    let t = f32(i) * 0.05;
-    let q = n + v * t + 0.5 * g * t * t;
-    if (q.y < F.tankMin.y) { break; }
-    let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
-    if (d < best) { best = d; bestT = t; }
-  }
-  var lo = max(bestT - 0.05, 0.0); var hi = bestT + 0.05;
-  for (var k = 0u; k < 8u; k++) {
-    let m1 = mix(lo, hi, 0.382); let m2 = mix(lo, hi, 0.618);
-    let q1 = n + v * m1 + 0.5 * g * m1 * m1; let q2 = n + v * m2 + 0.5 * g * m2 * m2;
-    let d1 = distance(q1, origin + direction * clamp(dot(q1 - origin, direction), 0.0, travelled));
-    let d2 = distance(q2, origin + direction * clamp(dot(q2 - origin, direction), 0.0, travelled));
-    if (d1 < d2) { hi = m2; } else { lo = m1; }
-  }
-  let t = 0.5 * (lo + hi);
-  let q = n + v * t + 0.5 * g * t * t;
-  let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
-  let water = min(1.0, density(q) / F.volumeDims.w); // only where the jet's water has arrived
-  let core = 1.0 - smoothstep(0.4 * r, 1.0 * r, d);   // the water thread, lit from inside
-  let halo = 1.0 - smoothstep(r, 3.0 * r, d);          // light leaking at the thread's breaks
-  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * exp(-t * 1.5) * F.jets[2u * j + 1u].w;
-}
-
-// P16: piecewise-linear path, integrated once per force/nozzle change on the CPU. Segment distances keep the thin
-// thread continuous between samples. With no fluid field the original analytical parabola remains untouched.
-fn curvedJetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
-  var bestSquared = 1e18; var bestTime = 0.0; var bestPoint = F.jets[2u * j].xyz;
-  for (var i = 0u; i < 24u; i++) {
-    let a = J.points[j * 25u + i]; let b = J.points[j * 25u + i + 1u]; let edge = b.xyz - a.xyz;
-    let e2 = dot(edge, edge); if (e2 < 1e-12) { continue; }
-    // Conservative sphere around the segment's three-radius halo: skip distant segments before the divisions.
-    let centre = 0.5 * (a.xyz + b.xyz);
-    let separation = centre - (origin + direction * clamp(dot(centre - origin, direction), 0.0, travelled));
-    let radius = F.jets[2u * j].w;
-    if (dot(separation, separation) > 0.5 * e2 + 18.0 * radius * radius) { continue; }
-    let along = dot(edge, direction); let offset = a.xyz - origin;
-    var t = clamp((along * dot(direction, offset) - dot(edge, offset)) / max(e2 - along * along, 1e-12), 0.0, 1.0);
-    var rayT = clamp(dot(a.xyz + t * edge - origin, direction), 0.0, travelled);
-    t = clamp(dot(origin + rayT * direction - a.xyz, edge) / e2, 0.0, 1.0);
-    let q = a.xyz + t * edge;
-    rayT = clamp(dot(q - origin, direction), 0.0, travelled);
-    let delta = q - (origin + rayT * direction); let d2 = dot(delta, delta);
-    if (d2 < bestSquared) { bestSquared = d2; bestTime = mix(a.w, b.w, t); bestPoint = q; }
-  }
-  let best = sqrt(bestSquared);
   let r = F.jets[2u * j].w;
-  let core = 1.0 - smoothstep(0.4 * r, r, best);
-  let halo = 1.0 - smoothstep(r, 3.0 * r, best);
-  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * min(1.0, density(bestPoint) / F.volumeDims.w)
-    * exp(-bestTime * 1.5) * F.jets[2u * j + 1u].w;
+  if (r <= 0.0) { return vec3f(0.0); }
+  let hit = jetApproach(j, origin, direction, travelled);
+  if (hit.dist >= 3.0 * r) { return vec3f(0.0); }
+  let confined = jetAirConfined(hit.point, hit.tangent, r);
+  if (confined <= 0.001) { return vec3f(0.0); }
+  let water = min(1.0, density(hit.point) / F.volumeDims.w); // only where the jet's water has arrived
+  let core = 1.0 - smoothstep(0.4 * r, 1.0 * r, hit.dist);   // the water thread, lit from inside
+  let halo = 1.0 - smoothstep(r, 3.0 * r, hit.dist);         // light leaking at the thread's breaks
+  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * confined * exp(-hit.time * 1.5) * F.jets[2u * j + 1u].w;
 }
 fn curvedJetGlow(j: u32, p: vec3f) -> f32 {
   if (any(p < J.bounds[2u * j].xyz) || any(p > J.bounds[2u * j + 1u].xyz)) { return 0.0; }

@@ -1,8 +1,16 @@
 import { Fragment, h } from 'preact';
-import { useId } from 'preact/hooks';
-import { LIQUID_LIMITS } from '../liquid/api';
+import { useId, useState } from 'preact/hooks';
+import { LIQUID_LIMITS, MAX_WATER_LIGHTS, type WaterLightKind, type WaterLightSpec } from '../liquid/api';
 import { liquidWorkshopCopy as c } from './copy';
-import { LIGHT_PRESETS, PRESET_COPY, presetOf, text, type LightMenuProps } from './LightMenu';
+import {
+  LIGHT_PRESETS,
+  PRESET_COPY,
+  WATER_LIGHT_SWATCHES,
+  nightPoolLightSpec,
+  presetOf,
+  text,
+  type LightMenuProps,
+} from './LightMenu';
 
 export type LightPanelProps = LightMenuProps;
 
@@ -43,10 +51,89 @@ const SLIDERS = [
   },
 ] as const;
 
-/** The presets and the four sliders inside « Lumière ». */
-export default function LightPanel({ sun, disabled, apply }: LightPanelProps) {
-  const id = useId(),
-    current = presetOf(sun);
+let nextWaterLightSeq = 1;
+
+/** The presets, underwater neon/LED controls, and the four sun sliders inside « Lumière ». */
+export default function LightPanel({ light, tankBounds, disabled, apply }: LightPanelProps) {
+  const id = useId();
+  const [swatchIndex, setSwatchIndex] = useState(0);
+  const ambiance = light.ambiance ?? 'day';
+  const roomLamp = light.roomLamp ?? ambiance === 'night';
+  const waterLights = light.waterLights ?? [];
+  const sun = light.sun;
+  const current = presetOf(sun, ambiance);
+
+  const addWaterLight = (kind: WaterLightKind) => {
+    const min = tankBounds?.min ?? [-0.3, 0, -0.2];
+    const max = tankBounds?.max ?? [0.3, 0.4, 0.2];
+    const cx = 0.5 * (min[0] + max[0]);
+    const cz = 0.5 * (min[2] + max[2]);
+    const spanX = 0.34 * (max[0] - min[0]);
+    const spanZ = 0.32 * (max[2] - min[2]);
+    const idx = waterLights.length;
+    const angle = idx * 1.15 + (kind === 'neon' ? 0.4 : 0);
+    const swatch = WATER_LIGHT_SWATCHES[swatchIndex % WATER_LIGHT_SWATCHES.length];
+    const nextItem: WaterLightSpec =
+      kind === 'neon'
+        ? {
+            id: `neon-${nextWaterLightSeq++}`,
+            kind: 'neon',
+            positionMetres: [
+              cx + Math.cos(angle) * spanX * 0.72,
+              min[1] + 0.058,
+              cz + Math.sin(angle) * spanZ * 0.72,
+            ],
+            axisMetres: idx % 2 === 0 ? [1, 0, 0] : [0, 0, 1],
+            sizeMetres: Math.min(0.11, 0.28 * Math.min(max[0] - min[0], max[2] - min[2])),
+            colorLinear: swatch.colorLinear,
+            intensity: 1.95,
+          }
+        : {
+            id: `led-${nextWaterLightSeq++}`,
+            kind: 'led',
+            positionMetres: [
+              cx + Math.cos(angle) * spanX,
+              min[1] + 0.032,
+              cz + Math.sin(angle) * spanZ,
+            ],
+            sizeMetres: 0.015,
+            colorLinear: swatch.colorLinear,
+            intensity: 1.85,
+          };
+    const nextList = [...waterLights.slice(-(MAX_WATER_LIGHTS - 1)), nextItem];
+    setSwatchIndex((value) => (value + 1) % WATER_LIGHT_SWATCHES.length);
+    apply({ ...light, waterLights: nextList });
+  };
+
+  const tintLastOrSelect = (index: number) => {
+    setSwatchIndex(index);
+    if (waterLights.length === 0) return;
+    const swatch = WATER_LIGHT_SWATCHES[index];
+    const updated = waterLights.map((item, i) =>
+      i === waterLights.length - 1 ? { ...item, colorLinear: swatch.colorLinear } : item,
+    );
+    apply({ ...light, waterLights: updated });
+  };
+
+  const removeWaterLight = (emitterId: string) => {
+    apply({ ...light, waterLights: waterLights.filter((item) => item.id !== emitterId) });
+  };
+
+  const swatchHexFor = (rgb: readonly [number, number, number]) => {
+    const match = WATER_LIGHT_SWATCHES.find(
+      (s) =>
+        Math.abs(s.colorLinear[0] - rgb[0]) < 0.08 &&
+        Math.abs(s.colorLinear[1] - rgb[1]) < 0.08 &&
+        Math.abs(s.colorLinear[2] - rgb[2]) < 0.08,
+    );
+    if (match) return match.hex;
+    const toHex = (v: number) =>
+      Math.round(Math.min(1, Math.max(0, v)) ** (1 / 2.2) * 255)
+        .toString(16)
+        .padStart(2, '0');
+    return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+  };
+
   return h(
     Fragment,
     null,
@@ -63,12 +150,109 @@ export default function LightPanel({ sun, disabled, apply }: LightPanelProps) {
             'aria-checked': preset.id === current,
             disabled,
             onClick: () => {
-              apply({ ...preset.sun });
+              apply({
+                ...light,
+                sun: { ...preset.sun },
+                ambiance: preset.ambiance,
+                roomLamp: preset.roomLamp,
+              });
             },
           },
           text(PRESET_COPY[preset.id]),
         ),
       ),
+    ),
+    ambiance === 'night' &&
+      h(
+        'label',
+        { class: 'liquid-light-toggle' },
+        h('span', null, text(c.lightRoomLamp)),
+        h('input', {
+          type: 'checkbox',
+          checked: roomLamp,
+          disabled,
+          onChange: (event: Event) => {
+            apply({ ...light, roomLamp: (event.currentTarget as HTMLInputElement).checked });
+          },
+        }),
+      ),
+    h(
+      'div',
+      { class: 'liquid-water-lights' },
+      h('p', { class: 'liquid-water-lights-title' }, text(c.lightWaterSection)),
+      h(
+        'div',
+        { class: 'liquid-light-swatches', role: 'group', 'aria-label': text(c.lightColour) },
+        WATER_LIGHT_SWATCHES.map((swatch, index) =>
+          h('button', {
+            key: swatch.id,
+            type: 'button',
+            class: `liquid-light-swatch${index === swatchIndex ? ' is-selected' : ''}`,
+            style: `--swatch:${swatch.hex}`,
+            title: text(swatch.label),
+            'aria-label': text(swatch.label),
+            disabled,
+            onClick: () => tintLastOrSelect(index),
+          }),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'liquid-water-lights-actions' },
+        h(
+          'button',
+          { type: 'button', disabled, onClick: () => addWaterLight('neon') },
+          text(c.lightAddNeon),
+        ),
+        h(
+          'button',
+          { type: 'button', disabled, onClick: () => addWaterLight('led') },
+          text(c.lightAddLed),
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            disabled,
+            onClick: () => apply(nightPoolLightSpec(tankBounds)),
+          },
+          text(c.lightPoolPreset),
+        ),
+        waterLights.length > 0 &&
+          h(
+            'button',
+            {
+              type: 'button',
+              disabled,
+              onClick: () => apply({ ...light, waterLights: [] }),
+            },
+            text(c.lightClearWater),
+          ),
+      ),
+      waterLights.length > 0 &&
+        h(
+          'div',
+          { class: 'liquid-water-lights-list' },
+          waterLights.map((item, idx) =>
+            h(
+              'button',
+              {
+                key: item.id,
+                type: 'button',
+                class: 'liquid-water-light-chip',
+                disabled,
+                title: text(c.lightClearWater),
+                onClick: () => removeWaterLight(item.id),
+              },
+              h('span', {
+                class: 'liquid-water-light-dot',
+                style: `background:${swatchHexFor(item.colorLinear)}`,
+                'aria-hidden': true,
+              }),
+              h('span', null, `${item.kind === 'neon' ? 'Néon' : 'LED'} ${idx + 1} ×`),
+            ),
+          ),
+        ),
     ),
     SLIDERS.map((slider) => {
       const value = sun[slider.key],
@@ -88,7 +272,10 @@ export default function LightPanel({ sun, disabled, apply }: LightPanelProps) {
           disabled: off,
           'aria-valuetext': slider.format(value),
           onInput: (event: Event) => {
-            apply({ ...sun, [slider.key]: Number((event.currentTarget as HTMLInputElement).value) });
+            apply({
+              ...light,
+              sun: { ...sun, [slider.key]: Number((event.currentTarget as HTMLInputElement).value) },
+            });
           },
         }),
       );
