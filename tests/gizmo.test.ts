@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { camBasis } from '../src/render3d';
 import {
   compactF32Stride,
+  createSmoothAnchor,
   gizmoSize2D,
   gizmoSizePx,
   isDeleteKey,
@@ -99,5 +100,18 @@ describe('sélection / gizmo', () => {
     expect(el.style.width).toBe('48px');
     placeGizmo(el, 0, 0, 10, { visible: false });
     expect(el.hidden).toBe(true);
+  });
+
+  it('createSmoothAnchor colle au premier affichage, amortit ensuite et fige au survol', () => {
+    const anchor = createSmoothAnchor(10);
+    const first = anchor.step(100, 200, 40, 'body:0', 1 / 60);
+    expect(first).toEqual({ x: 100, y: 200, size: 40 });
+    const mid = anchor.step(200, 200, 40, 'body:0', 1 / 60);
+    expect(mid.x).toBeGreaterThan(100);
+    expect(mid.x).toBeLessThan(200);
+    const frozen = anchor.step(300, 200, 40, 'body:0', 1 / 60, { freeze: true });
+    expect(frozen.x).toBe(mid.x);
+    const switched = anchor.step(400, 150, 50, 'light:1', 1 / 60);
+    expect(switched).toEqual({ x: 400, y: 150, size: 50 });
   });
 });

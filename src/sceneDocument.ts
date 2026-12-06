@@ -103,7 +103,7 @@ export type SceneLightObject = {
   kind: 'light';
   id: string;
   position: Vec2 | Vec3;
-  lightKind: 'spot' | 'point';
+  lightKind: 'spot' | 'point' | 'neon' | 'led';
   intensity: number;
   aim: Vec2 | Vec3;
   cone: number;
@@ -391,7 +391,7 @@ function migrateLegacyRecord(raw: Record<string, unknown>, mode: SceneMode): Rec
       kind: 'light',
       id: `light-${lightN}`,
       position: vecFromLegacy(L, dim),
-      lightKind: L.kind === 'point' ? 'point' : 'spot',
+      lightKind: L.kind === 'point' || L.kind === 'neon' || L.kind === 'led' ? L.kind : 'spot',
       intensity: finiteNumber(L.intensity, 1),
       aim: dim === 2
         ? [finiteNumber(L.ax), finiteNumber(L.ay, 1)]
@@ -516,7 +516,10 @@ function parseLight(
   if (!cone.ok) return cone;
   const color = parseVec(record.color, 3, 'color');
   if (!color.ok) return color;
-  const lightKind = record.lightKind === 'point' ? 'point' : record.lightKind === 'spot' ? 'spot' : null;
+  const lightKind =
+    record.lightKind === 'point' || record.lightKind === 'spot' || record.lightKind === 'neon' || record.lightKind === 'led'
+      ? record.lightKind
+      : null;
   if (!lightKind) return fail('invalid-json', 'lightKind');
   return {
     ok: true,

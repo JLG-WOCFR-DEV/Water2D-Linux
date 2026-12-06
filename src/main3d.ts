@@ -93,11 +93,12 @@ import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_
 import { ssfrViewId } from './ssfr';
 import { DUCK_PROXY_VOLUME_RATIO, duckProxyExtent } from './duckProxy3d';
 import {
-  gizmoEl, gizmoSizePx, hideGizmo, lightPreviewEl, parseSceneItemKey, placeGizmo,
-  projectWorldToCss, shiftSelection, syncSceneSelect, type Selection
+  createSmoothAnchor, gizmoEl, gizmoSizePx, hideGizmo, lightPreviewEl, parseSceneItemKey, placeFloatingInspector,
+  placeGizmo, placeSmoothGizmo, projectWorldToCss, resetFloatingInspector, sceneItemKey,
+  shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
-  LIGHT3_SLOT, LIGHT3_STRIDE, light3DirDeg, light3KindOf, setLight3DirDeg, writeLight3
+  LIGHT3_SLOT, LIGHT3_STRIDE, light3DirDeg, light3KindOf, setLight3DirDeg, writeLight3, type Light3Kind
 } from './light3d';
 import {
   LIGHT_PLACE_MISS_HUD, clampLightHeight, clampLightToVolume, dragLightFromRay,
@@ -149,6 +150,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const qs = boardAngle === null ? route
     : new URLSearchParams('pcount=6000&renderer=hybrid&cameraangle=close&gravity=earth&container=glass');
   const waterBall = qs.get('scene') === 'waterball';
+  const poolNight = qs.get('scene') === 'pool';
   const flags = parseFlags3D(qs);
   const selftest = flags.selftest;
   const requestedVisualSequenceFrames = flags.visualSequence;
@@ -1467,7 +1469,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   swimPad?.addEventListener('pointercancel', releasePadPointer, so);
   swimPad?.addEventListener('lostpointercapture', releasePadPointer, so);
   syncCameraChrome();
-  type Tool3 = 'surfboard' | 'select' | 'interact' | 'pour' | 'rock' | 'duck' | 'ball' | 'erase' | 'light';
+  type Tool3 = 'surfboard' | 'select' | 'interact' | 'pour' | 'rock' | 'duck' | 'ball' | 'erase' | 'light' | 'neon' | 'led';
+  const isLightPlaceTool = (t: Tool3) => t === 'light' || t === 'neon' || t === 'led';
   // Défaut « agiter » : le HUD promet « glisser : agiter » ; avec l'ancien
   // défaut « select » un glisser gauche dans l'eau ne faisait rien.
   let tool: Tool3 = 'interact';
@@ -1517,7 +1520,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const lightBox = (): LightPlaceBox => ({ min: sim.boxMin, max: sim.boxMax });
   const hideLightPreview = () => { hideGizmo(lightPreviewEl()); };
   const updateLightPreview = (eye?: number[] | null, rd?: number[] | null) => {
-    if (tool !== 'light' || dragging || !lightPreviewArmed || lampCapabilityMessage(ren.kind)) {
+    if (!isLightPlaceTool(tool) || dragging || !lightPreviewArmed || lampCapabilityMessage(ren.kind)) {
       hideLightPreview();
       return;
     }
@@ -1536,9 +1539,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     placeLightFromRay(eye, rd, lightBox(), { waterLevel: lightWaterY() })
   );
   const bodyName = (type: number | undefined) => type === SURFBOARD_TYPE ? 'Planche' : type === 1 ? 'Canard' : 'Ballon';
+  const lightKindLabel = (index: number) => {
+    const kind = light3KindOf(lights3, index);
+    return kind === 'neon' ? 'Néon' : kind === 'led' ? 'LED' : 'Lampe';
+  };
   const selName = (s: Selection) => s.kind === 'rock' ? 'Rocher'
     : s.kind === 'tap' ? 'Robinet'
-    : s.kind === 'light' ? 'Lampe'
+    : s.kind === 'light' ? lightKindLabel(s.index)
     : bodyName(sim.bodies[s.index]?.type);
   const publishScene = () => {
     const selected = sel ? selName(sel) : null;
@@ -1745,7 +1752,31 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       backScreen: window.__objectScreen?.(backId) ?? null,
     };
   };
-  const addLight3 = (x: number, y: number, z: number): number | null => {
+  const NEON_LED_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
+    [0.0, 0.90, 1.0],
+    [1.0, 0.17, 0.84],
+    [0.0, 1.0, 0.66],
+    [0.14, 0.48, 1.0],
+    [0.66, 0.33, 0.97],
+    [1.0, 0.48, 0.16],
+  ];
+  let colorfulLightSeq = 0;
+  const addLight3 = (
+    x: number,
+    y: number,
+    z: number,
+    opts?: {
+      kind?: Light3Kind;
+      intensity?: number;
+      ax?: number;
+      ay?: number;
+      az?: number;
+      cone?: number;
+      r?: number;
+      g?: number;
+      b?: number;
+    },
+  ): number | null => {
     const unavailable = lampCapabilityMessage(ren.kind);
     if (unavailable) {
       hud.textContent = unavailable;
@@ -1759,10 +1790,29 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     const cx = (sim.boxMin[0] + sim.boxMax[0]) * 0.5;
     const cz = (sim.boxMin[2] + sim.boxMax[2]) * 0.5;
+    const kind = opts?.kind ?? 'point';
+    const sw = (kind === 'neon' || kind === 'led')
+      ? NEON_LED_PALETTE[colorfulLightSeq++ % NEON_LED_PALETTE.length]
+      : [1, 0.96, 0.82] as const;
+    const defaultY = kind === 'neon'
+      ? Math.min(y, Math.max(sim.boxMin[1] + 22, lightWaterY() - 28))
+      : kind === 'led'
+        ? Math.min(y, sim.boxMin[1] + 24)
+        : y;
+    const clampedY = clampLightHeight(opts?.kind ? defaultY : y, lightBox());
     writeLight3(lights3, lightN3, {
-      x, y, z, kind: 'point', intensity: 1.15,
-      ax: cx - x, ay: (sim.boxMin[1] + 40) - y, az: cz - z,
-      cone: 32, r: 1, g: 0.96, b: 0.82
+      x,
+      y: opts?.intensity !== undefined ? clampLightHeight(y, lightBox()) : clampedY,
+      z,
+      kind,
+      intensity: opts?.intensity ?? (kind === 'neon' ? 1.55 : kind === 'led' ? 1.45 : 1.15),
+      ax: opts?.ax ?? (kind === 'neon' ? 1 : cx - x),
+      ay: opts?.ay ?? (kind === 'neon' ? 0 : (sim.boxMin[1] + 40) - clampedY),
+      az: opts?.az ?? (kind === 'neon' ? 0 : cz - z),
+      cone: opts?.cone ?? 32,
+      r: opts?.r ?? sw[0],
+      g: opts?.g ?? sw[1],
+      b: opts?.b ?? sw[2],
     });
     lightIds.push(nextObjectId('light', usedObjectIds()));
     lightN3++;
@@ -1790,7 +1840,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     rockMode = next === 'rock';
     pouring = false;
     sim.pour = null;
-    if (next !== 'light') {
+    if (!isLightPlaceTool(next)) {
       lightPreviewArmed = false;
       hideLightPreview();
     }
@@ -1810,7 +1860,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (!t) return;
     setTool3(t as Tool3);
   }, so);
-  syncLampTool = () => { if (tool === 'light' && lampCapabilityMessage(ren.kind)) setTool3('interact'); };
+  syncLampTool = () => { if (isLightPlaceTool(tool) && lampCapabilityMessage(ren.kind)) setTool3('interact'); };
   setTool3('interact');
   const deleteSel = () => {
     if (!sel) return;
@@ -1915,7 +1965,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         items.push({ sel: { kind: 'body', index: i }, label: bodyName(sim.bodies[i].type) + ' ' + (i + 1) });
       }
       for (let i = 0; i < sim.rockN; i++) items.push({ sel: { kind: 'rock', index: i }, label: 'Rocher ' + (i + 1) });
-      for (let i = 0; i < lightN3; i++) items.push({ sel: { kind: 'light', index: i }, label: 'Lampe ' + (i + 1) });
+      for (let i = 0; i < lightN3; i++) items.push({ sel: { kind: 'light', index: i }, label: lightKindLabel(i) + ' ' + (i + 1) });
       items.push({ sel: { kind: 'tap', index: 0 }, label: 'Robinet' });
       return items;
     };
@@ -1984,7 +2034,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         if (vDir) vDir.textContent = Math.round(light3DirDeg(lights3, sel.index)) + '°';
         if (iCone) iCone.value = String(lights3[o + LIGHT3_SLOT.cone] || 32);
         if (vCone) vCone.textContent = Math.round(Number(iCone?.value || 32)) + '°';
-        if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
+        if (labDir) labDir.style.display = (kind === 'spot' || kind === 'neon') ? '' : 'none';
         if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
       }
       if (isBody){
@@ -2054,7 +2104,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         scheduleScene();
       } else if (sel.kind === 'light' && sel.index >= 0 && sel.index < lightN3){
         const o = sel.index * LIGHT3_STRIDE;
-        const kind = (iKind?.value === 'point' ? 'point' : 'spot') as 'spot' | 'point';
+        const rawKind = iKind?.value;
+        const kind: Light3Kind =
+          rawKind === 'point' || rawKind === 'neon' || rawKind === 'led' ? rawKind : 'spot';
         const rgb = hexToRgb(iCol?.value || '#fff4d0');
         writeLight3(lights3, sel.index, {
           x: lights3[o], y: clampLightHeight(parseFloat(iHeight?.value || String(lights3[o + 1])), lightBox()), z: lights3[o + 2], kind,
@@ -2063,12 +2115,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           cone: parseFloat(iCone?.value || '32'),
           r: rgb[0], g: rgb[1], b: rgb[2]
         });
-        if (iDir && kind === 'spot') setLight3DirDeg(lights3, sel.index, parseFloat(iDir.value));
+        if (iDir && (kind === 'spot' || kind === 'neon')) setLight3DirDeg(lights3, sel.index, parseFloat(iDir.value));
         if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
         if (vHeight) vHeight.textContent = String(Math.round(lights3[o + 1]));
         if (vDir) vDir.textContent = Math.round(parseFloat(iDir?.value || '90')) + '°';
         if (vCone) vCone.textContent = Math.round(parseFloat(iCone?.value || '32')) + '°';
-        if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
+        if (labDir) labDir.style.display = (kind === 'spot' || kind === 'neon') ? '' : 'none';
         if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
         scheduleScene();
       }
@@ -2094,6 +2146,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     iInt?.addEventListener('input', applyInsp3, so);
     iHeight?.addEventListener('input', applyInsp3, so);
     iCol?.addEventListener('input', applyInsp3, so);
+    document.getElementById('insp_swatches')?.addEventListener('click', e => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-swatch]');
+      const hex = btn?.dataset.swatch;
+      if (!hex || !iCol) return;
+      iCol.value = hex;
+      applyInsp3();
+      endInspModify();
+    }, so);
     iDir?.addEventListener('input', applyInsp3, so);
     iCone?.addEventListener('input', applyInsp3, so);
     for (const el of [iRatio, iSize, iInt, iHeight, iDir, iCone, iCol, iKind]) {
@@ -2111,10 +2171,23 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (sel?.kind === 'tap') fillInsp3();
     }, so);
   }
+  const gizmoAnchor3D = createSmoothAnchor(14);
+  const inspAnchor3D = createSmoothAnchor(7.0);
+  let lastGizmoMs3D = performance.now();
   const updateGizmo = () => {
     refreshSceneList();
+    const now = performance.now();
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastGizmoMs3D) * 0.001));
+    lastGizmoMs3D = now;
     const el = gizmoEl();
-    if (!sel){ hideGizmo(el); updateLightPreview(); return; }
+    const inspEl = document.getElementById('insp');
+    if (!sel){
+      gizmoAnchor3D.reset();
+      hideGizmo(el);
+      resetFloatingInspector(inspEl, inspAnchor3D);
+      updateLightPreview();
+      return;
+    }
     let wx = 0, wy = 0, wz = 0, r = 20;
     if (sel.kind === 'tap'){
       const p = sim.holeCenter3();
@@ -2122,7 +2195,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     } else if (sel.kind === 'light'){
       if (sel.index < 0 || sel.index >= lightN3){ selectObj(null); return; }
       const o = sel.index * LIGHT3_STRIDE;
-      wx = lights3[o]; wy = lights3[o + 1]; wz = lights3[o + 2]; r = 10;
+      wx = lights3[o]; wy = lights3[o + 1]; wz = lights3[o + 2];
+      r = light3KindOf(lights3, sel.index) === 'neon' ? 24 : 12;
     } else if (sel.kind === 'rock'){
       if (sel.index < 0 || sel.index >= sim.rockN){ selectObj(null); return; }
       wx = sim.rocks[sel.index * 4];
@@ -2137,8 +2211,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const rect = { left: 0, top: 0, width: ren.cssW || innerWidth, height: ren.cssH || innerHeight };
     const cam = ren._camBasis();
     const p = projectWorldToCss([wx, wy, wz], cam, rect);
-    if (!p.visible){ hideGizmo(el); updateLightPreview(); return; }
-    placeGizmo(el, p.x, p.y, gizmoSizePx(r, p.depth, rect.height), { axes: 3 });
+    if (!p.visible){
+      gizmoAnchor3D.reset();
+      hideGizmo(el);
+      resetFloatingInspector(inspEl, inspAnchor3D);
+      updateLightPreview();
+      return;
+    }
+    const sz = gizmoSizePx(r, p.depth, rect.height);
+    const key = sceneItemKey(sel);
+    placeSmoothGizmo(el, gizmoAnchor3D, p.x, p.y, sz, key, dtSec, { axes: 3 });
+    const panelEl = document.getElementById('panel');
+    const rightRes = panelEl && !panelEl.classList.contains('closed') ? (panelEl.offsetWidth + 24) : 16;
+    placeFloatingInspector(inspEl, inspAnchor3D, p.x, p.y, sz * 0.5, key, dtSec, { rightReserved: rightRes });
     updateLightPreview();
   };
   const pick3D = (eye: number[], rd: number[]): { kind: 'body' | 'rock' | 'tap' | 'light'; index: number; t: number } | null => {
@@ -2228,7 +2313,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       return;
     }
-    if (tool === 'light'){
+    if (isLightPlaceTool(tool)){
       const existing = pick3D(eye, rd);
       if (existing?.kind === 'light'){
         hideLightPreview();
@@ -2246,7 +2331,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         hideLightPreview();
         return;
       }
-      const i = addLight3(placed.point[0], placed.point[1], placed.point[2]);
+      const placeKind: Light3Kind = tool === 'neon' ? 'neon' : tool === 'led' ? 'led' : 'point';
+      const i = addLight3(placed.point[0], placed.point[1], placed.point[2], { kind: placeKind });
       if (i === null) return;
       hideLightPreview();
       selectObj({ kind: 'light', index: i });
@@ -2579,7 +2665,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         announceAction(LIGHT_PLACE_MISS_HUD);
         return;
       }
-      const i = addLight3(placed.point[0], placed.point[1], placed.point[2]);
+      const placeKind: Light3Kind = tool === 'neon' ? 'neon' : tool === 'led' ? 'led' : 'point';
+      const i = addLight3(placed.point[0], placed.point[1], placed.point[2], { kind: placeKind });
       if (i === null) return;
       selectObj({ kind: 'light', index: i });
       return;
@@ -3726,6 +3813,85 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     applyView();
   }
   if (flags.ambiance) applyLightingAmbiance(flags.ambiance);
+  const scenePoolBtn = document.getElementById('scenePoolBtn') as HTMLButtonElement | null;
+  let poolNightActive = false;
+  const applyPoolNightScene = () => {
+    poolNightActive = true;
+    scenePoolBtn?.setAttribute('aria-pressed', 'true');
+    applyLightingAmbiance('nuit');
+    setOpt('o_bloom', 1.1);
+    setOpt('o_caustics', 1.9);
+    if (lampCapabilityMessage(ren.kind) && rendererEl && !rendererEl.disabled) {
+      rendererEl.value = 'hybrid';
+      rendererEl.dispatchEvent(new Event('change'));
+    }
+    lights3.fill(0);
+    lightN3 = 0;
+    lightIds.length = 0;
+    const minX = sim.boxMin[0], maxX = sim.boxMax[0];
+    const minY = sim.boxMin[1];
+    const minZ = sim.boxMin[2], maxZ = sim.boxMax[2];
+    const cx = (minX + maxX) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    const spanX = (maxX - minX) * 0.36;
+    const spanZ = (maxZ - minZ) * 0.36;
+    const poolLights: Array<{
+      x: number; y: number; z: number; kind: Light3Kind; intensity: number;
+      ax: number; ay: number; az: number; r: number; g: number; b: number;
+    }> = [
+      // 4 LEDs submersibles aux angles de la piscine
+      { x: cx - spanX, y: minY + 24, z: cz - spanZ, kind: 'led', intensity: 1.75, ax: 0, ay: 1, az: 0, r: 0.0, g: 0.90, b: 1.0 },
+      { x: cx + spanX, y: minY + 24, z: cz - spanZ, kind: 'led', intensity: 1.65, ax: 0, ay: 1, az: 0, r: 0.14, g: 0.48, b: 1.0 },
+      { x: cx - spanX, y: minY + 24, z: cz + spanZ, kind: 'led', intensity: 1.65, ax: 0, ay: 1, az: 0, r: 0.0, g: 1.0, b: 0.68 },
+      { x: cx + spanX, y: minY + 24, z: cz + spanZ, kind: 'led', intensity: 1.70, ax: 0, ay: 1, az: 0, r: 1.0, g: 0.17, b: 0.84 },
+      // 2 tubes néon immergés le long des parois latérales
+      { x: cx - spanX * 0.92, y: minY + 44, z: cz, kind: 'neon', intensity: 1.80, ax: 0, ay: 0, az: 1, r: 0.12, g: 0.95, b: 1.0 },
+      { x: cx + spanX * 0.92, y: minY + 44, z: cz, kind: 'neon', intensity: 1.65, ax: 0, ay: 0, az: 1, r: 0.72, g: 0.28, b: 1.0 },
+    ];
+    for (const pl of poolLights) {
+      if (lightN3 >= MAX_LIGHTS) break;
+      writeLight3(lights3, lightN3, {
+        x: pl.x, y: clampLightHeight(pl.y, lightBox()), z: pl.z,
+        kind: pl.kind, intensity: pl.intensity,
+        ax: pl.ax, ay: pl.ay, az: pl.az,
+        cone: 50, r: pl.r, g: pl.g, b: pl.b,
+      });
+      lightIds.push(nextObjectId('light', usedObjectIds()));
+      lightN3++;
+    }
+    const hasBall = sim.bodies.some(b => b.type === 0);
+    if (!hasBall) {
+      const yDrop = Math.max(minY + 120, lightWaterY() + 30);
+      sim.dropBody(0, cx + 42, yDrop, cz - 24);
+    }
+    selectObj(null);
+    refreshSceneList();
+    scheduleScene();
+    markRenderDirty();
+    hud.textContent = 'Piscine LED de nuit — cliquez un néon ou une LED pour jouer avec les couleurs.';
+    announceAction('Piscine LED de nuit activée');
+  };
+  scenePoolBtn?.addEventListener('click', () => {
+    if (poolNightActive) {
+      poolNightActive = false;
+      scenePoolBtn.setAttribute('aria-pressed', 'false');
+      lights3.fill(0);
+      lightN3 = 0;
+      lightIds.length = 0;
+      applyLightingAmbiance('midi');
+      selectObj(null);
+      refreshSceneList();
+      scheduleScene();
+      markRenderDirty();
+      hud.textContent = helpHud();
+      announceAction('Ambiance jour restaurée');
+    } else {
+      applyPoolNightScene();
+    }
+  }, so);
+  if (poolNight) {
+    applyPoolNightScene();
+  }
   const applyCameraFromDocument = flags.cameraAngle === 'default';
   restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean; selectId?: string | null }) => {
     const live = documentToLiveCapture(doc);

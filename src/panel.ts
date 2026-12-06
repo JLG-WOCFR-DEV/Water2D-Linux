@@ -9,7 +9,7 @@ import {
 } from './workshopDialog';
 import {
   Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
-  PanelLeftClose, RectangleHorizontal, SlidersHorizontal, Waves, createIcons
+  PanelLeftClose, RectangleHorizontal, SlidersHorizontal, Sparkles, Sun, Waves, createIcons
 } from 'lucide';
 
 /** DialKit-style chrome: accordion already in HTML, reset per folder and global. */
@@ -276,7 +276,7 @@ export function isVolumePanel(mode: PanelMode): boolean {
   return mode !== '2d';
 }
 
-const PLACE_TOOLS = ['duck', 'ball', 'surfboard', 'rock', 'light', 'pour'] as const;
+const PLACE_TOOLS = ['duck', 'ball', 'surfboard', 'rock', 'light', 'neon', 'led', 'pour'] as const;
 
 export function isPlaceTool(tool: string | null | undefined): boolean {
   return !!tool && (PLACE_TOOLS as readonly string[]).includes(tool);
@@ -291,6 +291,8 @@ export function toolChromeLabel(tool: string): string {
     case 'surfboard': return 'Planche';
     case 'rock': return 'Rocher';
     case 'light': return 'Lumière';
+    case 'neon': return 'Néon eau';
+    case 'led': return 'LED couleur';
     case 'pour': return 'Verser';
     case 'erase': return 'Effacer';
     default: return 'Agiter';
@@ -417,6 +419,8 @@ export function setPanelMode(mode: PanelMode): void {
   if (ambiance3Switch) ambiance3Switch.hidden = !is3;
   const wallInvisibleBtn = document.getElementById('wallInvisibleBtn');
   if (wallInvisibleBtn) wallInvisibleBtn.hidden = !is3;
+  const scenePoolBtn = document.getElementById('scenePoolBtn');
+  if (scenePoolBtn) scenePoolBtn.hidden = !is3;
   if (!is3) {
     const swimPad = document.getElementById('swimPad');
     if (swimPad) swimPad.hidden = true;
@@ -646,7 +650,7 @@ export function wirePanelChrome(): void {
   createIcons({
     icons: {
       Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
-      PanelLeftClose, RectangleHorizontal, SlidersHorizontal, Waves
+      PanelLeftClose, RectangleHorizontal, SlidersHorizontal, Sparkles, Sun, Waves
     },
     attrs: { 'stroke-width': 1.8, 'aria-hidden': 'true', focusable: 'false' }
   });

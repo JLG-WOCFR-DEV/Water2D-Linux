@@ -25,7 +25,7 @@ export interface SceneLight {
   x: number;
   y: number;
   z?: number;
-  kind: 'spot' | 'point';
+  kind: 'spot' | 'point' | 'neon' | 'led';
   intensity: number;
   ax: number;
   ay: number;
@@ -88,7 +88,7 @@ export function clampScene(
       x: finite(L.x),
       y: finite(L.y),
       z: L.z === undefined ? undefined : finite(L.z),
-      kind: L.kind === 'point' ? 'point' : 'spot',
+      kind: L.kind === 'point' || L.kind === 'neon' || L.kind === 'led' ? L.kind : 'spot',
       intensity: Math.min(3, Math.max(0, finite(L.intensity, 1))),
       ax: finite(L.ax),
       ay: finite(L.ay, 1),

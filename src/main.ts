@@ -10,8 +10,9 @@ import { MaterialBusyError } from './fluidMaterialGpu';
 import type { InkDiffusionPreflight } from './inkDiffusion2d';
 import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
 import {
-  gizmoEl, gizmoSize2D, hideGizmo, parseSceneItemKey, placeGizmo,
-  shiftSelection, syncSceneSelect, type Selection
+  createSmoothAnchor, gizmoEl, gizmoSize2D, hideGizmo, parseSceneItemKey,
+  placeFloatingInspector, placeSmoothGizmo, resetFloatingInspector,
+  sceneItemKey, shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
   AIM_LEN, LIGHT_SLOT, LIGHT_STRIDE, aimHandlePos, coneWings, hexToRgb,
@@ -1459,10 +1460,23 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       `<line x1="${sx}" y1="${sy}" x2="${w1[0]}" y2="${w1[1]}" stroke="#8fe3ff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".7"/>` +
       `<line x1="${sx}" y1="${sy}" x2="${w2[0]}" y2="${w2[1]}" stroke="#8fe3ff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".7"/>`;
   };
+  const gizmoAnchor2D = createSmoothAnchor(15);
+  const inspAnchor2D = createSmoothAnchor(7.2);
+  let lastGizmoMs2D = performance.now();
   const updateGizmo = () => {
     refreshSceneList();
+    const now = performance.now();
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastGizmoMs2D) * 0.001));
+    lastGizmoMs2D = now;
     const el = gizmoEl();
-    if (!sel){ hideGizmo(el); updateLampOverlay(); return; }
+    const inspEl = document.getElementById('insp');
+    if (!sel){
+      gizmoAnchor2D.reset();
+      hideGizmo(el);
+      resetFloatingInspector(inspEl, inspAnchor2D);
+      updateLampOverlay();
+      return;
+    }
     let wx = 0, wy = 0, r = 18;
     if (sel.kind === 'light'){
       if (sel.index < 0 || sel.index >= lightN){ selectObj(null); return; }
@@ -1480,7 +1494,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       wx = b.x; wy = b.y; r = b.r;
     }
     const [sx, sy] = simToScreen2D(wx, wy, ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
-    placeGizmo(el, sx, sy, gizmoSize2D(r, ren.viewZoom), { axes: 2 });
+    const sz = gizmoSize2D(r, ren.viewZoom);
+    const key = sceneItemKey(sel);
+    placeSmoothGizmo(el, gizmoAnchor2D, sx, sy, sz, key, dtSec, { axes: 2 });
+    const panelEl = document.getElementById('panel');
+    const rightRes = panelEl && !panelEl.classList.contains('closed') ? (panelEl.offsetWidth + 24) : 16;
+    placeFloatingInspector(inspEl, inspAnchor2D, sx, sy, sz * 0.5, key, dtSec, { rightReserved: rightRes });
     updateLampOverlay();
   };
   const setTool = (next: Tool) => {
@@ -2601,7 +2620,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     for (const lamp of live.lights) {
       if (lightN >= MAX_LIGHTS) break;
       writeLight(lights, lightN, {
-        x: lamp.x, y: lamp.y, kind: lamp.kind,
+        x: lamp.x, y: lamp.y, kind: lamp.kind === 'spot' ? 'spot' : 'point',
         intensity: lamp.intensity, ax: lamp.ax, ay: lamp.ay, cone: lamp.cone,
         r: lamp.r, g: lamp.g, b: lamp.b,
       });

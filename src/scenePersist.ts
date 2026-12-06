@@ -50,7 +50,7 @@ export type LiveLightCapture = {
   x: number;
   y: number;
   z?: number;
-  kind: 'spot' | 'point';
+  kind: 'spot' | 'point' | 'neon' | 'led';
   intensity: number;
   ax: number;
   ay: number;

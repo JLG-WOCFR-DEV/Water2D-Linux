@@ -304,11 +304,31 @@ fn floorCol(p : vec3f) -> vec3f {
   lit *= tankContactAo(p) * mix(0.65, 1.0, scanned.ao);
   if (outsideTank) {
     let toFloor = p - R.camPos.xyz;
+    let dayFactor = smoothstep(0.22, 0.65, keyI());
+    let nightFactor = 1.0 - dayFactor;
     let studioPool = exp(-length(p.xz) * 0.0028);
     let galleryTint = mix(vec3f(0.055, 0.085, 0.135), vec3f(0.32, 0.40, 0.49), studioPool);
     let gridUv = abs(fract(p.xz / 140.0 + 0.5) - 0.5);
     let gridLine = 1.0 - smoothstep(0.0, 0.016, min(gridUv.x, gridUv.y));
     lit = lit * galleryTint + vec3f(0.018, 0.032, 0.048) * gridLine * studioPool * max(keyI(), 0.25);
+
+    // Pièce réaliste : fenêtre ensoleillée le jour, clair de lune + lampe de pièce chaude la nuit.
+    let winRel = (p.xz - vec2f(ENV.bmin.x - 120.0, (ENV.bmin.z + ENV.bmax.z) * 0.5 + 35.0));
+    let winRot = vec2f(winRel.x * 0.86 + winRel.y * 0.50, -winRel.x * 0.50 + winRel.y * 0.86);
+    let winBox = (1.0 - smoothstep(135.0, 235.0, abs(winRot.x))) * (1.0 - smoothstep(160.0, 270.0, abs(winRot.y)));
+    let mullionX = smoothstep(4.0, 15.0, abs(winRot.x));
+    let mullionY = smoothstep(4.0, 15.0, abs(winRot.y));
+    let windowPatch = winBox * (0.35 + 0.65 * mullionX * mullionY);
+    lit += vec3f(0.42, 0.46, 0.50) * windowPatch * dayFactor * 0.48;
+    lit += vec3f(0.025, 0.048, 0.105) * windowPatch * nightFactor * 0.65;
+
+    // Lampe d'ambiance chaude sur la table/sol à droite de l'aquarium la nuit.
+    let roomLampXZ = vec2f(ENV.bmax.x + 145.0, ENV.bmin.z - 115.0);
+    let dRoom = length(p.xz - roomLampXZ);
+    let roomLampPool = exp(-dRoom * dRoom / (290.0 * 290.0));
+    let roomLampCore = exp(-dRoom * dRoom / (110.0 * 110.0));
+    lit += (vec3f(0.46, 0.27, 0.12) * roomLampPool + vec3f(0.32, 0.20, 0.09) * roomLampCore) * nightFactor;
+
     let horizonDir = normalize(vec3f(toFloor.x, max(toFloor.y, 0.02 * length(toFloor.xz)), toFloor.z));
     let fog = (1.0 - exp(-length(toFloor) * 0.00095)) * 0.62;
     lit = mix(lit, envSkyRough(horizonDir, 0.35) * 0.30, clamp(fog, 0.0, 0.66));
@@ -432,6 +452,21 @@ fn lampCaustics(hp : vec3f) -> vec3f {
     let b = lamps[i * 3u + 1u];
     let col = lamps[i * 3u + 2u];
     if (b.x < 0.04) { continue; }
+    // Néons (kind 3) et LEDs submersibles (kind 4) : lueur aquatique colorée sur fond & parois.
+    if (a.w >= 2.5) {
+      var src = a.xyz;
+      if (a.w < 3.5) {
+        let axis = neonAxis3D(b);
+        src = a.xyz + axis * clamp(dot(hp - a.xyz, axis), -42.0, 42.0);
+      }
+      let dist = length(src - hp);
+      let range = select(135.0, 155.0, a.w < 3.5);
+      let att = b.x / (1.0 + (dist / range) * (dist / range));
+      let ripple = select(1.0, 0.84 + 0.34 * clamp(1.0 + hfHeightAt(hp.xz) * 0.14, 0.35, 1.85), hasSheet);
+      let vis = 1.0 - lampBlocked(hp, normalize(src - hp)) * 0.65;
+      add += col.yzw * att * ripple * vis * select(0.95, 1.15, a.w < 3.5);
+      continue;
+    }
     let height = a.y - hp.y;
     if (height < 4.0) { continue; }
     var aim = b.yzw;
@@ -868,7 +903,8 @@ fn lampShafts(ro : vec3f, rd : vec3f, tmax : f32) -> vec3f {
     let dist = length(toL);
     if (dist < 6.0 || b.x < 0.04) { continue; }
     let Ldir = toL / dist;
-    let align = pow(max(dot(rd, Ldir), 0.0), 11.0);
+    let alignPow = select(11.0, 5.0, a.w >= 2.5);
+    let align = pow(max(dot(rd, Ldir), 0.0), alignPow);
     if (align < 0.014) { continue; }
     var spot = 1.0;
     if (a.w < 1.5) {
@@ -885,9 +921,80 @@ fn lampShafts(ro : vec3f, rd : vec3f, tmax : f32) -> vec3f {
       acc += 1.0 - lampBlocked(p, normalize(a.xyz - p)) * 0.82;
     }
     let att = b.x / (1.0 + (dist / 180.0) * (dist / 180.0));
-    outC += colL.yzw * align * (acc / nS) * 0.24 * att * spot;
+    outC += colL.yzw * align * (acc / nS) * select(0.24, 0.34, a.w >= 2.5) * att * spot;
   }
   return outC;
+}
+
+/** Intersection rayon–capsule (tube néon immersible). Renvoie (t, paramètre_axe), t < 0 si miss. */
+fn rayCapsuleHit(ro : vec3f, rd : vec3f, pa : vec3f, pb : vec3f, ra : f32) -> vec2f {
+  let ba = pb - pa;
+  let oa = ro - pa;
+  let baba = dot(ba, ba);
+  let bard = dot(ba, rd);
+  let baoa = dot(ba, oa);
+  let rdoa = dot(rd, oa);
+  let oaoa = dot(oa, oa);
+  let a = baba - bard * bard;
+  let b = baba * rdoa - baoa * bard;
+  let c = baba * oaoa - baoa * baoa - ra * ra * baba;
+  let h = b * b - a * c;
+  if (h >= 0.0) {
+    let t = (-b - sqrt(h)) / max(a, 1e-6);
+    let y = baoa + t * bard;
+    if (y > 0.0 && y < baba) { return vec2f(t, y / max(baba, 1e-6)); }
+    let oc = select(ro - pb, oa, y <= 0.0);
+    let b2 = dot(rd, oc);
+    let c2 = dot(oc, oc) - ra * ra;
+    let h2 = b2 * b2 - c2;
+    if (h2 > 0.0) { return vec2f(-b2 - sqrt(h2), select(1.0, 0.0, y <= 0.0)); }
+  }
+  return vec2f(-1.0, 0.0);
+}
+
+/** Halo volumétrique analytique des néons (kind 3) et LEDs (kind 4) dans le volume d'eau. */
+fn underwaterEmitterGlow(ro : vec3f, rd : vec3f, tLimit : f32) -> vec3f {
+  var glow = vec3f(0.0);
+  let nL = lampN();
+  if (nL == 0u) { return glow; }
+  for (var i = 0u; i < nL; i++) {
+    let a = lamps[i * 3u];
+    if (a.w < 2.5) { continue; }
+    let b = lamps[i * 3u + 1u];
+    let col = lamps[i * 3u + 2u];
+    if (b.x < 0.04) { continue; }
+    var d = 1e9;
+    var tClosest = 0.0;
+    if (a.w < 3.5) {
+      let axis = neonAxis3D(b);
+      let pa = a.xyz - axis * 42.0;
+      let pb = a.xyz + axis * 42.0;
+      let ba = pb - pa;
+      let ao = ro - pa;
+      let rr = dot(rd, rd);
+      let bb = dot(ba, ba);
+      let rb = dot(rd, ba);
+      let det = max(rr * bb - rb * rb, 1e-4);
+      let t = clamp((rb * dot(ba, ao) - bb * dot(rd, ao)) / det, 0.0, min(tLimit, 1200.0));
+      let s = clamp((dot(ba, (ro + rd * t) - pa)) / max(bb, 1e-4), 0.0, 1.0);
+      let qRay = ro + rd * t;
+      let qSeg = pa + ba * s;
+      d = length(qRay - qSeg);
+      tClosest = t;
+    } else {
+      let t = clamp(dot(a.xyz - ro, rd), 0.0, min(tLimit, 1200.0));
+      d = length((ro + rd * t) - a.xyz);
+      tClosest = t;
+    }
+    if (tClosest > 2.0 && tClosest < tLimit + 18.0) {
+      let rad = select(34.0, 44.0, a.w < 3.5);
+      let core = exp(-d / (rad * 0.24)) * 0.34;
+      let aura = exp(-d / rad) * 0.20;
+      let spread = exp(-d / (rad * 2.4)) * 0.075;
+      glow += col.yzw * (core + aura + spread) * min(b.x, 2.8);
+    }
+  }
+  return glow;
 }
 fn bodyWaterY(world : vec3f) -> f32 {
   var waterY = waterLevelY(ENV.bmin.xyz, ENV.bmax.xyz);
@@ -1124,9 +1231,15 @@ fn applyGlass(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f, tGlass : f32, 
   let trans = colIn * tint;
   let glass = mix(trans, envMap(reflect(rd, n)), F);
   let spec = pow(max(dot(reflect(rd, n), sunDir()), 0.0), 180.0);
+  let dayFactor = smoothstep(0.22, 0.65, keyI());
+  let nightFactor = 1.0 - dayFactor;
+  let rDir = reflect(rd, n);
+  let winRefl = smoothstep(0.35, 0.85, dot(rDir, normalize(vec3f(-0.78, 0.34, 0.52)))) * dayFactor;
+  let roomRefl = smoothstep(0.25, 0.88, dot(rDir, normalize(vec3f(0.74, 0.28, -0.60)))) * nightFactor;
   let rimGlow = vec3f(0.05, 0.32, 0.27) * edgeFactor * (0.42 + 0.58 * primaryF) * max(keyI(), 0.25);
   let meniscusGlint = vec3f(0.38, 0.78, 0.90) * waterline * (0.18 + 0.36 * primaryF) * max(keyI(), 0.22);
-  return glass + vec3f(0.32, 0.38, 0.42) * spec * primaryF + rimGlow + meniscusGlint;
+  let roomGlint = (vec3f(0.22, 0.27, 0.32) * winRefl + vec3f(0.30, 0.18, 0.08) * roomRefl) * primaryF;
+  return glass + vec3f(0.32, 0.38, 0.42) * spec * primaryF + rimGlow + meniscusGlint + roomGlint;
 }
 
 fn selBody(i : u32) -> bool { return abs(ENV.sun.w - (f32(i) + 1.0)) < 0.45; }
@@ -1930,8 +2043,54 @@ ${rasterPrimary ? `  // The raster pass applied the same visibility rules and ke
     }
   }`}
 
-  // L4 : pas de sphère émissive monde (rayon 8, glow 1.2+intensité).
-  // Le marqueur d'éditeur est DOM ; l'émission réelle vient de localLights3D.
+  // L4 : pas de sphère émissive monde pour spot/point (kind 1 & 2).
+  // Les tubes néon (kind 3) et LEDs submersibles (kind 4) ont un boîtier lumineux physique.
+  let nLPhys = lampN();
+  for (var li = 0u; li < nLPhys; li++) {
+    let a = lamps[li * 3u];
+    if (a.w < 2.5) { continue; }
+    let b = lamps[li * 3u + 1u];
+    let colL = lamps[li * 3u + 2u];
+    let power = max(b.x, 0.0);
+    if (a.w < 3.5) {
+      let axis = neonAxis3D(b);
+      let pa = a.xyz - axis * 42.0;
+      let pb = a.xyz + axis * 42.0;
+      let hit = rayCapsuleHit(ro, rd, pa, pb, 4.2);
+      if (hit.x > 0.02 && hit.x < tHit) {
+        tHit = hit.x;
+        let hp = ro + rd * hit.x;
+        let q = pa + (pb - pa) * clamp(hit.y, 0.0, 1.0);
+        let n = normalize(hp - q);
+        let isCap = hit.y < 0.07 || hit.y > 0.93;
+        if (isCap) {
+          col = pbrMaterial(hp, n, vec3f(0.08, 0.10, 0.13), 0.28, 0.85) + selRim(n, rd, selLamp(li));
+        } else {
+          let fres = pow(1.0 - max(dot(n, -rd), 0.0), 1.6);
+          let core = mix(vec3f(1.0), colL.yzw, 0.32 + 0.55 * fres);
+          col = core * (0.45 + power * 1.45) + selRim(n, rd, selLamp(li));
+        }
+      }
+    } else {
+      let oc = ro - a.xyz;
+      let bb = dot(oc, rd);
+      let rad = 6.2;
+      let cc = dot(oc, oc) - rad * rad;
+      let dd = bb * bb - cc;
+      if (dd > 0.0) {
+        let t = -bb - sqrt(dd);
+        if (t > 0.02 && t < tHit) {
+          tHit = t;
+          let hp = ro + rd * t;
+          let n = normalize(hp - a.xyz);
+          let rim = 1.0 - max(dot(n, -rd), 0.0);
+          let lens = mix(vec3f(1.0), colL.yzw, 0.30 + 0.65 * rim);
+          let bezel = smoothstep(0.66, 0.88, rim);
+          col = mix(lens * (0.40 + power * 1.55), vec3f(0.08, 0.11, 0.15), bezel) + selRim(n, rd, selLamp(li));
+        }
+      }
+    }
+  }
 
   let tOpaque = tHit;
   let colOpaque = col;
@@ -2152,6 +2311,9 @@ ${rasterPrimary ? `  // The raster pass applied the same visibility rules and ke
     }
   }
 
+  if (S.view == 0u) {
+    col += underwaterEmitterGlow(ro, rd, tOpaque);
+  }
   col = applyGlass(ro, rd, bmin, bmax, tGlass, tHit, col);
   if (S.view == 0u) { col = filmicOut(col); }
 

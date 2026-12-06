@@ -18,10 +18,17 @@ export const LIGHT3_SLOT = {
   b: 11
 } as const;
 
-export type Light3Kind = 'spot' | 'point';
+export type Light3Kind = 'spot' | 'point' | 'neon' | 'led';
 
 export function light3Offset(i: number): number {
   return i * LIGHT3_STRIDE;
+}
+
+export function encodeLight3Kind(kind?: Light3Kind | number): number {
+  if (kind === 'led' || kind === 4) return 4;
+  if (kind === 'neon' || kind === 3) return 3;
+  if (kind === 'point' || kind === 2) return 2;
+  return 1;
 }
 
 export function writeLight3(
@@ -41,7 +48,7 @@ export function writeLight3(
   buf[o + LIGHT3_SLOT.x] = p.x;
   buf[o + LIGHT3_SLOT.y] = p.y;
   buf[o + LIGHT3_SLOT.z] = p.z;
-  buf[o + LIGHT3_SLOT.kind] = p.kind === 'point' || p.kind === 2 ? 2 : 1;
+  buf[o + LIGHT3_SLOT.kind] = encodeLight3Kind(p.kind);
   buf[o + LIGHT3_SLOT.intensity] = Number.isFinite(p.intensity) ? Math.max(0, p.intensity as number) : 1;
   const ax = p.ax ?? 0, ay = p.ay ?? -1, az = p.az ?? 0;
   const l = Math.hypot(ax, ay, az);
@@ -55,7 +62,10 @@ export function writeLight3(
 }
 
 export function light3KindOf(buf: Float32Array, i: number): Light3Kind {
-  return buf[light3Offset(i) + LIGHT3_SLOT.kind] > 1.5 ? 'point' : 'spot';
+  const k = buf[light3Offset(i) + LIGHT3_SLOT.kind];
+  if (k > 3.5) return 'led';
+  if (k > 2.5) return 'neon';
+  return k > 1.5 ? 'point' : 'spot';
 }
 
 export function light3AimOf(buf: Float32Array, i: number): [number, number, number] {
@@ -74,12 +84,13 @@ export function light3DirDeg(buf: Float32Array, i: number): number {
 
 export function setLight3DirDeg(buf: Float32Array, i: number, deg: number): void {
   const o = light3Offset(i);
+  const kind = buf[o + LIGHT3_SLOT.kind];
   const [ax, ay, az] = light3AimOf(buf, i);
-  const el = Math.atan2(ay, Math.hypot(ax, az) || 1e-6);
+  const el = kind > 2.5 && kind < 3.5 ? 0 : Math.atan2(ay, Math.hypot(ax, az) || 1e-6);
   const a = (deg * Math.PI) / 180;
   const ce = Math.cos(el);
   buf[o + LIGHT3_SLOT.ax] = ce * Math.cos(a);
   buf[o + LIGHT3_SLOT.ay] = Math.sin(el);
   buf[o + LIGHT3_SLOT.az] = ce * Math.sin(a);
-  if (buf[o + LIGHT3_SLOT.kind] > 1.5) buf[o + LIGHT3_SLOT.kind] = 1;
+  if (kind > 1.5 && kind < 2.5) buf[o + LIGHT3_SLOT.kind] = 1;
 }

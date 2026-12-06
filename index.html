@@ -39,6 +39,11 @@
         <span class="boot-copy">Soulevez une crête sur une boule de particules et suivez les gouttes au ralenti.</span>
         <span class="boot-cta">Ouvrir la sphère</span>
       </a>
+      <a id="bootPool" class="boot-link-card" href="./?mode=3d&amp;scene=pool&amp;ambiance=nuit" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:var(--radius-md,12px);border:1px solid rgba(86,214,255,.38);background:linear-gradient(155deg,rgba(12,42,64,.88),rgba(18,20,48,.88));text-align:left;cursor:pointer">
+        <strong>Piscine LED (nuit)</strong>
+        <span class="boot-copy">Bassin nocturne illuminé de l’intérieur par des LEDs et néons immergés colorés.</span>
+        <span class="boot-cta">Ouvrir la piscine</span>
+      </a>
       <a id="bootLab" class="boot-link-card" href="./labo.html" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:var(--radius-md,12px);border:1px solid var(--ui-border,rgba(148,185,204,.24));background:var(--ui-surface,rgba(15,31,42,.82));text-align:left;cursor:pointer">
         <strong>Labo : Tuyaux, Fontaines &amp; 0g</strong>
         <span class="boot-copy">Siphon de verre, fontaine à cascades, roue à aubes dynamique, hélice anti-gravité et lévitation acoustique.</span>
@@ -97,11 +102,22 @@
       <select id="insp_kind">
         <option value="spot">Spot (dirigé)</option>
         <option value="point">Point (omni)</option>
+        <option value="neon">Néon (immersible)</option>
+        <option value="led">LED (piscine)</option>
       </select>
     </label>
     <label><span>Intensité <b id="v_inspInt">1.00</b></span><input id="insp_int" type="range" min="0" max="3" step="0.05" value="1"></label>
     <label id="insp_heightLab"><span>Hauteur <b id="v_inspHeight">126</b></span><input id="insp_height" type="range" min="16" max="372" step="1" value="126" aria-label="Hauteur de la lampe"></label>
     <label class="row"><span>Couleur</span><input id="insp_col" type="color" value="#fff4d0"></label>
+    <div id="insp_swatches" class="lamp-swatches" role="group" aria-label="Couleurs rapides">
+      <button type="button" class="lamp-swatch" data-swatch="#fff0cc" style="--sw:#fff0cc" title="Blanc chaud" aria-label="Blanc chaud"></button>
+      <button type="button" class="lamp-swatch" data-swatch="#00e5ff" style="--sw:#00e5ff" title="Cyan piscine" aria-label="Cyan piscine"></button>
+      <button type="button" class="lamp-swatch" data-swatch="#247bff" style="--sw:#247bff" title="Bleu électrique" aria-label="Bleu électrique"></button>
+      <button type="button" class="lamp-swatch" data-swatch="#00ffa8" style="--sw:#00ffa8" title="Émeraude" aria-label="Émeraude"></button>
+      <button type="button" class="lamp-swatch" data-swatch="#ff2bd6" style="--sw:#ff2bd6" title="Magenta néon" aria-label="Magenta néon"></button>
+      <button type="button" class="lamp-swatch" data-swatch="#a855f7" style="--sw:#a855f7" title="Violet" aria-label="Violet"></button>
+      <button type="button" class="lamp-swatch" data-swatch="#ff7b29" style="--sw:#ff7b29" title="Ambre" aria-label="Ambre"></button>
+    </div>
     <label id="insp_dirLab"><span>Direction <b id="v_inspDir">90°</b></span><input id="insp_dir" type="range" min="0" max="360" step="1" value="90"></label>
     <label id="insp_coneLab"><span>Ouverture <b id="v_inspCone">32°</b></span><input id="insp_cone" type="range" min="10" max="75" step="1" value="32"></label>
   </div>
@@ -158,6 +174,8 @@
       <button type="button" data-tool="surfboard" class="tool" data-dim="3d" role="menuitem" aria-pressed="false" aria-label="Poser une planche" title="Poser une planche"><i data-lucide="rectangle-horizontal"></i><span class="tool-lab">Planche</span></button>
       <button type="button" data-tool="rock" class="tool" role="menuitem" aria-pressed="false" aria-label="Poser un rocher" title="Poser un rocher"><i data-lucide="mountain"></i><span class="tool-lab">Rocher</span></button>
       <button type="button" data-tool="light" class="tool" role="menuitem" aria-pressed="false" aria-label="Placer une lumière" title="Placer une lumière"><i data-lucide="lightbulb"></i><span class="tool-lab">Lumière</span></button>
+      <button type="button" data-tool="neon" class="tool" data-dim="3d" role="menuitem" aria-pressed="false" aria-label="Poser un néon dans l'eau" title="Poser un néon dans l'eau"><i data-lucide="sparkles"></i><span class="tool-lab">Néon eau</span></button>
+      <button type="button" data-tool="led" class="tool" data-dim="3d" role="menuitem" aria-pressed="false" aria-label="Poser une LED colorée" title="Poser une LED colorée"><i data-lucide="sun"></i><span class="tool-lab">LED couleur</span></button>
       <button type="button" data-tool="pour" class="tool" data-dim="3d" role="menuitem" aria-pressed="false" aria-label="Verser de l'eau" title="Verser"><i data-lucide="glass-water"></i><span class="tool-lab">Verser</span></button>
       <button type="button" data-tool="erase" class="tool" role="menuitem" aria-pressed="false" aria-label="Effacer un objet" title="Effacer"><i data-lucide="eraser"></i><span class="tool-lab">Effacer</span></button>
       <div id="addLampCapability" class="lamp-capability" data-lamp-capability hidden><p data-lamp-capability-copy></p><button type="button" data-lamp-renderer role="menuitem" aria-label="Utiliser le rendu Hybride" title="Utiliser le rendu Hybride">Utiliser le rendu Hybride</button></div>
@@ -222,6 +240,7 @@
     <button type="button" id="ambiance3Nuit" data-action-icon="moon" aria-pressed="false" title="Nuit : ciel sombre, lampes locales inchangées">Nuit</button>
   </div>
   <button type="button" id="wallInvisibleBtn" aria-pressed="false" hidden title="Mur invisible : masquer le cadre et les vitres de l’aquarium">Mur invisible</button>
+  <button type="button" id="scenePoolBtn" aria-pressed="false" hidden title="Scène Piscine LED de nuit : bassin illuminé par néons et LEDs immergés">Piscine nuit</button>
   <div id="lightsw" class="rocker" role="group" aria-label="Lumière globale">
     <span class="rocker-lab sr-only">Lumière globale</span>
     <div class="rocker-track">

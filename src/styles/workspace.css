@@ -5,7 +5,7 @@ button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 button:hover:not(:disabled),select:hover:not(:disabled){filter:brightness(1.08)}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
 canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
-#hud{position:fixed;left:calc(12px + var(--ui-hit) + var(--ui-hud-gap));right:auto;top:calc(var(--chrome-h, 52px) + 10px);max-width:min(28em,calc(100vw - 24px - 2 * (var(--ui-hit) + var(--ui-hud-gap))));width:max-content;padding:6px 14px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-panel);font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font);color:var(--ui-text);pointer-events:none;user-select:none}
+#hud{position:fixed;left:calc(12px + var(--ui-hit) + var(--ui-hud-gap));right:auto;top:calc(var(--chrome-h, 52px) + 10px);max-width:min(28em,calc(100vw - 24px - 2 * (var(--ui-hit) + var(--ui-hud-gap))));width:max-content;padding:6px 14px;border:1px solid rgba(176,232,255,.22);border-radius:999px;background:linear-gradient(155deg,rgba(18,38,52,.58),rgba(9,20,30,.46));-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);box-shadow:0 8px 24px rgba(2,10,18,.28),inset 0 1px 0 rgba(218,246,255,.18);font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font);color:var(--ui-text);pointer-events:none;user-select:none}
 #insp[hidden] ~ #hud{left:12px}
 #insp:not([hidden]):not(.closed) ~ #hud{left:calc(12px + var(--ui-insp-w) + 12px)}
 #insp:not([hidden]):not(.closed) ~ #swimPad{left:calc(12px + var(--ui-insp-w) + 12px)}
@@ -27,7 +27,7 @@ canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
 .piston-control>summary{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--ui-line);border-radius:10px;cursor:pointer;list-style:none}
 .piston-control>summary::-webkit-details-marker{display:none}
 .piston-control[open]>summary{background:var(--ui-accent);color:var(--ui-panel)}
-.piston-options{position:fixed;top:calc(var(--chrome-h, 135px) + 8px);right:12px;width:240px;max-width:calc(100vw - 32px);max-height:calc(100dvh - var(--chrome-h, 135px) - 20px);overflow-y:auto;overscroll-behavior:contain;padding:14px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-panel);box-shadow:0 8px 28px #0005}
+.piston-options{position:fixed;top:calc(var(--chrome-h, 135px) + 8px);right:12px;width:240px;max-width:calc(100vw - 32px);max-height:calc(100dvh - var(--chrome-h, 135px) - 20px);overflow-y:auto;overscroll-behavior:contain;padding:14px;border:1px solid rgba(176,232,255,.24);border-radius:14px;background:linear-gradient(155deg,rgba(20,44,60,.64),rgba(9,20,30,.52));-webkit-backdrop-filter:blur(8px) saturate(1.22);backdrop-filter:blur(8px) saturate(1.22);box-shadow:0 14px 36px rgba(2,10,18,.38),inset 0 1px 0 rgba(224,248,255,.22)}
 .piston-options label{display:flex;justify-content:space-between;gap:12px}
 .piston-options input{width:100%;min-height:44px}
 .piston-options .interaction-heading{font-weight:600;margin:8px 0}
@@ -143,7 +143,8 @@ body.ui-simple #pfps{display:none}
 #pbody .hint{color:var(--ui-muted);font-size:var(--ui-fs-meta);line-height:var(--ui-lh);margin:0}
 body.menu #c,body.menu #hud,body.menu #panel,body.menu #debug,body.menu #tools,body.menu #modebar,body.menu #gizmo,body.menu #lightpreview,body.menu #insp,body.menu #lampgizmo,body.menu #helpDialog,body.menu #libraryDialog{display:none!important}
 body.mode3d #lampgizmo{display:none!important}
-#insp{position:fixed;left:12px;top:calc(var(--chrome-h, 52px) + 12px);z-index:7;width:var(--ui-insp-w);max-height:calc(100dvh - var(--chrome-h, 52px) - 24px);padding:12px;overflow:auto;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
+#insp{position:fixed;left:12px;top:calc(var(--chrome-h, 52px) + 12px);z-index:7;width:var(--ui-insp-w);max-height:calc(100dvh - var(--chrome-h, 52px) - 24px);padding:12px;overflow:auto;background:linear-gradient(155deg,rgba(18,44,62,.44),rgba(8,20,32,.34));-webkit-backdrop-filter:blur(8px) saturate(1.25);backdrop-filter:blur(8px) saturate(1.25);border:1px solid rgba(176,232,255,.28);border-radius:16px;color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:0 16px 40px rgba(2,10,18,.30),inset 0 1px 0 rgba(230,250,255,.28),inset 0 -1px 0 rgba(6,16,26,.22);transition:opacity .18s ease,border-color .2s ease}
+#insp.insp-floating{will-change:transform;max-height:calc(100dvh - var(--chrome-h, 52px) - 92px);border-color:rgba(143,227,255,.34);box-shadow:0 18px 44px rgba(2,10,18,.38),0 0 0 1px rgba(143,227,255,.08),inset 0 1px 0 rgba(230,250,255,.28)}
 #insp[hidden]{display:none!important}
 #insp_head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
 #insp h2{margin:0;font:650 var(--ui-fs-title)/1.2 var(--ui-font);color:var(--ui-text)}
@@ -200,7 +201,14 @@ body.mode3d #tools [data-dim="2d"]{display:none}
 #tools button.tool:hover,#addBtn:hover{background:var(--ui-fill);filter:none}
 #tools button.tool.active,#addBtn.active{border-color:var(--ui-accent);background:var(--ui-fill-strong);box-shadow:0 0 0 1px color-mix(in srgb, var(--ui-accent) 35%, transparent)}
 #toolStatus{padding:0 8px;font:var(--ui-fs-meta)/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap}
-#addMenu{position:absolute;top:calc(100% + 6px);left:0;z-index:12;flex-direction:column;gap:4px;min-width:196px;padding:8px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);background:var(--ui-panel);box-shadow:var(--ui-shadow)}
+#addMenu{position:absolute;top:calc(100% + 6px);left:0;z-index:12;flex-direction:column;gap:4px;min-width:204px;padding:8px;border:1px solid rgba(176,232,255,.24);border-radius:14px;background:linear-gradient(155deg,rgba(20,44,60,.66),rgba(9,20,30,.54));-webkit-backdrop-filter:blur(8px) saturate(1.22);backdrop-filter:blur(8px) saturate(1.22);box-shadow:0 16px 38px rgba(2,10,18,.38),inset 0 1px 0 rgba(224,248,255,.22)}
+.lamp-swatches{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.lamp-swatch{width:24px;height:24px;padding:0;border-radius:999px;border:2px solid rgba(255,255,255,.32);background:var(--sw,#fff);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .12s ease,border-color .12s ease}
+.lamp-swatch:hover,.lamp-swatch:focus-visible{transform:scale(1.12);border-color:#fff}
+#scenePoolBtn{pointer-events:auto;min-height:36px;padding:8px 12px;border:1px solid rgba(86,214,255,.36);border-radius:999px;background:linear-gradient(145deg,rgba(12,48,72,.82),rgba(18,24,58,.82));color:#b8f3ff;font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer;white-space:nowrap}
+#scenePoolBtn[aria-pressed="true"]{background:linear-gradient(145deg,rgba(0,188,228,.34),rgba(148,72,255,.34));color:#e8fcff;border-color:#67e8f9;box-shadow:0 0 14px rgba(0,220,255,.32)}
+body:not(.mode3d) #scenePoolBtn{display:none!important}
+#scenePoolBtn[hidden]{display:none!important}
 #addMenu:not([hidden]){display:flex}
 #addMenu[hidden]{display:none!important}
 #addMenu button.tool{width:100%;justify-content:flex-start;height:40px}
@@ -349,7 +357,7 @@ body.menu #guidedCoach{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* Atelier : réglages et ambiances */
-#panel, #insp, #tools {
+#panel, #tools {
   background: var(--ui-glass);
   backdrop-filter: var(--ui-frost);
 }

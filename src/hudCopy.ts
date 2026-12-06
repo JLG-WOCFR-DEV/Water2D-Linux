@@ -26,6 +26,8 @@ const PLACE: Record<string, string> = {
   surfboard: 'Cliquez dans le bassin pour poser une planche.',
   rock: 'Cliquez pour poser un rocher.',
   light: 'Cliquez dans le bassin pour placer une lumière.',
+  neon: 'Cliquez dans l’eau pour poser un néon immersible.',
+  led: 'Cliquez dans le bassin pour poser une LED de piscine.',
   pour: 'Maintenez le clic pour verser.',
   erase: 'Cliquez un objet pour l’effacer.',
 };

@@ -161,6 +161,151 @@ export function placeGizmo(
   el.classList.toggle('axes3', (opts?.axes ?? 2) === 3);
 }
 
+export interface SmoothAnchor {
+  step(
+    targetX: number,
+    targetY: number,
+    targetSize: number,
+    key: string,
+    dtSec: number,
+    opts?: { reducedMotion?: boolean; freeze?: boolean }
+  ): { x: number; y: number; size: number };
+  reset(): void;
+}
+
+/**
+ * Lissage exponentiel indépendant du framerate pour éviter qu'un menu ou un
+ * gizmo accroché à un objet flottant (balle, canard) ne saute sèchement.
+ */
+export function createSmoothAnchor(stiffness = 12): SmoothAnchor {
+  let active = false;
+  let lastKey = '';
+  let cx = 0;
+  let cy = 0;
+  let cs = 48;
+  const k = Math.max(1, stiffness);
+  return {
+    step(targetX, targetY, targetSize, key, dtSec, opts) {
+      if (!active || key !== lastKey || opts?.reducedMotion) {
+        active = true;
+        lastKey = key;
+        cx = targetX;
+        cy = targetY;
+        cs = targetSize;
+        return { x: cx, y: cy, size: cs };
+      }
+      if (opts?.freeze) {
+        return { x: cx, y: cy, size: cs };
+      }
+      const dt = Math.min(0.08, Math.max(0.001, Number.isFinite(dtSec) ? dtSec : 1 / 60));
+      const alpha = 1 - Math.exp(-dt * k);
+      cx += (targetX - cx) * alpha;
+      cy += (targetY - cy) * alpha;
+      cs += (targetSize - cs) * alpha;
+      if (Math.abs(targetX - cx) < 0.15) cx = targetX;
+      if (Math.abs(targetY - cy) < 0.15) cy = targetY;
+      if (Math.abs(targetSize - cs) < 0.15) cs = targetSize;
+      return { x: cx, y: cy, size: cs };
+    },
+    reset() {
+      active = false;
+      lastKey = '';
+    },
+  };
+}
+
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function placeSmoothGizmo(
+  el: HTMLElement | null,
+  anchor: SmoothAnchor,
+  x: number,
+  y: number,
+  size: number,
+  key: string,
+  dtSec: number,
+  opts?: { visible?: boolean; axes?: 2 | 3 }
+): void {
+  if (!el || opts?.visible === false) {
+    anchor.reset();
+    if (el) el.hidden = true;
+    return;
+  }
+  const s = anchor.step(x, y, size, key, dtSec, { reducedMotion: prefersReducedMotion() });
+  placeGizmo(el, s.x, s.y, s.size, opts);
+}
+
+/**
+ * Positionne le panneau inspecteur (#insp) près de l'objet sélectionné avec une
+ * inertie fluide via transform: translate3d (composité GPU, zéro reflow).
+ * Se fige doucement quand le pointeur survole ou manipule un curseur du menu.
+ */
+export function placeFloatingInspector(
+  insp: HTMLElement | null,
+  anchor: SmoothAnchor,
+  targetX: number,
+  targetY: number,
+  radiusPx: number,
+  key: string,
+  dtSec: number,
+  opts?: { visible?: boolean; baseLeft?: number; baseTop?: number; rightReserved?: number }
+): void {
+  if (!insp) return;
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+  const closed = insp.classList.contains('closed');
+  if (opts?.visible === false || insp.hidden || closed || vw <= 720) {
+    anchor.reset();
+    if (insp.classList.contains('insp-floating')) {
+      insp.classList.remove('insp-floating');
+      insp.style.transform = '';
+    }
+    return;
+  }
+  const baseLeft = opts?.baseLeft ?? 12;
+  const chromeRaw = typeof document !== 'undefined'
+    ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-h') || '52')
+    : 52;
+  const baseTop = opts?.baseTop ?? ((Number.isFinite(chromeRaw) ? chromeRaw : 52) + 12);
+  const w = insp.offsetWidth || 248;
+  const bottomReserved = 78;
+  const h = Math.min(insp.offsetHeight || 280, Math.max(180, vh - baseTop - bottomReserved));
+  const rightReserved = opts?.rightReserved ?? 16;
+  const maxLeft = Math.max(baseLeft, vw - rightReserved - w);
+  const maxTop = Math.max(baseTop, vh - bottomReserved - h);
+  const gap = Math.max(24, Math.min(54, radiusPx * 0.65 + 18));
+  let desiredLeft = targetX + gap;
+  if (desiredLeft > maxLeft) {
+    desiredLeft = targetX - gap - w;
+  }
+  desiredLeft = Math.min(maxLeft, Math.max(baseLeft, desiredLeft));
+  const desiredTop = Math.min(maxTop, Math.max(baseTop, targetY - h * 0.38));
+
+  const interacting =
+    (typeof insp.matches === 'function' && insp.matches(':hover'))
+    || (typeof document !== 'undefined' && document.activeElement instanceof Node && insp.contains(document.activeElement));
+
+  const pos = anchor.step(desiredLeft, desiredTop, 0, key, dtSec, {
+    reducedMotion: prefersReducedMotion(),
+    freeze: interacting,
+  });
+  const dx = Math.round((pos.x - baseLeft) * 10) / 10;
+  const dy = Math.round((pos.y - baseTop) * 10) / 10;
+  insp.classList.add('insp-floating');
+  insp.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+}
+
+export function resetFloatingInspector(insp: HTMLElement | null, anchor: SmoothAnchor): void {
+  anchor.reset();
+  if (!insp) return;
+  insp.classList.remove('insp-floating');
+  insp.style.transform = '';
+}
+
 export function hideGizmo(el: HTMLElement | null): void {
   if (el) el.hidden = true;
 }

@@ -38,4 +38,18 @@ describe('lampes 3D', () => {
     const [, ay] = light3AimOf(buf, 0);
     expect(ay).toBeCloseTo(-1, 5);
   });
+
+  it('encode/décode néon immersible (3) et LED piscine (4) et oriente un néon à l’horizontale', () => {
+    const buf = new Float32Array(LIGHT3_STRIDE * 2);
+    writeLight3(buf, 0, { x: 0, y: 40, z: 0, kind: 'neon', intensity: 1.8, r: 0, g: 0.9, b: 1 });
+    writeLight3(buf, 1, { x: 20, y: 24, z: 20, kind: 'led', intensity: 1.5, r: 1, g: 0.2, b: 0.8 });
+    expect(light3KindOf(buf, 0)).toBe('neon');
+    expect(light3KindOf(buf, 1)).toBe('led');
+    setLight3DirDeg(buf, 0, 90);
+    expect(light3KindOf(buf, 0)).toBe('neon');
+    const [ax, ay, az] = light3AimOf(buf, 0);
+    expect(ax).toBeCloseTo(0, 5);
+    expect(ay).toBeCloseTo(0, 5);
+    expect(az).toBeCloseTo(1, 5);
+  });
 });
