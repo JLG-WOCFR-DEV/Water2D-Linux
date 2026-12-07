@@ -373,6 +373,7 @@
 }
 .liquid-callout {
   --tail-x: 50%;
+  --tail-y: 50%;
   position: absolute;
   top: 0;
   left: 0;
@@ -420,8 +421,20 @@
   border-bottom: 0;
   border-right: 0;
 }
-.liquid-callout[data-side='beside'] .liquid-callout-tail {
-  display: none;
+.liquid-callout[data-side='right'] .liquid-callout-tail,
+.liquid-callout[data-side='left'] .liquid-callout-tail {
+  top: calc(var(--tail-y) - 7px);
+}
+.liquid-callout[data-side='right'] .liquid-callout-tail {
+  left: -8px;
+  border-top: 0;
+  border-right: 0;
+}
+.liquid-callout[data-side='left'] .liquid-callout-tail {
+  left: auto;
+  right: -8px;
+  border-bottom: 0;
+  border-left: 0;
 }
 .liquid-callout h2 {
   font-size: 15px;

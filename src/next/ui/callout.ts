@@ -7,8 +7,11 @@ export interface CalloutAnchor {
 export interface CalloutPlacement {
   readonly x: number;
   readonly y: number;
-  readonly side: 'above' | 'below' | 'beside';
+  readonly side: 'above' | 'below' | 'right' | 'left';
+  /** Along the top or bottom edge for `above`/`below`, from the box's left. */
   readonly tailX: number;
+  /** Along the side edge for `right`/`left`, from the box's top. */
+  readonly tailY: number;
 }
 export interface CalloutReserve {
   readonly top: number;
@@ -24,13 +27,15 @@ export interface CalloutRect {
 const GAP = 14,
   EDGE = 12,
   TAIL_INSET = 18,
-  AVOID_GAP = 8;
+  AVOID_GAP = 8,
+  SIDE_GAP = 30,
+  MIN_RADIUS = 32;
 
 /**
- * Above the object when it fits under the reserved top band (header), otherwise below it, never over the reserved
- * bottom band (dock); horizontally centred on the object and kept inside the canvas, the tail still pointing at it.
- * A panel to `avoid` (the challenge card) pushes the callout aside, to the nearer side that keeps it in the canvas.
- * With room on neither side of the object vertically, the callout goes beside it (`beside`, no tail).
+ * Beside the object first (right, then left), level with it and clear of it, its tail pointing at it: the object and
+ * the water around it stay in view (the user's choice of 8 December 2026; above, the box hid the tank's top). A panel to
+ * `avoid` (the challenge card) rules a side out. Without room on either side (a phone), above the object when it fits
+ * under the reserved top band (header), otherwise below it, never over the reserved bottom band (dock).
  */
 export function calloutPlacement(
   anchor: CalloutAnchor,
@@ -60,18 +65,24 @@ export function calloutPlacement(
     left + size.width > avoid.left - AVOID_GAP &&
     top < avoid.bottom + AVOID_GAP &&
     top + size.height > avoid.top - AVOID_GAP;
-  // Room neither above nor below (a short window, an object at mid-height): beside the object, never on it, so that
-  // it can still be seen and grabbed.
-  if (above < reserve.top && below > lowest) {
-    const radius = Math.abs(anchor.bottom[1] - anchor.top[1]) / 2,
+  // Beside the object, never on it, so that it can still be seen and grabbed.
+  {
+    const radius = Math.max(Math.abs(anchor.bottom[1] - anchor.top[1]) / 2, MIN_RADIUS),
       middle = Math.min(
         Math.max(anchor.centre[1] - size.height / 2, reserve.top),
         Math.max(reserve.top, lowest),
       );
-    const sides = [anchor.centre[0] + radius + GAP, anchor.centre[0] - radius - GAP - size.width].filter(
-      (left) => left >= EDGE && left + size.width <= canvas.width - EDGE && !hits(left, middle),
+    const sides: [number, 'right' | 'left'][] = [
+      [anchor.centre[0] + radius + SIDE_GAP, 'right'],
+      [anchor.centre[0] - radius - SIDE_GAP - size.width, 'left'],
+    ];
+    const free = sides.filter(
+      ([left]) => left >= EDGE && left + size.width <= canvas.width - EDGE && !hits(left, middle),
     );
-    if (sides.length) return { x: sides[0], y: middle, side: 'beside', tailX: size.width / 2 };
+    if (free.length) {
+      const tailY = Math.min(Math.max(anchor.centre[1] - middle, TAIL_INSET), size.height - TAIL_INSET);
+      return { x: free[0][0], y: middle, side: free[0][1], tailX: 0, tailY };
+    }
   }
   let x = Math.min(
     Math.max(anchor.centre[0] - size.width / 2, EDGE),
@@ -85,7 +96,7 @@ export function calloutPlacement(
       x = sides.reduce((best, left) => (Math.abs(left - x) < Math.abs(best - x) ? left : best));
   }
   const tailX = Math.min(Math.max(anchor.centre[0] - x, TAIL_INSET), size.width - TAIL_INSET);
-  return { x, y, side, tailX };
+  return { x, y, side, tailX, tailY: 0 };
 }
 
 /** How far a panel that opens over its button slides sideways to stay inside the screen, `edge` pixels from each side
@@ -108,6 +119,7 @@ export interface CalloutPose {
   readonly x: number;
   readonly y: number;
   readonly tailX: number;
+  readonly tailY: number;
 }
 
 /**
@@ -131,5 +143,6 @@ export function easeCalloutPose(
     x: step(current.x, target.x),
     y: step(current.y, target.y),
     tailX: step(current.tailX, target.tailX),
+    tailY: step(current.tailY, target.tailY),
   };
 }

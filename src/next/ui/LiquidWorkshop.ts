@@ -902,6 +902,7 @@ export function LiquidWorkshop({
             x: offsetX + placement.x,
             y: offsetY + placement.y,
             tailX: placement.tailX,
+            tailY: placement.tailY,
           };
           const interacting =
             box.matches(':hover') ||
@@ -918,6 +919,7 @@ export function LiquidWorkshop({
           calloutState = { id, pose: nextPose };
           box.style.transform = `translate3d(${nextPose.x.toFixed(1)}px, ${nextPose.y.toFixed(1)}px, 0)`;
           box.style.setProperty('--tail-x', `${nextPose.tailX.toFixed(1)}px`);
+          box.style.setProperty('--tail-y', `${nextPose.tailY.toFixed(1)}px`);
           box.dataset.side = placement.side;
           box.dataset.placed = 'true';
         } else if (box) {

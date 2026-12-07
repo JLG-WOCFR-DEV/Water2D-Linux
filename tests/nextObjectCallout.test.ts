@@ -6,25 +6,47 @@ import { OrbitCamera, invert, projectToCss, type V3 } from '../src/next/render/c
 
 const canvas = { width: 800, height: 600 },
   size = { width: 264, height: 220 },
-  reserve = { top: 72, bottom: 88 };
+  reserve = { top: 72, bottom: 88 },
+  // Too narrow for the callout beside a centred object: the above/below fallback (a phone).
+  narrowCanvas = { width: 400, height: 600 };
 
 describe('U5 callout placement', () => {
-  it('sits above an object with room, centred, its tail on the object', () => {
+  it('sits beside an object with room, level with it and clear of it, its tail pointing at it', () => {
     const placement = calloutPlacement(
       { centre: [400, 420], top: [400, 400], bottom: [400, 440] },
       size,
       canvas,
       reserve,
     );
+    expect(placement.side).toBe('right');
+    expect(placement.x).toBeGreaterThanOrEqual(400 + 24 + 14);
+    expect(placement.y + placement.tailY).toBeCloseTo(420);
+    // No room on the right: the left.
+    const left = calloutPlacement(
+      { centre: [700, 420], top: [700, 400], bottom: [700, 440] },
+      size,
+      canvas,
+      reserve,
+    );
+    expect(left.side).toBe('left');
+    expect(left.x + size.width).toBeLessThanOrEqual(700 - 24 - 14);
+  });
+  it('sits above an object when neither side has room, centred, its tail on the object', () => {
+    const placement = calloutPlacement(
+      { centre: [200, 420], top: [200, 400], bottom: [200, 440] },
+      size,
+      narrowCanvas,
+      reserve,
+    );
     expect(placement.side).toBe('above');
     expect(placement.y + size.height).toBeLessThanOrEqual(400);
-    expect(placement.x + placement.tailX).toBeCloseTo(400);
+    expect(placement.x + placement.tailX).toBeCloseTo(200);
   });
   it('goes below when the header band leaves no room above', () => {
     const placement = calloutPlacement(
-      { centre: [400, 200], top: [400, 185], bottom: [400, 215] },
+      { centre: [200, 200], top: [200, 185], bottom: [200, 215] },
       size,
-      canvas,
+      narrowCanvas,
       reserve,
     );
     expect(placement.side).toBe('below');
@@ -32,21 +54,22 @@ describe('U5 callout placement', () => {
     expect(placement.y + size.height).toBeLessThanOrEqual(canvas.height - reserve.bottom);
   });
   it('stays inside the canvas at the edges and keeps the tail inside the box', () => {
+    const edgeCanvas = { width: 300, height: 600 };
     const left = calloutPlacement(
       { centre: [5, 420], top: [5, 400], bottom: [5, 440] },
       size,
-      canvas,
+      edgeCanvas,
       reserve,
     );
     expect(left.x).toBeGreaterThanOrEqual(12);
     expect(left.tailX).toBeGreaterThanOrEqual(18);
     const right = calloutPlacement(
-      { centre: [795, 420], top: [795, 400], bottom: [795, 440] },
+      { centre: [295, 420], top: [295, 400], bottom: [295, 440] },
       size,
-      canvas,
+      edgeCanvas,
       reserve,
     );
-    expect(right.x + size.width).toBeLessThanOrEqual(canvas.width - 12);
+    expect(right.x + size.width).toBeLessThanOrEqual(edgeCanvas.width - 12);
     expect(right.tailX).toBeLessThanOrEqual(size.width - 18);
   });
   it('never overlaps the header or the dock when neither side fits', () => {
@@ -63,7 +86,7 @@ describe('U5 callout placement', () => {
     const small = { width: 800, height: 380 },
       anchor = { centre: [400, 190], top: [400, 150], bottom: [400, 230] } as const;
     const placement = calloutPlacement(anchor, size, small, reserve);
-    expect(placement.side).toBe('beside');
+    expect(placement.side).toBe('right');
     expect(placement.x).toBeGreaterThanOrEqual(400 + 40); // right of the object's edge
     expect(placement.x + size.width).toBeLessThanOrEqual(small.width - 12);
     // The right side taken by a panel: the left one.
@@ -73,7 +96,7 @@ describe('U5 callout placement', () => {
       right: 790,
       bottom: 300,
     });
-    expect(left.side).toBe('beside');
+    expect(left.side).toBe('left');
     expect(left.x + size.width).toBeLessThanOrEqual(400 - 40);
     // A window too narrow for either side keeps the old fallback, inside the canvas.
     const narrow = calloutPlacement(
@@ -82,12 +105,14 @@ describe('U5 callout placement', () => {
       { width: 400, height: 380 },
       reserve,
     );
-    expect(narrow.side).not.toBe('beside');
+    expect(['above', 'below']).toContain(narrow.side);
     expect(narrow.x).toBeGreaterThanOrEqual(12);
   });
   it('goes beside a panel in its way (the challenge card), on the nearer side that stays in the canvas', () => {
-    const anchor = { centre: [400, 420], top: [400, 400], bottom: [400, 440] } as const;
-    const card = { left: 484, top: 72, right: 784, bottom: 280 };
+    // On a screen too narrow to go beside the object, the above placement steps aside from the card.
+    const canvas = { width: 560, height: 600 };
+    const anchor = { centre: [280, 420], top: [280, 400], bottom: [280, 440] } as const;
+    const card = { left: 344, top: 72, right: 548, bottom: 280 };
     const free = calloutPlacement(anchor, size, canvas, reserve),
       placement = calloutPlacement(anchor, size, canvas, reserve, card);
     expect(free.x + size.width).toBeGreaterThan(card.left); // the case is a real collision
@@ -96,11 +121,11 @@ describe('U5 callout placement', () => {
     expect(placement.y).toBe(free.y);
     expect(placement.tailX).toBeLessThanOrEqual(size.width - 18);
     // No room on either side: the callout keeps its place rather than leave the canvas.
-    const wide = { left: 100, top: 72, right: 700, bottom: 280 };
+    const wide = { left: 60, top: 72, right: 500, bottom: 280 };
     expect(calloutPlacement(anchor, size, canvas, reserve, wide).x).toBe(free.x);
     // A panel that is not in the way changes nothing.
     expect(
-      calloutPlacement(anchor, size, canvas, reserve, { left: 484, top: 72, right: 784, bottom: 150 }),
+      calloutPlacement(anchor, size, canvas, reserve, { left: 344, top: 72, right: 548, bottom: 150 }),
     ).toEqual(free);
   });
   it('slides a panel of the bar back inside the screen', () => {
@@ -122,15 +147,17 @@ describe('U5 callout placement', () => {
   });
 
   it('eases the floating callout smoothly behind a bobbing object and freezes while hovered', () => {
-    const first = easeCalloutPose(null, { x: 100, y: 120, tailX: 132 }, 16);
-    expect(first).toEqual({ x: 100, y: 120, tailX: 132 });
-    const mid = easeCalloutPose(first, { x: 200, y: 120, tailX: 132 }, 16);
+    const first = easeCalloutPose(null, { x: 100, y: 120, tailX: 132, tailY: 0 }, 16);
+    expect(first).toEqual({ x: 100, y: 120, tailX: 132, tailY: 0 });
+    const mid = easeCalloutPose(first, { x: 200, y: 120, tailX: 132, tailY: 0 }, 16);
     expect(mid.x).toBeGreaterThan(100);
     expect(mid.x).toBeLessThan(120);
-    const frozen = easeCalloutPose(mid, { x: 300, y: 200, tailX: 80 }, 16, { freeze: true });
+    const frozen = easeCalloutPose(mid, { x: 300, y: 200, tailX: 80, tailY: 0 }, 16, { freeze: true });
     expect(frozen).toEqual(mid);
-    const reduced = easeCalloutPose(mid, { x: 300, y: 200, tailX: 80 }, 16, { reducedMotion: true });
-    expect(reduced).toEqual({ x: 300, y: 200, tailX: 80 });
+    const reduced = easeCalloutPose(mid, { x: 300, y: 200, tailX: 80, tailY: 0 }, 16, {
+      reducedMotion: true,
+    });
+    expect(reduced).toEqual({ x: 300, y: 200, tailX: 80, tailY: 0 });
   });
 });
 
