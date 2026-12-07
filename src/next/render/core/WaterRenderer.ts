@@ -65,7 +65,8 @@ const FRAME_FLOATS =
   16 +
   4 +
   9 * 4 +
-  (1 + 3 * MAX_WATER_LIGHTS) * 4;
+  (1 + 3 * MAX_WATER_LIGHTS) * 4 +
+  4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -260,6 +261,11 @@ export class WaterRenderer {
     roomLamp: 0,
     windowGlow: 1,
   };
+  /** Glass-free diorama view (water volume stands cleanly without aquarium panes or frame). */
+  diorama = false;
+  /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity. */
+  vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' = 'water';
+  private vizClockSeconds = 0;
   /** Submersible coloured LEDs and neon tubes inside the tank (tank-local metres). */
   waterLights: readonly {
     kind: 'led' | 'neon';
@@ -987,6 +993,19 @@ export class WaterRenderer {
         base,
       );
     }
+    const vizIndex =
+      this.vizMode === 'pressure'
+        ? 1
+        : this.vizMode === 'velocity'
+          ? 2
+          : this.vizMode === 'forces'
+            ? 3
+            : this.vizMode === 'vorticity'
+              ? 4
+              : 0;
+    this.vizClockSeconds += Math.max(0, Math.min(this.stepSeconds, 0.05));
+    const viewAt = moodAt + 4 + MAX_WATER_LIGHTS * 12;
+    data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {

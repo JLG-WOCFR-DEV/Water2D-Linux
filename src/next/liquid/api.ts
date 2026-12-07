@@ -222,6 +222,21 @@ export type RoomAmbiance = 'day' | 'night';
 
 export const MAX_WATER_LIGHTS = 6 as const;
 
+export type PhysicsVizMode = 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity';
+export interface ViewSpec {
+  /** Glass-free diorama view: hides the aquarium glass panes and frame, leaving only the living water volume. */
+  readonly diorama?: boolean;
+  /** Scientific field overlay inside the water volume. */
+  readonly viz?: PhysicsVizMode;
+}
+export interface ForceArrow {
+  readonly id: string;
+  readonly kind: 'weight' | 'buoyancy' | 'velocity' | 'gravity';
+  readonly from: readonly [number, number];
+  readonly to: readonly [number, number];
+  readonly label: string;
+}
+
 export interface LightSpec {
   readonly sun: {
     readonly azimuthDeg: number;
@@ -336,6 +351,12 @@ export interface LiquidRuntimeHandle {
   setLight(light: LightSpec): Result<void>;
   /** Returns current lighting, even while a lighting implementation is unavailable. */
   light(): LightSpec;
+  /** Updates presentation view flags (glass-free diorama mode and physics field overlay). */
+  setView?(view: ViewSpec): void;
+  /** Current diorama & physics field view flags. */
+  view?(): Required<ViewSpec>;
+  /** Projected 2D force/velocity arrows for the physics Forces overlay. */
+  forceVectors?(): readonly ForceArrow[];
   /** PNG of the last rendered image, excluding interface elements. */
   captureImage(): Promise<Result<Blob>>;
   /** Starts the tap using a catalog material; the finite reservoir returns budget when exhausted. */

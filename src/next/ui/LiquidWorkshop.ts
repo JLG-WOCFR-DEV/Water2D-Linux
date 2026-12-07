@@ -11,6 +11,7 @@ import {
   type LiquidTool,
   type PlaybackRate,
   type ShakeSpec,
+  type ViewSpec,
 } from '../liquid/api';
 import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
@@ -45,6 +46,7 @@ import {
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec, presetOf } from './LightMenu';
+import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
@@ -539,6 +541,14 @@ export function LiquidWorkshop({
       : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
+  const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water' });
+  const applyViewSpec = (next: Required<ViewSpec>) => {
+    setView(next);
+    runtime?.setView?.(next);
+  };
+  useEffect(() => {
+    if (runtime) runtime.setView?.(view);
+  }, [runtime, view]);
   const [underwater, setUnderwater] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
@@ -1985,6 +1995,7 @@ export function LiquidWorkshop({
           ),
         visible.includes('light') &&
           h(LightMenu, { light, tankBounds: scene.tank.bounds, disabled: !ready, apply: applyLightSpec }),
+        h(ViewMenu, { view, disabled: !ready, onChange: applyViewSpec }),
         overflowedMl !== null &&
           h(
             'span',
@@ -2113,6 +2124,7 @@ export function LiquidWorkshop({
     ),
 
     forces.overlays,
+    h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
     markedRegion && challengeOpen && h(RegionMark, { runtime, ready, region: markedRegion }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.

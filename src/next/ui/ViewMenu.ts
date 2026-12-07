@@ -1,0 +1,278 @@
+import { h } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ForceArrow, LiquidRuntimeHandle, PhysicsVizMode, ViewSpec } from '../liquid/api';
+import { Icon, Switch } from './primitives';
+import { ui } from './state';
+
+const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
+
+const VIZ_MODES: readonly {
+  readonly id: PhysicsVizMode;
+  readonly fr: string;
+  readonly en: string;
+  readonly minFr: string;
+  readonly maxFr: string;
+  readonly minEn: string;
+  readonly maxEn: string;
+}[] = [
+  { id: 'water', fr: 'Eau', en: 'Water', minFr: '', maxFr: '', minEn: '', maxEn: '' },
+  {
+    id: 'pressure',
+    fr: 'Pression',
+    en: 'Pressure',
+    minFr: '0 Pa',
+    maxFr: 'Pression haute',
+    minEn: '0 Pa',
+    maxEn: 'High pressure',
+  },
+  {
+    id: 'velocity',
+    fr: 'Vitesse',
+    en: 'Velocity',
+    minFr: '0 m/s',
+    maxFr: '1,4 m/s',
+    minEn: '0 m/s',
+    maxEn: '1.4 m/s',
+  },
+  {
+    id: 'forces',
+    fr: 'Forces',
+    en: 'Forces',
+    minFr: 'Faible',
+    maxFr: 'Forte',
+    minEn: 'Low',
+    maxEn: 'High',
+  },
+  {
+    id: 'vorticity',
+    fr: 'Tourbillons',
+    en: 'Vorticity',
+    minFr: '0 s⁻¹',
+    maxFr: '26 s⁻¹',
+    minEn: '0 s⁻¹',
+    maxEn: '26 s⁻¹',
+  },
+];
+
+export interface ViewMenuProps {
+  readonly view: Required<ViewSpec>;
+  readonly disabled: boolean;
+  readonly onChange: (next: Required<ViewSpec>) => void;
+}
+
+export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
+  const details = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const active = view.diorama || view.viz !== 'water';
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (details.current && !details.current.contains(event.target as Node)) {
+        details.current.open = false;
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && details.current) {
+        details.current.open = false;
+        setOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return h(
+    'details',
+    {
+      ref: details,
+      class: 'liquid-menu liquid-view-menu',
+      'data-active': active ? 'true' : undefined,
+      onToggle: (event: Event) => setOpen((event.currentTarget as HTMLDetailsElement).open),
+    },
+    h(
+      'summary',
+      {
+        class: 'liquid-menu-trigger',
+        title: say('Affichage physique et mode diorama', 'Physics display & diorama mode'),
+        'aria-disabled': disabled || undefined,
+      },
+      h(Icon, { name: 'view' }),
+      h('span', { class: 'ui-tool-label' }, say('Vue', 'View')),
+    ),
+    h(
+      'div',
+      { class: 'liquid-menu-options liquid-view-panel', role: 'group', 'aria-label': say('Affichage', 'Display') },
+      h('div', { class: 'liquid-view-section-title' }, say('Aquarium', 'Tank')),
+      h(
+        'div',
+        { class: 'liquid-view-row' },
+        h(Switch, {
+          label: say('Mode diorama (sans vitres)', 'Diorama mode (no glass)'),
+          checked: view.diorama,
+          disabled,
+          onChange: (checked) => onChange({ ...view, diorama: checked }),
+        }),
+      ),
+      h('div', { class: 'liquid-view-section-title' }, say('Champs physiques', 'Physics fields')),
+      h(
+        'div',
+        { class: 'liquid-view-modes', role: 'radiogroup', 'aria-label': say('Champs physiques', 'Physics fields') },
+        VIZ_MODES.map((mode) =>
+          h(
+            'button',
+            {
+              key: mode.id,
+              type: 'button',
+              role: 'radio',
+              'aria-checked': view.viz === mode.id,
+              disabled,
+              onClick: () => onChange({ ...view, viz: mode.id }),
+            },
+            h('span', { 'aria-hidden': true }, view.viz === mode.id ? '✓' : ''),
+            say(mode.fr, mode.en),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+const ARROW_COLOURS: Record<ForceArrow['kind'], string> = {
+  weight: '#fb7185',
+  buoyancy: '#38bdf8',
+  velocity: '#fbbf24',
+  gravity: '#c084fc',
+};
+
+export function PhysicsOverlay({
+  runtime,
+  viz,
+}: {
+  readonly runtime: LiquidRuntimeHandle | null;
+  readonly viz: PhysicsVizMode;
+}) {
+  const [arrows, setArrows] = useState<readonly ForceArrow[]>([]);
+
+  useEffect(() => {
+    if (!runtime || viz !== 'forces' || !runtime.forceVectors) {
+      setArrows([]);
+      return;
+    }
+    let raf = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      if (now - last >= 33) {
+        last = now;
+        setArrows(runtime.forceVectors!());
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [runtime, viz]);
+
+  if (viz === 'water') return null;
+  const meta = VIZ_MODES.find((m) => m.id === viz)!;
+
+  return h(
+    'div',
+    { class: 'liquid-physics-overlay', 'aria-hidden': true },
+    viz === 'forces' &&
+      arrows.length > 0 &&
+      h(
+        'svg',
+        { class: 'liquid-forces-svg' },
+        h(
+          'defs',
+          null,
+          (Object.keys(ARROW_COLOURS) as ForceArrow['kind'][]).map((kind) =>
+            h(
+              'marker',
+              {
+                key: kind,
+                id: `force-head-${kind}`,
+                viewBox: '0 0 10 10',
+                refX: '7',
+                refY: '5',
+                markerWidth: '6',
+                markerHeight: '6',
+                orient: 'auto-start-reverse',
+              },
+              h('path', { d: 'M 0 1.5 L 8.5 5 L 0 8.5 z', fill: ARROW_COLOURS[kind] }),
+            ),
+          ),
+        ),
+        arrows.map((arrow) => {
+          const colour = ARROW_COLOURS[arrow.kind];
+          const dx = arrow.to[0] - arrow.from[0];
+          const dy = arrow.to[1] - arrow.from[1];
+          const len = Math.hypot(dx, dy);
+          if (len < 4) return null;
+          const lx = arrow.to[0] + (dx / len) * 10;
+          const ly = arrow.to[1] + (dy / len) * 10;
+          return h(
+            'g',
+            { key: arrow.id },
+            h('line', {
+              x1: arrow.from[0],
+              y1: arrow.from[1],
+              x2: arrow.to[0],
+              y2: arrow.to[1],
+              stroke: 'rgba(10,16,28,0.55)',
+              'stroke-width': 4.5,
+              'stroke-linecap': 'round',
+            }),
+            h('line', {
+              x1: arrow.from[0],
+              y1: arrow.from[1],
+              x2: arrow.to[0],
+              y2: arrow.to[1],
+              stroke: colour,
+              'stroke-width': 2.5,
+              'stroke-linecap': 'round',
+              'marker-end': `url(#force-head-${arrow.kind})`,
+            }),
+            h(
+              'text',
+              {
+                x: lx,
+                y: ly,
+                fill: colour,
+                class: 'liquid-force-label',
+                'text-anchor': 'middle',
+                'dominant-baseline': 'central',
+              },
+              arrow.label,
+            ),
+          );
+        }),
+      ),
+    h(
+      'div',
+      { class: 'liquid-viz-legend' },
+      h('div', { class: 'liquid-viz-legend-title' }, say(meta.fr, meta.en)),
+      h('div', { class: 'liquid-viz-ramp' }),
+      h(
+        'div',
+        { class: 'liquid-viz-ticks' },
+        h('span', null, say(meta.minFr, meta.minEn)),
+        h('span', null, say(meta.maxFr, meta.maxEn)),
+      ),
+      viz === 'forces' &&
+        h(
+          'div',
+          { class: 'liquid-viz-force-keys' },
+          h('span', { style: 'color:#fb7185' }, say('P Poids', 'P Weight')),
+          h('span', { style: 'color:#38bdf8' }, say('Π Archimède', 'Π Buoyancy')),
+          h('span', { style: 'color:#fbbf24' }, say('v Vitesse', 'v Velocity')),
+          h('span', { style: 'color:#c084fc' }, 'g'),
+        ),
+    ),
+  );
+}

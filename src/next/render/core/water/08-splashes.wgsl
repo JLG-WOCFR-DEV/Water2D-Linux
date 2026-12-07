@@ -151,15 +151,24 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // particles by depth the same way). A breaking wave thus shows its whitewater instead of foam hidden under it.
   if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(id.x * 23u)); }
   // Bubbles keep their own motion until they burst, even while a plunge carries them down through the surface layer.
-  if (kind != 2.0 && rho < 0.3) {
-    if (kind == 1.0 && rho < 0.05) { kind = 0.0; }
-    if (kind == 0.0) { v = (v + gravityAt(p) * dt) * (1.0 - 0.4 * dt); }
-    else { v = mix(v, fluidVelocity(p), 1.0 - exp(-6.0 * dt)); }
-  } else if (kind != 2.0 && (rho < 0.8 || kind == 1.0)) {
+  var lostFoam = false;
+  if (kind == 1.0) {
+    if (rho < 0.16) {
+      // Foam detached into air (e.g. a receding wave trough): fall back quickly with gravity and dissolve fast.
+      v = (v + gravityAt(p) * dt) * (1.0 - 0.5 * dt);
+      lostFoam = true;
+    } else {
+      let n = waterNormal(p);
+      let flow = fluidVelocity(p);
+      v = mix(v, flow - n * dot(flow, n), 1.0 - exp(-9.0 * dt));
+    }
+  } else if (kind != 2.0 && rho < 0.3) {
+    v = (v + gravityAt(p) * dt) * (1.0 - 0.4 * dt);
+  } else if (kind != 2.0 && rho < 0.8) {
     if (kind == 0.0) { kind = 1.0; d.pos.w = min(d.pos.w + 4.0, 8.0); }
+    let n = waterNormal(p);
     let flow = fluidVelocity(p);
-    // Foam floats: it follows the surface flow and is pulled back to the 0.5 level from either side.
-    v = mix(v, flow - up * dot(flow, up) + up * (rho - 0.5) * 0.6, 1.0 - exp(-6.0 * dt));
+    v = mix(v, flow - n * dot(flow, n), 1.0 - exp(-9.0 * dt));
   } else {
     if (kind == 0.0) { kind = 2.0; }
     // Each bubble rises at the speed of its radius; from about a millimetre up its path zigzags (a millimetre or two at
@@ -172,12 +181,21 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     v = mix(v, fluidVelocity(p) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
   }
   p += v * dt;
+  // Direct one-step projection onto the 0.5 iso-surface so foam stays glued to moving waves and crests.
+  if (kind == 1.0 && !lostFoam) {
+    let rhoAfter = density(p);
+    if (rhoAfter >= 0.16 && rhoAfter <= 0.96) {
+      let nAfter = waterNormal(p);
+      let corr = clamp((rhoAfter - F.volumeDims.w) * 1.35 * F.volumeMin.w, -0.75 * F.volumeMin.w, 0.75 * F.volumeMin.w);
+      p += nAfter * corr;
+    }
+  }
   // A bubble keeps its whole radius inside the glass; the others, two millimetres.
   let margin = select(0.002, max(0.002, bubbleRadius(id.x)), kind == 2.0);
   let lo = F.tankMin.xyz + margin;
   let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - margin;
   if (any(p < lo) || any(p > hi)) { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
-  let decay = select(select(1.0, 0.45, kind == 1.0), 0.6, kind == 2.0);
+  let decay = select(select(1.0, select(0.48, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && kind == 0.0) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind);
@@ -272,8 +290,8 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
   let d = diffuseRead[i];
   if (d.pos.w <= 0.0) { return hidden(); }
   let kind = d.vel.w;
-  // A foam disc lying in the surface covers less of the screen than a camera-facing patch did: it is drawn wider.
-  let size = select(select(0.0018, 0.0065, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
+  // A foam disc lying in the surface covers less of the screen than a camera-facing patch did; keep it tight to waves.
+  let size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;
@@ -287,7 +305,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     let along = d.vel.xyz - n * dot(d.vel.xyz, n);
     let drift = length(along);
     let tangent = select(normalize(cross(n, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(n.x) > 0.9))), along / max(drift, 1e-6), drift > 0.01);
-    let stretch = select(1.0, 1.0 + min(drift / 0.15, 2.0), F.nozzleFlange.z > 0.5);
+    let stretch = select(1.0, 1.0 + min(drift / 0.18, 1.4), F.nozzleFlange.z > 0.5);
     let world = d.pos.xyz + (tangent * out.uv.x * stretch + cross(n, tangent) * out.uv.y) * size;
     out.stretch = stretch;
     out.clip = F.proj * (F.view * vec4f(world, 1.0)); out.world = world; out.normal = n;
@@ -315,29 +333,43 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
 // it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping patches fill
 // each other's holes, so that foam piled up reads white and a thin sheet as lace.
 fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
-  // The bubbles stay round in a patch drawn out by the flow: the pattern is laid along its true length.
-  let cells = vec2f(in.uv.x * max(in.stretch, 1.0), in.uv.y) * (in.style.w / FOAM_BUBBLE) + in.foam.x;
-  let walls = mix(0.18, 0.7, smoothstep(0.5, 6.0, in.foam.y));
-  // A ragged outline, a few bubbles deep and in two sizes, so that a patch, even alone, never shows as a disc.
-  let ragged = r2 + 0.9 * (valueNoise(vec3f(cells * 0.35, in.foam.x)) - 0.5) + 0.45 * (valueNoise(vec3f(cells * 0.9, in.foam.x + 3.0)) - 0.5);
-  // Seen from under the water it is lit through: daylight diffused by its bubbles, a neutral white as bright as the light
-  // falling on it, thinner than from above, a soft glow rather than a net; edge-on it is a thin layer, not a long smear.
+  // Per-fragment water-surface adhesion: fade out any part of the tangent disc overhanging into air off a curved wave.
+  let fragRho = density(in.world);
+  let glued = smoothstep(0.18, 0.44, fragRho) * (1.0 - smoothstep(0.92, 1.12, fragRho));
+  if (glued <= 0.002) { return vec4f(0.0); }
+  // Multi-scale cellular lace: fine micro-bubbles + larger organic foam webs, broken up softly at the edges.
+  let cells = vec2f(in.uv.x * max(in.stretch, 1.0), in.uv.y) * (in.style.w / 0.00135) + in.foam.x;
+  let age = smoothstep(0.4, 5.5, in.foam.y);
+  let walls = mix(0.16, 0.62, age);
+  let n1 = valueNoise(vec3f(cells * 0.34, in.foam.x));
+  let n2 = valueNoise(vec3f(cells * 0.88, in.foam.x + 3.0));
+  let ragged = r2 + 0.85 * (n1 - 0.5) + 0.42 * (n2 - 0.5);
+  let envelope = 1.0 - smoothstep(0.10, 0.74, ragged);
+  if (envelope <= 0.002) { return vec4f(0.0); }
+  // Seen from under the water it is lit through: daylight diffused by its bubbles, a soft glow rather than a net.
   if (dot(in.normal, toEye) < 0.0) {
-    let through = dot(diffuseLight(upAxis(in.world)), vec3f(0.2126, 0.7152, 0.0722)); // lit from above, through itself
-    let glow = 0.45 * in.style.y * (1.0 - smoothstep(0.0, 0.75, ragged)) * smoothstep(0.05, 0.3, -dot(in.normal, toEye));
-    return vec4f(vec3f(1.1 * through) * glow, glow);
+    let through = dot(diffuseLight(upAxis(in.world)), vec3f(0.2126, 0.7152, 0.0722));
+    let glow = 0.42 * in.style.y * envelope * glued * smoothstep(0.05, 0.3, -dot(in.normal, toEye));
+    return vec4f(vec3f(1.05 * through) * glow, glow);
   }
-  let cover = 0.9 * in.style.y * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
-  // Diffuse white, under the sky and in the sun (it scatters what falls on it, as the floor does).
+  let fineLace = foamLace(cells, walls);
+  let macroWeb = foamLace(cells * 0.42 + vec2f(4.7, 2.3), mix(0.24, 0.72, age));
+  let pattern = clamp(mix(macroWeb * 0.78, max(fineLace, macroWeb * 0.65), 0.65) * (0.72 + 0.45 * n1), 0.0, 1.0);
+  let cover = 0.88 * in.style.y * pattern * envelope * glued;
+  // Diffuse white with subtle micro-bubble sheen and clean night/LED illumination.
   var light = diffuseLight(in.normal);
   let nAmt = nightAmount();
   if (nAmt > 0.01) {
     let luma = dot(light, vec3f(0.2126, 0.7152, 0.0722));
     light = mix(light, vec3f(luma) * vec3f(0.88, 0.95, 1.12), 0.65 * nAmt);
   }
-  if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * 0.9 * max(dot(in.normal, lightDirection()), 0.0); }
-  if (waterLightCount() > 0u) { light += waterLightsSimple(in.world, in.normal) * 0.55; }
-  return vec4f(0.85 * light * cover, cover);
+  if (F.sunLight.w > 0.5) {
+    let l = lightDirection();
+    let glint = pow(max(dot(in.normal, normalize(l + toEye)), 0.0), 22.0) * 0.25;
+    light += F.sunLight.rgb * (0.9 * max(dot(in.normal, l), 0.0) + glint);
+  }
+  if (waterLightCount() > 0u) { light += waterLightsSimple(in.world, in.normal) * 0.6; }
+  return vec4f(0.92 * light * cover, cover);
 }
 // Whether a sprite's fragment is hidden: behind an opaque thing, behind a jet's surface (R4) or, but for bubbles, behind
 // water nearer than it (foam, which lies on the surface, within a voxel of it).

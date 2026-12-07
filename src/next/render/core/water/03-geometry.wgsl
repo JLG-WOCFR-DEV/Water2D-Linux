@@ -9,6 +9,8 @@ fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
 }
 // Bocal rond: the tank is the glass sphere inscribed in the (cubic) tank bounds, its shell tankMin.w thick outwards.
 fn bowl() -> bool { return F.frameColour.w > 0.5; }
+fn diorama() -> bool { return F.viewFlags.x > 0.5; }
+fn vizMode() -> u32 { return u32(max(F.viewFlags.y, 0.0) + 0.5); }
 fn bowlCentre() -> vec3f { return 0.5 * (F.tankMin.xyz + F.tankMax.xyz); }
 fn bowlRadius() -> f32 { return 0.5 * (F.tankMax.x - F.tankMin.x); }
 // Near and far distances of the ray to a sphere; near > far when it misses.

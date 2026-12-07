@@ -53,6 +53,9 @@ import {
   type WaveMakerSpec,
   type WaveMakerPulseSpec,
   type LightSpec,
+  type ViewSpec,
+  type PhysicsVizMode,
+  type ForceArrow,
   type PourRequest,
   type DyeRequest,
   type LiquidEvent,
@@ -183,6 +186,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
+  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water' };
   /** Gravity fields in force (scene, then `setFields`); the interface aims stirs at the water ball they make. */
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
@@ -437,6 +441,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         );
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
       applyLight(renderer, this.lightSpec);
+      renderer.diorama = this.viewSpec.diorama;
+      renderer.vizMode = this.viewSpec.viz;
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
       renderer.bowl = this.options.scene.world.tankShape === 'sphere';
       // Spray, foam, bubbles and ripples know the box tank only: in the round bowl they would be drawn through the glass.
@@ -1110,6 +1116,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   light(): LightSpec {
     return this.lightSpec;
   }
+  setView(view: ViewSpec): void {
+    const diorama = view.diorama ?? this.viewSpec.diorama;
+    const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
+    this.viewSpec = { diorama, viz };
+    if (this.renderer) {
+      this.renderer.diorama = diorama;
+      this.renderer.vizMode = viz;
+    }
+  }
+  view(): Required<ViewSpec> {
+    return this.viewSpec;
+  }
   /** P6 underwater: the camera dives into the water (a point below the resting level, in the tank's frame) or surfaces. */
   setUnderwater(on: boolean): void {
     if (on) this.cameraMoved = true;
@@ -1472,6 +1490,66 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         top = at([c[0], c[1] + r, c[2]]),
         bottom = at([c[0], c[1] - r, c[2]]);
       if (centre && top && bottom) out.push({ id: bodyId(body.slot), centre, top, bottom });
+    }
+    return out;
+  }
+
+  forceVectors(): readonly ForceArrow[] {
+    const rect = this.options.canvas.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return [];
+    const { viewProj, eye } = this.tankCamera(),
+      invViewProj = invert(viewProj);
+    const tank = this.options.scene.tank.bounds,
+      level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? (tank.min[1] + tank.max[1]) * 0.5;
+    const box =
+      this.renderGravity[1] < 0
+        ? { min: tank.min, max: [tank.max[0], level, tank.max[2]] as V3, ior: WATER_IOR }
+        : null;
+    const at = (p: V3) => apparentCss(p, eye, viewProj, invViewProj, rect.width, rect.height, box);
+    const g = this.renderGravity;
+    const gMag = Math.hypot(g[0], g[1], g[2]);
+    const out: ForceArrow[] = [];
+    if (gMag > 0.05) {
+      const gAnchor: V3 = [
+        tank.min[0] + (tank.max[0] - tank.min[0]) * 0.86,
+        tank.min[1] + (tank.max[1] - tank.min[1]) * 0.82,
+        (tank.min[2] + tank.max[2]) * 0.5,
+      ];
+      const len = Math.min(0.065, Math.max(0.025, (gMag / 9.81) * 0.045));
+      const gEnd: V3 = [
+        gAnchor[0] + (g[0] / gMag) * len,
+        gAnchor[1] + (g[1] / gMag) * len,
+        gAnchor[2] + (g[2] / gMag) * len,
+      ];
+      const from = at(gAnchor),
+        to = at(gEnd);
+      if (from && to) out.push({ id: 'gravity', kind: 'gravity', from, to, label: `g ${gMag.toFixed(1)} m/s²` });
+    }
+    for (const body of this.bodyStates) {
+      const c = body.centerMetres,
+        r = body.radiusMetres;
+      const from = at(c);
+      if (!from) continue;
+      if (gMag > 0.05) {
+        const gUnit: V3 = [g[0] / gMag, g[1] / gMag, g[2] / gMag];
+        const wLen = Math.min(0.09, Math.max(0.028, r * 1.45 * (gMag / 9.81)));
+        const wTo = at([c[0] + gUnit[0] * wLen, c[1] + gUnit[1] * wLen, c[2] + gUnit[2] * wLen]);
+        if (wTo) out.push({ id: `w-${body.slot}`, kind: 'weight', from, to: wTo, label: 'P' });
+        const sub = Math.max(0, Math.min(1, (level - (c[1] - r)) / Math.max(2 * r, 1e-4)));
+        if (sub > 0.06) {
+          const bLen = wLen * Math.min(1.35, (sub * 998.2) / Math.max(body.densityKgPerM3, 250));
+          const bTo = at([c[0] - gUnit[0] * bLen, c[1] - gUnit[1] * bLen, c[2] - gUnit[2] * bLen]);
+          if (bTo) out.push({ id: `b-${body.slot}`, kind: 'buoyancy', from, to: bTo, label: 'Π' });
+        }
+      }
+      const v = body.velocityMPerSecond;
+      const speed = Math.hypot(v[0], v[1], v[2]);
+      if (speed > 0.05) {
+        const vLen = Math.min(0.11, speed * 0.09);
+        const vTo = at([c[0] + (v[0] / speed) * vLen, c[1] + (v[1] / speed) * vLen, c[2] + (v[2] / speed) * vLen]);
+        if (vTo)
+          out.push({ id: `v-${body.slot}`, kind: 'velocity', from, to: vTo, label: `${speed.toFixed(2)} m/s` });
+      }
     }
     return out;
   }
