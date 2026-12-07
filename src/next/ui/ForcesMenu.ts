@@ -6,6 +6,7 @@ import type { SceneDoc4 } from '../scene-v2/types';
 import type { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import { liquidWorkshopCopy } from './copy';
+import { MenuCloseButton } from './menuClose';
 import {
   CENTRE_FIELD_ID,
   MAX_NOZZLES,
@@ -621,21 +622,7 @@ const ForcesPanel = deferred<ForcesPanelProps>(() =>
 export function ForcesMenu(props: ForcesMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null),
     [opened, setOpened] = useState(false);
-  // The settings stay open while one plays with them; a press elsewhere closes the menu.
-  useEffect(() => {
-    const down = (event: PointerEvent) => {
-      const element = menu.current;
-      if (
-        element?.open &&
-        event.target instanceof Node &&
-        !element.contains(event.target) &&
-        !(event.target as Element).closest?.('.liquid-nozzle-grip')
-      )
-        element.removeAttribute('open');
-    };
-    document.addEventListener('pointerdown', down, true);
-    return () => document.removeEventListener('pointerdown', down, true);
-  }, []);
+  // The settings stay open while one plays with the water; « Fermer » closes the menu.
   return h(
     'details',
     {
@@ -659,6 +646,7 @@ export function ForcesMenu(props: ForcesMenuProps) {
         active: props.forces.ready || opened,
         close: () => menu.current?.removeAttribute('open'),
       }),
+      h(MenuCloseButton, null),
     ),
   );
 }

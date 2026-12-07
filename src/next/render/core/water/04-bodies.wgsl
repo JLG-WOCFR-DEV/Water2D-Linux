@@ -189,6 +189,27 @@ fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   if (i >= 0 && !(F.waveMaker.z > 0.5 && all(p >= plateLo() - 1e-4) && all(p <= plateHi() + 1e-4))) { return shadeObstacle(u32(i), p, direction, inWater); }
   return shadePlate(p, direction);
 }
+// Desk scene: the world's floor is the table, and its glass aquarium walls are fixed boxes marked as glass.
+fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }
+fn obstacleGlass(i: u32) -> bool { return F.obstacles[3u * i].w > 0.5; }
+struct GlassPass { origin: vec3f, reflected: vec3f, transmittance: vec3f }
+// Crossing a glass wall: the room's Fresnel reflection where the ray enters, a faint green tint growing with the glass
+// crossed, and the ray continuing straight (a 1.5 cm pane shifts it by a few millimetres, under one cell here).
+fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> GlassPass {
+  let q = F.obstacles[3u * i + 2u];
+  let half = F.obstacles[3u * i + 1u].xyz;
+  let local = obstacleLocal(i, p);
+  let span = boxHit(local, quatRotate(quatConj(q), direction), -half, half);
+  let rel = abs(local) / max(half, vec3f(1e-6));
+  var faceLocal = vec3f(0.0, 0.0, sign(local.z));
+  if (rel.x >= rel.y && rel.x >= rel.z) { faceLocal = vec3f(sign(local.x), 0.0, 0.0); }
+  else if (rel.y >= rel.z) { faceLocal = vec3f(0.0, sign(local.y), 0.0); }
+  let n = quatRotate(q, faceLocal);
+  let f = dielectricFresnel(abs(dot(direction, n)), select(1.0, WATER_IOR, inWater), 1.5);
+  let thickness = max(span.y, 0.0);
+  let tint = exp(-vec3f(7.0, 1.8, 4.5) * thickness);
+  return GlassPass(p + direction * (thickness + 1e-4), environmentRadiance(reflect(direction, n)) * f, tint * (1.0 - f));
+}
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray). A
 // transparent object lets most of the light through (its focusing is not drawn).
 fn bodyShadow(p: vec3f, light: vec3f) -> f32 { return bodyShadowExcept(p, light, 0xffffffffu); }

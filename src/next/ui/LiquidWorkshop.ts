@@ -59,6 +59,7 @@ import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec, presetOf } fr
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
+import { MenuCloseButton, closeOtherMenus } from './menuClose';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
@@ -1244,6 +1245,11 @@ export function LiquidWorkshop({
     const picked = instance.pickWorld([clientX - rect.left, clientY - rect.top]);
     addObject(object, picked ? dropPointAt(scene.tank.bounds, object.sizeMetres, picked) : undefined);
   };
+  // Settings menus stay open until « Fermer »; opening one closes the others (they share the toolbar's space).
+  useEffect(() => {
+    document.addEventListener('toggle', closeOtherMenus, true);
+    return () => document.removeEventListener('toggle', closeOtherMenus, true);
+  }, []);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const p = press.current;
@@ -1766,15 +1772,14 @@ export function LiquidWorkshop({
               role: 'menuitemradio',
               'aria-checked': id === current,
               disabled: !ready,
-              onClick: (event: MouseEvent) => {
-                choose(id);
-                (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
-              },
+              // The menu stays open to try each preset on the fly; « Fermer » closes it.
+              onClick: () => choose(id),
             },
             h('span', { 'aria-hidden': true }, id === current ? '✓' : ''),
             text(copy[id]),
           ),
         ),
+        h(MenuCloseButton, null),
       ),
     );
 
@@ -2105,6 +2110,7 @@ export function LiquidWorkshop({
                   text(liquidWorkshopCopy[preset.copy]),
                 ),
               ),
+              h(MenuCloseButton, null),
             ),
           ),
         visible.includes('forces') &&

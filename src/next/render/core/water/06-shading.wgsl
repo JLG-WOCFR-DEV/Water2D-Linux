@@ -515,7 +515,8 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
     if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
       let top = sampleTable(p, length(tankOrigin - F.eye.xyz) + t, direction);
       let receiver = toTankPoint(p); // the tank and its objects cast their shadows in the tank's frame
-      var blocked = boxPlaneOcclusion(receiver, outerLo(), outerHi());
+      // The desk scene's domain is no tank: nothing stands over the table but the objects and glass walls in it.
+      var blocked = select(boxPlaneOcclusion(receiver, outerLo(), outerHi()), 0.0, deskFloor());
       if (bowl()) {
         // Cosine-weighted solid angle of a sphere wholly above the table point: (R/d)² cos(theta), cos = height / d.
         let to = bowlCentre() - receiver; let d = max(length(to), 1e-4); let radius = bowlRadius() + F.tankMin.w;
@@ -792,7 +793,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
   var throughput = vec3f(1.0);
   let nudge = 0.6 * F.volumeMin.w;
   if (startInWater) { meetWater(start); }
-  for (var event = 0; event < 6; event++) {
+  for (var event = 0; event < 8; event++) {
     var box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     if (bowl()) { box = sphereHit(origin, direction, bowlCentre(), bowlRadius()); }
     let body = bodyHit(origin, direction);
@@ -835,7 +836,18 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     if (wlight.index >= 0 && wlight.distance <= min(plate, min(body.x, nozzle)) && wlight.distance <= box.y + 1e-4) {
       return colour + throughput * shadeWaterLight(wlight, p, direction);
     }
-    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) {
+      // A glass wall of the desk aquarium is crossed, not shaded: the ray continues on its other side.
+      let glass = insideObstacle(p, 1e-3);
+      if (glass >= 0 && obstacleGlass(u32(glass))) {
+        let pane = throughGlassObstacle(u32(glass), p, direction, inWater);
+        colour += throughput * pane.reflected; throughput *= pane.transmittance;
+        origin = pane.origin; inWater = wet(origin);
+        if (inWater) { meetWater(origin); }
+        continue;
+      }
+      return colour + throughput * shadeSolid(p, direction, inWater);
+    }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) {
       if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
@@ -862,7 +874,11 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       colour += throughput * shell.reflectance * environmentRadiance(shell.reflection);
       return colour + throughput * (1.0 - shell.reflectance) * outside(shell.origin, shell.direction);
     }
-    if (p.y <= F.tankMin.y + 1e-4) { return colour + throughput * tiles(p) * floorLight(p, inWater); }
+    if (p.y <= F.tankMin.y + 1e-4) {
+      // On the desk the floor is the table itself, under the water spilled on it.
+      if (deskFloor()) { return colour + throughput * outside(p - vec3f(0.0, 1e-4, 0.0), direction) * select(vec3f(1.0), causticTint(p), inWater); }
+      return colour + throughput * tiles(p) * floorLight(p, inWater);
+    }
     if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }
     if (diorama()) {
       if (!inWater) { return colour + throughput * outside(p + direction * 1e-4, direction); }
@@ -889,7 +905,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
   var throughput = vec3f(1.0);
   let nudge = 0.6 * F.volumeMin.w;
   if (startInWater) { meetWater(start); }
-  for (var event = 0; event < 6; event++) {
+  for (var event = 0; event < 8; event++) {
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
@@ -938,7 +954,18 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       continue;
     }
     let p = origin + direction * limit;
-    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) {
+      // A glass wall of the desk aquarium is crossed, not shaded: the ray continues on its other side.
+      let glass = insideObstacle(p, 1e-3);
+      if (glass >= 0 && obstacleGlass(u32(glass))) {
+        let pane = throughGlassObstacle(u32(glass), p, direction, inWater);
+        colour += throughput * pane.reflected; throughput *= pane.transmittance;
+        origin = pane.origin; inWater = wet(origin);
+        if (inWater) { meetWater(origin); }
+        continue;
+      }
+      return colour + throughput * shadeSolid(p, direction, inWater);
+    }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) {
       if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
@@ -949,7 +976,11 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       }
       return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);
     }
-    if (p.y <= F.tankMin.y + 1e-4) { return colour + throughput * tiles(p) * floorLight(p, inWater); }
+    if (p.y <= F.tankMin.y + 1e-4) {
+      // On the desk the floor is the table itself, under the water spilled on it.
+      if (deskFloor()) { return colour + throughput * outside(p - vec3f(0.0, 1e-4, 0.0), direction) * select(vec3f(1.0), causticTint(p), inWater); }
+      return colour + throughput * tiles(p) * floorLight(p, inWater);
+    }
     if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }
     if (diorama()) {
       if (!inWater) { return colour + throughput * outside(p + direction * 1e-4, direction); }

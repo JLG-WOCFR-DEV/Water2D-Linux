@@ -9,6 +9,7 @@ export function Dialog({
   title,
   children,
   sheet = false,
+  className,
   returnFocus,
 }: {
   open: boolean;
@@ -16,6 +17,8 @@ export function Dialog({
   title: string;
   children?: ComponentChildren;
   sheet?: boolean;
+  /** Extra class on the dialog element, for a surface of its own. */
+  className?: string;
   returnFocus?(): HTMLElement | null;
 }) {
   const id = useId(),
@@ -61,7 +64,7 @@ export function Dialog({
     'dialog',
     {
       ref: element,
-      class: `ui-dialog${sheet ? ' ui-sheet' : ''}`,
+      class: `ui-dialog${sheet ? ' ui-sheet' : ''}${className ? ` ${className}` : ''}`,
       'aria-labelledby': `${id}-title`,
       onCancel: (event: Event) => {
         event.preventDefault();

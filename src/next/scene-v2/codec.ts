@@ -398,6 +398,8 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         exteriorColliderIds: list(id),
         ...(Object.hasOwn(record(value, path), 'overflow') ? { overflow: boolean } : {}),
         ...(Object.hasOwn(record(value, path), 'tankShape') ? { tankShape: literal('sphere') } : {}),
+        ...(Object.hasOwn(record(value, path), 'surface') ? { surface: literal('desk') } : {}),
+        ...(Object.hasOwn(record(value, path), 'glassColliderIds') ? { glassColliderIds: list(id) } : {}),
       });
       if (world.overflow === true && world.tankTopBoundary !== 'open')
         fail(path, 'overflow requires an open tank top');
@@ -485,6 +487,8 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
       if (exteriorIds.has(exteriorId)) fail('scene.world.exteriorColliderIds', 'duplicate exterior collider');
       exteriorIds.add(exteriorId);
     }
+    for (const glassId of document.world.glassColliderIds ?? [])
+      requireReference(glassId, colliderIds, 'scene.world.glassColliderIds');
     const regions: readonly InitialFluidRegion[] = document.initialFluidRegions ?? [];
     for (const [index, region] of regions.entries()) {
       if (region.interfacePerturbation) {

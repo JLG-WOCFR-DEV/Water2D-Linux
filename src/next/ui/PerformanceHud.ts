@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GraphicsSpec, LiquidRuntimeHandle, LiquidTier, RuntimeStats, WaterLookId } from '../liquid/api';
 import { Switch } from './primitives';
 import { ui } from './state';
+import { MenuCloseButton } from './menuClose';
 
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
@@ -71,16 +72,11 @@ export function PerformanceHud({
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (host.current && !host.current.contains(event.target as Node)) setOpen(false);
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
-    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
@@ -270,6 +266,7 @@ export function PerformanceHud({
             ),
           ),
         ),
+        h(MenuCloseButton, { onClose: () => setOpen(false) }),
       ),
   );
 }

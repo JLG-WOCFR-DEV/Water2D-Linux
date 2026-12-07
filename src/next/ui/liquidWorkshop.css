@@ -1227,3 +1227,27 @@
     display: none;
   }
 }
+
+/* « Fermer » at the foot of every settings menu: they stay open while one tries their effects on the water. */
+.liquid-menu-close {
+  position: sticky;
+  bottom: 0;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--ui-surface) 92%, transparent);
+  cursor: pointer;
+}
+.liquid-menu-options button.liquid-menu-close {
+  display: block;
+  text-align: center;
+}
+.liquid-menu-close:hover,
+.liquid-menu-close:focus-visible {
+  background: color-mix(in oklch, var(--ui-accent) 18%, var(--ui-surface));
+}

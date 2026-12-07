@@ -17,6 +17,10 @@ export interface SceneWorld {
   readonly overflow?: boolean;
   /** Bocal rond: the water lives in the sphere inscribed in the (cubic) tank bounds, closed; omitted: the box itself. */
   readonly tankShape?: 'sphere';
+  /** Desk: the world's floor is the table and no tank is drawn around the world; the aquarium is made of colliders. */
+  readonly surface?: 'desk';
+  /** Colliders drawn as glass walls (the desk aquarium) instead of opaque blocks. */
+  readonly glassColliderIds?: readonly string[];
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
 }

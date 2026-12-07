@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ForceArrow, LiquidRuntimeHandle, PhysicsVizMode, ViewSpec } from '../liquid/api';
 import { Icon, Switch } from './primitives';
 import { ui } from './state';
+import { MenuCloseButton } from './menuClose';
 
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
@@ -76,22 +77,14 @@ export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (details.current && !details.current.contains(event.target as Node)) {
-        details.current.open = false;
-        setOpen(false);
-      }
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && details.current) {
         details.current.open = false;
         setOpen(false);
       }
     };
-    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
@@ -156,6 +149,12 @@ export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
           ),
         ),
       ),
+      h(MenuCloseButton, {
+        onClose: () => {
+          if (details.current) details.current.open = false;
+          setOpen(false);
+        },
+      }),
     ),
   );
 }

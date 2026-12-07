@@ -442,3 +442,78 @@
     padding-top: 10px;
   }
 }
+
+/* Frosted Liquid Glass, as the workshop menus: the experiments drawer and the banner over the water. */
+.play-experience-banner,
+.ui-dialog.play-drawer-glass {
+  border-color: color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 28%));
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 84%, transparent),
+    color-mix(in oklch, var(--ui-surface) 68%, transparent)
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow:
+    0 14px 34px rgb(0 12 24 / 24%),
+    inset 0 1px 0 rgb(255 255 255 / 26%);
+}
+.ui-dialog.play-drawer-glass::backdrop {
+  background: rgb(6 18 25 / 16%);
+}
+.play-drawer-glass .play-drawer-list button:hover,
+.play-drawer-glass .play-drawer-list button[aria-current='page'] {
+  background: color-mix(in oklch, var(--ui-wash) 70%, transparent);
+}
+.play-stack {
+  margin-bottom: 8px;
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 20%));
+  border-radius: var(--ui-radius-control);
+  background: color-mix(in oklch, var(--ui-wash) 55%, transparent);
+}
+.play-stack summary {
+  display: grid;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.play-stack summary::-webkit-details-marker {
+  display: none;
+}
+.play-stack summary strong::after {
+  content: ' ›';
+  color: var(--ui-muted);
+}
+.play-stack[open] summary strong::after {
+  content: ' ⌄';
+}
+.play-stack-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.play-stack-tags span {
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+}
+.play-stack-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 12px 12px 32px;
+}
+.play-stack-steps strong {
+  font-size: 14px;
+}
+.play-stack-steps p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}

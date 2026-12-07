@@ -23,6 +23,7 @@ const hasChallenge = (id: string) => loadChallenges().some((challenge) => challe
 import { liquidWorkshopCopy, playCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
+import { StackInfo } from './StackInfo';
 import { chooseMode, chooseTheme, say, ui, type PlayMode } from './state';
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);
@@ -143,7 +144,14 @@ export function WorkshopBanner({
     ),
     h(
       Dialog,
-      { open, onClose: () => setOpen(false), title: text(liquidWorkshopCopy.experiences), sheet: true },
+      {
+        open,
+        onClose: () => setOpen(false),
+        title: text(liquidWorkshopCopy.experiences),
+        sheet: true,
+        className: 'play-drawer-glass',
+      },
+      h(StackInfo, null),
       h(
         'ul',
         { class: 'play-drawer-list' },

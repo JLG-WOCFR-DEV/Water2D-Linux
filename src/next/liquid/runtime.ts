@@ -417,10 +417,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         this.gpuProfile = { reading: false, rows: [], totals: new Map() };
       this.renderer = renderer;
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
+      const glassIds = new Set(this.options.scene.world.glassColliderIds ?? []);
+      renderer.deskFloor = this.options.scene.world.surface === 'desk';
       renderer.obstacles = this.options.scene.colliders.flatMap((collider) =>
         collider.shape.kind === 'box'
           ? [
               {
+                glass: glassIds.has(collider.id),
                 centreMetres: [...collider.transform.position] as unknown as V3,
                 halfExtentMetres: collider.shape.halfExtentMetres.map(
                   (h, a) => h * collider.transform.scale[a],
@@ -457,7 +460,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         );
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
       applyLight(renderer, this.lightSpec);
-      renderer.diorama = this.viewSpec.diorama;
+      renderer.diorama = this.viewSpec.diorama || renderer.deskFloor; // the desk scene has no tank to draw
       renderer.vizMode = this.viewSpec.viz;
       this.graphicsSpec = {
         caustics: renderer.caustics,
@@ -1158,7 +1161,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
     this.viewSpec = { diorama, viz };
     if (this.renderer) {
-      this.renderer.diorama = diorama;
+      this.renderer.diorama = diorama || this.renderer.deskFloor;
       this.renderer.vizMode = viz;
     }
   }

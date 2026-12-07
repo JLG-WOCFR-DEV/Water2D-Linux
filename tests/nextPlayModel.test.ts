@@ -11,7 +11,7 @@ import {
 
 it('validates the complete authored catalogue before exposing its 30 experiences', () => {
   const experiences = loadExperiences();
-  expect(experiences).toHaveLength(36);
+  expect(experiences).toHaveLength(37);
   expect(experiences.map((experience) => experience.id)).toContain('piscine-nuit');
   expect(experiences.map((experience) => experience.id)).toContain('encre');
 });
@@ -75,7 +75,7 @@ it('A2: groups the catalogue in the six tranches, in order, and names the browse
   const { playCopy } = await import('../src/next/ui/copy');
   const groups = byTranche(loadExperiences());
   expect(groups.map((group) => group.tranche)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6']);
-  expect(groups.flatMap((group) => group.definitions)).toHaveLength(36);
+  expect(groups.flatMap((group) => group.definitions)).toHaveLength(37);
   expect(groups[0].definitions[0].id).toBe('calme');
   for (const group of groups)
     for (const locale of ['fr', 'en'] as const)

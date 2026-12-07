@@ -288,7 +288,11 @@ export class WaterRenderer {
     centreMetres: V3;
     halfExtentMetres: V3;
     orientation: readonly [number, number, number, number];
+    /** Drawn as a glass wall (the desk aquarium) instead of an opaque block. */
+    glass?: boolean;
   }[] = [];
+  /** The world's floor is the desk itself: water spilled on it is drawn over the table, not over tiles. */
+  deskFloor = false;
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
   /** A4: empty until `loadTap`, called by the scenes that place a tap; the others never fetch its model. */
@@ -939,11 +943,11 @@ export class WaterRenderer {
               [0, 1, 0, 0],
             ],
       ).flat(),
-      [Math.min(this.obstacles.length, MAX_OBSTACLES), 0, 0, 0],
+      [Math.min(this.obstacles.length, MAX_OBSTACLES), this.deskFloor ? 1 : 0, 0, 0],
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) =>
         this.obstacles[i]
           ? [
-              [...this.obstacles[i].centreMetres, 0],
+              [...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : 0],
               [...this.obstacles[i].halfExtentMetres, 0],
               [...this.obstacles[i].orientation],
             ]
@@ -1933,7 +1937,12 @@ export class WaterRenderer {
       hdr = source;
     const sizeOf = (texture: GPUTexture) => [1 / texture.width, 1 / texture.height] as const;
     // Uniform per pass: texel of the pass's source, then the look.
-    const look = [this.bloom ? POST.bloom : 0, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
+    const look = [
+      this.bloom ? POST.bloom : 0,
+      POST.exposure,
+      this.frameIndex % 64,
+      this.toneMapping === 'aces' ? 1 : 0,
+    ];
     const sources = [glow, ...levels.slice(0, -1), ...levels.slice(1).reverse(), hdr];
     sources.forEach((source, index) =>
       this.device.queue.writeBuffer(
