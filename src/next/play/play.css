@@ -517,3 +517,83 @@
   line-height: 1.45;
   color: var(--ui-muted);
 }
+
+.play-stack-tech {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--ui-line);
+}
+.play-stack-tech h3 {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.play-stack-tech > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+.play-stack-diagram {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  justify-self: center;
+  font-family: var(--ui-font);
+}
+.play-stack-diagram text {
+  text-anchor: middle;
+  fill: var(--ui-text);
+}
+.play-stack-diagram .sim-box {
+  fill: color-mix(in oklch, var(--ui-wash) 70%, transparent);
+  stroke: var(--ui-line);
+}
+.play-stack-diagram .sim-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+.play-stack-diagram .sim-sub {
+  font-size: 10px;
+  fill: var(--ui-muted);
+}
+.play-stack-diagram .sim-pill {
+  fill: var(--ui-surface);
+  stroke: color-mix(in oklch, var(--ui-accent) 45%, var(--ui-line));
+}
+.play-stack-diagram .sim-pill-text {
+  font-size: 11px;
+  font-weight: 600;
+}
+.play-stack-diagram .sim-flow {
+  stroke: var(--ui-accent);
+  stroke-width: 2.5;
+}
+.play-stack-diagram .sim-step {
+  stroke: var(--ui-muted);
+  stroke-width: 1.5;
+}
+.play-stack-diagram .sim-arrow-head {
+  fill: context-stroke;
+}
+.play-stack-diagram .sim-flow-label {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--ui-accent);
+}
+.play-stack-passes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.play-stack-passes dt {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.play-stack-passes dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}

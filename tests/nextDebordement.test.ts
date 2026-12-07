@@ -4,7 +4,7 @@ import { debordementScene } from '../src/next/content/scenes/debordementScene';
 import { sceneById } from '../src/next/content/scenes';
 import { loadExperiences } from '../src/next/play/model';
 import { minimumTierFor } from '../src/next/play/quality';
-import { STACK_STEPS, STACK_TAGS } from '../src/next/ui/StackInfo';
+import { SIM_PASSES, STACK_STEPS, STACK_TAGS } from '../src/next/ui/StackInfo';
 
 const DX = 0.0072;
 const scene = debordementScene;
@@ -84,6 +84,17 @@ describe('the stack in the experiments drawer', () => {
       expect(step.body.en.length).toBeGreaterThan(40);
     }
     expect(STACK_TAGS).toContain('WebGPU');
+    // the technical part follows the solver's dispatch order (ApicSim3d: p2g, levelSet, faces, pressure, densityShift, g2p)
+    expect(SIM_PASSES.map((pass) => pass.id)).toEqual([
+      'p2g',
+      'surface',
+      'forces',
+      'pressure',
+      'density',
+      'g2p',
+    ]);
+    const stack = readFileSync('src/next/ui/StackInfo.ts', 'utf8');
+    expect(stack).toContain('h(SimLoopDiagram, null)');
     const drawer = readFileSync('src/next/ui/ExperiencesDrawer.ts', 'utf8');
     const css = readFileSync('src/next/play/play.css', 'utf8');
     expect(drawer).toContain("className: 'play-drawer-glass'");
