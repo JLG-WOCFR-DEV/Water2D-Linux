@@ -597,3 +597,31 @@
   line-height: 1.45;
   color: var(--ui-muted);
 }
+/* Neutral frosted glass for the experiences drawer and its banner: no blue cast from the surface tokens (hue 230)
+   nor from saturating the water behind. Graphite in dark, milk in light; text tokens stay. */
+.play-experience-banner,
+.ui-dialog.play-drawer-glass {
+  --glass-top: light-dark(rgb(252 252 253 / 80%), rgb(30 30 32 / 74%));
+  --glass-bottom: light-dark(rgb(246 246 248 / 64%), rgb(22 22 24 / 60%));
+  --glass-edge: light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 16%));
+  --glass-wash: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 6%));
+  --ui-wash: var(--glass-wash);
+  --ui-line: var(--glass-edge);
+  background: linear-gradient(155deg, var(--glass-top), var(--glass-bottom));
+  border-color: var(--glass-edge);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
+  backdrop-filter: blur(20px) saturate(1.05);
+  box-shadow:
+    0 14px 34px rgb(0 0 0 / 22%),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 12%));
+}
+.ui-dialog.play-drawer-glass::backdrop {
+  background: rgb(0 0 0 / 14%);
+}
+.play-drawer-glass .play-stack {
+  border-color: var(--glass-edge);
+  background: var(--glass-wash);
+}
+.play-drawer-glass .play-stack-diagram .sim-pill {
+  fill: light-dark(rgb(255 255 255 / 85%), rgb(44 44 46 / 90%));
+}
