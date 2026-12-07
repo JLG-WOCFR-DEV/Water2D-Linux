@@ -596,6 +596,7 @@ export function useForces({
     pulseAvailable,
     pulseReady: ready && !state.waves && pulseCanStart(piston),
     pulseReturnable: ready && pulseCanReturn(piston),
+    wavesRunning: !!state.waves,
     playPulse,
     returnPiston,
     pulseOptions,

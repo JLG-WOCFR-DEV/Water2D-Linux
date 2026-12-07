@@ -54,8 +54,7 @@ import {
   type WorkshopPreset,
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
-import { ShareMenu } from './ShareMenu';
-import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec, presetOf } from './LightMenu';
+import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
@@ -243,11 +242,6 @@ export function layeredScene(scene: SceneDoc4, heavyOnTop: boolean): SceneDoc4 {
   };
 }
 type PointerTool = LiquidTool;
-const sameSun = (a: LightSpec['sun'], b: LightSpec['sun']) =>
-  a.azimuthDeg === b.azimuthDeg &&
-  a.elevationDeg === b.elevationDeg &&
-  a.colorTemperatureK === b.colorTemperatureK &&
-  a.intensity === b.intensity;
 const HINT_STORAGE_KEY = 'water2d.gestureHintSeen';
 /** U3 drag and drop: a tray object released over the tank falls from the rim above the picked point, kept off the walls. */
 export function dropPointAt(
@@ -1165,38 +1159,7 @@ export function LiquidWorkshop({
     setPending(null);
     setRetry((value) => value + 1);
   };
-  // P14: what a share link reopens — the light, the forces and the objects where they are now.
-  const shareSettings = (): SharedSettings => {
-    const instance = runtimeRef.current,
-      f = forces.state;
-    return {
-      light:
-        visible.includes('light') && sameSun(sun, DEFAULT_LIGHT.sun) && (light.ambiance ?? 'day') === 'day'
-          ? null
-          : presetOf(sun, light.ambiance ?? 'day'),
-      sun:
-        visible.includes('light') &&
-        !sameSun(sun, DEFAULT_LIGHT.sun) &&
-        !presetOf(sun, light.ambiance ?? 'day')
-          ? sun
-          : null,
-      forces: visible.includes('forces')
-        ? {
-            gravity: f.gravity,
-            waves: f.waves,
-            jets: f.jets.map((jet) => ({ nozzle: jet.nozzle, rate: jet.rate })),
-            attractor: f.attractor,
-          }
-        : null,
-      objects: (instance?.bodyPlacements() ?? []).map((body) => ({
-        kind: body.kind,
-        position: body.centerMetres,
-        sizeMetres: body.sizeMetres,
-        densityKgPerM3: body.densityKgPerM3,
-        ...(body.materialId ? { materialId: body.materialId } : {}),
-      })),
-    };
-  };
+
   // A share link is replayed once, when the water is ready, through the same commands as by hand; then it leaves the
   // address bar, so « Recommencer » starts the experience itself again. Each object is added whole, in one command.
   const sharedDone = useRef<LiquidRuntime | null>(null);
@@ -2286,7 +2249,6 @@ export function LiquidWorkshop({
             ),
           ),
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
-        h(ShareMenu, { runtime, canvas, experienceId: scene.id, ready, mobile, settings: shareSettings }),
         h(
           'button',
           {

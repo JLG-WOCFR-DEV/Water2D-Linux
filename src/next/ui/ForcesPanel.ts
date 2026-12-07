@@ -180,17 +180,20 @@ function PulseSection({ forces }: { forces: Forces }) {
           },
           text(c.pulseGo),
         ),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'liquid-pulse-return',
-            disabled: !forces.pulseReturnable,
-            onClick: forces.returnPiston,
-          },
-          text(c.pulseReturn),
-        ),
+        // « Ramener le batteur » only when the piston is away from home: otherwise it was a dead greyed button.
+        forces.pulseReturnable &&
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'liquid-pulse-return',
+              onClick: forces.returnPiston,
+            },
+            text(c.pulseReturn),
+          ),
       ),
+      // Why « Un coup » is greyed while the wave machine runs, said where the button is.
+      forces.wavesRunning && h('p', { class: 'liquid-force-hint' }, text(c.pulseWavesOn)),
     ),
   );
 }
@@ -327,17 +330,19 @@ export default function ForcesPanel({
                 'div',
                 { class: 'liquid-attractor-settings' },
                 h('p', { class: 'liquid-force-hint', id: 'liquid-attractor-help' }, text(c.attractorHint)),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    class: 'liquid-recentre',
-                    disabled: !ready || !state.attractor,
-                    'aria-describedby': 'liquid-attractor-help',
-                    onClick: forces.recentre,
-                  },
-                  text(c.recentre),
-                ),
+                // Only once the attractor has been moved: a greyed button with nothing to do read as broken.
+                state.attractor &&
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      class: 'liquid-recentre',
+                      disabled: !ready,
+                      'aria-describedby': 'liquid-attractor-help',
+                      onClick: forces.recentre,
+                    },
+                    text(c.recentre),
+                  ),
               ),
           ),
       ),

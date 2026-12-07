@@ -446,6 +446,10 @@ export const liquidWorkshopCopy = {
     fr: 'Glissez dans le bac pour déplacer le centre.',
     en: 'Drag in the tank to move the centre.',
   },
+  pulseWavesOn: {
+    fr: 'Arrêtez la machine à vagues pour donner un coup de batteur.',
+    en: 'Stop the wave machine to give a single stroke.',
+  },
   recentre: { fr: 'Recentrer', en: 'Recentre' }, // ramène l'attracteur au centre du bac
   attractorMoved: { fr: 'centre déplacé', en: 'centre moved' },
   nozzleMissed: { fr: 'Lâchez la buse sur une paroi du bac.', en: 'Drop the nozzle on a wall of the tank.' },

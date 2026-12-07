@@ -30,15 +30,11 @@
   padding: 4px;
   border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
   border-radius: 14px;
-  background: linear-gradient(
-    155deg,
-    color-mix(in oklch, var(--ui-surface) 82%, transparent),
-    color-mix(in oklch, var(--ui-surface) 66%, transparent)
-  );
-  -webkit-backdrop-filter: blur(14px) saturate(1.26);
-  backdrop-filter: blur(14px) saturate(1.26);
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
   box-shadow:
-    0 10px 28px rgb(0 12 24 / 22%),
+    0 10px 28px rgb(0 0 0 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 24%);
 }
 .liquid-workshop-toolbar > button,
@@ -98,15 +94,11 @@
   padding: 6px;
   border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 28%));
   border-radius: 14px;
-  background: linear-gradient(
-    155deg,
-    color-mix(in oklch, var(--ui-surface) 84%, transparent),
-    color-mix(in oklch, var(--ui-surface) 68%, transparent)
-  );
-  -webkit-backdrop-filter: blur(14px) saturate(1.26);
-  backdrop-filter: blur(14px) saturate(1.26);
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
   box-shadow:
-    0 14px 34px rgb(0 12 24 / 24%),
+    0 14px 34px rgb(0 0 0 / 24%),
     inset 0 1px 0 rgb(255 255 255 / 26%);
 }
 .liquid-menu-options button {
@@ -390,17 +382,13 @@
   color: var(--ui-text);
   border: 1px solid color-mix(in oklch, var(--ui-line) 68%, rgb(255 255 255 / 44%));
   border-radius: 16px;
-  background: linear-gradient(
-    155deg,
-    color-mix(in oklch, var(--ui-surface) 64%, transparent),
-    color-mix(in oklch, var(--ui-surface) 48%, transparent)
-  );
-  -webkit-backdrop-filter: blur(8px) saturate(1.26);
-  backdrop-filter: blur(8px) saturate(1.26);
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
   box-shadow:
-    0 14px 36px rgb(0 12 24 / 20%),
+    0 14px 36px rgb(0 0 0 / 20%),
     inset 0 1px 0 rgb(255 255 255 / 38%),
-    inset 0 -1px 0 rgb(0 10 20 / 12%);
+    inset 0 -1px 0 rgb(0 0 0 / 12%);
   will-change: transform;
 }
 .liquid-callout[data-placed='false'] {
@@ -809,7 +797,7 @@
   font-size: 12px;
   font-weight: 700;
   paint-order: stroke;
-  stroke: rgba(10, 16, 28, 0.85);
+  stroke: rgba(16, 16, 16, 0.85);
   stroke-width: 3px;
   stroke-linejoin: round;
 }
@@ -820,16 +808,12 @@
   min-width: 184px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: linear-gradient(
-    155deg,
-    color-mix(in oklch, var(--ui-surface) 84%, transparent),
-    color-mix(in oklch, var(--ui-surface) 68%, transparent)
-  );
-  backdrop-filter: blur(14px) saturate(1.26);
-  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  background: var(--ui-glass);
+  backdrop-filter: var(--ui-glass-filter);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
   border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
   box-shadow:
-    0 10px 28px rgb(0 12 24 / 22%),
+    0 10px 28px rgb(0 0 0 / 22%),
     inset 0 1px 0 rgb(255 255 255 / 22%);
   color: var(--ui-text);
   display: flex;
@@ -888,15 +872,11 @@
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
-  background: linear-gradient(
-    155deg,
-    color-mix(in oklch, var(--ui-surface) 84%, transparent),
-    color-mix(in oklch, var(--ui-surface) 66%, transparent)
-  );
-  backdrop-filter: blur(14px) saturate(1.26);
-  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  background: var(--ui-glass);
+  backdrop-filter: var(--ui-glass-filter);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
   box-shadow:
-    0 6px 20px rgb(0 12 24 / 20%),
+    0 6px 20px rgb(0 0 0 / 20%),
     inset 0 1px 0 rgb(255 255 255 / 24%);
   color: var(--ui-text);
   font: inherit;
@@ -946,16 +926,12 @@
   overflow-y: auto;
   padding: 12px;
   border-radius: 16px;
-  background: linear-gradient(
-    155deg,
-    color-mix(in oklch, var(--ui-surface) 86%, transparent),
-    color-mix(in oklch, var(--ui-surface) 70%, transparent)
-  );
-  backdrop-filter: blur(14px) saturate(1.26);
-  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  background: var(--ui-glass);
+  backdrop-filter: var(--ui-glass-filter);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
   border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
   box-shadow:
-    0 14px 36px rgb(0 12 24 / 26%),
+    0 14px 36px rgb(0 0 0 / 26%),
     inset 0 1px 0 rgb(255 255 255 / 24%);
   display: flex;
   flex-direction: column;
@@ -1243,9 +1219,18 @@
   background: color-mix(in oklch, var(--ui-surface) 92%, transparent);
   cursor: pointer;
 }
+.liquid-menu-close,
 .liquid-menu-options button.liquid-menu-close {
-  display: block;
-  text-align: center;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.liquid-menu-close .ui-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 .liquid-menu-close:hover,
 .liquid-menu-close:focus-visible {

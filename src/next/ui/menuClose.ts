@@ -1,4 +1,5 @@
 import { h } from 'preact';
+import { Icon } from './primitives';
 import { say } from './state';
 
 /**
@@ -16,7 +17,8 @@ export function MenuCloseButton({ onClose }: { readonly onClose?: () => void }) 
         else (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
       },
     },
-    say('Fermer', 'Close'),
+    h(Icon, { name: 'close' }),
+    h('span', null, say('Fermer', 'Close')),
   );
 }
 

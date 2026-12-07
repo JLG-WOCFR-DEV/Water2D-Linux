@@ -99,6 +99,6 @@ describe('the stack in the experiments drawer', () => {
     const css = readFileSync('src/next/play/play.css', 'utf8');
     expect(drawer).toContain("className: 'play-drawer-glass'");
     expect(drawer).toContain('h(StackInfo, null)');
-    expect(css).toContain('backdrop-filter: blur(18px) saturate(1.3);');
+    expect(css).toContain('backdrop-filter: var(--ui-glass-filter);');
   });
 });
