@@ -116,7 +116,11 @@ export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
     ),
     h(
       'div',
-      { class: 'liquid-menu-options liquid-view-panel', role: 'group', 'aria-label': say('Affichage', 'Display') },
+      {
+        class: 'liquid-menu-options liquid-view-panel',
+        role: 'group',
+        'aria-label': say('Affichage', 'Display'),
+      },
       h('div', { class: 'liquid-view-section-title' }, say('Aquarium', 'Tank')),
       h(
         'div',
@@ -131,7 +135,11 @@ export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
       h('div', { class: 'liquid-view-section-title' }, say('Champs physiques', 'Physics fields')),
       h(
         'div',
-        { class: 'liquid-view-modes', role: 'radiogroup', 'aria-label': say('Champs physiques', 'Physics fields') },
+        {
+          class: 'liquid-view-modes',
+          role: 'radiogroup',
+          'aria-label': say('Champs physiques', 'Physics fields'),
+        },
         VIZ_MODES.map((mode) =>
           h(
             'button',

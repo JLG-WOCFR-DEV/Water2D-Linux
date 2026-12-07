@@ -6,7 +6,12 @@ import { ui } from './state';
 
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
-const TIER_OPTIONS: readonly { readonly id: LiquidTier; readonly fr: string; readonly en: string; readonly count: string }[] = [
+const TIER_OPTIONS: readonly {
+  readonly id: LiquidTier;
+  readonly fr: string;
+  readonly en: string;
+  readonly count: string;
+}[] = [
   { id: 'low', fr: 'Léger', en: 'Light', count: '32 k' },
   { id: 'default', fr: 'Standard', en: 'Standard', count: '65 k' },
   { id: 'high', fr: 'Haute', en: 'High', count: '262 k' },
@@ -36,6 +41,8 @@ export interface PerformanceHudProps {
   readonly ready: boolean;
   readonly graphics: Required<GraphicsSpec>;
   readonly isBowl: boolean;
+  readonly minimumTier?: LiquidTier | null;
+  readonly realTimeRatio?: number | null;
   readonly onGraphicsChange: (patch: GraphicsSpec) => void;
   readonly onTierChange: (tier: LiquidTier) => void;
 }
@@ -45,6 +52,8 @@ export function PerformanceHud({
   ready,
   graphics,
   isBowl,
+  minimumTier = null,
+  realTimeRatio = null,
   onGraphicsChange,
   onTierChange,
 }: PerformanceHudProps) {
@@ -90,7 +99,10 @@ export function PerformanceHud({
         class: 'liquid-perf-chip',
         'aria-expanded': open,
         'aria-label': say('Performances et options graphiques', 'Performance and graphics settings'),
-        title: say('Compteur FPS et réglages graphiques / particules', 'FPS counter & graphics / particle settings'),
+        title: say(
+          'Compteur FPS et réglages graphiques / particules',
+          'FPS counter & graphics / particle settings',
+        ),
         onClick: () => setOpen((v) => !v),
       },
       h('span', { class: `liquid-perf-dot liquid-perf-dot-${ready ? health : 'idle'}`, 'aria-hidden': true }),
@@ -119,7 +131,13 @@ export function PerformanceHud({
               'div',
               null,
               h('strong', null, `${stats.fps.toFixed(1)} FPS`),
-              h('span', null, `${stats.frameMs.toFixed(1)} ms/frame`),
+              h(
+                'span',
+                null,
+                realTimeRatio !== null && Number.isFinite(realTimeRatio)
+                  ? `${stats.frameMs.toFixed(1)} ms · ×${realTimeRatio.toFixed(2)}`
+                  : `${stats.frameMs.toFixed(1)} ms/frame`,
+              ),
             ),
             h(
               'div',
@@ -128,34 +146,53 @@ export function PerformanceHud({
               h('span', null, `${Math.round(stats.renderScale * 100)} % rés.`),
             ),
           ),
-        h('div', { class: 'liquid-view-section-title' }, say('Particules (rechargement)', 'Particles (reloads)')),
         h(
           'div',
-          { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Nombre de particules', 'Particle count') },
-          TIER_OPTIONS.map((t) =>
-            h(
+          { class: 'liquid-view-section-title' },
+          say('Particules (rechargement)', 'Particles (reloads)'),
+        ),
+        h(
+          'div',
+          {
+            class: 'liquid-perf-pills',
+            role: 'radiogroup',
+            'aria-label': say('Nombre de particules', 'Particle count'),
+          },
+          TIER_OPTIONS.map((t) => {
+            const locked = t.id === 'low' && minimumTier === 'default';
+            return h(
               'button',
               {
                 key: t.id,
                 type: 'button',
                 role: 'radio',
                 'aria-checked': activeTier === t.id,
-                disabled: !ready,
+                disabled: !ready || locked,
+                title: locked
+                  ? say(
+                      'Cette expérience requiert au moins 65 k particules pour rester précise',
+                      'This experience requires at least 65 k particles to stay accurate',
+                    )
+                  : undefined,
                 onClick: () => {
-                  if (activeTier !== t.id) {
+                  if (!locked && activeTier !== t.id) {
                     setOpen(false);
                     onTierChange(t.id);
                   }
                 },
               },
               `${say(t.fr, t.en)} · ${t.count}`,
-            ),
-          ),
+            );
+          }),
         ),
         h('div', { class: 'liquid-view-section-title' }, say('Échelle de rendu', 'Render scale')),
         h(
           'div',
-          { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Échelle de rendu', 'Render scale') },
+          {
+            class: 'liquid-perf-pills',
+            role: 'radiogroup',
+            'aria-label': say('Échelle de rendu', 'Render scale'),
+          },
           SCALE_OPTIONS.map((opt) => {
             const active =
               opt.id === 'auto'
@@ -213,7 +250,11 @@ export function PerformanceHud({
         h('div', { class: 'liquid-view-section-title' }, say('Aspect de l’eau', 'Water look')),
         h(
           'div',
-          { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Aspect de l’eau', 'Water look') },
+          {
+            class: 'liquid-perf-pills',
+            role: 'radiogroup',
+            'aria-label': say('Aspect de l’eau', 'Water look'),
+          },
           LOOK_OPTIONS.map((l) =>
             h(
               'button',

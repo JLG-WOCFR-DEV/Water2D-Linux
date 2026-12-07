@@ -201,6 +201,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderScale: 'auto',
   };
   private smoothedFrameMs = 16.67;
+  private gpuDoneTimestamps: number[] = [];
   /** Gravity fields in force (scene, then `setFields`); the interface aims stirs at the water ball they make. */
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
@@ -686,6 +687,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.surfacePolling = true;
     }
     device.queue.submit([encoder.finish()]);
+    void device.queue.onSubmittedWorkDone().then(() => {
+      if (this.disposed) return;
+      const doneAt = performance.now();
+      this.gpuDoneTimestamps.push(doneAt);
+      const cutoff = doneAt - 1000;
+      while (this.gpuDoneTimestamps.length > 0 && this.gpuDoneTimestamps[0] < cutoff) {
+        this.gpuDoneTimestamps.shift();
+      }
+    });
     if (import.meta.env.DEV && this.gpuProfile) this.readGpuProfile();
     this.objectiveFrame++;
     this.pollObjectives();
@@ -1196,7 +1206,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const remaining = pour ? pour.remainingParticles : 0;
     const active = sim ? sim.count : 0;
     const capacity = active + remaining;
-    const frameMs = Math.max(1, this.smoothedFrameMs);
+    const now = performance.now();
+    const cutoff = now - 1000;
+    while (this.gpuDoneTimestamps.length > 0 && this.gpuDoneTimestamps[0] < cutoff) {
+      this.gpuDoneTimestamps.shift();
+    }
+    const done = this.gpuDoneTimestamps;
+    let gpuFrameMs = 0;
+    if (done.length >= 2) {
+      const spanMs = done[done.length - 1] - done[0];
+      if (spanMs > 50) gpuFrameMs = spanMs / (done.length - 1);
+    }
+    const frameMs = Math.max(1, this.smoothedFrameMs, gpuFrameMs);
     return {
       fps: Math.round((1000 / frameMs) * 10) / 10,
       frameMs: Math.round(frameMs * 10) / 10,
@@ -1602,7 +1623,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       ];
       const from = at(gAnchor),
         to = at(gEnd);
-      if (from && to) out.push({ id: 'gravity', kind: 'gravity', from, to, label: `g ${gMag.toFixed(1)} m/s²` });
+      if (from && to)
+        out.push({ id: 'gravity', kind: 'gravity', from, to, label: `g ${gMag.toFixed(1)} m/s²` });
     }
     for (const body of this.bodyStates) {
       const c = body.centerMetres,
@@ -1611,13 +1633,20 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (!from) continue;
       if (gMag > 0.05) {
         const gUnit: V3 = [g[0] / gMag, g[1] / gMag, g[2] / gMag];
-        const wLen = Math.min(0.09, Math.max(0.028, r * 1.45 * (gMag / 9.81)));
-        const wTo = at([c[0] + gUnit[0] * wLen, c[1] + gUnit[1] * wLen, c[2] + gUnit[2] * wLen]);
-        if (wTo) out.push({ id: `w-${body.slot}`, kind: 'weight', from, to: wTo, label: 'P' });
         const sub = Math.max(0, Math.min(1, (level - (c[1] - r)) / Math.max(2 * r, 1e-4)));
-        if (sub > 0.06) {
-          const bLen = wLen * Math.min(1.35, (sub * 998.2) / Math.max(body.densityKgPerM3, 250));
-          const bTo = at([c[0] - gUnit[0] * bLen, c[1] - gUnit[1] * bLen, c[2] - gUnit[2] * bLen]);
+        const { weightLen, buoyancyLen } = computeBodyForceLengths(r, body.densityKgPerM3, sub, gMag);
+        const wTo = at([
+          c[0] + gUnit[0] * weightLen,
+          c[1] + gUnit[1] * weightLen,
+          c[2] + gUnit[2] * weightLen,
+        ]);
+        if (wTo) out.push({ id: `w-${body.slot}`, kind: 'weight', from, to: wTo, label: 'P' });
+        if (buoyancyLen > 0) {
+          const bTo = at([
+            c[0] - gUnit[0] * buoyancyLen,
+            c[1] - gUnit[1] * buoyancyLen,
+            c[2] - gUnit[2] * buoyancyLen,
+          ]);
           if (bTo) out.push({ id: `b-${body.slot}`, kind: 'buoyancy', from, to: bTo, label: 'Π' });
         }
       }
@@ -1625,9 +1654,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const speed = Math.hypot(v[0], v[1], v[2]);
       if (speed > 0.05) {
         const vLen = Math.min(0.11, speed * 0.09);
-        const vTo = at([c[0] + (v[0] / speed) * vLen, c[1] + (v[1] / speed) * vLen, c[2] + (v[2] / speed) * vLen]);
+        const vTo = at([
+          c[0] + (v[0] / speed) * vLen,
+          c[1] + (v[1] / speed) * vLen,
+          c[2] + (v[2] / speed) * vLen,
+        ]);
         if (vTo)
-          out.push({ id: `v-${body.slot}`, kind: 'velocity', from, to: vTo, label: `${speed.toFixed(2)} m/s` });
+          out.push({
+            id: `v-${body.slot}`,
+            kind: 'velocity',
+            from,
+            to: vTo,
+            label: `${speed.toFixed(2)} m/s`,
+          });
       }
     }
     return out;
@@ -1837,6 +1876,27 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.context?.unconfigure();
     this.device?.destroy();
   }
+}
+
+/**
+ * Visual lengths (in world metres) of a sphere's weight P and Archimedes buoyancy Π arrows.
+ * Both use the exact same density/volume scale so cork vs stone differ clearly and floating bodies show |Π| ≈ |P|.
+ */
+export function computeBodyForceLengths(
+  radiusMetres: number,
+  densityKgPerM3: number,
+  submergedFraction: number,
+  gMag: number,
+): { readonly weightLen: number; readonly buoyancyLen: number } {
+  if (!(gMag > 0.05) || !(radiusMetres > 0)) return { weightLen: 0, buoyancyLen: 0 };
+  const baseLen = Math.min(0.06, Math.max(0.025, radiusMetres * 1.35)) * (gMag / 9.81);
+  const weightFactor = Math.min(2.2, Math.max(0.22, densityKgPerM3 / 1000));
+  const weightLen = Math.min(0.11, Math.max(0.014, baseLen * weightFactor));
+  const sub = Math.max(0, Math.min(1, submergedFraction));
+  if (sub <= 0.06) return { weightLen, buoyancyLen: 0 };
+  const buoyancyFactor = Math.min(2.2, (sub * 998.2) / 1000);
+  const buoyancyLen = Math.min(0.11, Math.max(0.012, baseLen * buoyancyFactor));
+  return { weightLen, buoyancyLen };
 }
 
 /** Sun direction from azimuth (degrees clockwise from the far wall, -z) and elevation; blackbody tint of the colour temperature. */

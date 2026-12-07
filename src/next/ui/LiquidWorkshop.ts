@@ -25,7 +25,14 @@ import type { BodyInspectorProps } from './BodyInspector';
 import { bodyListLabel, bodyName } from './bodyLabels';
 export { selectionView } from './bodyLabels';
 import { deferred } from './deferred';
-import { CALLOUT_EASE_MS, calloutPlacement, easeCalloutPose, easeToward, menuShift, type CalloutPose } from './callout';
+import {
+  CALLOUT_EASE_MS,
+  calloutPlacement,
+  easeCalloutPose,
+  easeToward,
+  menuShift,
+  type CalloutPose,
+} from './callout';
 import { BubbleSound } from './bubbleSound';
 import { Loading } from './Loading';
 import { TimeBar } from './TimeBar';
@@ -55,7 +62,9 @@ import { FluidsMenu } from './FluidsMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
+import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphicsPrefs';
 import { readTierPreference } from '../liquid/tier';
+import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
 import { minimumTierFor } from '../play/quality';
 import { thumbnailFor } from '../play/thumbnails';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
@@ -547,32 +556,42 @@ export function LiquidWorkshop({
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
   const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water' });
-  const [graphics, setGraphics] = useState<Required<GraphicsSpec>>({
-    caustics: true,
-    splashes: true,
-    ripples: true,
-    taa: true,
-    bloom: true,
-    waterLook: 'clear',
-    renderScale: 'auto',
+  const [graphics, setGraphics] = useState<Required<GraphicsSpec>>(() => {
+    const saved = readGraphicsPreference();
+    return {
+      caustics: saved?.caustics ?? true,
+      splashes: saved?.splashes ?? true,
+      ripples: saved?.ripples ?? true,
+      taa: saved?.taa ?? true,
+      bloom: saved?.bloom ?? true,
+      waterLook: 'clear',
+      renderScale: saved?.renderScale ?? 'auto',
+    };
   });
+  const graphicsRef = useRef(graphics);
+  graphicsRef.current = graphics;
+  const waterLookEdited = useRef(false);
   const [pourRateLps, setPourRateLps] = useState(POUR_RATE_LITRES_PER_SECOND);
   const [pourDoseMl, setPourDoseMl] = useState(200);
   const [tapFraction, setTapFraction] = useState(0.5);
   const [tapShown, setTapShown] = useState(false);
-  const doseTimer = useRef<number | null>(null);
+  const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
     setView(next);
     runtime?.setView?.(next);
   };
   const applyGraphicsSpec = (patch: GraphicsSpec) => {
+    if (patch.waterLook !== undefined) waterLookEdited.current = true;
+    saveGraphicsPreference(patch);
     setGraphics((prev) => {
       const next: Required<GraphicsSpec> = { ...prev, ...patch };
+      graphicsRef.current = next;
       runtime?.setGraphics?.(next);
       return next;
     });
   };
   const changeTier = (tier: LiquidTier) => {
+    if (tier === 'low' && minimumTierFor(authoredScene.id) === 'default') return;
     saveTierPreference(tier);
     restart();
   };
@@ -580,16 +599,34 @@ export function LiquidWorkshop({
     if (runtime) runtime.setView?.(view);
   }, [runtime, view]);
   useEffect(() => {
-    if (runtime && status?.phase === 'ready' && runtime.graphics) {
-      setGraphics(runtime.graphics());
-    }
+    if (!runtime || status?.phase !== 'ready' || !runtime.graphics) return;
+    const base = runtime.graphics();
+    const cur = graphicsRef.current;
+    const merged: Required<GraphicsSpec> = {
+      caustics: cur.caustics,
+      splashes: cur.splashes,
+      ripples: cur.ripples,
+      taa: cur.taa,
+      bloom: cur.bloom,
+      renderScale: cur.renderScale,
+      waterLook: waterLookEdited.current ? cur.waterLook : base.waterLook,
+    };
+    graphicsRef.current = merged;
+    setGraphics(merged);
+    runtime.setGraphics?.(merged);
   }, [runtime, status?.phase]);
-  useEffect(
-    () => () => {
-      if (doseTimer.current !== null) window.clearTimeout(doseTimer.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    const dose = activeDose.current;
+    if (!dose) return;
+    const { next, stopEmitterId } = stepActiveDose(
+      dose,
+      status?.simSeconds ?? 0,
+      status?.pour?.activeEmitterId ?? null,
+      status?.pour?.remainingParticles ?? null,
+    );
+    activeDose.current = next;
+    if (stopEmitterId) runtimeRef.current?.stopPour(stopEmitterId);
+  }, [status?.simSeconds, status?.pour?.activeEmitterId, status?.pour?.remainingParticles]);
   const [underwater, setUnderwater] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
@@ -995,12 +1032,10 @@ export function LiquidWorkshop({
   const togglePour = () => {
     const instance = runtimeRef.current;
     if (!instance) return;
-    if (doseTimer.current !== null) {
-      window.clearTimeout(doseTimer.current);
-      doseTimer.current = null;
-    }
-    if (pourId) {
-      instance.stopPour(pourId);
+    const pendingDose = activeDose.current;
+    activeDose.current = null;
+    if (pourId || pendingDose) {
+      instance.stopPour(pourId ?? pendingDose!.emitterId);
       return;
     }
     if (!nozzle && !instance.tapOutlet()) {
@@ -1021,7 +1056,7 @@ export function LiquidWorkshop({
   };
   const pourDose = () => {
     const instance = runtimeRef.current;
-    if (!instance || pourId) return;
+    if (!instance || pourId || activeDose.current) return;
     if (!nozzle && !instance.tapOutlet()) {
       setTapShown(true);
       instance.setTap(tapFraction);
@@ -1037,13 +1072,7 @@ export function LiquidWorkshop({
       notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
       return;
     }
-    const id = result.value;
-    const durationMs = Math.max(160, Math.round((pourDoseMl / (pourRateLps * 1000)) * 1000));
-    if (doseTimer.current !== null) window.clearTimeout(doseTimer.current);
-    doseTimer.current = window.setTimeout(() => {
-      doseTimer.current = null;
-      runtimeRef.current?.stopPour(id);
-    }, durationMs);
+    activeDose.current = createActiveDose(result.value, status?.simSeconds ?? 0, pourDoseMl, pourRateLps);
   };
   const dropInk = (dropPigment: DyePigment) => {
     const instance = runtimeRef.current;
@@ -1130,6 +1159,7 @@ export function LiquidWorkshop({
     return null;
   };
   const restart = () => {
+    activeDose.current = null;
     setSelectedId(null);
     setPending(null);
     setRetry((value) => value + 1);
@@ -2135,7 +2165,8 @@ export function LiquidWorkshop({
             onTogglePour: togglePour,
             onPigmentChange: setPigment,
             onDropInk: dropInk,
-            onTogglePhaseViz: () => applyViewSpec({ ...view, viz: view.viz === 'phases' ? 'water' : 'phases' }),
+            onTogglePhaseViz: () =>
+              applyViewSpec({ ...view, viz: view.viz === 'phases' ? 'water' : 'phases' }),
           }),
         h(ViewMenu, { view, disabled: !ready, onChange: applyViewSpec }),
         overflowedMl !== null &&
@@ -2271,6 +2302,8 @@ export function LiquidWorkshop({
       ready,
       graphics,
       isBowl: scene.world.tankShape === 'sphere',
+      minimumTier,
+      realTimeRatio: status?.pace?.realTimeRatio ?? null,
       onGraphicsChange: applyGraphicsSpec,
       onTierChange: changeTier,
     }),

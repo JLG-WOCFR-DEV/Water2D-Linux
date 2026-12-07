@@ -671,14 +671,39 @@ fn vizColormap(tIn: f32) -> vec3f {
 }
 fn vizSample(p: vec3f, mode: u32) -> vec4f {
   if (mode == 1u) {
-    // Hydrostatic + dynamic (Bernoulli) pressure in Pascals, with crisp isobar contours.
-    let gMag = length(gravityAt(p));
-    let topY = max(columnHeight(p.x, p.z), p.y);
-    let depth = max(topY - p.y, 0.0);
+    // Hydrostatic pressure along the local gravity vector minus dynamic (Bernoulli) pressure, using local density.
+    let gVec = gravityAt(p);
+    let gMag = length(gVec);
+    let gDir = select(vec3f(0.0, -1.0, 0.0), gVec / max(gMag, 1e-4), gMag > 1e-3);
+    var rho = 998.2;
+    if (F.materialDims.w > 0.5) {
+      let m = materialsAt(p); // r = oil (920), g = honey (1496), b = salt (1024.9)
+      let oil = clamp(m.r, 0.0, 1.0);
+      let honey = clamp(m.g, 0.0, 1.0);
+      let salt = clamp(m.b, 0.0, 1.0);
+      let waterW = max(1.0 - oil - honey - salt, 0.0);
+      rho = 998.2 * waterW + 920.0 * oil + 1496.0 * honey + 1024.9 * salt;
+    }
+    let tankSize = F.tankMax.xyz - F.tankMin.xyz;
+    var depth = 0.0;
+    if (gDir.y < -0.5) {
+      // Standard downward gravity: depth below the local free surface.
+      let topY = max(columnHeight(p.x, p.z), p.y);
+      depth = max(topY - p.y, 0.0);
+    } else if (gDir.y > 0.5) {
+      // Inverted gravity: fluid pools against the ceiling; pressure increases upward.
+      let freeSurfaceY = max(F.tankMin.y, F.tankMax.y - tankSize.y * 0.55);
+      depth = max(p.y - freeSurfaceY, 0.0);
+    } else {
+      // Radial / central gravity (e.g. water planet): pressure increases toward the core.
+      let center = 0.5 * (F.tankMin.xyz + F.tankMax.xyz);
+      let maxR = 0.42 * min(tankSize.x, min(tankSize.y, tankSize.z));
+      depth = max(maxR - length(p - center), 0.0);
+    }
     let v = fluidVelocity(p);
-    let pTotal = 998.2 * gMag * depth + 0.5 * 998.2 * dot(v, v);
-    let pScale = max(998.2 * 9.81 * (F.tankMax.y - F.tankMin.y) * 0.72, 350.0);
-    let t = clamp(pTotal / pScale, 0.0, 1.0);
+    let pStatic = max(rho * gMag * depth - 0.5 * rho * dot(v, v), 0.0);
+    let pScale = max(998.2 * max(gMag, 2.0) * tankSize.y * 0.65, 250.0);
+    let t = clamp(pStatic / pScale, 0.0, 1.0);
     let iso = 1.0 - smoothstep(0.0, 0.055, abs(fract(t * 8.0) - 0.5));
     return vec4f(mix(vizColormap(t), vec3f(1.0), iso * 0.42), 0.85);
   }

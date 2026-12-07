@@ -28,10 +28,18 @@
   justify-content: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
+  border-radius: 14px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 82%, transparent),
+    color-mix(in oklch, var(--ui-surface) 66%, transparent)
+  );
+  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  backdrop-filter: blur(14px) saturate(1.26);
+  box-shadow:
+    0 10px 28px rgb(0 12 24 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 24%);
 }
 .liquid-workshop-toolbar > button,
 .liquid-menu-trigger {
@@ -88,18 +96,18 @@
   display: grid;
   min-width: 200px;
   padding: 6px;
-  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 38%));
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 28%));
   border-radius: 14px;
   background: linear-gradient(
     155deg,
-    color-mix(in oklch, var(--ui-surface) 74%, transparent),
-    color-mix(in oklch, var(--ui-surface) 58%, transparent)
+    color-mix(in oklch, var(--ui-surface) 84%, transparent),
+    color-mix(in oklch, var(--ui-surface) 68%, transparent)
   );
-  -webkit-backdrop-filter: blur(8px) saturate(1.22);
-  backdrop-filter: blur(8px) saturate(1.22);
+  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  backdrop-filter: blur(14px) saturate(1.26);
   box-shadow:
-    0 12px 30px rgb(0 12 22 / 18%),
-    inset 0 1px 0 rgb(255 255 255 / 32%);
+    0 14px 34px rgb(0 12 24 / 24%),
+    inset 0 1px 0 rgb(255 255 255 / 26%);
 }
 .liquid-menu-options button {
   display: grid;
@@ -730,14 +738,15 @@
   }
 }
 
-/* Vue menu (Diorama + Physics fields) & Physics overlay */
+/* Vue menu (Diorama + Physics fields) & Physics overlay — unified Liquid Glass (light + dark safe) */
 .liquid-view-menu[data-active='true'] > summary {
   color: var(--ui-accent);
 }
 .liquid-view-panel {
-  min-width: 230px;
+  min-width: 236px;
   padding: 10px;
   gap: 8px;
+  color: var(--ui-text);
 }
 .liquid-view-section-title {
   font-size: 11px;
@@ -749,33 +758,36 @@
 }
 .liquid-view-row {
   padding: 2px 4px 4px;
+  color: var(--ui-text);
 }
 .liquid-view-modes {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-.liquid-view-modes > button {
+.liquid-menu-options .liquid-view-modes > button {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-height: 36px;
   padding: 6px 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--ui-ink);
+  color: var(--ui-text);
   font: inherit;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
-.liquid-view-modes > button:hover {
-  background: rgba(15, 23, 42, 0.06);
+.liquid-menu-options .liquid-view-modes > button:hover {
+  background: var(--ui-wash);
+  color: var(--ui-text);
 }
-.liquid-view-modes > button[aria-checked='true'] {
-  background: rgba(14, 116, 144, 0.14);
-  color: var(--ui-accent);
+.liquid-menu-options .liquid-view-modes > button[aria-checked='true'] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
   font-weight: 600;
 }
 .liquid-view-modes > button > span {
@@ -797,7 +809,7 @@
   font-size: 12px;
   font-weight: 700;
   paint-order: stroke;
-  stroke: rgba(10, 16, 28, 0.8);
+  stroke: rgba(10, 16, 28, 0.85);
   stroke-width: 3px;
   stroke-linejoin: round;
 }
@@ -805,15 +817,21 @@
   position: absolute;
   top: 16px;
   right: 16px;
-  min-width: 180px;
+  min-width: 184px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: linear-gradient(155deg, rgba(16, 23, 38, 0.72), rgba(16, 23, 38, 0.56));
-  backdrop-filter: blur(8px) saturate(1.25);
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-  color: #f8fafc;
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 84%, transparent),
+    color-mix(in oklch, var(--ui-surface) 68%, transparent)
+  );
+  backdrop-filter: blur(14px) saturate(1.26);
+  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
+  box-shadow:
+    0 10px 28px rgb(0 12 24 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 22%);
+  color: var(--ui-text);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -822,17 +840,26 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  color: var(--ui-text);
 }
 .liquid-viz-ramp {
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1b2869 0%, #2476d8 22%, #1bd0c6 44%, #4ce072 64%, #f7d02c 82%, #f44324 100%);
+  background: linear-gradient(
+    90deg,
+    #1b2869 0%,
+    #2476d8 22%,
+    #1bd0c6 44%,
+    #4ce072 64%,
+    #f7d02c 82%,
+    #f44324 100%
+  );
 }
 .liquid-viz-ticks {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: rgba(248, 250, 252, 0.84);
+  color: var(--ui-muted);
 }
 .liquid-viz-force-keys {
   display: flex;
@@ -843,7 +870,7 @@
   font-weight: 600;
 }
 
-/* Top-left FPS counter + Graphics & Particles popover */
+/* Top-left FPS counter + Graphics & Particles popover — Liquid Glass */
 .liquid-perf-hud {
   position: absolute;
   top: 72px;
@@ -860,19 +887,27 @@
   gap: 7px;
   padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(155deg, rgba(16, 23, 38, 0.72), rgba(16, 23, 38, 0.54));
-  backdrop-filter: blur(8px) saturate(1.25);
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  color: #f8fafc;
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 84%, transparent),
+    color-mix(in oklch, var(--ui-surface) 66%, transparent)
+  );
+  backdrop-filter: blur(14px) saturate(1.26);
+  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  box-shadow:
+    0 6px 20px rgb(0 12 24 / 20%),
+    inset 0 1px 0 rgb(255 255 255 / 24%);
+  color: var(--ui-text);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: transform 120ms ease, background 150ms ease;
+  transition:
+    transform 120ms ease,
+    border-color 150ms ease;
 }
 .liquid-perf-chip:hover {
-  background: linear-gradient(155deg, rgba(22, 32, 52, 0.84), rgba(16, 23, 38, 0.68));
+  border-color: var(--ui-accent);
 }
 .liquid-perf-dot {
   width: 8px;
@@ -898,29 +933,34 @@
 .liquid-perf-fps {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--ui-text);
 }
 .liquid-perf-meta {
   font-size: 11px;
-  color: rgba(248, 250, 252, 0.76);
+  color: var(--ui-muted);
   font-variant-numeric: tabular-nums;
 }
 .liquid-perf-panel {
-  width: 276px;
+  width: 280px;
   max-height: calc(100dvh - 150px);
   overflow-y: auto;
   padding: 12px;
   border-radius: 16px;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.86), rgba(245, 248, 252, 0.76));
-  backdrop-filter: blur(10px) saturate(1.28);
-  -webkit-backdrop-filter: blur(10px) saturate(1.28);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklch, var(--ui-surface) 86%, transparent),
+    color-mix(in oklch, var(--ui-surface) 70%, transparent)
+  );
+  backdrop-filter: blur(14px) saturate(1.26);
+  -webkit-backdrop-filter: blur(14px) saturate(1.26);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 26%));
   box-shadow:
-    0 12px 32px rgba(15, 23, 42, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 14px 36px rgb(0 12 24 / 26%),
+    inset 0 1px 0 rgb(255 255 255 / 24%);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: var(--ui-ink);
+  color: var(--ui-text);
 }
 .liquid-perf-summary {
   display: grid;
@@ -928,7 +968,8 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.05);
+  background: color-mix(in oklch, var(--ui-text) 7%, transparent);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 55%, transparent);
 }
 .liquid-perf-summary > div {
   display: flex;
@@ -938,6 +979,7 @@
 .liquid-perf-summary strong {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  color: var(--ui-text);
 }
 .liquid-perf-summary span {
   font-size: 11px;
@@ -946,42 +988,58 @@
 .liquid-perf-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
-.liquid-perf-pills > button {
+.liquid-perf-pills > button,
+.liquid-menu-options .liquid-perf-pills > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 1 1 auto;
+  min-height: 32px;
   padding: 5px 8px;
   border-radius: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: rgba(255, 255, 255, 0.65);
-  color: var(--ui-ink);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 75%, transparent);
+  background: color-mix(in oklch, var(--ui-text) 6%, transparent);
+  color: var(--ui-text);
   font: inherit;
   font-size: 12px;
+  font-weight: 500;
+  text-align: center;
   cursor: pointer;
 }
-.liquid-perf-pills > button[aria-checked='true'] {
+.liquid-perf-pills > button:hover:not(:disabled),
+.liquid-menu-options .liquid-perf-pills > button:hover:not(:disabled) {
+  border-color: var(--ui-accent);
+  background: var(--ui-wash);
+  color: var(--ui-text);
+}
+.liquid-perf-pills > button[aria-checked='true'],
+.liquid-menu-options .liquid-perf-pills > button[aria-checked='true'] {
   background: var(--ui-accent);
   border-color: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent);
   font-weight: 600;
 }
 .liquid-perf-toggles {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 2px 2px;
+  padding: 2px;
+  color: var(--ui-text);
 }
 
-/* Fluides menu */
+/* Fluides menu — Liquid Glass (light + dark safe) */
 .liquid-fluids-menu[data-active='true'] > summary {
   color: var(--ui-accent);
 }
 .liquid-fluids-panel {
-  width: 284px;
+  width: 288px;
   max-height: calc(100dvh - 148px);
   overflow-y: auto;
   padding: 12px;
   gap: 10px;
+  color: var(--ui-text);
 }
 .liquid-fluids-section {
   display: flex;
@@ -1004,29 +1062,36 @@
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
-.liquid-fluids-grid > button {
+.liquid-fluids-panel .liquid-fluids-grid > button {
   display: flex;
   align-items: center;
   gap: 7px;
+  min-height: 42px;
   padding: 6px 8px;
   border-radius: 10px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: rgba(255, 255, 255, 0.68);
-  color: var(--ui-ink);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 75%, transparent);
+  background: color-mix(in oklch, var(--ui-text) 6%, transparent);
+  color: var(--ui-text);
   text-align: left;
   font: inherit;
   cursor: pointer;
 }
-.liquid-fluids-grid > button[aria-checked='true'] {
+.liquid-fluids-panel .liquid-fluids-grid > button:hover:not(:disabled) {
   border-color: var(--ui-accent);
-  background: rgba(14, 116, 144, 0.14);
+  background: var(--ui-wash);
+  color: var(--ui-text);
+}
+.liquid-fluids-panel .liquid-fluids-grid > button[aria-checked='true'] {
+  border-color: var(--ui-accent);
+  background: color-mix(in oklch, var(--ui-accent) 22%, transparent);
+  color: var(--ui-text);
 }
 .liquid-fluid-dot {
   width: 11px;
   height: 11px;
   border-radius: 50%;
   flex: 0 0 11px;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.18);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 22%);
 }
 .liquid-fluid-text {
   display: flex;
@@ -1035,6 +1100,7 @@
 }
 .liquid-fluid-text strong {
   font-size: 12px;
+  color: var(--ui-text);
 }
 .liquid-fluid-text small {
   font-size: 10px;
@@ -1045,10 +1111,14 @@
   flex-direction: column;
   gap: 3px;
   font-size: 12px;
-  color: var(--ui-ink);
+  color: var(--ui-text);
 }
 .liquid-fluid-slider input[type='range'] {
   width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   accent-color: var(--ui-accent);
 }
 .liquid-fluids-actions {
@@ -1074,9 +1144,11 @@
 .liquid-fluids-panel button.liquid-fluid-primary {
   border: 0;
   background: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent);
 }
 .liquid-fluids-panel button.liquid-fluid-primary:hover:not(:disabled) {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
   filter: brightness(1.08);
 }
 .liquid-fluids-panel button.liquid-fluid-primary:disabled {
@@ -1084,9 +1156,14 @@
   cursor: not-allowed;
 }
 .liquid-fluids-panel button.liquid-fluid-secondary {
-  border: 1px solid rgba(15, 23, 42, 0.16);
-  background: rgba(255, 255, 255, 0.82);
-  color: var(--ui-ink);
+  border: 1px solid color-mix(in oklch, var(--ui-line) 75%, transparent);
+  background: color-mix(in oklch, var(--ui-text) 7%, transparent);
+  color: var(--ui-text);
+}
+.liquid-fluids-panel button.liquid-fluid-secondary:hover:not(:disabled) {
+  border-color: var(--ui-accent);
+  background: var(--ui-wash);
+  color: var(--ui-text);
 }
 .liquid-fluids-panel button.liquid-fluid-secondary[aria-pressed='true'] {
   background: #e11d48;
@@ -1107,8 +1184,8 @@
   min-height: 24px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  border: 2px solid color-mix(in oklch, var(--ui-text) 45%, transparent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 32%);
   cursor: pointer;
 }
 .liquid-fluids-panel button.liquid-dye-swatch[data-selected='true'] {
@@ -1122,18 +1199,28 @@
 }
 .liquid-fluids-panel button.liquid-fluid-viz-btn {
   width: 100%;
-  border: 1px solid rgba(14, 116, 144, 0.28);
-  background: rgba(14, 116, 144, 0.1);
-  color: var(--ui-accent);
+  border: 1px solid color-mix(in oklch, var(--ui-accent) 45%, transparent);
+  background: color-mix(in oklch, var(--ui-accent) 14%, transparent);
+  color: var(--ui-text);
+}
+.liquid-fluids-panel button.liquid-fluid-viz-btn:hover:not(:disabled) {
+  border-color: var(--ui-accent);
+  background: color-mix(in oklch, var(--ui-accent) 22%, transparent);
+  color: var(--ui-text);
 }
 .liquid-fluids-panel button.liquid-fluid-viz-btn[aria-pressed='true'] {
   background: var(--ui-accent);
   border-color: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent);
+}
+.liquid-workshop:has(.liquid-menu[open]) .liquid-gesture-hint {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
 }
 @media (max-width: 520px) {
   .liquid-perf-hud {
-    top: 58px;
+    top: 72px;
     left: 10px;
   }
   .liquid-perf-meta {

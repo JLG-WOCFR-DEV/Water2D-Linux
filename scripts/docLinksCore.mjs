@@ -5,12 +5,17 @@ import path from 'node:path';
 export function repositoryFiles(root = process.cwd()) {
   return [
     ...new Set(
-      execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-        cwd: root,
-        encoding: 'utf8',
-      })
+      execFileSync(
+        'git',
+        ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '.', ':(exclude)prototypes'],
+        {
+          cwd: root,
+          encoding: 'utf8',
+          maxBuffer: 16 * 1024 * 1024,
+        },
+      )
         .split('\0')
-        .filter(Boolean),
+        .filter((file) => Boolean(file) && !file.startsWith('prototypes/')),
     ),
   ]
     .filter((file) => existsSync(path.join(root, file)))
