@@ -5,9 +5,12 @@ import type { ToolPointerEvent } from '../contracts/tools';
 import {
   DEFAULT_LIGHT,
   LIQUID_LIMITS,
+  type DyePigment,
+  type GraphicsSpec,
   type LightSpec,
   type LiquidCapability,
   type LiquidStatus,
+  type LiquidTier,
   type LiquidTool,
   type PlaybackRate,
   type ShakeSpec,
@@ -47,6 +50,8 @@ import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec, presetOf } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
+import { PerformanceHud } from './PerformanceHud';
+import { FluidsMenu } from './FluidsMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
@@ -100,9 +105,9 @@ export type GravityPresetId = (typeof ALL_GRAVITY_PRESETS)[number]['id'];
  */
 export type ShakePresetId = 'off' | 'vertical' | 'horizontal';
 const SHAKE_AMPLITUDE_METRES = 0.004;
-const FARADAY_AMPLITUDE_METRES = 0.003;
-/** The seed of the bench (`seed=0.03`): a 3 cm/s local upward kick that starts the subharmonic ~4 s sooner than noise. */
-export const FARADAY_SEED = { radiusMetres: 0.05, upMetresPerSecond: 0.03 } as const;
+const FARADAY_AMPLITUDE_METRES = 0.0065;
+/** Standing-wave seed for Faraday resonance: excites the subharmonic mode cleanly across the tank. */
+export const FARADAY_SEED = { radiusMetres: 0.06, upMetresPerSecond: 0.22 } as const;
 export { sloshFrequencyHz, waveFrequencyHz } from './forces';
 export function shakeSpecFor(id: ShakePresetId, lengthMetres: number, depthMetres: number): ShakeSpec | null {
   if (id === 'off') return null;
@@ -542,13 +547,49 @@ export function LiquidWorkshop({
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
   const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water' });
+  const [graphics, setGraphics] = useState<Required<GraphicsSpec>>({
+    caustics: true,
+    splashes: true,
+    ripples: true,
+    taa: true,
+    bloom: true,
+    waterLook: 'clear',
+    renderScale: 'auto',
+  });
+  const [pourRateLps, setPourRateLps] = useState(POUR_RATE_LITRES_PER_SECOND);
+  const [pourDoseMl, setPourDoseMl] = useState(200);
+  const [tapFraction, setTapFraction] = useState(0.5);
+  const [tapShown, setTapShown] = useState(false);
+  const doseTimer = useRef<number | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
     setView(next);
     runtime?.setView?.(next);
   };
+  const applyGraphicsSpec = (patch: GraphicsSpec) => {
+    setGraphics((prev) => {
+      const next: Required<GraphicsSpec> = { ...prev, ...patch };
+      runtime?.setGraphics?.(next);
+      return next;
+    });
+  };
+  const changeTier = (tier: LiquidTier) => {
+    saveTierPreference(tier);
+    restart();
+  };
   useEffect(() => {
     if (runtime) runtime.setView?.(view);
   }, [runtime, view]);
+  useEffect(() => {
+    if (runtime && status?.phase === 'ready' && runtime.graphics) {
+      setGraphics(runtime.graphics());
+    }
+  }, [runtime, status?.phase]);
+  useEffect(
+    () => () => {
+      if (doseTimer.current !== null) window.clearTimeout(doseTimer.current);
+    },
+    [],
+  );
   const [underwater, setUnderwater] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
@@ -866,12 +907,12 @@ export function LiquidWorkshop({
   // A directed nozzle (P8 Fontaine) replaces the tap: the jet leaves the wall, not a spout.
   useEffect(() => {
     runtime?.setTap(
-      (tools.includes('pour') && !nozzle) ||
+      ((tools.includes('pour') || tapShown) && !nozzle) ||
         (import.meta.env.DEV && new URLSearchParams(location.search).has('tap'))
-        ? 0.5
+        ? tapFraction
         : null,
     );
-  }, [runtime, tools, nozzle]);
+  }, [runtime, tools, nozzle, tapFraction, tapShown]);
   // G7: the renderer draws a rim on the selected object (an id still being added is ignored until it exists).
   useEffect(() => {
     if (runtime && status?.phase === 'ready')
@@ -887,16 +928,29 @@ export function LiquidWorkshop({
     const preset = ALL_GRAVITY_PRESETS.find((candidate) => candidate.id === id)!;
     if (runtimeRef.current?.setGravity(preset.gravity).ok) setGravity(id);
   };
-  // Faraday waves grow from a disturbance; the bench's small upward kick, a third of the way along the tank.
+  // Faraday waves grow from a standing-wave disturbance: opposing vertical kicks excite the subharmonic mode right away.
   const seedFaraday = () => {
     const tank = scene.tank.bounds,
-      depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1];
-    runtimeRef.current?.command({
-      kind: 'impulse',
-      centerMetres: [tank.min[0] + 0.32 * (tank.max[0] - tank.min[0]), tank.min[1] + 0.75 * depth, 0.03],
-      radiusMetres: FARADAY_SEED.radiusMetres,
-      deltaVelocityMPerSecond: [0, FARADAY_SEED.upMetresPerSecond, 0],
-    });
+      spanX = tank.max[0] - tank.min[0],
+      spanZ = tank.max[2] - tank.min[2],
+      depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1],
+      y = tank.min[1] + 0.65 * depth,
+      cx = (tank.min[0] + tank.max[0]) * 0.5,
+      cz = (tank.min[2] + tank.max[2]) * 0.5;
+    const kicks: readonly [number, number, number][] = [
+      [cx - 0.25 * spanX, cz, FARADAY_SEED.upMetresPerSecond],
+      [cx + 0.25 * spanX, cz, -FARADAY_SEED.upMetresPerSecond],
+      [cx, cz + 0.26 * spanZ, FARADAY_SEED.upMetresPerSecond * 0.72],
+      [cx, cz - 0.26 * spanZ, -FARADAY_SEED.upMetresPerSecond * 0.72],
+    ];
+    for (const [x, z, vy] of kicks) {
+      runtimeRef.current?.command({
+        kind: 'impulse',
+        centerMetres: [x, y, z],
+        radiusMetres: FARADAY_SEED.radiusMetres,
+        deltaVelocityMPerSecond: [0, vy, 0],
+      });
+    }
   };
   const seeded = useRef(false);
   useEffect(() => {
@@ -928,24 +982,84 @@ export function LiquidWorkshop({
     const initial = nightPoolLightSpec(scene.tank.bounds);
     if (runtimeRef.current?.setLight(initial).ok) setLight(initial);
   }, [status?.phase, runtime, scene.id]);
+  const safePourOrigin = (outlet: Vec3): Vec3 => {
+    const tank = scene.tank.bounds;
+    const padX = Math.min(0.025, (tank.max[0] - tank.min[0]) * 0.15);
+    const padZ = Math.min(0.025, (tank.max[2] - tank.min[2]) * 0.15);
+    return [
+      Math.max(tank.min[0] + padX, Math.min(tank.max[0] - padX, outlet[0])),
+      Math.max(tank.min[1] + 0.03, Math.min(tank.max[1] - 0.02, outlet[1])),
+      Math.max(tank.min[2] + padZ, Math.min(tank.max[2] - padZ, outlet[2])),
+    ];
+  };
   const togglePour = () => {
     const instance = runtimeRef.current;
     if (!instance) return;
+    if (doseTimer.current !== null) {
+      window.clearTimeout(doseTimer.current);
+      doseTimer.current = null;
+    }
     if (pourId) {
       instance.stopPour(pourId);
       return;
+    }
+    if (!nozzle && !instance.tapOutlet()) {
+      setTapShown(true);
+      instance.setTap(tapFraction);
     }
     const outlet = instance.tapOutlet();
     if (!nozzle && !outlet) return;
     const result = instance.pour(
       nozzle ?? {
         materialId: pourMaterial,
-        positionMetres: outlet!,
-        rateLitresPerSecond: POUR_RATE_LITRES_PER_SECOND,
+        positionMetres: safePourOrigin(outlet!),
+        rateLitresPerSecond: pourRateLps,
       },
     );
     if (!result.ok)
       notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
+  };
+  const pourDose = () => {
+    const instance = runtimeRef.current;
+    if (!instance || pourId) return;
+    if (!nozzle && !instance.tapOutlet()) {
+      setTapShown(true);
+      instance.setTap(tapFraction);
+    }
+    const outlet = instance.tapOutlet();
+    if (!outlet) return;
+    const result = instance.pour({
+      materialId: pourMaterial,
+      positionMetres: safePourOrigin(outlet),
+      rateLitresPerSecond: pourRateLps,
+    });
+    if (!result.ok) {
+      notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
+      return;
+    }
+    const id = result.value;
+    const durationMs = Math.max(160, Math.round((pourDoseMl / (pourRateLps * 1000)) * 1000));
+    if (doseTimer.current !== null) window.clearTimeout(doseTimer.current);
+    doseTimer.current = window.setTimeout(() => {
+      doseTimer.current = null;
+      runtimeRef.current?.stopPour(id);
+    }, durationMs);
+  };
+  const dropInk = (dropPigment: DyePigment) => {
+    const instance = runtimeRef.current;
+    if (!instance) return;
+    const tank = scene.tank.bounds;
+    const level = scene.initialFluidRegions?.[0]?.bounds.max[1] ?? (tank.min[1] + tank.max[1]) * 0.5;
+    instance.paintDye({
+      positionMetres: [
+        tank.min[0] + (tank.max[0] - tank.min[0]) * tapFraction,
+        Math.max(tank.min[1] + INK_DROP.radiusMetres, level - INK_DROP.depthMetres),
+        (tank.min[2] + tank.max[2]) * 0.5,
+      ],
+      radiusMetres: INK_DROP.radiusMetres * 1.15,
+      pigment: dropPigment,
+      amount: INK_DROP.amount,
+    });
   };
   const toggleSound = async () => {
     const instance = runtimeRef.current;
@@ -1995,6 +2109,34 @@ export function LiquidWorkshop({
           ),
         visible.includes('light') &&
           h(LightMenu, { light, tankBounds: scene.tank.bounds, disabled: !ready, apply: applyLightSpec }),
+        scene.world.tankShape !== 'sphere' &&
+          !nozzle &&
+          h(FluidsMenu, {
+            material: pourMaterial,
+            rateLps: pourRateLps,
+            doseMl: pourDoseMl,
+            tapFraction,
+            pouring: pourId !== null,
+            empty: pourEmpty,
+            remainingMl: runtime?.stats ? runtime.stats().remainingLitres * 1000 : null,
+            canPour: scene.world.tankShape !== 'sphere',
+            canDye: (status?.capabilities ?? []).includes('dye'),
+            pigment,
+            viz: view.viz,
+            disabled: !ready,
+            onMaterialChange: setPourMaterial,
+            onRateChange: setPourRateLps,
+            onDoseChange: setPourDoseMl,
+            onTapFractionChange: (f) => {
+              setTapFraction(f);
+              setTapShown(true);
+            },
+            onPourDose: pourDose,
+            onTogglePour: togglePour,
+            onPigmentChange: setPigment,
+            onDropInk: dropInk,
+            onTogglePhaseViz: () => applyViewSpec({ ...view, viz: view.viz === 'phases' ? 'water' : 'phases' }),
+          }),
         h(ViewMenu, { view, disabled: !ready, onChange: applyViewSpec }),
         overflowedMl !== null &&
           h(
@@ -2124,6 +2266,14 @@ export function LiquidWorkshop({
     ),
 
     forces.overlays,
+    h(PerformanceHud, {
+      runtime,
+      ready,
+      graphics,
+      isBowl: scene.world.tankShape === 'sphere',
+      onGraphicsChange: applyGraphicsSpec,
+      onTierChange: changeTier,
+    }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
     markedRegion && challengeOpen && h(RegionMark, { runtime, ready, region: markedRegion }),

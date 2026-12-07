@@ -230,7 +230,7 @@ describe('P4 shake presets follow the scene', async () => {
     const spec = shakeSpecFor('vertical', 0.6, 0.06)!;
     expect(spec.axis).toBe('y');
     expect(spec.frequencyHz).toBeCloseTo(4.2, 1);
-    expect(spec.amplitudeMetres).toBe(0.003);
+    expect(spec.amplitudeMetres).toBe(0.0065);
     expect(shakeSpecFor('off', 0.6, 0.06)).toBeNull();
   });
 });

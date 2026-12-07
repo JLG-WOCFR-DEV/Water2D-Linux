@@ -1,0 +1,234 @@
+import { h } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { GraphicsSpec, LiquidRuntimeHandle, LiquidTier, RuntimeStats, WaterLookId } from '../liquid/api';
+import { Switch } from './primitives';
+import { ui } from './state';
+
+const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
+
+const TIER_OPTIONS: readonly { readonly id: LiquidTier; readonly fr: string; readonly en: string; readonly count: string }[] = [
+  { id: 'low', fr: 'Léger', en: 'Light', count: '32 k' },
+  { id: 'default', fr: 'Standard', en: 'Standard', count: '65 k' },
+  { id: 'high', fr: 'Haute', en: 'High', count: '262 k' },
+];
+
+const SCALE_OPTIONS: readonly { readonly id: 'auto' | number; readonly label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 0.65, label: '65 %' },
+  { id: 0.8, label: '80 %' },
+  { id: 1, label: '100 %' },
+];
+
+const LOOK_OPTIONS: readonly { readonly id: WaterLookId; readonly fr: string; readonly en: string }[] = [
+  { id: 'clear', fr: 'Claire', en: 'Clear' },
+  { id: 'aquarium', fr: 'Aquarium', en: 'Aquarium' },
+  { id: 'pool', fr: 'Piscine', en: 'Pool' },
+  { id: 'sea', fr: 'Mer', en: 'Sea' },
+];
+
+function formatParticles(n: number): string {
+  if (n >= 1000) return `${Math.round(n / 1000)} k`;
+  return String(n);
+}
+
+export interface PerformanceHudProps {
+  readonly runtime: LiquidRuntimeHandle | null;
+  readonly ready: boolean;
+  readonly graphics: Required<GraphicsSpec>;
+  readonly isBowl: boolean;
+  readonly onGraphicsChange: (patch: GraphicsSpec) => void;
+  readonly onTierChange: (tier: LiquidTier) => void;
+}
+
+export function PerformanceHud({
+  runtime,
+  ready,
+  graphics,
+  isBowl,
+  onGraphicsChange,
+  onTierChange,
+}: PerformanceHudProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [stats, setStats] = useState<RuntimeStats | null>(null);
+
+  useEffect(() => {
+    if (!runtime || !ready || !runtime.stats) return;
+    const read = () => setStats(runtime.stats!());
+    read();
+    const timer = window.setInterval(read, 350);
+    return () => window.clearInterval(timer);
+  }, [runtime, ready]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (host.current && !host.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const fps = stats ? Math.round(stats.fps) : 0;
+  const health = fps >= 50 ? 'good' : fps >= 30 ? 'warn' : 'low';
+  const activeTier = stats?.tier ?? 'default';
+
+  return h(
+    'div',
+    { ref: host, class: 'liquid-perf-hud' },
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'liquid-perf-chip',
+        'aria-expanded': open,
+        'aria-label': say('Performances et options graphiques', 'Performance and graphics settings'),
+        title: say('Compteur FPS et réglages graphiques / particules', 'FPS counter & graphics / particle settings'),
+        onClick: () => setOpen((v) => !v),
+      },
+      h('span', { class: `liquid-perf-dot liquid-perf-dot-${ready ? health : 'idle'}`, 'aria-hidden': true }),
+      h('span', { class: 'liquid-perf-fps' }, ready && stats ? `${fps} FPS` : '— FPS'),
+      ready &&
+        stats &&
+        h(
+          'span',
+          { class: 'liquid-perf-meta' },
+          `${stats.frameMs.toFixed(1)} ms · ${formatParticles(stats.particles)}`,
+        ),
+    ),
+    open &&
+      h(
+        'div',
+        {
+          class: 'liquid-perf-panel',
+          role: 'dialog',
+          'aria-label': say('Graphismes et simulation', 'Graphics and simulation'),
+        },
+        stats &&
+          h(
+            'div',
+            { class: 'liquid-perf-summary' },
+            h(
+              'div',
+              null,
+              h('strong', null, `${stats.fps.toFixed(1)} FPS`),
+              h('span', null, `${stats.frameMs.toFixed(1)} ms/frame`),
+            ),
+            h(
+              'div',
+              null,
+              h('strong', null, `${stats.particles.toLocaleString()} p.`),
+              h('span', null, `${Math.round(stats.renderScale * 100)} % rés.`),
+            ),
+          ),
+        h('div', { class: 'liquid-view-section-title' }, say('Particules (rechargement)', 'Particles (reloads)')),
+        h(
+          'div',
+          { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Nombre de particules', 'Particle count') },
+          TIER_OPTIONS.map((t) =>
+            h(
+              'button',
+              {
+                key: t.id,
+                type: 'button',
+                role: 'radio',
+                'aria-checked': activeTier === t.id,
+                disabled: !ready,
+                onClick: () => {
+                  if (activeTier !== t.id) {
+                    setOpen(false);
+                    onTierChange(t.id);
+                  }
+                },
+              },
+              `${say(t.fr, t.en)} · ${t.count}`,
+            ),
+          ),
+        ),
+        h('div', { class: 'liquid-view-section-title' }, say('Échelle de rendu', 'Render scale')),
+        h(
+          'div',
+          { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Échelle de rendu', 'Render scale') },
+          SCALE_OPTIONS.map((opt) => {
+            const active =
+              opt.id === 'auto'
+                ? graphics.renderScale === 'auto'
+                : typeof graphics.renderScale === 'number' && Math.abs(graphics.renderScale - opt.id) < 0.03;
+            return h(
+              'button',
+              {
+                key: String(opt.id),
+                type: 'button',
+                role: 'radio',
+                'aria-checked': active,
+                disabled: !ready,
+                onClick: () => onGraphicsChange({ renderScale: opt.id }),
+              },
+              opt.label,
+            );
+          }),
+        ),
+        h('div', { class: 'liquid-view-section-title' }, say('Options graphiques', 'Graphics options')),
+        h(
+          'div',
+          { class: 'liquid-perf-toggles' },
+          h(Switch, {
+            label: say('Caustiques', 'Caustics'),
+            checked: !isBowl && graphics.caustics,
+            disabled: !ready || isBowl,
+            onChange: (checked) => onGraphicsChange({ caustics: checked }),
+          }),
+          h(Switch, {
+            label: say('Mousse & bulles', 'Foam & bubbles'),
+            checked: !isBowl && graphics.splashes,
+            disabled: !ready || isBowl,
+            onChange: (checked) => onGraphicsChange({ splashes: checked }),
+          }),
+          h(Switch, {
+            label: say('Micro-rides', 'Micro-ripples'),
+            checked: !isBowl && graphics.ripples,
+            disabled: !ready || isBowl,
+            onChange: (checked) => onGraphicsChange({ ripples: checked }),
+          }),
+          h(Switch, {
+            label: say('Antialiasing (TAA)', 'Antialiasing (TAA)'),
+            checked: graphics.taa,
+            disabled: !ready,
+            onChange: (checked) => onGraphicsChange({ taa: checked }),
+          }),
+          h(Switch, {
+            label: 'Bloom',
+            checked: graphics.bloom,
+            disabled: !ready,
+            onChange: (checked) => onGraphicsChange({ bloom: checked }),
+          }),
+        ),
+        h('div', { class: 'liquid-view-section-title' }, say('Aspect de l’eau', 'Water look')),
+        h(
+          'div',
+          { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Aspect de l’eau', 'Water look') },
+          LOOK_OPTIONS.map((l) =>
+            h(
+              'button',
+              {
+                key: l.id,
+                type: 'button',
+                role: 'radio',
+                'aria-checked': graphics.waterLook === l.id,
+                disabled: !ready,
+                onClick: () => onGraphicsChange({ waterLook: l.id }),
+              },
+              say(l.fr, l.en),
+            ),
+          ),
+        ),
+      ),
+  );
+}

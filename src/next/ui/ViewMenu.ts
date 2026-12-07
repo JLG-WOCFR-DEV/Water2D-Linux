@@ -52,6 +52,15 @@ const VIZ_MODES: readonly {
     minEn: '0 s⁻¹',
     maxEn: '26 s⁻¹',
   },
+  {
+    id: 'phases',
+    fr: 'Fluides & phases',
+    en: 'Fluids & phases',
+    minFr: '',
+    maxFr: '',
+    minEn: '',
+    maxEn: '',
+  },
 ];
 
 export interface ViewMenuProps {
@@ -257,13 +266,23 @@ export function PhysicsOverlay({
       'div',
       { class: 'liquid-viz-legend' },
       h('div', { class: 'liquid-viz-legend-title' }, say(meta.fr, meta.en)),
-      h('div', { class: 'liquid-viz-ramp' }),
-      h(
-        'div',
-        { class: 'liquid-viz-ticks' },
-        h('span', null, say(meta.minFr, meta.minEn)),
-        h('span', null, say(meta.maxFr, meta.maxEn)),
-      ),
+      viz !== 'phases' && h('div', { class: 'liquid-viz-ramp' }),
+      viz !== 'phases' &&
+        h(
+          'div',
+          { class: 'liquid-viz-ticks' },
+          h('span', null, say(meta.minFr, meta.minEn)),
+          h('span', null, say(meta.maxFr, meta.maxEn)),
+        ),
+      viz === 'phases' &&
+        h(
+          'div',
+          { class: 'liquid-viz-force-keys' },
+          h('span', { style: 'color:#38bdf8' }, say('● Eau', '● Water')),
+          h('span', { style: 'color:#818cf8' }, say('● Salée', '● Salt')),
+          h('span', { style: 'color:#facc15' }, say('● Huile', '● Oil')),
+          h('span', { style: 'color:#fb923c' }, say('● Miel', '● Honey')),
+        ),
       viz === 'forces' &&
         h(
           'div',

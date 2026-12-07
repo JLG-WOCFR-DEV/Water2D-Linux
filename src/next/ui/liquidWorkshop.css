@@ -842,3 +842,301 @@
   font-size: 11px;
   font-weight: 600;
 }
+
+/* Top-left FPS counter + Graphics & Particles popover */
+.liquid-perf-hud {
+  position: absolute;
+  top: 72px;
+  left: 16px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.liquid-perf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(155deg, rgba(16, 23, 38, 0.72), rgba(16, 23, 38, 0.54));
+  backdrop-filter: blur(8px) saturate(1.25);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 120ms ease, background 150ms ease;
+}
+.liquid-perf-chip:hover {
+  background: linear-gradient(155deg, rgba(22, 32, 52, 0.84), rgba(16, 23, 38, 0.68));
+}
+.liquid-perf-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+}
+.liquid-perf-dot-good {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}
+.liquid-perf-dot-warn {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+}
+.liquid-perf-dot-low {
+  background: #fb7185;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.7);
+}
+.liquid-perf-dot-idle {
+  background: #94a3b8;
+}
+.liquid-perf-fps {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.liquid-perf-meta {
+  font-size: 11px;
+  color: rgba(248, 250, 252, 0.76);
+  font-variant-numeric: tabular-nums;
+}
+.liquid-perf-panel {
+  width: 276px;
+  max-height: calc(100dvh - 150px);
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.86), rgba(245, 248, 252, 0.76));
+  backdrop-filter: blur(10px) saturate(1.28);
+  -webkit-backdrop-filter: blur(10px) saturate(1.28);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ui-ink);
+}
+.liquid-perf-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.05);
+}
+.liquid-perf-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.liquid-perf-summary strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.liquid-perf-summary span {
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+.liquid-perf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.liquid-perf-pills > button {
+  flex: 1 1 auto;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.liquid-perf-pills > button[aria-checked='true'] {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.liquid-perf-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 2px;
+}
+
+/* Fluides menu */
+.liquid-fluids-menu[data-active='true'] > summary {
+  color: var(--ui-accent);
+}
+.liquid-fluids-panel {
+  width: 284px;
+  max-height: calc(100dvh - 148px);
+  overflow-y: auto;
+  padding: 12px;
+  gap: 10px;
+}
+.liquid-fluids-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.liquid-fluids-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.liquid-fluids-reserve {
+  font-size: 11px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.liquid-fluids-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.liquid-fluids-grid > button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--ui-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.liquid-fluids-grid > button[aria-checked='true'] {
+  border-color: var(--ui-accent);
+  background: rgba(14, 116, 144, 0.14);
+}
+.liquid-fluid-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: 0 0 11px;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.18);
+}
+.liquid-fluid-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.liquid-fluid-text strong {
+  font-size: 12px;
+}
+.liquid-fluid-text small {
+  font-size: 10px;
+  color: var(--ui-muted);
+}
+.liquid-fluid-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--ui-ink);
+}
+.liquid-fluid-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--ui-accent);
+}
+.liquid-fluids-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.liquid-fluids-panel button.liquid-fluid-primary,
+.liquid-fluids-panel button.liquid-fluid-secondary,
+.liquid-fluids-panel button.liquid-fluid-viz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 7px 10px;
+  min-height: 34px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.liquid-fluids-panel button.liquid-fluid-primary {
+  border: 0;
+  background: var(--ui-accent);
+  color: #fff;
+}
+.liquid-fluids-panel button.liquid-fluid-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.liquid-fluids-panel button.liquid-fluid-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.liquid-fluids-panel button.liquid-fluid-secondary {
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ui-ink);
+}
+.liquid-fluids-panel button.liquid-fluid-secondary[aria-pressed='true'] {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #fff;
+}
+.liquid-dye-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.liquid-fluids-panel button.liquid-dye-swatch {
+  flex: 0 0 24px;
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+}
+.liquid-fluids-panel button.liquid-dye-swatch[data-selected='true'] {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.liquid-dye-row button.liquid-fluid-secondary {
+  margin-left: auto;
+  padding: 5px 10px;
+  min-height: 28px;
+}
+.liquid-fluids-panel button.liquid-fluid-viz-btn {
+  width: 100%;
+  border: 1px solid rgba(14, 116, 144, 0.28);
+  background: rgba(14, 116, 144, 0.1);
+  color: var(--ui-accent);
+}
+.liquid-fluids-panel button.liquid-fluid-viz-btn[aria-pressed='true'] {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: #fff;
+}
+@media (max-width: 520px) {
+  .liquid-perf-hud {
+    top: 58px;
+    left: 10px;
+  }
+  .liquid-perf-meta {
+    display: none;
+  }
+}

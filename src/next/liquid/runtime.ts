@@ -56,6 +56,9 @@ import {
   type ViewSpec,
   type PhysicsVizMode,
   type ForceArrow,
+  type GraphicsSpec,
+  type RuntimeStats,
+  type WaterLookId,
   type PourRequest,
   type DyeRequest,
   type LiquidEvent,
@@ -186,7 +189,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
+  private activeTier: LiquidTier = 'default';
   private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water' };
+  private graphicsSpec: Required<GraphicsSpec> = {
+    caustics: true,
+    splashes: true,
+    ripples: true,
+    taa: true,
+    bloom: true,
+    waterLook: 'clear',
+    renderScale: 'auto',
+  };
+  private smoothedFrameMs = 16.67;
   /** Gravity fields in force (scene, then `setFields`); the interface aims stirs at the water ball they make. */
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
@@ -313,6 +327,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(
           (name) => TIERS[name].targetParticles === tier.targetParticles,
         ) ?? selected;
+      this.activeTier = tierName;
       this.pace = new PaceGovernor(tierName);
       let throttleMs = 0;
       if (import.meta.env.DEV) {
@@ -443,6 +458,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       applyLight(renderer, this.lightSpec);
       renderer.diorama = this.viewSpec.diorama;
       renderer.vizMode = this.viewSpec.viz;
+      this.graphicsSpec = {
+        caustics: renderer.caustics,
+        splashes: renderer.splashes,
+        ripples: renderer.ripples,
+        taa: renderer.taa,
+        bloom: renderer.bloom,
+        waterLook: renderer.look as WaterLookId,
+        renderScale: this.dynamicScale ? 'auto' : this.renderScale,
+      };
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
       renderer.bowl = this.options.scene.world.tankShape === 'sphere';
       // Spray, foam, bubbles and ripples know the box tank only: in the round bowl they would be drawn through the glass.
@@ -725,6 +749,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (this.disposed || this.current.phase !== 'ready' || !this.sim) return;
     const elapsed = Math.max(0, (now - this.last) / 1000);
     this.last = now;
+    if (elapsed > 0.001 && elapsed < 0.25) {
+      this.smoothedFrameMs = this.smoothedFrameMs * 0.88 + elapsed * 1000 * 0.12;
+    }
     if (this.dynamicScale) this.setRenderScale(this.dynamicScale.sample(elapsed * 1000));
     let quanta = this.pendingSteps;
     this.pendingSteps = 0;
@@ -1127,6 +1154,58 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   view(): Required<ViewSpec> {
     return this.viewSpec;
+  }
+  graphics(): Required<GraphicsSpec> {
+    return this.graphicsSpec;
+  }
+  setGraphics(spec: GraphicsSpec): void {
+    const next: Required<GraphicsSpec> = {
+      caustics: spec.caustics ?? this.graphicsSpec.caustics,
+      splashes: spec.splashes ?? this.graphicsSpec.splashes,
+      ripples: spec.ripples ?? this.graphicsSpec.ripples,
+      taa: spec.taa ?? this.graphicsSpec.taa,
+      bloom: spec.bloom ?? this.graphicsSpec.bloom,
+      waterLook: spec.waterLook ?? this.graphicsSpec.waterLook,
+      renderScale: spec.renderScale ?? this.graphicsSpec.renderScale,
+    };
+    this.graphicsSpec = next;
+    if (this.renderer) {
+      const bowl = this.options.scene.world.tankShape === 'sphere';
+      this.renderer.caustics = !bowl && next.caustics;
+      this.renderer.splashes = !bowl && next.splashes;
+      this.renderer.ripples = !bowl && next.ripples;
+      this.renderer.taa = next.taa;
+      this.renderer.bloom = next.bloom;
+      this.renderer.look = next.waterLook;
+    }
+    if (next.renderScale === 'auto') {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const ceiling = Math.min(1, 1 / dpr);
+      this.dynamicScale = new DynamicRenderScale(ceiling);
+      this.setRenderScale(ceiling);
+    } else if (Number.isFinite(next.renderScale)) {
+      this.dynamicScale = null;
+      this.setRenderScale(Math.max(0.4, Math.min(1, next.renderScale)));
+    }
+  }
+  stats(): RuntimeStats {
+    const sim = this.sim;
+    const dx = sim?.layout.dxMetres ?? 0.015;
+    const pLitres = (dx ** 3 / 8) * 1000;
+    const pour = sim?.pourState();
+    const remaining = pour ? pour.remainingParticles : 0;
+    const active = sim ? sim.count : 0;
+    const capacity = active + remaining;
+    const frameMs = Math.max(1, this.smoothedFrameMs);
+    return {
+      fps: Math.round((1000 / frameMs) * 10) / 10,
+      frameMs: Math.round(frameMs * 10) / 10,
+      particles: active,
+      maxParticles: capacity,
+      remainingLitres: Math.max(0, remaining * pLitres),
+      tier: this.activeTier,
+      renderScale: this.renderScale,
+    };
   }
   /** P6 underwater: the camera dives into the water (a point below the resting level, in the tank's frame) or surfaces. */
   setUnderwater(on: boolean): void {

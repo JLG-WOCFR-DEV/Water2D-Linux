@@ -40,18 +40,56 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   let d = dims();
   if (any(id >= d)) { return; }
   let rest = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
-  let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
+  let nObs = min(u32(F.obstacleCount.x), MAX_OBSTACLES);
+  var nearMask = 0u;
+  let myPos = F.volumeMin.xyz + (vec3f(id) + 0.5) * F.volumeMin.w;
+  if (nObs > 0u) {
+    let pad = 2.6 * F.volumeMin.w;
+    for (var o = 0u; o < nObs; o++) {
+      if (all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz + pad)) {
+        nearMask |= (1u << o);
+      }
+    }
+  }
   var sum = 0.0;
   var momentum = vec3f(0.0);
-  for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
+  if (nearMask == 0u) {
+    let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
+    for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
+      let c = foldedVoxel(vec3i(id) + vec3i(i, j, k));
+      let tap = taps[i + 2] * taps[j + 2] * taps[k + 2];
+      let slot = voxelIndex(c) * 4u;
+      sum += tap * f32(atomicLoad(&densityAcc[slot]));
+      momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
+    }}}
+    let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
+    textureStore(volumeOut, vec3i(id), vec4f(sum / (4096.0 * rest), velocity));
+    return;
+  }
+  // Near fixed stone/basin obstacles: normalized 3x3x3 convolution testing only the local obstacle bitmask.
+  // Keeps water dead flat up to every stone wall & floor without bleeding across thin walls or hurting frame rate.
+  let taps3 = array<f32, 3>(1.0, 2.0, 1.0);
+  var weightSum = 0.0;
+  for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
     let c = foldedVoxel(vec3i(id) + vec3i(i, j, k));
-    let tap = taps[i + 2] * taps[j + 2] * taps[k + 2];
+    let tapPos = F.volumeMin.xyz + (vec3f(c) + 0.5) * F.volumeMin.w;
+    var blocked = false;
+    for (var o = 0u; o < nObs; o++) {
+      if ((nearMask & (1u << o)) == 0u) { continue; }
+      if (all(abs(obstacleLocal(o, tapPos)) <= F.obstacles[3u * o + 1u].xyz - 0.05 * F.volumeMin.w)) {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked) { continue; }
+    let tap = taps3[i + 1] * taps3[j + 1] * taps3[k + 1];
+    weightSum += tap;
     let slot = voxelIndex(c) * 4u;
     sum += tap * f32(atomicLoad(&densityAcc[slot]));
     momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
   }}}
-  // Fluid velocity (m/s) for foam and bubbles: blurred momentum over blurred weight.
   let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
-  textureStore(volumeOut, vec3i(id), vec4f(sum / (4096.0 * rest), velocity));
+  let densityVal = select(0.0, sum / (max(weightSum, 1.0) * rest), weightSum > 0.5);
+  textureStore(volumeOut, vec3i(id), vec4f(densityVal, velocity));
 }
 

@@ -18,7 +18,7 @@
   "gravityMPerSecond2": [0, -9.81, 0],
   "gravityFields": [],
   "tankMotion": {
-    "shake": { "axis": "y", "amplitudeMetres": 0.003, "frequencyHz": 4.2 },
+    "shake": { "axis": "y", "amplitudeMetres": 0.0065, "frequencyHz": 4.2 },
     "rotationRadiansPerSecond": 0
   },
   "colliders": [],

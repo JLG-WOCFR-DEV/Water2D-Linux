@@ -222,12 +222,32 @@ export type RoomAmbiance = 'day' | 'night';
 
 export const MAX_WATER_LIGHTS = 6 as const;
 
-export type PhysicsVizMode = 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity';
+export type DyePigment = 'cyan' | 'magenta' | 'yellow';
+export type PhysicsVizMode = 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases';
+export type WaterLookId = 'clear' | 'aquarium' | 'pool' | 'sea';
 export interface ViewSpec {
   /** Glass-free diorama view: hides the aquarium glass panes and frame, leaving only the living water volume. */
   readonly diorama?: boolean;
   /** Scientific field overlay inside the water volume. */
   readonly viz?: PhysicsVizMode;
+}
+export interface GraphicsSpec {
+  readonly caustics?: boolean;
+  readonly splashes?: boolean;
+  readonly ripples?: boolean;
+  readonly taa?: boolean;
+  readonly bloom?: boolean;
+  readonly waterLook?: WaterLookId;
+  readonly renderScale?: 'auto' | number;
+}
+export interface RuntimeStats {
+  readonly fps: number;
+  readonly frameMs: number;
+  readonly particles: number;
+  readonly maxParticles: number;
+  readonly remainingLitres: number;
+  readonly tier: 'low' | 'default' | 'high';
+  readonly renderScale: number;
 }
 export interface ForceArrow {
   readonly id: string;
@@ -357,6 +377,11 @@ export interface LiquidRuntimeHandle {
   view?(): Required<ViewSpec>;
   /** Projected 2D force/velocity arrows for the physics Forces overlay. */
   forceVectors?(): readonly ForceArrow[];
+  /** Live graphics & render-scale settings. */
+  graphics?(): Required<GraphicsSpec>;
+  setGraphics?(spec: GraphicsSpec): void;
+  /** Live performance & particle telemetry for the top-left HUD. */
+  stats?(): RuntimeStats;
   /** PNG of the last rendered image, excluding interface elements. */
   captureImage(): Promise<Result<Blob>>;
   /** Starts the tap using a catalog material; the finite reservoir returns budget when exhausted. */

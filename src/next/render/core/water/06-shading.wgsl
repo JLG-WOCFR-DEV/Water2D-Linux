@@ -81,12 +81,12 @@ fn causticRGB(p: vec3f) -> vec3f {
   let sunXZ = lightDirection().xz;
   let sunLen = length(sunXZ);
   let dir = select(vec2f(0.707, 0.707), sunXZ / max(sunLen, 1e-4), sunLen > 1e-3);
-  let disp = dir * (2.1 / vec2f(textureDimensions(causticMap)));
+  let disp = dir * (0.95 / vec2f(textureDimensions(causticMap)));
   let g = causticTap(uv);
   let r = causticTap(uv + disp);
   let b = causticTap(uv - disp);
-  let chroma = clamp(abs(r - b) * 0.9, 0.0, 1.0);
-  return mix(vec3f(g), vec3f(r, g, b), 0.72 + 0.28 * chroma);
+  let chroma = clamp(abs(r - b) * 0.7, 0.0, 1.0);
+  return mix(vec3f(g), vec3f(r, g, b), 0.45 + 0.35 * chroma);
 }
 fn causticTint(p: vec3f) -> vec3f { return mix(vec3f(1.0), causticRGB(p), F.floorTiles.w); }
 const MAX_WATER_LIGHTS_WGSL = 6u;
@@ -707,6 +707,30 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
     let gDir = select(vec3f(0.0, -1.0, 0.0), gVec / max(gMag, 1e-4), gMag > 0.05);
     let pulse = smoothstep(0.74, 0.96, sin(dot(p, gDir) * 95.0 - F.viewFlags.w * 6.5));
     return vec4f(mix(vizColormap(t), vec3f(1.0, 0.92, 0.55), pulse * 0.35), 0.52);
+  }
+  if (mode == 5u) {
+    // Multi-fluid phase & dye visualization: fresh water (sky blue), salt water (indigo), oil (gold), honey (amber), dye (CMY).
+    var col = vec3f(0.10, 0.44, 0.84);
+    var alpha = 0.42;
+    if (F.materialDims.w > 0.5) {
+      let m = materialsAt(p); // r = oil, g = honey, b = salt
+      let oil = clamp(m.r, 0.0, 1.0);
+      let honey = clamp(m.g, 0.0, 1.0);
+      let salt = clamp(m.b, 0.0, 1.0);
+      let waterW = max(1.0 - oil - honey - salt, 0.0);
+      col = vec3f(0.10, 0.44, 0.84) * waterW + vec3f(0.96, 0.76, 0.06) * oil + vec3f(0.92, 0.30, 0.04) * honey + vec3f(0.32, 0.16, 0.88) * salt;
+      alpha = clamp(0.40 + 0.50 * (oil + honey + salt), 0.40, 0.92);
+    }
+    if (F.dyeDims.w > 0.5) {
+      let d = dyeAt(p);
+      let dyeSum = clamp(d.r + d.g + d.b, 0.0, 1.0);
+      if (dyeSum > 0.02) {
+        let dyeCol = (vec3f(0.04, 0.78, 0.95) * d.r + vec3f(0.95, 0.14, 0.62) * d.g + vec3f(0.98, 0.84, 0.08) * d.b) / max(d.r + d.g + d.b, 1e-4);
+        col = mix(col, dyeCol, clamp(dyeSum * 1.15, 0.0, 0.95));
+        alpha = max(alpha, clamp(0.50 + 0.42 * dyeSum, 0.50, 0.92));
+      }
+    }
+    return vec4f(col, alpha);
   }
   // mode == 4u: 3D vorticity |curl(v)| in s^-1.
   let h = F.volumeMin.w;

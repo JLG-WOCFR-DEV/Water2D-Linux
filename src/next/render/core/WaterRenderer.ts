@@ -236,6 +236,8 @@ export class WaterRenderer {
   toneMapping: 'agx' | 'aces' = 'agx';
   /** G7 temporal antialiasing; off for captures and comparisons. */
   taa = true;
+  /** Toggle bloom post-processing live from the graphics menu. */
+  bloom = true;
   /**
    * F1: traced scene size as a fraction of the display, in [MIN_RENDER_SCALE, 1]; TAA rebuilds the display image from
    * the jittered samples. Presentation only: the solver never sees it. Ignored (full size) without TAA and for captures.
@@ -263,8 +265,8 @@ export class WaterRenderer {
   };
   /** Glass-free diorama view (water volume stands cleanly without aquarium panes or frame). */
   diorama = false;
-  /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity. */
-  vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' = 'water';
+  /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
+  vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases' = 'water';
   private vizClockSeconds = 0;
   /** Submersible coloured LEDs and neon tubes inside the tank (tank-local metres). */
   waterLights: readonly {
@@ -1002,7 +1004,9 @@ export class WaterRenderer {
             ? 3
             : this.vizMode === 'vorticity'
               ? 4
-              : 0;
+              : this.vizMode === 'phases'
+                ? 5
+                : 0;
     this.vizClockSeconds += Math.max(0, Math.min(this.stepSeconds, 0.05));
     const viewAt = moodAt + 4 + MAX_WATER_LIGHTS * 12;
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
@@ -1929,7 +1933,7 @@ export class WaterRenderer {
       hdr = source;
     const sizeOf = (texture: GPUTexture) => [1 / texture.width, 1 / texture.height] as const;
     // Uniform per pass: texel of the pass's source, then the look.
-    const look = [POST.bloom, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
+    const look = [this.bloom ? POST.bloom : 0, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
     const sources = [glow, ...levels.slice(0, -1), ...levels.slice(1).reverse(), hdr];
     sources.forEach((source, index) =>
       this.device.queue.writeBuffer(
