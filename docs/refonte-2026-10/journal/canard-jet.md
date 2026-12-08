@@ -43,6 +43,9 @@ Qualifié sur la GTX 1070 (`scenario=challenges&scene=canard-jet`) : le protocol
 gauche, à 19 cm, débit fort, re-visée sur le canard toutes les 0,5 s) gagne à 1,5 s ; la scène seule, le débit fort
 sans viser, le repos et l'ouverture ne gagnent pas.
 
+Qualifié aussi sur le M4 (`c39394c6`, GPU au repos strict) : `full` gagne au tick 174 (1,45 s), deux fois au même
+tick ; `natural`, `minimal`, `rest` et `opening` à zéro.
+
 ## No clip (même jour, toutes les expériences)
 
 Demande de l'utilisateur : « passer au travers de l'aquarium et arriver dans l'eau ». Interrupteur « Traverser les
@@ -53,6 +56,6 @@ ramène l'orbite quittée. Rien ne retient l'œil sous la table : c'est le princ
 
 ## Non fait
 
-Cadence sur le M4, Safari, téléphone réel. La vignette a été prise sur la GTX 1070 (Linux, ffmpeg au lieu de `sips`),
+Cadence sur le M4 (le défi y est qualifié), Safari, téléphone réel. La vignette a été prise sur la GTX 1070 (Linux, ffmpeg au lieu de `sips`),
 à 1,6 s. Le no clip n'avance qu'au zoom (molette, pincement), pas au clavier. Rendu et intérêt : à juger par
 l'utilisateur.

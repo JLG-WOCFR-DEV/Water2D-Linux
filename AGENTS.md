@@ -33,12 +33,13 @@
   banc de débit sans profilage avec empreinte d'état (`apicCheck` `scenario=throughput`) ; contacts des objets sur
   64 voies et queue du multigrille en mémoire de groupe, 1 à 11 % de moins par quantum sur la GTX 1070, identiques au
   bit près sous Vulkan. Sur le M4 : −2 à −3,5 % sur les scènes où un objet repose, rien ailleurs ; les contacts y
-  changent les bits de trois scènes à objets (défis requalifiés sur le M4). Le profil par lancement surestime les
+  changent les bits de trois scènes à objets, dont les défis restent qualifiés sur le M4 (8 décembre). Le profil par lancement surestime les
   petits noyaux : juger au banc, GPU strictement au repos.
 - **Le canard sous le jet** (8 décembre, [journal](docs/refonte-2026-10/journal/canard-jet.md)) : 38ᵉ expérience, le
   canard dans un petit bac (maille 8,2 mm) avec la buse orientable du menu Forces et une bonde qui recycle l'eau. Une
   scène à jet doit nommer son eau `eau` (identifiant APIC) et garder une maille fine : à 1,7 cm le jet n'est qu'un
-  pointillé. Défi « Le canard dans le coin » (objet dans une zone, tout ou rien ; sans l'outil saisir). Menu Vue :
+  pointillé. Défi « Le canard dans le coin » (objet dans une zone, tout ou rien ; sans l'outil saisir), qualifié sur le
+  M4. Menu Vue :
   « Traverser les vitres (no clip) », le zoom avance à travers le verre jusque dans l'eau. À juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent

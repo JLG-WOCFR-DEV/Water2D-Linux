@@ -69,6 +69,11 @@ mesuré) et isolé les deux optimisations : A = banc seul (`2b2c5405`), C = cont
   ne gagne rien de mesurable sur le M4 (peut-être +0,1 ms sur deux scènes), alors qu'elle donnait 2 à 4 % sur la 1070.
 - **Décision de l'utilisateur** : les deux sont gardées. Les défis des trois scènes dont l'empreinte change sont
   requalifiés sur le M4.
+- **Requalification (M4, GPU au repos strict, `b1c3279e` contre `2b2c5405`)** : les trois défis passent dans les cinq
+  modes (3 étoiles en `full`, 0 ailleurs). Meilleure crête en `full` : Lâcher une balle identique au bit près, Bois et
+  pierre +0,3 mm (33,9 cm pour un seuil de 32), Grand splash −4 mm (24,1 cm pour 9,5). Hors `full`, valeurs identiques
+  (Bois et pierre : 10⁻⁷ m). À surveiller, déjà vrai avant : Grand splash laissé seul monte à 6,2 cm, 3 mm sous la
+  première étoile.
 
 ## Essayé, abandonné
 
