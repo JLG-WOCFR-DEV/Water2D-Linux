@@ -68,7 +68,8 @@ const FRAME_FLOATS =
   (1 + 3 * MAX_WATER_LIGHTS) * 4 +
   4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
-const DIFFUSE_CAPACITY = 32768;
+// Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
+const DIFFUSE_CAPACITY = 131_072;
 const MARGIN_VOXELS = 2;
 /** Bubble pops reported per frame at most (water/*.wgsl POP_CAPACITY). */
 const POP_CAPACITY = 64;
@@ -137,6 +138,10 @@ export class WaterRenderer {
   private readonly emptyPoses: GPUBuffer;
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
+  private readonly diffuseLive: GPUBuffer;
+  private readonly diffuseLiveOther: GPUBuffer;
+  private readonly wetMap: GPUBuffer;
+  private readonly diffuseDraw: GPUBuffer;
   private readonly spriteIndices: GPUBuffer;
   /**
    * R4: indexed indirect draw of the detached particles (6, instances, 0, 0, 0), then at byte 32 that of the full-screen
@@ -344,6 +349,7 @@ export class WaterRenderer {
       oil: GPUComputePipeline;
       emit: GPUComputePipeline;
       update: GPUComputePipeline;
+      wetness: GPUComputePipeline;
       composite: GPURenderPipeline;
       compositeOil: GPURenderPipeline;
       capture: GPURenderPipeline;
@@ -387,7 +393,8 @@ export class WaterRenderer {
     this.oilDraws = device.createBuffer({
       label: 'water oil draw selection',
       size: 32,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST,
+      usage:
+        GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.oilDrawDefaults = device.createBuffer({
       label: 'water plain draw defaults',
@@ -415,6 +422,28 @@ export class WaterRenderer {
       size: DIFFUSE_CAPACITY * 32,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     }); // COPY_SRC: scripts/wave-bench.mjs
+    this.wetMap = device.createBuffer({
+      label: 'water object wet maps',
+      size: 8 * 32 * 16 * 4, // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    });
+    this.diffuseLive = device.createBuffer({
+      label: 'water diffuse live foam',
+      size: DIFFUSE_CAPACITY * 4,
+      usage: GPUBufferUsage.STORAGE,
+    });
+    this.diffuseLiveOther = device.createBuffer({
+      label: 'water diffuse live spray, bubbles and mist',
+      size: DIFFUSE_CAPACITY * 4,
+      usage: GPUBufferUsage.STORAGE,
+    });
+    this.diffuseDraw = device.createBuffer({
+      label: 'water diffuse indirect draw',
+      size: 40, // two indirect draws: foam, then the rest
+      usage:
+        GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    });
+    device.queue.writeBuffer(this.diffuseDraw, 0, new Uint32Array([6, 0, 0, 0, 0, 6, 0, 0, 0, 0]));
     this.diffuseCursor = device.createBuffer({
       label: 'water diffuse cursor',
       size: 16,
@@ -431,7 +460,8 @@ export class WaterRenderer {
     this.jetDraw = device.createBuffer({
       label: 'water jet draw',
       size: 48,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST,
+      usage:
+        GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.jetDrawDefaults = device.createBuffer({
       label: 'water jet draw defaults',
@@ -693,6 +723,7 @@ export class WaterRenderer {
       oil,
       emit,
       update,
+      wetness,
       composite,
       compositeOil,
       droplets,
@@ -720,6 +751,7 @@ export class WaterRenderer {
       compute('buildOilColumns'),
       compute('emitDiffuse'),
       compute('updateDiffuse'),
+      compute('updateWetness'),
       fullscreen(HDR_FORMAT),
       fullscreen(HDR_FORMAT, 'oilCompositeFs'),
       sprites('dropletVs', HDR_FORMAT),
@@ -750,6 +782,7 @@ export class WaterRenderer {
         oil,
         emit,
         update,
+        wetness,
         composite,
         compositeOil,
         capture: composite,
@@ -1187,6 +1220,9 @@ export class WaterRenderer {
     if (this.clearTemporal) {
       encoder.clearBuffer(this.diffuse);
       encoder.clearBuffer(this.diffuseCursor);
+      encoder.clearBuffer(this.diffuseDraw, 4, 4);
+      encoder.clearBuffer(this.diffuseDraw, 24, 4);
+      encoder.clearBuffer(this.wetMap);
       this.clearTemporal = false;
     }
     // R1: ripples follow simulated time like the splashes; off where the column heights do not describe the surface.
@@ -1241,6 +1277,11 @@ export class WaterRenderer {
     const rippleIn = (index: 0 | 1) => ripple.fields[index].createView();
     const jetParticles = this.ensureJetParticles(particles.count);
     if (this.screenJets) encoder.copyBufferToBuffer(this.jetDrawDefaults, 0, this.jetDraw, 0, 48);
+    // Lot 2: updateDiffuse lists the live slots again; a paused frame keeps the last list, which is still right.
+    if (this.stepSeconds > 0 && this.splashes) {
+      encoder.clearBuffer(this.diffuseDraw, 4, 4);
+      encoder.clearBuffer(this.diffuseDraw, 24, 4);
+    }
     const compute = encoder.beginComputePass({ label: 'water density volume' });
     compute.setPipeline(this.pipelines.splat);
     compute.setBindGroup(
@@ -1308,19 +1349,42 @@ export class WaterRenderer {
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
-      compute.setPipeline(this.pipelines.update);
-      compute.setBindGroup(
-        0,
-        group(this.pipelines.update, [
-          [0, { buffer: this.frame }],
-          [4, volume.texture.createView()],
-          [11, this.clampSampler],
-          [12, { buffer: this.diffuse }],
-          [18, { buffer: this.pops }],
-          [19, { buffer: this.popCount }],
-        ]),
-      );
-      compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
+      // Splashes off: the ring is neither moved nor listed (emitDiffuse above still feeds the ripples).
+      if (this.splashes) {
+        compute.setPipeline(this.pipelines.update);
+        compute.setBindGroup(
+          0,
+          group(this.pipelines.update, [
+            [0, { buffer: this.frame }],
+            [4, volume.texture.createView()],
+            [11, this.clampSampler],
+            [12, { buffer: this.diffuse }],
+            [18, { buffer: this.pops }],
+            [51, { buffer: this.diffuseLive }],
+            [56, { buffer: this.diffuseLiveOther }],
+            [52, { buffer: this.diffuseDraw }],
+            [19, { buffer: this.popCount }],
+          ]),
+        );
+        compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
+      }
+      if (bodies && this.drawBodies) {
+        // Lot 3: the objects' wet maps, at simulated time like the splashes.
+        compute.setPipeline(this.pipelines.wetness);
+        compute.setBindGroup(
+          0,
+          group(this.pipelines.wetness, [
+            [0, { buffer: this.frame }],
+            [4, volume.texture.createView()],
+            [8, { buffer: bodies.buffer }],
+            [9, this.shapes.distance.createView()],
+            [11, this.clampSampler],
+            [16, { buffer: bodies.poses }],
+            [54, { buffer: this.wetMap }],
+          ]),
+        );
+        compute.dispatchWorkgroups((8 * 32 * 16) / 64);
+      }
     }
     if (substeps.count > 0) {
       const objects = { buffer: bodies?.buffer ?? this.emptyBodies },
@@ -1512,6 +1576,7 @@ export class WaterRenderer {
             [11, this.clampSampler],
             [16, { buffer: bodies?.poses ?? this.emptyPoses }],
             [17, this.dye?.view ?? this.noDye.createView()],
+            [55, { buffer: this.wetMap }],
             [20, tapTargets.colour.createView()],
             [21, tapTargets.depth.createView()],
             [22, this.materials?.view ?? this.noDye.createView()],
@@ -1574,9 +1639,10 @@ export class WaterRenderer {
           [14, depth.createView()],
           [15, { buffer: this.diffuse }],
           [45, jetTargets.depth.createView()],
+          [53, { buffer: this.diffuseLive }],
         ]),
       );
-      foamPass.drawIndexed(6, DIFFUSE_CAPACITY);
+      foamPass.drawIndexedIndirect(this.diffuseDraw, 0); // foam only
     }
     foamPass.end();
     const foamView = jetTargets.foam.createView(),
@@ -1601,9 +1667,10 @@ export class WaterRenderer {
           [14, depth.createView()],
           [15, { buffer: this.diffuse }],
           [45, jetTargets.depth.createView()],
+          [53, { buffer: this.diffuseLiveOther }],
         ]),
       );
-      cloudPass.drawIndexed(6, DIFFUSE_CAPACITY);
+      cloudPass.drawIndexedIndirect(this.diffuseDraw, 20); // bubbles are in the rest
     }
     cloudPass.end();
     const sprites = encoder.beginRenderPass({
@@ -1648,8 +1715,7 @@ export class WaterRenderer {
       const diffuse = this.pipelines.diffuse;
       sprites.setPipeline(diffuse);
       // The volume gives foam discs the water's normal.
-      sprites.setBindGroup(
-        0,
+      const spriteGroup = (list: GPUBuffer) =>
         group(diffuse, [
           [0, { buffer: this.frame }],
           [4, volume.texture.createView()],
@@ -1662,9 +1728,15 @@ export class WaterRenderer {
           [45, jetTargets.depth.createView()],
           [48, foamView],
           [49, foamNearest],
-        ]),
-      );
-      sprites.drawIndexed(6, DIFFUSE_CAPACITY);
+          [53, { buffer: list }],
+        ]);
+      sprites.setBindGroup(0, spriteGroup(this.diffuseLiveOther));
+      sprites.drawIndexedIndirect(this.diffuseDraw, 20);
+      // Foam drawn here only when it is not its own layer (R5).
+      if (!layered) {
+        sprites.setBindGroup(0, spriteGroup(this.diffuseLive));
+        sprites.drawIndexedIndirect(this.diffuseDraw, 0);
+      }
     }
     sprites.end();
     let resolved = targets.hdr;
@@ -2168,6 +2240,10 @@ export class WaterRenderer {
     this.oilDrawDefaults.destroy();
     this.oilColumns?.destroy();
     this.diffuse.destroy();
+    this.diffuseLive.destroy();
+    this.diffuseLiveOther.destroy();
+    this.wetMap.destroy();
+    this.diffuseDraw.destroy();
     this.diffuseCursor.destroy();
     this.spriteIndices.destroy();
     this.sceneDepth?.destroy();

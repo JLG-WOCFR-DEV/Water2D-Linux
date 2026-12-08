@@ -10,7 +10,8 @@ const CLOUD_PUFF = 0.8;       // radius of the puff of fine bubbles one stands f
 const CLOUD_OPACITY = 1.2;    // per unit of summed density (visual choice)
 fn fineInCloud(radius: f32) -> bool { return F.nozzleFlange.w > 0.5 && radius < FINE_BUBBLE; }
 @vertex
-fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
+  let i = diffuseLiveRead[live];
   let d = diffuseRead[i];
   if (d.pos.w <= 0.0 || d.vel.w != 2.0 || !fineInCloud(bubbleRadius(i))) { return hidden(); }
   var out: SpriteOut;
@@ -79,6 +80,16 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let seen = distance(in.world, F.eye.xyz);
   let kind = in.style.x;
   let toEye = normalize(F.eye.xyz - in.world);
+  if (kind == 4.0) {
+    // Mist: a soft puff of droplets far smaller than a pixel. It scatters the light as foam does (diffuse, about white),
+    // and forward the sun's (the silver lining of spray against the light); faint, so that only many overlapping puffs
+    // read as a haze.
+    let up = upAxis(in.world);
+    var light = 0.85 * diffuseLight(up);
+    if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * (0.25 + 0.6 * pow(max(dot(-toEye, lightDirection()), 0.0), 6.0)); }
+    if (waterLightCount() > 0u) { light += waterLightsSimple(in.world, up) * 0.4; }
+    return vec4f(light, in.style.y * 0.05 * exp(-3.0 * r2));
+  }
   if (kind == 1.0) { // foam: a patch of bubbles on the surface, lit along the water's normal
     if (F.nozzleFlange.z > 0.5) { discard; } // R5: drawn as one layer (foamSplatFs, foamShadeFs)
     let lone = foamPatch(in, r2, toEye);

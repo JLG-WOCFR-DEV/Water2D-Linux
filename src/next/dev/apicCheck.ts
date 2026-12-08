@@ -48,6 +48,7 @@ import { sceneFormatCheck } from './sceneFormatCheck';
 import { resonanceCheck, crossedFountainsCheck, satelliteCheck } from './forcesScenesCheck';
 import { solitaryWaveCheck, pulseRewindCheck } from './solitaryCheck';
 import { damBreakCheck, densityCurrentCheck, teaLeavesCheck, tidesCheck } from './flowScenesCheck';
+import { damBreakScene } from '../content/scenes/flowScenes';
 import { fixedObstacleCheck, fixedObstacleCost, fixedObstacleEquivalence } from './fixedObstacleCheck';
 import { plageCheck } from './plageCheck';
 
@@ -104,6 +105,9 @@ function measurementTier(count: number): ApicTier {
     densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
     fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg,
     narrowBand: params.get('band') === '1',
+    vorticityConfinement: params.has('vorticity')
+      ? Number(params.get('vorticity'))
+      : DEFAULT_TIER.vorticityConfinement,
     unitFineWeights: params.has('unitWeights')
       ? params.get('unitWeights') !== '0'
       : DEFAULT_TIER.unitFineWeights,
@@ -196,6 +200,109 @@ async function longrun(device: GPUDevice, count: number) {
       samples,
       maxDriftRelative: Math.max(...samples.map((sample) => sample.driftRelative)),
       nonFiniteValues: samples.reduce((sum, sample) => sum + sample.nonFiniteValues, 0),
+    };
+  } finally {
+    sim.dispose();
+  }
+}
+/**
+ * Lot 1: decay of a stirred tank, for the vorticity confinement (`?scenario=vortex&vorticity=0|0.25`). Settles 2 s, kicks
+ * two opposite jets (a shear layer that rolls up into eddies), then samples kinetic energy and speeds every 0.25 s.
+ */
+async function vortex(device: GPUDevice, count: number) {
+  const scene = productBaseScene(),
+    tier = measurementTier(count),
+    created = await ApicSim3d.create(device, scene, tier);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value,
+    rho = scene.fluidMaterials[0].densityKgPerM3,
+    samples = [];
+  try {
+    await advance(device, sim, 240);
+    const rest = enduranceStats(sim, await sim.snapshot(), rho);
+    sim.impulse([-0.06, 0.08, 0], 0.06, [0, 0, 0.6]);
+    sim.impulse([0.06, 0.08, 0], 0.06, [0, 0, -0.6]);
+    for (let q = 0; q <= 480; q += 30) {
+      if (q) await advance(device, sim, 30);
+      const state = await sim.snapshot(),
+        f = new Float32Array(state.particles),
+        dx = sim.layout.dxMetres,
+        centre = [0, 1, 2].map((a) => (sim.layout.lo[a] + sim.layout.hi[a]) / 2);
+      // Mean angular momentum about the vertical axis through the tank centre (m²/s): the two jets' swirl.
+      let swirl = 0;
+      for (let i = 0; i < sim.count; i++) {
+        const o = (i * PARTICLE_STRIDE_BYTES) / 4;
+        swirl += dx * dx * ((f[o + 2] - centre[2]) * f[o + 4] - (f[o] - centre[0]) * f[o + 6]);
+      }
+      const field = await sim.readVorticity(),
+        magnitudes: number[] = [];
+      if (field) for (let c = 3; c < field.length; c += 4) if (field[c] > 0) magnitudes.push(field[c]);
+      magnitudes.sort((a, b) => a - b);
+      samples.push({
+        seconds: q * QUANTUM_SECONDS,
+        swirlM2PerSecond: swirl / sim.count,
+        vorticityP99: magnitudes[Math.floor(magnitudes.length * 0.99)] ?? 0,
+        vorticityMean: magnitudes.reduce((sum, value) => sum + value, 0) / Math.max(1, magnitudes.length),
+        ...enduranceStats(sim, state, rho),
+      });
+    }
+    const start = performance.now();
+    await advance(device, sim, 120);
+    return {
+      vorticity: tier.vorticityConfinement ?? 0,
+      particles: sim.count,
+      dims: sim.layout.dims,
+      rest,
+      samples,
+      msPerQuantum: (performance.now() - start) / 120,
+      nonFiniteValues: samples.reduce((sum, sample) => sum + sample.nonFiniteValues, 0),
+    };
+  } finally {
+    sim.dispose();
+  }
+}
+/**
+ * Lot 1: does the solver need reseeding? Dam break of the product scene, every 0.1 s for 3 s: share of liquid cells
+ * (phi < -1.5, away from the surface) that hold at most 2 particles where the rest density is 8 (`?scenario=holes`).
+ */
+async function holes(device: GPUDevice, count: number) {
+  const created = await ApicSim3d.create(device, damBreakScene, measurementTier(count));
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value,
+    [nx, ny] = sim.layout.dims,
+    samples = [];
+  try {
+    for (let q = 0; q <= 360; q += 12) {
+      if (q) await advance(device, sim, 12);
+      const f = new Float32Array((await sim.snapshot()).particles),
+        phi = await sim.readCellPhi(),
+        counts = new Uint16Array(phi.length);
+      for (let i = 0; i < sim.count; i++) {
+        const o = (i * PARTICLE_STRIDE_BYTES) / 4,
+          c = Math.floor(f[o]) + nx * (Math.floor(f[o + 1]) + ny * Math.floor(f[o + 2]));
+        if (c >= 0 && c < counts.length) counts[c]++;
+      }
+      let deep = 0,
+        sparse = 0,
+        empty = 0;
+      for (let c = 0; c < phi.length; c++)
+        if (phi[c] < -1.5) {
+          deep++;
+          if (counts[c] <= 2) sparse++;
+          if (counts[c] === 0) empty++;
+        }
+      samples.push({
+        seconds: q * QUANTUM_SECONDS,
+        deep,
+        sparseShare: sparse / deep,
+        emptyShare: empty / deep,
+      });
+    }
+    return {
+      particles: sim.count,
+      maxSparseShare: Math.max(...samples.map((sample) => sample.sparseShare)),
+      maxEmptyShare: Math.max(...samples.map((sample) => sample.emptyShare)),
+      samples,
     };
   } finally {
     sim.dispose();
@@ -1742,6 +1849,12 @@ async function main() {
       };
     const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
+  if (params.get('scenario') === 'holes')
+    return { status: errors.length ? 'fail' : 'done', holes: await holes(device, counts[0]), errors };
+  if (params.get('scenario') === 'vortex') {
+    const result = await vortex(device, counts[0]);
+    return { status: errors.length || result.nonFiniteValues ? 'fail' : 'done', vortex: result, errors };
   }
   if (params.get('scenario') === 'objectives-runtime') {
     const result = await objectivesRuntimeCheck(measurementTier(counts[0]));

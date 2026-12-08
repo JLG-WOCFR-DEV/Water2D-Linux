@@ -357,9 +357,12 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
   let n = bodyNormal(index, visual, q, surface.bump);
   let v = -direction;
   let nv = clamp(dot(n, v), 1e-4, 1.0);
-  let wetness = look.porosity * select(0.0, 1.0, inWater || wet(point + n * 0.5 * F.volumeMin.w));
-  let albedo = surface.albedo * (1.0 - 0.45 * wetness);
-  let roughness = mix(surface.roughness, 0.12, select(wetness, 0.0, inWater));
+  // Lot 3: the object's wet map keeps a film where the water has left it, drying over a few seconds. The film makes any
+  // object glossy out of the water (rubber, plastic, metal too); only a porous one soaks it up and darkens.
+  let film = select(wetnessAt(index, q), 1.0, inWater || wet(point + n * 0.5 * F.volumeMin.w));
+  let soaked = look.porosity * film;
+  let albedo = surface.albedo * (1.0 - 0.45 * soaked);
+  let roughness = mix(surface.roughness, min(surface.roughness, 0.12), select(film, 0.0, inWater));
   let alpha = max(roughness * roughness, 0.002);
   let outsideIor = select(1.0, WATER_IOR, inWater);
   let f0 = mix(vec3f(pow((look.ior - outsideIor) / (look.ior + outsideIor), 2.0)), albedo, look.metallic);

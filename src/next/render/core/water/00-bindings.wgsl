@@ -81,11 +81,18 @@ struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f
 @group(0) @binding(9) var bodyDistance: texture_3d<f32>; // shapes stacked along z, signed distance in radius units
 @group(0) @binding(10) var bodyMaterial: texture_3d<u32>;
 @group(0) @binding(11) var clampSampler: sampler;
-struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, kind (0 spray, 1 foam, 2 bubble)
+struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, kind (0 spray, 1 foam, 2 bubble, 4 mist)
 @group(0) @binding(12) var<storage, read_write> diffuse: array<Diffuse>;
 @group(0) @binding(13) var<storage, read_write> diffuseCursor: atomic<u32>;
 @group(0) @binding(14) var sceneDepth: texture_2d<f32>;
 @group(0) @binding(15) var<storage, read> diffuseRead: array<Diffuse>;
+// Lot 2: the live slots, compacted by updateDiffuse each simulated frame into two lists, foam and the rest, and the two
+// indirect draws that cover them only ([0..5): foam, [5..10): the rest; index count 6, instance count = live slots), so
+// that an idle ring of 131 k slots costs nothing to draw and each pass draws only the kinds it shows.
+@group(0) @binding(51) var<storage, read_write> diffuseLive: array<u32>;      // foam
+@group(0) @binding(56) var<storage, read_write> diffuseLiveOther: array<u32>; // spray, bubbles, mist
+@group(0) @binding(52) var<storage, read_write> diffuseDraw: array<atomic<u32>, 10>;
+@group(0) @binding(53) var<storage, read> diffuseLiveRead: array<u32>;        // the list the draw covers
 // P7 audio events: bubbles that reach the surface this frame (position xyz m, radius m), at most POP_CAPACITY per frame.
 @group(0) @binding(18) var<storage, read_write> pops: array<vec4f>;
 @group(0) @binding(19) var<storage, read_write> popCount: atomic<u32>;

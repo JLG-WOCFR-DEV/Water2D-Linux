@@ -25,6 +25,10 @@
   caustiques sont coupés dans le bocal ; qualifié à 65 k seulement. Depuis le 18 novembre au soir l'eau ne s'entasse
   plus contre le verre (correction de densité jusqu'à la paroi) : 59,9 i/s au repos, 46,1 penché. Elle se balance
   longtemps après un geste (glissement libre), à juger par l'utilisateur.
+- **HydroFX, lots 1 à 3** (8 décembre, [journal](docs/refonte-2026-10/journal/hydrofx-lots-1-3.md)) : confinement de
+  vorticité dans le solveur (coupé dans les bacs tournants et l'eau salée), whitewater compacté en deux listes à tirage
+  indirect (anneau de 131 k), brume et bulles de tourbillon, cartes de mouillage par objet. 23 défis sur 23 à trois
+  étoiles ; lots 4 et 5 non commencés. Le rendu reste à juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent

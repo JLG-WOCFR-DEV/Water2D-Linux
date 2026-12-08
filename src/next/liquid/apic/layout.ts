@@ -43,6 +43,11 @@ export interface ApicTier {
   readonly narrowBand?: boolean;
   /** Specialize unit fine-grid face fractions while no body or material pressure weight exists. */
   readonly unitFineWeights?: boolean;
+  /**
+   * Lot 1: vorticity confinement eps (Fedkiw, Stam & Jensen 2001), dimensionless; omitted or 0 compiles nothing. The
+   * force eps h (N x w) acts at least one cell under the free surface (VorticityConfinement.ts).
+   */
+  readonly vorticityConfinement?: number;
 }
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
 // Phase 1 (journal/P1.md), M4/Metal 2026-10-17: block-tiled P2G is bit-identical to the scatter kernel; MGPCG (at most 4
@@ -66,6 +71,7 @@ export const DEFAULT_TIER: ApicTier = {
   densityCorrection: true,
   fusedCg: true,
   unitFineWeights: true,
+  vorticityConfinement: 1,
 };
 /** Capacity only: all three budgets retain the measured M2 integration and transport. */
 export const TIERS = Object.freeze({

@@ -56,6 +56,23 @@ fn bubbleRise(radius: f32, g: f32) -> f32 {
   let plateau = 0.23 * sqrt(g / 9.81);
   return 1.0 / (1.0 / max(stokes, 1e-6) + 1.0 / max(plateau, 1e-6));
 }
+// Lot 2, mist (kind 4): fast spray tears into a fine haze that the air brakes at once and that drifts and thins out
+// over one to two seconds. Rate per second per particle at full speed, and the speeds over which it rises (visual choices).
+const MIST_RATE = 6.0;
+const MIST_SPEED = vec2f(0.8, 1.8); // m/s
+const MIST_LIFE = 2.0; // s, at most
+// Lot 2, eddies (the vorticity cue of production whitewater tools): water swirling hard just under the surface, behind a
+// body or a plunging jet, draws air down into fine bubbles. Curl of the blurred flow (1/s) over which it starts and is
+// full, and the rate per second per particle (visual choices).
+const EDDY_CURL = vec2f(12.0, 30.0);
+const EDDY_RATE = 0.6;
+fn flowCurl(p: vec3f) -> f32 {
+  let h = F.volumeMin.w;
+  let dx = (fluidVelocity(p + vec3f(h, 0.0, 0.0)) - fluidVelocity(p - vec3f(h, 0.0, 0.0))) / (2.0 * h);
+  let dy = (fluidVelocity(p + vec3f(0.0, h, 0.0)) - fluidVelocity(p - vec3f(0.0, h, 0.0))) / (2.0 * h);
+  let dz = (fluidVelocity(p + vec3f(0.0, 0.0, h)) - fluidVelocity(p - vec3f(0.0, 0.0, h))) / (2.0 * h);
+  return length(vec3f(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x));
+}
 @compute @workgroup_size(64)
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
@@ -72,9 +89,28 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let energy = clamp((speed - 0.3) / 0.9, 0.0, 1.0) * clamp((relative - BREAKING_SPEED) / 0.3, 0.0, 1.0);
   let rho = density(p);
   let crest = crestPotential(p, v, rho);
-  if (energy <= 0.0 && crest <= 0.0) { return; }
   let up = upAxis(p);
   let seed = id.x * 9781u + u32(F.diffuse.y);
+  let perCell = clamp(pow(F.particle.w / REFERENCE_DX, 2.0), 0.05, 1.0);
+  // Eddy bubbles: submerged, the surface within two voxels above, the flow around turning fast.
+  if (rho > 0.85 && density(p + up * 2.0 * F.volumeMin.w) < 0.5) {
+    let eddy = smoothstep(EDDY_CURL.x, EDDY_CURL.y, flowCurl(p));
+    if (eddy > 0.0 && hash1(seed + 7u) < EDDY_RATE * eddy * perCell * dt) {
+      let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
+      let jitter = vec3f(hash1(seed + 8u), hash1(seed + 9u), hash1(seed + 10u)) - 0.5;
+      diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, 1.0 + 1.5 * hash1(seed + 11u)), vec4f(fluidVelocity(p), 2.0));
+    }
+  }
+  // Mist: a drop flying fast through the air.
+  if (rho < 0.3) {
+    let tear = smoothstep(MIST_SPEED.x, MIST_SPEED.y, speed);
+    if (tear > 0.0 && hash1(seed + 12u) < MIST_RATE * tear * perCell * dt) {
+      let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
+      let jitter = vec3f(hash1(seed + 13u), hash1(seed + 14u), hash1(seed + 15u)) - 0.5;
+      diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, MIST_LIFE * (0.6 + 0.4 * hash1(seed + 16u))), vec4f(v * 0.3, 4.0));
+    }
+  }
+  if (energy <= 0.0 && crest <= 0.0) { return; }
   // Impact: a particle that crossed the surface downward this frame drags air under, as a jet plunging into a pool or a
   // splash falling back does. The air is a share of its own volume, so the count follows the jet's flow (particles per
   // second) and the square of its speed.
@@ -152,7 +188,12 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(id.x * 23u)); }
   // Bubbles keep their own motion until they burst, even while a plunge carries them down through the surface layer.
   var lostFoam = false;
-  if (kind == 1.0) {
+  if (kind == 4.0) {
+    // Mist: braked by the air within a fifth of a second, then settling slowly (droplets of some ten micrometres fall at
+    // about a centimetre per second); gone in water.
+    v = mix(v, -up * 0.01, 1.0 - exp(-5.0 * dt));
+    if (rho > 0.5) { d.pos.w = 0.0; }
+  } else if (kind == 1.0) {
     if (rho < 0.16) {
       // Foam detached into air (e.g. a receding wave trough): fall back quickly with gravity and dissolve fast.
       v = (v + gravityAt(p) * dt) * (1.0 - 0.5 * dt);
@@ -195,11 +236,15 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let lo = F.tankMin.xyz + margin;
   let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - margin;
   if (any(p < lo) || any(p > hi)) { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
-  let decay = select(select(1.0, select(0.48, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
+  let decay = select(select(1.0, select(0.48, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0); // mist: 1 per second
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && kind == 0.0) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind);
   diffuse[id.x] = d;
+  if (d.pos.w > 0.0) {
+    if (kind == 1.0) { diffuseLive[atomicAdd(&diffuseDraw[1], 1u)] = id.x; }
+    else { diffuseLiveOther[atomicAdd(&diffuseDraw[6], 1u)] = id.x; }
+  }
 }
 
 struct SpriteOut {
@@ -286,12 +331,15 @@ fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
   return out;
 }
 @vertex
-fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
+  let i = diffuseLiveRead[live]; // the ring slot: its hashes (size, radius, lace) stay those of the slot
   let d = diffuseRead[i];
   if (d.pos.w <= 0.0) { return hidden(); }
   let kind = d.vel.w;
   // A foam disc lying in the surface covers less of the screen than a camera-facing patch did; keep it tight to waves.
-  let size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
+  var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
+  // Mist spreads as it ages: a centimetre-wide puff when torn off, three times that when it fades.
+  if (kind == 4.0) { size = (0.01 + 0.02 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(i * 31u)); }
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;

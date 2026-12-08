@@ -42,6 +42,7 @@ import { materialCode } from './materials';
 import { checkpointBefore, REWIND_TICKS, rewindPlan, TickJournal } from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
+import { VorticityConfinement } from './VorticityConfinement';
 import { MatterTransport, type DyeVolumeView } from './MatterTransport';
 import { matterConfig, seedMatter, SALT_DIFFUSIVITY } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
@@ -262,6 +263,7 @@ export class ApicSim3d {
   private readonly materials: MaterialSystem;
   private readonly geometryWeights: GPUBuffer;
   private readonly surfaceTension: SurfaceTension | null;
+  private readonly vorticity: VorticityConfinement | null;
   private readonly buffers: Record<
     | 'faceAcc'
     | 'cellCount'
@@ -508,6 +510,9 @@ export class ApicSim3d {
           this.liquidDensity,
           this.dtSubstep,
         )
+      : null;
+    this.vorticity = tier.vorticityConfinement
+      ? new VorticityConfinement(device, layout, tier.vorticityConfinement, this.dtSubstep)
       : null;
     this.params = [0, 1, 2].map((colour) =>
       device.createBuffer({
@@ -777,6 +782,11 @@ export class ApicSim3d {
     // without the density correction next to the boxes as well (journal/fontaine.md). Scenes without a drain keep the
     // tier's ratios.
     if (scene.drains.some((drain) => drain.enabled)) tier = { ...tier, flipRatio: 0, surfaceFlipRatio: 0 };
+    // Lot 1: no vorticity confinement where the vorticity is the measured physics. Newton's bucket (a rotating tank) lost
+    // two thirds of its paraboloid (0.137 to 0.042 m), the density current 12 % of its run (2.16 to 1.91 m): the force
+    // reads their large smooth shear as eddies to sharpen (journal/hydrofx-lots-1-3.md).
+    if ((scene.tankMotion?.rotationRadiansPerSecond ?? 0) !== 0 || matterConfig(scene).salinity)
+      tier = { ...tier, vorticityConfinement: 0 };
     // Refine physical substeps only in scenes explicitly using capillarity; QUANTUM_SECONDS never changes.
     if (scene.surfaceTension)
       tier = {
@@ -868,6 +878,13 @@ export class ApicSim3d {
     }
     if (sim.surfaceTension)
       await sim.surfaceTension.compile(sim.buffers.phi, sim.buffers.faceVel, sim.faceWeight);
+    if (sim.vorticity)
+      await sim.vorticity.compile(
+        sim.buffers.phi,
+        sim.buffers.faceVel,
+        sim.faceWeight,
+        sim.buffers.faceVelOld,
+      );
     if (scene.waveMaker !== undefined) {
       const waveMaker = sim.setWaveMaker(scene.waveMaker);
       if (!waveMaker.ok) {
@@ -2201,6 +2218,8 @@ export class ApicSim3d {
           shared.pass = null;
           this.surfaceTension.encode(encoder);
         }
+        // Not in a tank set spinning or salted after loading either (the scene-level opt-out in `create` covers the rest).
+        if (this.motion.omega === 0 && !this.matter.salinity) this.vorticity?.encode(dispatch);
         if (this.materials.physics) {
           run('cells', 'cells', cellGroups); // viscosity needs the liquid mask; faces just reset it
           shared.pass?.end();
@@ -2975,6 +2994,10 @@ export class ApicSim3d {
   particleStateBuffers(): readonly GPUBuffer[] {
     return [this.particles, this.particleMatter, ...(this.band?.active ? this.band.physicalBuffers() : [])];
   }
+  /** Development: the confinement's vorticity field (null when the tier has none). */
+  readVorticity(): Promise<Float32Array> | null {
+    return this.vorticity?.read() ?? null;
+  }
   narrowBandStatus() {
     return this.band?.active ? this.band.status() : Promise.resolve(null);
   }
@@ -3520,6 +3543,7 @@ export class ApicSim3d {
     this.materials.dispose();
     this.geometryWeights.destroy();
     this.surfaceTension?.dispose();
+    this.vorticity?.dispose();
     this.band?.dispose();
     this.objectives?.dispose();
   }
