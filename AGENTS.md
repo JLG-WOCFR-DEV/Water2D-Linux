@@ -29,6 +29,10 @@
   vorticité dans le solveur (coupé dans les bacs tournants et l'eau salée), whitewater compacté en deux listes à tirage
   indirect (anneau de 131 k), brume et bulles de tourbillon, cartes de mouillage par objet. 23 défis sur 23 à trois
   étoiles ; lots 4 et 5 non commencés. Le rendu reste à juger par l'utilisateur.
+- **Optimisations vulkan-fluid-sim** (8 décembre, [journal](docs/refonte-2026-10/journal/perf-vulkan-fluid-sim.md)) :
+  banc de débit sans profilage avec empreinte d'état (`apicCheck` `scenario=throughput`) ; contacts des objets sur
+  64 voies et queue du multigrille en mémoire de groupe, identiques au bit près, 1 à 11 % de moins par quantum
+  (GTX 1070). Le profil par lancement surestime les petits noyaux : juger au banc.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent
