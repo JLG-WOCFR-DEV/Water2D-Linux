@@ -1424,6 +1424,49 @@
           }
         ]
       }
+    },
+    {
+      "id": "canard-jet",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le canard sous le jet",
+        "en": "The duck under the jet"
+      },
+      "summary": {
+        "fr": "Visez le canard avec la buse : le jet le pousse sur l'eau.",
+        "en": "Aim the nozzle at the duck: the jet pushes it across the water."
+      },
+      "scene": "canard-jet",
+      "tools": [
+        "forces",
+        "grab",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "bodies",
+        "overflow"
+      ],
+      "science": {
+        "text": {
+          "fr": "La buse lance 0,05 litre d'eau par seconde à 1,5 m/s. En frappant le canard, l'eau lui cède sa quantité de mouvement : une poussée d'environ 0,075 newton (masse volumique × débit × vitesse), le double au débit fort. C'est bien moins que son poids, 0,9 newton, mais l'eau ne le retient presque pas : il glisse. Une bonde au fond reprend l'eau et la renvoie à la buse, le niveau ne monte pas.",
+          "en": "The nozzle throws 0.05 litres of water per second at 1.5 m/s. When it hits the duck, the water hands over its momentum: a push of about 0.075 newtons (density × flow × speed), twice that at the strong flow. That is far less than the duck's weight, 0.9 newtons, but the water barely holds it back: it slides. A drain on the floor takes the water back to the nozzle, so the level does not rise."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Momentum",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Momentum"
+          },
+          {
+            "title": "Wikipedia — Buoyancy",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Buoyancy"
+          }
+        ]
+      }
     }
   ]
 }

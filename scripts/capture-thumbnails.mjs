@@ -55,6 +55,7 @@ const SHOTS = [
   ['piscine', 3],
   ['fontaine-vasques', 8], // Fontaine: both basins spilling, the pool stirred
   ['bocal-rond', 2], // Bocal rond: the bowl at rest, the table seen through the water
+  ['canard-jet', 1.6], // Le canard sous le jet: the jet on the duck's back
 ];
 const urlOf = (route) =>
   route === 'atelier'

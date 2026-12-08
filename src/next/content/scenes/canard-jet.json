@@ -1,0 +1,142 @@
+{
+  "schema": "water2d.scene",
+  "version": 4,
+  "contractVersion": 2,
+  "units": "si",
+  "id": "canard-jet",
+  "title": "Le canard sous le jet",
+  "dimension": 3,
+  "seed": 1,
+  "extrusionDepthMetres": null,
+  "tank": {
+    "bounds": {
+      "min": [-0.16, 0, -0.1],
+      "max": [0.16, 0.24, 0.1]
+    },
+    "wallThicknessMetres": 0.008
+  },
+  "world": {
+    "bounds": {
+      "min": [-0.16, 0, -0.1],
+      "max": [0.16, 0.24, 0.1]
+    },
+    "boundary": "closed",
+    "tankTopBoundary": "open",
+    "exteriorColliderIds": []
+  },
+  "gravityMPerSecond2": [0, -9.81, 0],
+  "gravityFields": [],
+  "colliders": [],
+  "bodies": [
+    {
+      "id": "canard-sphere",
+      "shape": {
+        "kind": "sphere",
+        "radiusMetres": 0.04
+      },
+      "transform": {
+        "position": [-0.02, 0.11, 0],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0.5,
+      "massKg": 0.09382890058721517,
+      "pbrMaterialId": "canard",
+      "velocityMPerSecond": [0, 0, 0],
+      "angularVelocityRadPerSecond": [0, 0, 0]
+    }
+  ],
+  "emitters": [
+    {
+      "id": "buse",
+      "bounds": {
+        "min": [-0.1505, 0.1495, -0.0005],
+        "max": [-0.1495, 0.1505, 0.0005]
+      },
+      "fluidMaterialId": "eau",
+      "massKgPerSecond": 0.04991,
+      "velocityMPerSecond": [1.478795, -0.251325, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0],
+      "enabled": true
+    }
+  ],
+  "drains": [
+    {
+      "id": "bonde",
+      "bounds": {
+        "min": [0.08, 0, -0.015],
+        "max": [0.11, 0.015, 0.015]
+      },
+      "enabled": true
+    }
+  ],
+  "lights": [
+    {
+      "id": "sun",
+      "kind": "directional",
+      "transform": {
+        "position": [0.4, 1.2, 0.6],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "colorLinear": [1, 0.98, 0.94],
+      "illuminanceLux": 1000
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera",
+      "position": [0.55, 0.42, 0.75],
+      "orientation": [0, 0, 0, 1],
+      "verticalFovRadians": 0.7853981633974483,
+      "nearMetres": 0.01,
+      "farMetres": 20
+    }
+  ],
+  "activeCameraId": "camera",
+  "trajectories": [],
+  "pbrMaterials": [
+    {
+      "id": "canard",
+      "baseColorLinear": [0.8879231178819663, 0.5840784178911641, 0.07227185068231748, 1],
+      "roughness": 0.58,
+      "metalness": 0,
+      "ior": 1.5,
+      "transmission": 0
+    }
+  ],
+  "fluidMaterials": [
+    {
+      "id": "eau",
+      "model": "liquid",
+      "densityKgPerM3": 998.2,
+      "viscosityPaSeconds": 0.001002,
+      "surfaceTensionNewtonsPerMetre": 0.0728,
+      "ior": 1.333,
+      "absorptionPerMetre": [0.34, 0.057, 0.0092],
+      "dyeDiffusivityM2PerSecond": 0
+    }
+  ],
+  "dyeZones": [],
+  "parameters": {},
+  "thumbnail": null,
+  "waterState": null,
+  "provenance": {
+    "legacyMetresPerWorldUnit": null,
+    "sourceVersion": null
+  },
+  "initialFluidRegions": [
+    {
+      "id": "water-initial",
+      "bounds": {
+        "min": [-0.16, 0, -0.1],
+        "max": [0.16, 0.07, 0.1]
+      },
+      "fluidMaterialId": "eau",
+      "velocityMPerSecond": [0, 0, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0]
+    }
+  ]
+}
