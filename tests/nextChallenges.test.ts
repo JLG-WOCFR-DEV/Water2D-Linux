@@ -13,14 +13,15 @@ it('ships a validated v2 catalogue for at least fifteen playable experiences and
   if (!parsed.ok || !known.ok) return;
   const scenes = new Set(parsed.value.map((c) => c.scene));
   expect(scenes.size).toBeGreaterThanOrEqual(15);
-  expect(parsed.value.length).toBe(23);
+  expect(parsed.value.length).toBe(24);
   for (const c of parsed.value) {
     expect(known.value.some((e) => e.scene === c.scene)).toBe(true);
     expect(sceneById(c.scene)).toBeDefined();
     expect(CHALLENGE_PROTOCOLS[c.scene].ticks).toBeGreaterThan(0);
     expect(MINIMAL_ACTIONS[c.scene]).toBeTruthy();
-    // Binary presence awards all three stars at once, so it cannot represent progressive difficulty.
-    expect(c.objective.kind).not.toBe('body-in-region');
+    // Binary presence awards all three stars at once, so it cannot represent progressive difficulty: only the duck's
+    // corner, asked for as such by the user (8 December 2026), is a one-step success.
+    if (c.id !== 'canard-jet-coin') expect(c.objective.kind).not.toBe('body-in-region');
     expect(c.stars).toHaveLength(3);
     expect(
       c.comparison === 'at-least'

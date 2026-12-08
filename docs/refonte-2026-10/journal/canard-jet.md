@@ -31,8 +31,28 @@ canard et le jet ; aucun code du moteur ni de l'interface n'a changé.
 - Viser en tirant depuis la buse fonctionne : le jet change de direction et continue de couler.
 - Poussée attendue au débit moyen : ρQv = 998 × 5·10⁻⁵ × 1,5 ≈ 0,075 N (0,15 N au débit fort), pour un poids de 0,92 N.
 
+## Le défi du coin (même jour)
+
+« Le canard dans le coin » (`canard-jet-coin`) : le centre du canard dans le coin avant droit (x ≥ 7 cm, z ≥ 3 cm),
+contour tiret sur l'eau en mode Défi (`RegionMark`, qui savait tracer la face d'une zone, trace aussi son dessus).
+Objectif `body-in-region`, prévu par le moteur mais jamais servi : réussi ou pas, les trois étoiles d'un coup. Le test du
+catalogue l'interdisait (« ne représente pas une difficulté progressive ») ; il est permis pour ce défi seul, demandé tel
+quel. L'outil « saisir » est retiré de l'expérience : sinon on porte le canard dans le coin.
+
+Qualifié sur la GTX 1070 (`scenario=challenges&scene=canard-jet`) : le protocole (buse déplacée au fond de la paroi
+gauche, à 19 cm, débit fort, re-visée sur le canard toutes les 0,5 s) gagne à 1,5 s ; la scène seule, le débit fort
+sans viser, le repos et l'ouverture ne gagnent pas.
+
+## No clip (même jour, toutes les expériences)
+
+Demande de l'utilisateur : « passer au travers de l'aquarium et arriver dans l'eau ». Interrupteur « Traverser les
+vitres (no clip) » du menu Vue (`ViewSpec.noclip`). La caméra garde son orbite, sans sol ni limite d'inclinaison ;
+zoomer en deçà de 2 cm fait avancer la cible avec l'œil (3 cm par cran de molette), on traverse donc le verre puis la
+surface. Le rendu sous l'eau est celui de la plongée (P6), qui ne dépend que de la position de l'œil. Couper l'option
+ramène l'orbite quittée. Rien ne retient l'œil sous la table : c'est le principe.
+
 ## Non fait
 
 Cadence sur le M4, Safari, téléphone réel. La vignette a été prise sur la GTX 1070 (Linux, ffmpeg au lieu de `sips`),
-à 1,6 s. Défi éventuel (« amener le canard dans un coin avec le jet ») : non commencé. Rendu et intérêt : à juger par
+à 1,6 s. Le no clip n'avance qu'au zoom (molette, pincement), pas au clavier. Rendu et intérêt : à juger par
 l'utilisateur.

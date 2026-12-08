@@ -1439,7 +1439,6 @@
       "scene": "canard-jet",
       "tools": [
         "forces",
-        "grab",
         "time",
         "orbit"
       ],

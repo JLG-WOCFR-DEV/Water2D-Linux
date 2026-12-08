@@ -547,6 +547,24 @@
       },
       "comparison": "at-least",
       "stars": [0.01, 0.03, 0.05]
+    },
+    {
+      "id": "canard-jet-coin",
+      "scene": "canard-jet",
+      "title": { "fr": "Le canard dans le coin", "en": "The duck in the corner" },
+      "brief": {
+        "fr": "Visez avec la buse : poussez le canard jusque dans le coin marqué.",
+        "en": "Aim the nozzle: push the duck into the marked corner."
+      },
+      "objective": {
+        "kind": "body-in-region",
+        "parameters": {
+          "bodyId": "body-0",
+          "regionMetres": { "min": [0.07, 0, 0.03], "max": [0.16, 0.24, 0.1] }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [0.25, 0.5, 1]
     }
   ]
 }

@@ -36,7 +36,8 @@
 - **Le canard sous le jet** (8 décembre, [journal](docs/refonte-2026-10/journal/canard-jet.md)) : 38ᵉ expérience, le
   canard dans un petit bac (maille 8,2 mm) avec la buse orientable du menu Forces et une bonde qui recycle l'eau. Une
   scène à jet doit nommer son eau `eau` (identifiant APIC) et garder une maille fine : à 1,7 cm le jet n'est qu'un
-  pointillé. À juger par l'utilisateur.
+  pointillé. Défi « Le canard dans le coin » (objet dans une zone, tout ou rien ; sans l'outil saisir). Menu Vue :
+  « Traverser les vitres (no clip) », le zoom avance à travers le verre jusque dans l'eau. À juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent

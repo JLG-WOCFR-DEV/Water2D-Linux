@@ -73,7 +73,7 @@ export interface ViewMenuProps {
 export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  const active = view.diorama || view.viz !== 'water';
+  const active = view.diorama || view.noclip || view.viz !== 'water';
 
   useEffect(() => {
     if (!open) return;
@@ -123,6 +123,20 @@ export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
           checked: view.diorama,
           disabled,
           onChange: (checked) => onChange({ ...view, diorama: checked }),
+        }),
+      ),
+      h(
+        'div',
+        { class: 'liquid-view-row' },
+        h(Switch, {
+          label: say('Traverser les vitres (no clip)', 'No clip (through the glass)'),
+          help: say(
+            'Zoomez pour avancer : la vue passe à travers le verre et entre dans l’eau.',
+            'Zoom in to move forward: the view goes through the glass and into the water.',
+          ),
+          checked: view.noclip,
+          disabled,
+          onChange: (checked) => onChange({ ...view, noclip: checked }),
         }),
       ),
       h('div', { class: 'liquid-view-section-title' }, say('Champs physiques', 'Physics fields')),

@@ -81,6 +81,11 @@ export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; actio
     action: 'raise and aim all 4 nozzles at y=.13m; .05L/s each, velocity inward 1.2m/s, upward .449625m/s',
   },
   satellite: { ticks: 2400, action: 'move attractor y=.20 at tick 241, y=.27 at tick 481' },
+  'canard-jet': {
+    ticks: 2400,
+    action:
+      'nozzle moved to the left wall at [-.15,.19,-.05], strong .1L/s; every .5 s re-aimed at the duck (1.5 m/s, low arc)',
+  },
 };
 export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
   plage: 'one pulse .03m/.8s at tick 241; hold and observe to 20s',
@@ -104,6 +109,7 @@ export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
   'resonance-bac': 'one short kick [.03,.06,0], r=.04m, delta-v=[.5,0,0]',
   'fontaines-croisees': 'raise and aim only the west nozzle at y=.13m; unchanged .05L/s',
   satellite: 'move attractor once to [0,.18,0]',
+  'canard-jet': 'set the nozzle to the strong flow once, unchanged aim',
 };
 export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
   const params = new URLSearchParams(location.search),
@@ -190,6 +196,18 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
           );
         if (id === 'resonance-bac') take(sim.impulse([0.03, 0.06, 0], 0.04, [0.5, 0, 0]));
         if (id === 'fontaines-croisees') redirectJets(sim, 1);
+        if (id === 'canard-jet') {
+          const [jet] = sim.jets();
+          take(sim.stopPour(jet.id));
+          take(
+            sim.pour({
+              materialId: 'eau',
+              positionMetres: jet.positionMetres,
+              rateLitresPerSecond: 0.1,
+              velocityMPerSecond: jet.velocityMPerSecond,
+            }),
+          );
+        }
       }
       if (mode === 'full') {
         if (id === 'feuilles-the') take(sim.setRotation(6));
@@ -302,6 +320,7 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
                 take(await sim.updateBody(body, { grabMetres: null }));
           }
         }
+        if (mode === 'full' && id === 'canard-jet' && (tick - 1) % 60 === 0) await aimAtDuck(sim);
         if (mode === 'full' && id === 'eureka' && tick === 601) {
           const y = sim.layout.tank.max[1] + 0.035;
           slot = take(
@@ -392,6 +411,33 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
     challenges: results.length,
     results,
   };
+}
+/** Le canard sous le jet: a player's nozzle on the left wall, behind the duck as seen from the marked corner, re-aimed
+ * at the duck as it moves (the low arc of the 1.5 m/s jet, or 40° when the duck is out of reach). */
+const DUCK_NOZZLE = [-0.15, 0.19, -0.05] as const;
+async function aimAtDuck(sim: ApicSim3d) {
+  const duck = (await sim.readBodies())[0].centerMetres;
+  for (const jet of sim.jets()) take(sim.stopPour(jet.id));
+  const speed = 1.5,
+    p = DUCK_NOZZLE,
+    hx = duck[0] - p[0],
+    hz = duck[2] - p[2],
+    d = Math.hypot(hx, hz),
+    c = (9.81 * d * d) / (2 * speed * speed),
+    disc = d * d - 4 * c * (c + duck[1] + 0.01 - p[1]),
+    theta = disc >= 0 ? Math.atan((d - Math.sqrt(disc)) / (2 * c)) : (40 * Math.PI) / 180;
+  take(
+    sim.pour({
+      materialId: 'eau',
+      positionMetres: [...p],
+      rateLitresPerSecond: 0.1,
+      velocityMPerSecond: [
+        (speed * Math.cos(theta) * hx) / d,
+        speed * Math.sin(theta),
+        (speed * Math.cos(theta) * hz) / d,
+      ],
+    }),
+  );
 }
 function redirectJets(sim: ApicSim3d, count: number) {
   const jets = sim.jets().slice(0, count);

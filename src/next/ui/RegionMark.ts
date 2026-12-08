@@ -11,10 +11,13 @@ export function RegionMark({
   runtime,
   ready,
   region,
+  levelMetres,
 }: {
   runtime: LiquidRuntime | null;
   ready: boolean;
   region: Aabb;
+  /** Le canard sous le jet: the region's horizontal outline at this height (the water surface), not its side face. */
+  levelMetres?: number;
 }) {
   const svg = useRef<SVGSVGElement>(null),
     shape = useRef<SVGPolygonElement>(null);
@@ -34,13 +37,20 @@ export function RegionMark({
         const z =
           runtime.camera.eye[2] >= (region.min[2] + region.max[2]) / 2 ? region.max[2] : region.min[2];
         const corners = (
-          [
-            [region.min[0], region.min[1]],
-            [region.max[0], region.min[1]],
-            [region.max[0], region.max[1]],
-            [region.min[0], region.max[1]],
-          ] as const
-        ).map(([x, y]) => runtime.screenPoint([x, y, z] as Vec3));
+          levelMetres === undefined
+            ? ([
+                [region.min[0], region.min[1], z],
+                [region.max[0], region.min[1], z],
+                [region.max[0], region.max[1], z],
+                [region.min[0], region.max[1], z],
+              ] as const)
+            : ([
+                [region.min[0], levelMetres, region.min[2]],
+                [region.max[0], levelMetres, region.min[2]],
+                [region.max[0], levelMetres, region.max[2]],
+                [region.min[0], levelMetres, region.max[2]],
+              ] as const)
+        ).map((point) => runtime.screenPoint([...point] as unknown as Vec3));
         if (corners.every(Boolean)) {
           shape.current.setAttribute('points', corners.map((p) => `${p![0]},${p![1]}`).join(' '));
           svg.current.style.visibility = '';
@@ -50,7 +60,7 @@ export function RegionMark({
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [runtime, ready, region]);
+  }, [runtime, ready, region, levelMetres]);
   return h(
     'svg',
     { ref: svg, class: 'liquid-region-mark', 'aria-hidden': true },

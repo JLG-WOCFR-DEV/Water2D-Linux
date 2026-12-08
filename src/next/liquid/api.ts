@@ -230,6 +230,8 @@ export interface ViewSpec {
   readonly diorama?: boolean;
   /** Scientific field overlay inside the water volume. */
   readonly viz?: PhysicsVizMode;
+  /** No clip: the camera crosses the glass and the water; zooming in past its nearest distance flies on. */
+  readonly noclip?: boolean;
 }
 export interface GraphicsSpec {
   readonly caustics?: boolean;

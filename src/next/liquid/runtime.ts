@@ -190,7 +190,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
   private activeTier: LiquidTier = 'default';
-  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water' };
+  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false };
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
     splashes: true,
@@ -1161,7 +1161,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setView(view: ViewSpec): void {
     const diorama = view.diorama ?? this.viewSpec.diorama;
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
-    this.viewSpec = { diorama, viz };
+    const noclip = view.noclip ?? this.viewSpec.noclip;
+    this.viewSpec = { diorama, viz, noclip };
+    if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
+    this.camera.setNoclip(noclip);
     if (this.renderer) {
       this.renderer.diorama = diorama || this.renderer.deskFloor;
       this.renderer.vizMode = viz;

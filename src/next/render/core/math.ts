@@ -201,6 +201,9 @@ export function projectToCss(viewProj: Mat4, p: V3, width: number, height: numbe
   return [(x + 1) * 0.5 * width, (1 - y) * 0.5 * height];
 }
 
+/** No clip: closest orbit distance (metres), then the eye flies on by this much per unit of zoom-in factor. */
+const NOCLIP_NEAREST = 0.02,
+  NOCLIP_FLY_METRES = 0.3;
 /** Orbit camera around a target; angles in radians, distance in metres. */
 export class OrbitCamera {
   constructor(
@@ -240,8 +243,28 @@ export class OrbitCamera {
       this.diving = null;
     }
   }
+  /** No clip (« Vue » menu): the eye may cross the glass, the water and the table, at any pitch; zooming in past
+   * NOCLIP_NEAREST carries the target forward along the view, so the eye flies on through the tank. Turning it off
+   * brings back the orbit it left. Presentation only. */
+  private free: { target: V3; distance: number; pitch: number } | null = null;
+  get noclip(): boolean {
+    return this.free !== null;
+  }
+  setNoclip(on: boolean): void {
+    if (on && !this.free) this.free = { target: this.target, distance: this.distance, pitch: this.pitch };
+    else if (!on && this.free) {
+      this.target = this.free.target;
+      this.distance = this.free.distance;
+      this.pitch = this.free.pitch;
+      this.free = null;
+    }
+  }
   orbit(deltaYaw: number, deltaPitch: number): void {
     this.yaw += deltaYaw;
+    if (this.free && !this.diving) {
+      this.pitch = Math.min(1.45, Math.max(-1.45, this.pitch + deltaPitch));
+      return;
+    }
     this.pitch = Math.min(
       this.diving ? 0.6 : 1.45,
       Math.max(
@@ -253,6 +276,18 @@ export class OrbitCamera {
   /** Closest orbit distance (metres); A1 brings it in for a small tank framed closer than 35 cm. */
   nearest = 0.35;
   zoom(factor: number): void {
+    if (this.free && !this.diving) {
+      const next = this.distance * factor;
+      if (factor < 1 && next < NOCLIP_NEAREST) {
+        // Flying on: the eye keeps its distance to the target and both move forward along the view.
+        const eye = this.eye,
+          length = Math.hypot(...this.target.map((t, a) => t - eye[a])) || 1,
+          step = (1 - factor) * NOCLIP_FLY_METRES;
+        this.target = this.target.map((t, a) => t + ((t - eye[a]) / length) * step) as unknown as V3;
+        this.distance = NOCLIP_NEAREST;
+      } else this.distance = Math.min(3, next);
+      return;
+    }
     this.distance = this.diving
       ? Math.min(0.25, Math.max(0.04, this.distance * factor))
       : Math.min(3, Math.max(this.nearest, this.distance * factor));

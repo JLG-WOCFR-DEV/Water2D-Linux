@@ -7,10 +7,11 @@ import { materialCode } from '../src/next/liquid/apic/materials';
 const scene = sceneById('canard-jet')!;
 
 describe('the duck under the jet', () => {
-  it('is a T6 experience with the jet tools, kept on the 65 k grid like the duck', () => {
+  it('is a T6 experience with the jet but no hand on the duck, kept on the 65 k grid like the duck', () => {
     const experience = loadExperiences().find((item) => item.id === 'canard-jet');
     expect(experience?.tranche).toBe('T6');
-    expect(experience?.tools).toEqual(expect.arrayContaining(['forces', 'grab']));
+    expect(experience?.tools).toContain('forces');
+    expect(experience?.tools).not.toContain('grab'); // the corner challenge is won with the jet, not by carrying it
     expect(minimumTierFor('canard-jet')).toBe('default');
   });
 

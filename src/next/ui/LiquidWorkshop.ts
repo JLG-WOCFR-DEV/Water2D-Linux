@@ -550,7 +550,7 @@ export function LiquidWorkshop({
       : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
-  const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water' });
+  const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water', noclip: false });
   const [graphics, setGraphics] = useState<Required<GraphicsSpec>>(() => {
     const saved = readGraphicsPreference();
     return {
@@ -653,11 +653,20 @@ export function LiquidWorkshop({
   // P13: the experience's challenges, measured by the engine; the card shows in the banner's « Défi » mode only
   // (`ui.mode`): free play measures nothing and praises nothing.
   const challenges = useMemo(() => challengesFor(authoredScene.id), [authoredScene.id]);
-  // P18 Plage: the line on the beach is the challenge's region, outlined while the card is open.
+  // P18 Plage: the line on the beach is the challenge's region, outlined while the card is open. Le canard sous le jet:
+  // the corner the duck must reach, outlined on the water.
   const markedRegion = useMemo(() => {
-    const objective = authoredScene.id === 'plage' ? challenges[0]?.objective : undefined;
-    return objective?.kind === 'volume-in-region' ? objective.parameters.regionMetres : null;
+    const objective = ['plage', 'canard-jet'].includes(authoredScene.id)
+      ? challenges[0]?.objective
+      : undefined;
+    return objective?.kind === 'volume-in-region' || objective?.kind === 'body-in-region'
+      ? objective.parameters.regionMetres
+      : null;
   }, [authoredScene.id, challenges]);
+  const markedLevel =
+    markedRegion && challenges[0]?.objective.kind === 'body-in-region'
+      ? scene.tank.bounds.min[1] + waterDepth
+      : undefined;
   const challengeOpen = ui.mode.value === 'challenge';
   // A3: on a narrow screen the card starts folded to one line; the visitor unfolds it.
   const [challengeFolded, setChallengeFolded] = useState(true);
@@ -2279,7 +2288,9 @@ export function LiquidWorkshop({
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
-    markedRegion && challengeOpen && h(RegionMark, { runtime, ready, region: markedRegion }),
+    markedRegion &&
+      challengeOpen &&
+      h(RegionMark, { runtime, ready, region: markedRegion, levelMetres: markedLevel }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.
     challenges.length > 0 &&
       challengeOpen &&
