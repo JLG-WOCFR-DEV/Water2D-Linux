@@ -146,6 +146,7 @@ const MG_LEVEL_BYTES = 64;
 const PCG_DEFAULT_TOLERANCE = 1e-3;
 /** Default size limit of the levels run in the fused single-workgroup tail of the V-cycle (S1). */
 const MG_TAIL_MAX_CELLS = 512;
+const MG_TAIL_SHARED_CELLS = 956; // pressureMg.wgsl TAIL_SHARED_CELLS
 const MG_TAIL_BYTES = 8 * 16 + 32;
 type BufferView = GPUBuffer | GPUBufferBinding;
 /** Red-black Gauss-Seidel sweeps before and after each coarse correction, and on the coarsest level. */
@@ -661,7 +662,11 @@ export class ApicSim3d {
     };
     const tailCells = tier.multigridTailCells ?? MG_TAIL_MAX_CELLS;
     const fused = this.mgLevels.findIndex((dims) => dims[0] * dims[1] * dims[2] <= tailCells);
-    const first = tailCells > 0 && fused >= 0 ? Math.max(1, fused) : this.mgLevels.length;
+    let first = tailCells > 0 && fused >= 0 ? Math.max(1, fused) : this.mgLevels.length;
+    // P11: the tail runs in workgroup memory (pressureMg.wgsl TAIL_SHARED_CELLS); start it deeper if it would not fit.
+    const cellsFrom = (level: number) =>
+      this.mgLevels.slice(level).reduce((sum, dims) => sum + dims[0] * dims[1] * dims[2], 0);
+    while (first < this.mgLevels.length && cellsFrom(first) > MG_TAIL_SHARED_CELLS) first++;
     const tailData = new ArrayBuffer(MG_TAIL_BYTES),
       tailU = new Uint32Array(tailData);
     this.mgLevels.forEach((dims, l) => {
