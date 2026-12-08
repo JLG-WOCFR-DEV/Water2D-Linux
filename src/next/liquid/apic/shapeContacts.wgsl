@@ -24,114 +24,140 @@ fn shapeAmbientVelocity(center: vec3f, reach: f32) -> vec3f {
   return sum / max(total, vec3f(1e-6));
 }
 
-fn deepestShapeContact(i: u32, j: u32) -> ShapeContact {
-  var contact = ShapeContact(vec3f(0.0), vec3f(0.0), 0.0002 / P.hi.w);
-  for (var side = 0; side < 2; side++) {
-    let source = select(i, j, side == 1);
-    let other = select(j, i, side == 1);
-    let body = bodies[source];
-    let base = shapeOf(source) * SHAPE_SAMPLES * 2u;
-    for (var k = 0u; k < SHAPE_SAMPLES; k++) {
-      let point = body.posRadius.xyz + quatRotate(poses[source].orientation, shapeSamples[base + 2u * k].xyz - massOffset(source)) * body.posRadius.w;
-      let distance = bodyDistance(other, point);
-      if (distance < contact.distance) {
-        let outward = bodyNormal(other, point);
-        contact = ShapeContact(point - 0.5 * distance * outward, select(-outward, outward, side == 1), distance);
-      }
-    }
+// Sample t of the pair (side-major, as the serial walk): a surface point of one body and its distance to the other.
+fn pairSample(i: u32, j: u32, t: u32) -> vec4f {
+  let side = t / SHAPE_SAMPLES;
+  let source = select(i, j, side == 1u);
+  let other = select(j, i, side == 1u);
+  let body = bodies[source];
+  let point = body.posRadius.xyz + quatRotate(poses[source].orientation, shapeSamples[shapeOf(source) * SHAPE_SAMPLES * 2u + 2u * (t % SHAPE_SAMPLES)].xyz - massOffset(source)) * body.posRadius.w;
+  return vec4f(point, bodyDistance(other, point));
+}
+
+// P10: the 512 samples are searched by all lanes (apic3d.wgsl integrateBodies); the first sample of the serial walk
+// with the least distance wins, as before. Every lane must call it.
+fn deepestShapeContact(i: u32, j: u32, lane: u32) -> ShapeContact {
+  let threshold = 0.0002 / P.hi.w;
+  if (lane == 0u) { atomicStore(&contactKey, 0xffffffffu); atomicStore(&contactIndex, 0xffffffffu); }
+  workgroupBarrier();
+  var mine = threshold;
+  var mineT = 0xffffffffu;
+  for (var t = lane; t < 2u * SHAPE_SAMPLES; t += BODY_LANES) {
+    let distance = pairSample(i, j, t).w;
+    if (distance < mine) { mine = distance; mineT = t; }
+  }
+  if (mineT != 0xffffffffu) { atomicMin(&contactKey, orderKey(mine)); }
+  workgroupBarrier();
+  if (mineT != 0xffffffffu && orderKey(mine) == atomicLoad(&contactKey)) { atomicMin(&contactIndex, mineT); }
+  workgroupBarrier();
+  let t = atomicLoad(&contactIndex);
+  workgroupBarrier();
+  var contact = ShapeContact(vec3f(0.0), vec3f(0.0), threshold);
+  if (t != 0xffffffffu) {
+    let sample = pairSample(i, j, t);
+    let side = t / SHAPE_SAMPLES;
+    let outward = bodyNormal(select(j, i, side == 1u), sample.xyz);
+    contact = ShapeContact(sample.xyz - 0.5 * sample.w * outward, select(-outward, outward, side == 1u), sample.w);
   }
   return contact;
 }
 
-fn solveShapePair(i: u32, j: u32) {
+fn solveShapePair(i: u32, j: u32, lane: u32) {
   var bi = bodies[i]; var bj = bodies[j];
-  if (bi.velocity.w < 0.5 || bj.velocity.w < 0.5) { return; }
-  if (length(bj.posRadius.xyz - bi.posRadius.xyz) > SHAPE_BOUND * (bi.posRadius.w + bj.posRadius.w)) { return; }
   let wi = select(bi.props.x, 0.0, bi.props.z > 0.5);
   let wj = select(bj.props.x, 0.0, bj.props.z > 0.5);
-  if (wi + wj <= 0.0) { return; }
-  let contact = deepestShapeContact(i, j);
-  if (dot(contact.normal, contact.normal) < 0.5) { return; }
-  let n = contact.normal;
-  let depth = max(0.0, -contact.distance);
-  bi.posRadius = vec4f(bi.posRadius.xyz - n * depth * wi / (wi + wj), bi.posRadius.w);
-  bj.posRadius = vec4f(bj.posRadius.xyz + n * depth * wj / (wi + wj), bj.posRadius.w);
+  let close = !(bi.velocity.w < 0.5 || bj.velocity.w < 0.5) &&
+    !(length(bj.posRadius.xyz - bi.posRadius.xyz) > SHAPE_BOUND * (bi.posRadius.w + bj.posRadius.w)) && !(wi + wj <= 0.0);
+  if (!uniformGate(close, lane)) { return; }
+  let contact = deepestShapeContact(i, j, lane);
   var pi = poses[i]; var pj = poses[j];
-  let ii = inverseInertiaWorld(pi, bi.posRadius.w) * wi;
-  let ij = inverseInertiaWorld(pj, bj.posRadius.w) * wj;
-  let ri = contact.point - bi.posRadius.xyz; let rj = contact.point - bj.posRadius.xyz;
-  var relative = bj.velocity.xyz + cross(pj.angular.xyz, rj) - bi.velocity.xyz - cross(pi.angular.xyz, ri);
-  let approach = dot(relative, n);
-  if (approach < 0.0) {
-    // Low-speed contacts support weight without restitution micro-bounces.
-    let restitution = select(0.0, min(bi.props.y, bj.props.y), -approach * P.hi.w > 0.2);
-    let effective = wi + wj + dot(n, cross(ii * cross(ri, n), ri) + cross(ij * cross(rj, n), rj));
-    let impulse = -(1.0 + restitution) * approach / effective;
-    bi.velocity = vec4f(bi.velocity.xyz - impulse * wi * n, 1.0);
-    bj.velocity = vec4f(bj.velocity.xyz + impulse * wj * n, 1.0);
-    pi.angular = vec4f(pi.angular.xyz - ii * cross(ri, impulse * n), pi.angular.w);
-    pj.angular = vec4f(pj.angular.xyz + ij * cross(rj, impulse * n), pj.angular.w);
-    relative = bj.velocity.xyz + cross(pj.angular.xyz, rj) - bi.velocity.xyz - cross(pi.angular.xyz, ri);
-    let slip = relative - n * dot(relative, n);
-    let speed = length(slip);
-    if (speed > 1e-6) {
-      let t = slip / speed;
-      let tangentMass = wi + wj + dot(t, cross(ii * cross(ri, t), ri) + cross(ij * cross(rj, t), rj));
-      let friction = min(speed / tangentMass, CONTACT_FRICTION * impulse);
-      bi.velocity = vec4f(bi.velocity.xyz + friction * wi * t, 1.0);
-      bj.velocity = vec4f(bj.velocity.xyz - friction * wj * t, 1.0);
-      pi.angular = vec4f(pi.angular.xyz + ii * cross(ri, friction * t), pi.angular.w);
-      pj.angular = vec4f(pj.angular.xyz - ij * cross(rj, friction * t), pj.angular.w);
+  let touching = !(dot(contact.normal, contact.normal) < 0.5);
+  if (touching) {
+    let n = contact.normal;
+    let depth = max(0.0, -contact.distance);
+    bi.posRadius = vec4f(bi.posRadius.xyz - n * depth * wi / (wi + wj), bi.posRadius.w);
+    bj.posRadius = vec4f(bj.posRadius.xyz + n * depth * wj / (wi + wj), bj.posRadius.w);
+    let ii = inverseInertiaWorld(pi, bi.posRadius.w) * wi;
+    let ij = inverseInertiaWorld(pj, bj.posRadius.w) * wj;
+    let ri = contact.point - bi.posRadius.xyz; let rj = contact.point - bj.posRadius.xyz;
+    var relative = bj.velocity.xyz + cross(pj.angular.xyz, rj) - bi.velocity.xyz - cross(pi.angular.xyz, ri);
+    let approach = dot(relative, n);
+    if (approach < 0.0) {
+      // Low-speed contacts support weight without restitution micro-bounces.
+      let restitution = select(0.0, min(bi.props.y, bj.props.y), -approach * P.hi.w > 0.2);
+      let effective = wi + wj + dot(n, cross(ii * cross(ri, n), ri) + cross(ij * cross(rj, n), rj));
+      let impulse = -(1.0 + restitution) * approach / effective;
+      bi.velocity = vec4f(bi.velocity.xyz - impulse * wi * n, 1.0);
+      bj.velocity = vec4f(bj.velocity.xyz + impulse * wj * n, 1.0);
+      pi.angular = vec4f(pi.angular.xyz - ii * cross(ri, impulse * n), pi.angular.w);
+      pj.angular = vec4f(pj.angular.xyz + ij * cross(rj, impulse * n), pj.angular.w);
+      relative = bj.velocity.xyz + cross(pj.angular.xyz, rj) - bi.velocity.xyz - cross(pi.angular.xyz, ri);
+      let slip = relative - n * dot(relative, n);
+      let speed = length(slip);
+      if (speed > 1e-6) {
+        let t = slip / speed;
+        let tangentMass = wi + wj + dot(t, cross(ii * cross(ri, t), ri) + cross(ij * cross(rj, t), rj));
+        let friction = min(speed / tangentMass, CONTACT_FRICTION * impulse);
+        bi.velocity = vec4f(bi.velocity.xyz + friction * wi * t, 1.0);
+        bj.velocity = vec4f(bj.velocity.xyz - friction * wj * t, 1.0);
+        pi.angular = vec4f(pi.angular.xyz + ii * cross(ri, friction * t), pi.angular.w);
+        pj.angular = vec4f(pj.angular.xyz - ij * cross(rj, friction * t), pj.angular.w);
+      }
     }
   }
-  bodies[i] = bi; bodies[j] = bj; poses[i] = pi; poses[j] = pj;
+  // Every lane has read both bodies before lane 0 replaces them.
+  workgroupBarrier();
+  if (touching && lane == 0u) { bodies[i] = bi; bodies[j] = bj; poses[i] = pi; poses[j] = pj; }
+  storageBarrier();
 }
 
-fn solveShapeWalls(i: u32) {
+fn solveShapeWalls(i: u32, lane: u32) {
   var b = bodies[i]; var pose = poses[i];
-  if (b.velocity.w < 0.5 || b.props.z > 0.5) { return; }
+  let movable = !(b.velocity.w < 0.5 || b.props.z > 0.5);
   let r = b.posRadius.w; let q = pose.orientation;
   let inverseInertia = inverseInertiaWorld(pose, r);
   var x = b.posRadius.xyz; var v = b.velocity.xyz; var w = pose.angular.xyz;
-  let base = shapeOf(i) * SHAPE_SAMPLES * 2u;
   for (var a = 0; a < 3; a++) { for (var side = 0; side < 2; side++) {
     if (USE_OPEN_TOP && a == 1 && side == 1) { continue; }
     var wall = select(P.lo[a], P.hi[a], side == 1);
     var wallSpeed = 0.0;
     if (USE_WAVE_MAKER && a == 0 && side == 0) { wall = W.z; wallSpeed = W.y; }
     let sign = select(1.0, -1.0, side == 1);
-    if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }
-    var depth = 0.0; var arm = vec3f(0.0);
-    for (var k = 0u; k < SHAPE_SAMPLES; k++) {
-      let offset = quatRotate(q, shapeSamples[base + 2u * k].xyz - massOffset(i)) * r;
-      let penetration = sign * (wall - (x[a] + offset[a]));
-      if (penetration > depth) { depth = penetration; arm = offset; }
-    }
-    if (depth <= 0.0) { continue; }
-    x[a] += sign * depth;
-    let n = sign * axisUnit(a);
-    w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
-    let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
-    if (normalSpeed >= 0.0) { continue; }
-    let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
-    let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
-    v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
-    let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
-    let speed = length(slip);
-    if (speed > 1e-6) {
-      let t = slip / speed;
-      let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
-      v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+    if (!uniformGate(movable && !(sign * (x[a] - wall) > SHAPE_BOUND * r), lane)) { continue; }
+    let hit = deepestPastWall(lane, i, q, x[a], a, sign, wall, r);
+    if (hit.x > 0.0) {
+      let depth = hit.x;
+      let arm = sampleOffset(i, q, u32(hit.y), r);
+      x[a] += sign * depth;
+      let n = sign * axisUnit(a);
+      w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
+      let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
+      if (normalSpeed < 0.0) {
+        let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
+        let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+        v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+        let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+        let speed = length(slip);
+        if (speed > 1e-6) {
+          let t = slip / speed;
+          let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+          v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+        }
+      }
     }
   } }
   b.posRadius = vec4f(x, r); b.velocity = vec4f(v, 1.0);
-  pose.angular = vec4f(w, pose.angular.w); bodies[i] = b; poses[i] = pose;
+  pose.angular = vec4f(w, pose.angular.w);
+  // Every lane has read bodies[i] before lane 0 replaces it.
+  workgroupBarrier();
+  if (movable && lane == 0u) { bodies[i] = b; poses[i] = pose; }
+  storageBarrier();
 }
 
-fn solveShapeContacts() {
-  // A fixed eight sweeps propagate support from the floor through a stack. No atomics or thread-order dependence.
+fn solveShapeContacts(lane: u32) {
+  // A fixed eight sweeps propagate support from the floor through a stack. The workgroup atomics only pick the extreme sample: no lane-order dependence.
   for (var sweep = 0; sweep < 8; sweep++) {
-    for (var i = 0u; i < P.flags.z; i++) { solveShapeWalls(i); }
-    for (var i = 0u; i < P.flags.z; i++) { for (var j = i + 1u; j < P.flags.z; j++) { solveShapePair(i, j); } }
+    for (var i = 0u; i < P.flags.z; i++) { solveShapeWalls(i, lane); }
+    for (var i = 0u; i < P.flags.z; i++) { for (var j = i + 1u; j < P.flags.z; j++) { solveShapePair(i, j, lane); } }
   }
 }

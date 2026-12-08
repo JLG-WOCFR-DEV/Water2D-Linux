@@ -1176,8 +1176,50 @@ const CONTACT_FRICTION = 0.4;
 // I (1 + C rho_water / rho_body) slows the rotational response but keeps it stable (C = 5, tuned on the S2 shapes).
 const ROTATIONAL_ADDED_INERTIA = 5.0;
 const PIVOT_DAMPING = 20.0; // 1/s: spin about a contact normal, which one-point friction cannot stop
-@compute @workgroup_size(1)
-fn integrateBodies() {
+// P10 (vulkan-fluid-sim idea): one workgroup of BODY_LANES lanes. Every lane runs the same body integration on the same
+// data (so all agree bit for bit); only the searches over the 256 surface samples are shared out, and each returns the
+// first sample in the serial order with the extreme value, so the result is that of a single lane walking them. Lane 0
+// alone writes, and a storage barrier publishes the write before anyone reads it again. A single lane walking 256
+// samples per wall and per pair, eight sweeps per substep, was latency-bound (0.44 ms per substep with one ball at rest).
+const BODY_LANES = 64u;
+var<workgroup> contactKey: atomic<u32>;
+var<workgroup> contactIndex: atomic<u32>;
+var<workgroup> contactGate: u32;
+
+// Orders f32 as u32 (negative below positive), with -0 folded onto +0 so that equal values tie on the sample index.
+fn orderKey(f: f32) -> u32 {
+  let b = bitcast<u32>(select(f, 0.0, f == 0.0));
+  return select(b | 0x80000000u, ~b, (b & 0x80000000u) != 0u);
+}
+// Every lane computes `value` alike; broadcasting lane 0's copy makes it provably uniform, so a search may follow it.
+fn uniformGate(value: bool, lane: u32) -> bool {
+  if (lane == 0u) { contactGate = select(0u, 1u, value); }
+  return workgroupUniformLoad(&contactGate) != 0u;
+}
+fn sampleOffset(i: u32, q: vec4f, k: u32, r: f32) -> vec3f {
+  return quatRotate(q, shapeSamples[shapeOf(i) * SHAPE_SAMPLES * 2u + 2u * k].xyz - massOffset(i)) * r;
+}
+// Deepest sample of body i past a wall along axis a: (depth, sample), depth 0 when none. Every lane must call it.
+fn deepestPastWall(lane: u32, i: u32, q: vec4f, xa: f32, a: i32, sign: f32, wall: f32, r: f32) -> vec2f {
+  if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
+  workgroupBarrier();
+  var mine = 0.0;
+  var mineK = 0u;
+  for (var k = lane; k < SHAPE_SAMPLES; k += BODY_LANES) {
+    let penetration = sign * (wall - (xa + sampleOffset(i, q, k, r)[a]));
+    if (penetration > mine) { mine = penetration; mineK = k; }
+  }
+  if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
+  workgroupBarrier();
+  if (mine > 0.0 && bitcast<u32>(mine) == atomicLoad(&contactKey)) { atomicMin(&contactIndex, mineK); }
+  workgroupBarrier();
+  let hit = vec2f(bitcast<f32>(atomicLoad(&contactKey)), f32(atomicLoad(&contactIndex)));
+  workgroupBarrier();
+  return hit;
+}
+
+@compute @workgroup_size(BODY_LANES)
+fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
   let dt = P.sim.x;
   for (var i = 0u; i < P.flags.z; i++) {
     var b = bodies[i];
@@ -1185,56 +1227,63 @@ fn integrateBodies() {
     var force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
     var torque = vec3f(0.0);
     if ((P.flags.w & 1u) != 0u) { force = bodySurfaceForce[i * 2u].xyz; torque = bodySurfaceForce[i * 2u + 1u].xyz; }
-    bodyForceLast[i] = vec4f(force, 0.0);
-    for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
-    if (b.velocity.w < 0.5) { continue; }
+    // Every lane has read the forces before lane 0 clears them.
+    workgroupBarrier();
+    if (lane == 0u) {
+      bodyForceLast[i] = vec4f(force, 0.0);
+      for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
+    }
+    let alive = !(b.velocity.w < 0.5);
     let r = b.posRadius.w;
     var v = b.velocity.xyz;
     var w = pose.angular.xyz;
     var inverseInertia = inverseInertiaWorld(pose, r);
-    if (b.props.z > 0.5) {
-      v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
-      w *= max(0.0, 1.0 - 8.0 * dt);
-    } else {
-      let previous = v;
-      if (!USE_GRAVITY_FIELDS) { v += (force * b.props.x + P.gravity.xyz) * dt; }
-      else { v += (force * b.props.x + gravityAt(b.posRadius.xyz, 2u)) * dt; }
-      if (USE_TANK_MOTION) {
-        v += tankAcceleration(b.posRadius.xyz) * dt;
-        v.x += (M.step.x - 1.0) * previous.x - M.step.y * previous.z;
-        v.z += (M.step.x - 1.0) * previous.z + M.step.y * previous.x;
+    var x = b.posRadius.xyz;
+    var q = pose.orientation;
+    if (alive) {
+      if (b.props.z > 0.5) {
+        v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
+        w *= max(0.0, 1.0 - 8.0 * dt);
+      } else {
+        let previous = v;
+        if (!USE_GRAVITY_FIELDS) { v += (force * b.props.x + P.gravity.xyz) * dt; }
+        else { v += (force * b.props.x + gravityAt(b.posRadius.xyz, 2u)) * dt; }
+        if (USE_TANK_MOTION) {
+          v += tankAcceleration(b.posRadius.xyz) * dt;
+          v.x += (M.step.x - 1.0) * previous.x - M.step.y * previous.z;
+          v.z += (M.step.x - 1.0) * previous.z + M.step.y * previous.x;
+        }
+        let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
+        if (USE_SHAPE_DYNAMICS && shapeOf(i) != 0u) {
+          let ambient = shapeAmbientVelocity(b.posRadius.xyz, SHAPE_BOUND * r + 1.0);
+          let relative = v - ambient;
+          let wet = bodySurfaceForce[i * 2u].w;
+          // Unresolved form drag: projected area pi*r² and mass 4/3*pi*r³*rho_body. Cd=2 is a tuned closure.
+          // Relative to the surrounding liquid, with an implicit dissipative update; never a frame-rate parameter.
+          v = ambient + relative / (1.0 + 0.75 * densityRatio * wet * length(relative) * dt / r);
+        }
+        w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
+        w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);
+        if (USE_SHAPE_DYNAMICS && shapeOf(i) == 2u) {
+          // Quadratic rotational drag (numerical closure, coefficient 16). The 2/s linear damping is unchanged.
+          // D = 1/2 rho Cd A v²: NASA Glenn, Drag Equation, undated,
+          // https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/ (consulted 2026-10-18).
+          w /= 1.0 + 16.0 * densityRatio * length(w) * dt;
+        }
       }
-      let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
-      if (USE_SHAPE_DYNAMICS && shapeOf(i) != 0u) {
-        let ambient = shapeAmbientVelocity(b.posRadius.xyz, SHAPE_BOUND * r + 1.0);
-        let relative = v - ambient;
-        let wet = bodySurfaceForce[i * 2u].w;
-        // Unresolved form drag: projected area pi*r² and mass 4/3*pi*r³*rho_body. Cd=2 is a tuned closure.
-        // Relative to the surrounding liquid, with an implicit dissipative update; never a frame-rate parameter.
-        v = ambient + relative / (1.0 + 0.75 * densityRatio * wet * length(relative) * dt / r);
-      }
-      w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
-      w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);
-      if (USE_SHAPE_DYNAMICS && shapeOf(i) == 2u) {
-        // Quadratic rotational drag (numerical closure, coefficient 16). The 2/s linear damping is unchanged.
-        // D = 1/2 rho Cd A v²: NASA Glenn, Drag Equation, undated,
-        // https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/ (consulted 2026-10-18).
-        w /= 1.0 + 16.0 * densityRatio * length(w) * dt;
-      }
+      let speed = length(v);
+      if (speed > P.solver.y) { v *= P.solver.y / speed; }
+      let spin = length(w);
+      if (spin * r > P.solver.y) { w *= P.solver.y / (spin * r); }
+      x = b.posRadius.xyz + v * dt;
+      q = normalize(pose.orientation + 0.5 * dt * vec4f(w.x * pose.orientation.w + w.y * pose.orientation.z - w.z * pose.orientation.y,
+        -w.x * pose.orientation.z + w.y * pose.orientation.w + w.z * pose.orientation.x,
+        w.x * pose.orientation.y - w.y * pose.orientation.x + w.z * pose.orientation.w,
+        -w.x * pose.orientation.x - w.y * pose.orientation.y - w.z * pose.orientation.z));
+      pose.orientation = q;
+      inverseInertia = inverseInertiaWorld(pose, r);
     }
-    let speed = length(v);
-    if (speed > P.solver.y) { v *= P.solver.y / speed; }
-    let spin = length(w);
-    if (spin * r > P.solver.y) { w *= P.solver.y / (spin * r); }
-    var x = b.posRadius.xyz + v * dt;
-    var q = normalize(pose.orientation + 0.5 * dt * vec4f(w.x * pose.orientation.w + w.y * pose.orientation.z - w.z * pose.orientation.y,
-      -w.x * pose.orientation.z + w.y * pose.orientation.w + w.z * pose.orientation.x,
-      w.x * pose.orientation.y - w.y * pose.orientation.x + w.z * pose.orientation.w,
-      -w.x * pose.orientation.x - w.y * pose.orientation.y - w.z * pose.orientation.z));
-    pose.orientation = q;
-    inverseInertia = inverseInertiaWorld(pose, r);
     // Walls: the deepest surface sample on each side is pushed out; restitution and friction act at that point.
-    let base = shapeOf(i) * SHAPE_SAMPLES * 2u;
     for (var a = 0; a < 3; a++) {
       if (USE_SHAPE_DYNAMICS) { continue; }
       for (var side = 0; side < 2; side++) {
@@ -1243,48 +1292,51 @@ fn integrateBodies() {
         var wallSpeed = 0.0;
         if (USE_WAVE_MAKER && a == 0 && side == 0) { wall = W.z; wallSpeed = W.y; }
         let sign = select(1.0, -1.0, side == 1); // inward normal component
-        if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }
-        var depth = 0.0;
-        var arm = vec3f(0.0);
-        for (var k = 0u; k < SHAPE_SAMPLES; k++) {
-          let offset = quatRotate(q, shapeSamples[base + 2u * k].xyz - massOffset(i)) * r;
-          let penetration = sign * (wall - (x[a] + offset[a]));
-          if (penetration > depth) { depth = penetration; arm = offset; }
-        }
-        if (depth <= 0.0) { continue; }
-        x[a] += sign * depth;
-        let n = sign * axisUnit(a);
-        w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * dt);
-        let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
-        if (normalSpeed >= 0.0) { continue; }
-        let impulse = -(1.0 + b.props.y) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
-        v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
-        let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
-        let slipSpeed = length(slip);
-        if (slipSpeed > 1e-6) {
-          let t = slip / slipSpeed;
-          let friction = min(slipSpeed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
-          v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+        if (!uniformGate(alive && !(sign * (x[a] - wall) > SHAPE_BOUND * r), lane)) { continue; }
+        let hit = deepestPastWall(lane, i, q, x[a], a, sign, wall, r);
+        if (hit.x > 0.0) {
+          let depth = hit.x;
+          let arm = sampleOffset(i, q, u32(hit.y), r);
+          x[a] += sign * depth;
+          let n = sign * axisUnit(a);
+          w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * dt);
+          let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
+          if (normalSpeed < 0.0) {
+            let impulse = -(1.0 + b.props.y) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+            v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+            let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+            let slipSpeed = length(slip);
+            if (slipSpeed > 1e-6) {
+              let t = slip / slipSpeed;
+              let friction = min(slipSpeed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+              v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+            }
+          }
         }
       }
     }
-    b.posRadius = vec4f(x, r);
-    if(USE_FIXED_OBSTACLES) {
-      let reach=select(r,SHAPE_BOUND*r,shapeOf(i)!=0u);
-      let contact=fixedContact(bodies[i].posRadius.xyz,x,reach);
-      b.posRadius=vec4f(contact.position,r);
-      let inward=dot(v,contact.normal); if(inward<0.0) { v-=inward*contact.normal; }
+    if (alive) {
+      b.posRadius = vec4f(x, r);
+      if(USE_FIXED_OBSTACLES) {
+        let reach=select(r,SHAPE_BOUND*r,shapeOf(i)!=0u);
+        let contact=fixedContact(bodies[i].posRadius.xyz,x,reach);
+        b.posRadius=vec4f(contact.position,r);
+        let inward=dot(v,contact.normal); if(inward<0.0) { v-=inward*contact.normal; }
+      }
+      b.velocity = vec4f(v, 1.0);
+      pose.angular = vec4f(w, pose.angular.w);
     }
-    b.velocity = vec4f(v, 1.0);
-    bodies[i] = b;
-    pose.angular = vec4f(w, pose.angular.w);
-    poses[i] = pose;
+    // Every lane has read bodies[i] before lane 0 replaces it.
+    workgroupBarrier();
+    if (alive && lane == 0u) { bodies[i] = b; poses[i] = pose; }
+    storageBarrier();
   }
   if (USE_SHAPE_DYNAMICS) {
-    solveShapeContacts();
-    if(USE_FIXED_OBSTACLES) { solveFixedBodies(); }
+    solveShapeContacts(lane);
+    if(USE_FIXED_OBSTACLES) { if (lane == 0u) { solveFixedBodies(); } }
     return;
   }
+  if (lane != 0u) { return; }
   // sphere-sphere contacts, momentum-conserving with masses taken from k (m ~ 1/k)
   for (var i = 0u; i < P.flags.z; i++) {
     for (var j = i + 1u; j < P.flags.z; j++) {
