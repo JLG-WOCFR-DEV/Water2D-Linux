@@ -138,6 +138,8 @@ export class WaterRenderer {
   private readonly emptyPoses: GPUBuffer;
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
+  /** Development `?gpuProfile=1` only: timestamps for each pass, from the solver's profiler (labels `render.*`). */
+  timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
   private readonly diffuseLive: GPUBuffer;
   private readonly diffuseLiveOther: GPUBuffer;
   private readonly wetMap: GPUBuffer;
@@ -1282,7 +1284,10 @@ export class WaterRenderer {
       encoder.clearBuffer(this.diffuseDraw, 4, 4);
       encoder.clearBuffer(this.diffuseDraw, 24, 4);
     }
-    const compute = encoder.beginComputePass({ label: 'water density volume' });
+    const compute = encoder.beginComputePass({
+      label: 'water density volume',
+      timestampWrites: this.timings?.('render.water density volume'),
+    });
     compute.setPipeline(this.pipelines.splat);
     compute.setBindGroup(
       0,
@@ -1480,6 +1485,7 @@ export class WaterRenderer {
     const causticMap = this.ensureCausticMap(ripple.grid.dims);
     const causticPass = encoder.beginRenderPass({
       label: 'water caustics',
+      timestampWrites: this.timings?.('render.water caustics'),
       colorAttachments: [
         { view: causticMap.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
       ],
@@ -1514,6 +1520,7 @@ export class WaterRenderer {
     if (drawTap) {
       const tapPass = encoder.beginRenderPass({
         label: 'water tap',
+        timestampWrites: this.timings?.('render.water tap'),
         colorAttachments: [
           {
             view: tapTargets.colour.createView(),
@@ -1551,6 +1558,7 @@ export class WaterRenderer {
     for (let repeat = 0; repeat < this.compositeRepeat; repeat++) {
       const pass = encoder.beginRenderPass({
         label: 'water composite',
+        timestampWrites: this.timings?.('render.water composite'),
         colorAttachments: [
           { view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
           { view: depth.createView(), clearValue: [1e6, 1e6, 0, 0], loadOp: 'clear', storeOp: 'store' },
@@ -1603,6 +1611,7 @@ export class WaterRenderer {
       encoder
         .beginRenderPass({
           label: 'water no jets',
+          timestampWrites: this.timings?.('render.water no jets'),
           colorAttachments: [
             {
               view: jetTargets.depth.createView(),
@@ -1616,6 +1625,7 @@ export class WaterRenderer {
     // R5: the foam's light and coverage summed in one layer (cleared when it is not drawn: the bubbles read it).
     const foamPass = encoder.beginRenderPass({
       label: 'water foam layer',
+      timestampWrites: this.timings?.('render.water foam layer'),
       colorAttachments: [
         { view: jetTargets.foam.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
         {
@@ -1651,6 +1661,7 @@ export class WaterRenderer {
     const clouded = this.splashes && this.bubbleCloud;
     const cloudPass = encoder.beginRenderPass({
       label: 'water bubble cloud',
+      timestampWrites: this.timings?.('render.water bubble cloud'),
       colorAttachments: [
         { view: jetTargets.cloud.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
       ],
@@ -1675,6 +1686,7 @@ export class WaterRenderer {
     cloudPass.end();
     const sprites = encoder.beginRenderPass({
       label: 'water splashes',
+      timestampWrites: this.timings?.('render.water splashes'),
       colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }],
     });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
@@ -1758,6 +1770,7 @@ export class WaterRenderer {
         taa.index % 2 === 0 ? [taa.history[0], taa.history[1]] : [taa.history[1], taa.history[0]];
       const pass = encoder.beginRenderPass({
         label: 'water taa',
+        timestampWrites: this.timings?.('render.water taa'),
         colorAttachments: [
           { view: next.createView(), clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
         ],
@@ -1810,6 +1823,7 @@ export class WaterRenderer {
     encoder.clearBuffer(tiles);
     const raster = encoder.beginRenderPass({
       label: 'water jet depth',
+      timestampWrites: this.timings?.('render.water jet depth'),
       colorAttachments: [
         { view: jets.raw.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
         { view: jets.rawThickness.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
@@ -1846,6 +1860,7 @@ export class WaterRenderer {
     ) => {
       const pass = encoder.beginRenderPass({
         label,
+        timestampWrites: this.timings?.(`render.${label}`),
         colorAttachments: targets.map(
           (target) =>
             ({
@@ -2039,6 +2054,7 @@ export class WaterRenderer {
       if (bloom) entries.push({ binding: 3, resource: bloom.createView() });
       const pass = encoder.beginRenderPass({
         label: pipeline.label,
+        timestampWrites: this.timings?.(`render.${pipeline.label}`),
         colorAttachments: [
           { view, clearValue: [0, 0, 0, 1], loadOp: load ? 'load' : 'clear', storeOp: 'store' },
         ],

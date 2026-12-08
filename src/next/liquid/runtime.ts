@@ -413,8 +413,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }
       this.setProgress({ stage: 'scene', fraction: SCENE_FRACTION });
       this.sim = created.value;
-      if (profiling && this.sim.enableProfiling().ok)
+      if (profiling && this.sim.enableProfiling().ok) {
         this.gpuProfile = { reading: false, rows: [], totals: new Map() };
+        renderer.timings = this.sim.timing;
+      }
       this.renderer = renderer;
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
       const glassIds = new Set(this.options.scene.world.glassColliderIds ?? []);

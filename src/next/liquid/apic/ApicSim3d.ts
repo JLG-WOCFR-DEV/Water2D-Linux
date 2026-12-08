@@ -2360,8 +2360,11 @@ export class ApicSim3d {
     };
     this.matter.timings = timing;
     this.materials.timings = timing;
+    this.timing = timing;
     return success(undefined);
   }
+  /** Once profiling is on: timestamps for one more pass (the renderer's), read back with the solver's. */
+  timing: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
 
   /** GPU durations (ms) of the dispatches of the last profiled `encodeQuanta`, in encoding order. Submit first. */
   async readProfile(): Promise<{ label: string; ms: number }[]> {
