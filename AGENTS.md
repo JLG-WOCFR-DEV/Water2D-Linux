@@ -31,8 +31,10 @@
   étoiles ; lots 4 et 5 non commencés. Le rendu reste à juger par l'utilisateur.
 - **Optimisations vulkan-fluid-sim** (8 décembre, [journal](docs/refonte-2026-10/journal/perf-vulkan-fluid-sim.md)) :
   banc de débit sans profilage avec empreinte d'état (`apicCheck` `scenario=throughput`) ; contacts des objets sur
-  64 voies et queue du multigrille en mémoire de groupe, identiques au bit près, 1 à 11 % de moins par quantum
-  (GTX 1070). Le profil par lancement surestime les petits noyaux : juger au banc.
+  64 voies et queue du multigrille en mémoire de groupe, 1 à 11 % de moins par quantum sur la GTX 1070, identiques au
+  bit près sous Vulkan. Sur le M4 : −2 à −3,5 % sur les scènes où un objet repose, rien ailleurs ; les contacts y
+  changent les bits de trois scènes à objets (défis requalifiés sur le M4). Le profil par lancement surestime les
+  petits noyaux : juger au banc, GPU strictement au repos.
 - **Le canard sous le jet** (8 décembre, [journal](docs/refonte-2026-10/journal/canard-jet.md)) : 38ᵉ expérience, le
   canard dans un petit bac (maille 8,2 mm) avec la buse orientable du menu Forces et une bonde qui recycle l'eau. Une
   scène à jet doit nommer son eau `eau` (identifiant APIC) et garder une maille fine : à 1,7 cm le jet n'est qu'un
