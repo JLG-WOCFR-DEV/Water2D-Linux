@@ -1098,6 +1098,65 @@ async function hotspots(device: GPUDevice, count: number) {
   }
 }
 /** GPU time per kernel (timestamps, one pass per dispatch), averaged over profiled quanta after a stir. */
+/**
+ * Unprofiled solver throughput (vulkan-fluid-sim idea: a headless regression bench). One quantum per submit, as the
+ * product does; the GPU pipelines them, so the mean over a batch is GPU time per quantum unless encoding is slower.
+ * The state digest after the fixed step count tells whether an optimisation left the simulation bit-identical.
+ */
+async function throughput(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search);
+  const sceneId = params.get('scene'),
+    scene = sceneId ? sceneById(sceneId) : productBaseScene();
+  if (!scene) throw new Error(`Unknown scene ${sceneId}`);
+  const baked = sceneId ? await loadBakedBodies() : null;
+  const created = await ApicSim3d.create(device, scene, measurementTier(count), baked);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value;
+  try {
+    sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+    await advance(device, sim, 120);
+    const batches: number[] = [],
+      encoding: number[] = [],
+      quanta = 60;
+    for (let trial = 0; trial < 5; trial++) {
+      await device.queue.onSubmittedWorkDone();
+      const start = performance.now();
+      let encode = 0;
+      for (let q = 0; q < quanta; q++) {
+        const t = performance.now(),
+          encoder = device.createCommandEncoder();
+        sim.encodeQuanta(encoder, 1);
+        const commands = encoder.finish();
+        encode += performance.now() - t;
+        device.queue.submit([commands]);
+      }
+      await device.queue.onSubmittedWorkDone();
+      batches.push((performance.now() - start) / quanta);
+      encoding.push(encode / quanta);
+    }
+    const sorted = [...batches].sort((a, b) => a - b);
+    const warm = await sim.snapshot();
+    const parts = [warm.particles, warm.pressure, warm.bodies];
+    const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
+    let offset = 0;
+    for (const part of parts) {
+      bytes.set(new Uint8Array(part), offset);
+      offset += part.byteLength;
+    }
+    return {
+      scene: sceneId ?? 'product-base',
+      particles: sim.count,
+      dims: sim.layout.dims,
+      msPerQuantum: sorted[2],
+      msPerQuantumMin: sorted[0],
+      encodeMsPerQuantum: encoding.reduce((sum, value) => sum + value, 0) / encoding.length,
+      stateSha256: await digestBytes(bytes),
+    };
+  } finally {
+    sim.dispose();
+  }
+}
+
 async function profileKernels(device: GPUDevice, count: number) {
   const params = new URLSearchParams(location.search),
     visual = Number(params.get('visual') ?? 0),
@@ -1983,6 +2042,11 @@ async function main() {
       [scenario]: result,
       errors,
     };
+  }
+  if (params.get('scenario') === 'throughput') {
+    const rows = [];
+    for (const count of counts) rows.push(await throughput(device, count));
+    return { status: errors.length ? 'fail' : 'done', throughput: rows, errors };
   }
   if (params.get('scenario') === 'profile') {
     const profiles = [];
