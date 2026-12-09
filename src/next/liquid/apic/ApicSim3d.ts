@@ -1381,6 +1381,7 @@ export class ApicSim3d {
     bind('scanBlocks', 'scanBlocks', { 0: P, 19: S.blockCount, 20: S.blockStart });
     bind('scatterIndices', 'scatterIndices', {
       0: P,
+      19: S.blockCount,
       20: S.blockStart,
       21: S.particleBin,
       22: S.sortedIndex,
@@ -2275,8 +2276,9 @@ export class ApicSim3d {
           run('densityShift', 'densityShift', faceGroups);
           run('applyShift', 'applyShift', particleGroups);
         }
-        // O2: block order needs every particle binned this substep (tiled transfer, no reserve slot, no narrow band).
-        const sorted = this.sortedG2p && tiled && !this.materials.population && !this.band?.active;
+        // O2: block order needs this substep's binning (tiled transfer, no narrow band); with a reserve only the
+        // active particles are binned (9 December: the overflow scene lost 4x on G2P as its water mixed).
+        const sorted = this.sortedG2p && tiled && !this.band?.active;
         if (this.fixedGhost && !waving) {
           const d = this.layout.dims;
           dispatch(

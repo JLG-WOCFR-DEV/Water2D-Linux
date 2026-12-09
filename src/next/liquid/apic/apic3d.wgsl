@@ -461,9 +461,17 @@ fn scanBlocks(@builtin(local_invocation_index) lane: u32) {
   for (var i = first; i < last; i++) { blockStart[i] = running; running += atomicLoad(&blockCount[i]); }
 }
 
+// Marks sortedIndex slots past the binned particles: with a reserve, only active particles are binned.
+const UNBINNED = 0xffffffffu;
 @compute @workgroup_size(WG)
 fn scatterIndices(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w || inactive(id.x)) { return; }
+  if (id.x >= P.dims.w) { return; }
+  if (USE_POPULATION) {
+    let d = blockDims();
+    let last = d.x * d.y * d.z - 1u;
+    if (id.x >= blockStart[last] + atomicLoad(&blockCount[last])) { sortedIndex[id.x] = UNBINNED; }
+  }
+  if (inactive(id.x)) { return; }
   let bin = particleBin[id.x];
   sortedIndex[blockStart[bin.x] + bin.y] = id.x;
 }
@@ -911,12 +919,14 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
 }
 // O2: the same update in block order (sortedIndex of this substep's binning), so that a workgroup gathers the faces of
 // neighbouring particles instead of particles scattered by the flow. Each particle reads the grid and writes only its own
-// slot: the result does not depend on the order. Only when every particle is active and binned (no reserve, no band),
-// and when the device allows a ninth storage buffer.
+// slot: the result does not depend on the order. With a reserve only the active particles are binned and the slots past
+// them hold UNBINNED. Not with the narrow band, and only when the device allows a ninth storage buffer.
 @compute @workgroup_size(WG)
 fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w) { return; }
-  g2pParticle(sortedIndex[id.x]);
+  let index = sortedIndex[id.x];
+  if (USE_POPULATION && (index == UNBINNED || inactive(index))) { return; }
+  g2pParticle(index);
 }
 fn g2pParticle(index: u32) {
   var p = loadParticle(index);

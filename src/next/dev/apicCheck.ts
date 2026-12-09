@@ -1114,7 +1114,7 @@ async function throughput(device: GPUDevice, count: number) {
   const sim = created.value;
   try {
     sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
-    await advance(device, sim, 120);
+    await advance(device, sim, Number(params.get('warm') ?? 120));
     const batches: number[] = [],
       encoding: number[] = [],
       quanta = 60;
@@ -1183,7 +1183,7 @@ async function profileKernels(device: GPUDevice, count: number) {
       if (!held.ok) throw new Error(held.detail);
     }
     if (!still) sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
-    await advance(device, sim, 120);
+    await advance(device, sim, Number(params.get('warm') ?? 120));
     // Count the actual unprofiled command stream; timestamp mode deliberately splits every dispatch into a pass.
     const commands = {
       queueSubmits: 1,
