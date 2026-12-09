@@ -51,7 +51,8 @@
   12, geste de
   mesure dans le bac), garde `node scripts/pace-table.mjs --compare` ; depuis la pompe (12 novembre) Colladon est à
   51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 31,2 depuis le 18 novembre (exception décidée) ; Le canard sous le jet en exception décidée (9 décembre) ;
-  L'aquarium qui déborde : 13,8 i/s sur le M4, 45 % du temps réel, cause cherchée avant décision ; Piscine LED de nuit : 54,8 (9 décembre). O3 à O6
+  L'aquarium qui déborde en exception décidée (13,8 i/s sur le M4, 45 % du temps réel ;
+  g2p trié aussi avec une réserve, −18 % sur la GTX 1070, 9 décembre) ; Piscine LED de nuit : 54,8 (9 décembre). O3 à O6
   attendent sa validation. Aucune nouvelle couche visuelle avant le verdict d'O1.
 - **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Aucun déploiement sans changement
   explicite de consigne (O3 le demandera). Une session qui écrit du code travaille dans son propre worktree : deux
