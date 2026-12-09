@@ -56,6 +56,7 @@ ramène l'orbite quittée. Rien ne retient l'œil sous la table : c'est le princ
 
 ## Non fait
 
-Cadence sur le M4 (le défi y est qualifié), Safari, téléphone réel. La vignette a été prise sur la GTX 1070 (Linux, ffmpeg au lieu de `sips`),
+Safari, téléphone réel. Cadence sur le M4 mesurée le 9 décembre ([O2](O2.md)) : 36,7 puis 30,9 i/s à DPR 1, 31,3 à
+DPR 2, sous le budget de 50 i/s ; exception ou travail, à décider par l'utilisateur. La vignette a été prise sur la GTX 1070 (Linux, ffmpeg au lieu de `sips`),
 à 1,6 s. Le no clip n'avance qu'au zoom (molette, pincement), pas au clavier. Rendu et intérêt : à juger par
 l'utilisateur.

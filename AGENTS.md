@@ -39,7 +39,7 @@
   canard dans un petit bac (maille 8,2 mm) avec la buse orientable du menu Forces et une bonde qui recycle l'eau. Une
   scène à jet doit nommer son eau `eau` (identifiant APIC) et garder une maille fine : à 1,7 cm le jet n'est qu'un
   pointillé. Défi « Le canard dans le coin » (objet dans une zone, tout ou rien ; sans l'outil saisir), qualifié sur le
-  M4. Menu Vue :
+  M4 ; 37 puis 31 i/s sur le M4, sous le budget, sans décision (O2, 9 décembre). Menu Vue :
   « Traverser les vitres (no clip) », le zoom avance à travers le verre jusque dans l'eau. À juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
@@ -50,7 +50,8 @@
   10 novembre, onze scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, Fontaine à vasques le
   12, geste de
   mesure dans le bac), garde `node scripts/pace-table.mjs --compare` ; depuis la pompe (12 novembre) Colladon est à
-  51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 31,2 depuis le 18 novembre (exception décidée) ; O3 à O6
+  51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 31,2 depuis le 18 novembre (exception décidée) ; L'aquarium qui déborde : 13,8 i/s sur le M4, 45 % du temps réel,
+  sans décision ; Piscine LED de nuit : 54,8 (9 décembre). O3 à O6
   attendent sa validation. Aucune nouvelle couche visuelle avant le verdict d'O1.
 - **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Aucun déploiement sans changement
   explicite de consigne (O3 le demandera). Une session qui écrit du code travaille dans son propre worktree : deux

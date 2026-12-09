@@ -634,6 +634,60 @@
       "frameMsP95": 35,
       "realTimeRatio": 0.9095260890378171,
       "renderScale": 0.45624999999999977
+    },
+    {
+      "route": "canard-jet",
+      "dpr": 1,
+      "fps": 36.749533261275424,
+      "frameMsP50": 33.29999999999927,
+      "frameMsP95": 33.400000000001455,
+      "realTimeRatio": 0.903999213913727,
+      "renderScale": 0.7575999999999992
+    },
+    {
+      "route": "canard-jet",
+      "dpr": 2,
+      "fps": 31.253014372528213,
+      "frameMsP50": 33.30000000000018,
+      "frameMsP95": 50,
+      "realTimeRatio": 0.8584932960354971,
+      "renderScale": 0.4393846153846155
+    },
+    {
+      "route": "debordement",
+      "dpr": 1,
+      "fps": 13.758079409048937,
+      "frameMsP50": 66.70000000000073,
+      "frameMsP95": 83.40000000000146,
+      "realTimeRatio": 0.45244690674053556,
+      "renderScale": 0.8709999999999972
+    },
+    {
+      "route": "debordement",
+      "dpr": 2,
+      "fps": 13.75046142488003,
+      "frameMsP50": 66.70000000000073,
+      "frameMsP95": 83.39999999999964,
+      "realTimeRatio": 0.4521963824289406,
+      "renderScale": 0.403999999999999
+    },
+    {
+      "route": "piscine-nuit",
+      "dpr": 1,
+      "fps": 54.79041916167665,
+      "frameMsP50": 16.69999999999891,
+      "frameMsP95": 33.30000000000109,
+      "realTimeRatio": 0.9780439121756488,
+      "renderScale": 0.8056363636363709
+    },
+    {
+      "route": "piscine-nuit",
+      "dpr": 2,
+      "fps": 38.58427618218741,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33.400000000001455,
+      "realTimeRatio": 0.899332753118654,
+      "renderScale": 0.45699999999999974
     }
   ],
   "failures": [],
@@ -665,6 +719,16 @@
         "fontaine-vasques"
       ],
       "reason": "Wall ghosts computed once per substep on the grid; in the bowl the water no longer piles up along the glass. One pass each behind the idle-GPU gate."
+    },
+    {
+      "date": "2026-12-09",
+      "commit": "05fa1a0",
+      "routes": [
+        "canard-jet",
+        "debordement",
+        "piscine-nuit"
+      ],
+      "reason": "Three experiences missing from the reference (canard-jet is new). One pace-table pass behind the idle-GPU gate. A second pass at DPR 1 gave canard-jet 30.9 and debordement 13.3 (see O2.md, 9 December)."
     }
   ]
 }
