@@ -52,6 +52,12 @@
   (Pa, texture exportée seulement quand on la regarde ; violet = succion). Vue → « Sonde de pression » : poignée à
   glisser, pression interpolée à côté de ρgh (834 contre 835 Pa à 8,5 cm dans le bac au repos). Vue → « Aquarium
   ouvert » : l'eau qui passe le bord sort du bac et est comptée. Non mesuré sur le M4. À juger par l'utilisateur.
+- **Vases communicants, Jets de Torricelli** (10 décembre) : 39ᵉ et 40ᵉ expériences (T6, 65 k). Deux branches reliées
+  par un trou de 1,6 cm se mettent de niveau en une quinzaine de secondes (sonde : 437 contre 436 Pa à même profondeur) ;
+  un réservoir percé de trois trous de 2,4 × 3,6 cm, recyclé par une bonde et trois becs. Les jets sortent à 0,88, 0,67
+  et 0,40 m/s, environ 55 % de √(2gh) dans le bon ordre, le jet du milieu porte le plus loin. Un instantané de
+  particules (`sim.snapshot()`) est dépaqueté à 20 flottants par particule, pas 16. Non mesuré sur le M4, cadence non
+  passée au tableau d'O2. À juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent

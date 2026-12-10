@@ -1,0 +1,220 @@
+{
+  "schema": "water2d.scene",
+  "version": 4,
+  "contractVersion": 2,
+  "units": "si",
+  "id": "jets-torricelli",
+  "title": "Jets de Torricelli",
+  "dimension": 3,
+  "seed": 1,
+  "extrusionDepthMetres": null,
+  "tank": {
+    "bounds": {
+      "min": [-0.186, 0, -0.042],
+      "max": [0.186, 0.24, 0.042]
+    },
+    "wallThicknessMetres": 0.005
+  },
+  "world": {
+    "bounds": {
+      "min": [-0.186, 0, -0.042],
+      "max": [0.186, 0.24, 0.042]
+    },
+    "boundary": "closed",
+    "tankTopBoundary": "closed",
+    "exteriorColliderIds": []
+  },
+  "gravityMPerSecond2": [0, -9.81, 0],
+  "gravityFields": [],
+  "colliders": [
+    {
+      "id": "paroi-arriere",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.006200000000000004, 0.1202, 0.012199999999999999]
+      },
+      "transform": {
+        "position": [-0.07200000000000001, 0.12, -0.030000000000000002],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "paroi-avant",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.006200000000000004, 0.1202, 0.012199999999999999]
+      },
+      "transform": {
+        "position": [-0.07200000000000001, 0.12, 0.030000000000000002],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "paroi-0",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.006200000000000004, 0.0092, 0.0182]
+      },
+      "transform": {
+        "position": [-0.07200000000000001, 0.009000000000000001, 0],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "paroi-1",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.006200000000000004, 0.015200000000000005, 0.0182]
+      },
+      "transform": {
+        "position": [-0.07200000000000001, 0.05700000000000001, 0],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "paroi-2",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.006200000000000004, 0.015200000000000005, 0.0182]
+      },
+      "transform": {
+        "position": [-0.07200000000000001, 0.111, 0],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "paroi-3",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.006200000000000004, 0.045200000000000004, 0.0182]
+      },
+      "transform": {
+        "position": [-0.07200000000000001, 0.195, 0],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    }
+  ],
+  "bodies": [],
+  "emitters": [
+    {
+      "id": "bec-1",
+      "bounds": {
+        "min": [-0.162, 0.218, -0.001],
+        "max": [-0.16, 0.22, 0.001]
+      },
+      "fluidMaterialId": "eau",
+      "massKgPerSecond": 0.4991,
+      "velocityMPerSecond": [0, -0.6, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0],
+      "enabled": true
+    },
+    {
+      "id": "bec-2",
+      "bounds": {
+        "min": [-0.133, 0.218, -0.001],
+        "max": [-0.131, 0.22, 0.001]
+      },
+      "fluidMaterialId": "eau",
+      "massKgPerSecond": 0.4991,
+      "velocityMPerSecond": [0, -0.6, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0],
+      "enabled": true
+    },
+    {
+      "id": "bec-3",
+      "bounds": {
+        "min": [-0.10400000000000001, 0.218, -0.001],
+        "max": [-0.10200000000000001, 0.22, 0.001]
+      },
+      "fluidMaterialId": "eau",
+      "massKgPerSecond": 0.4991,
+      "velocityMPerSecond": [0, -0.6, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0],
+      "enabled": true
+    }
+  ],
+  "drains": [
+    {
+      "id": "bonde",
+      "bounds": {
+        "min": [-0.036000000000000004, 0, -0.015],
+        "max": [0.156, 0.012, 0.015]
+      },
+      "enabled": true
+    }
+  ],
+  "lights": [
+    {
+      "id": "sun",
+      "kind": "directional",
+      "transform": {
+        "position": [0.4, 1.2, 0.6],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "colorLinear": [1, 0.98, 0.94],
+      "illuminanceLux": 1000
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera",
+      "position": [0.05, 0.2, 0.7],
+      "orientation": [0, 0, 0, 1],
+      "verticalFovRadians": 0.7853981633974483,
+      "nearMetres": 0.01,
+      "farMetres": 20
+    }
+  ],
+  "activeCameraId": "camera",
+  "trajectories": [],
+  "pbrMaterials": [],
+  "fluidMaterials": [
+    {
+      "id": "eau",
+      "model": "liquid",
+      "densityKgPerM3": 998.2,
+      "viscosityPaSeconds": 0.001002,
+      "surfaceTensionNewtonsPerMetre": 0.07274,
+      "ior": 1.333,
+      "absorptionPerMetre": [0.34, 0.057, 0.0092],
+      "dyeDiffusivityM2PerSecond": 0
+    }
+  ],
+  "dyeZones": [],
+  "parameters": {},
+  "thumbnail": null,
+  "waterState": null,
+  "provenance": {
+    "legacyMetresPerWorldUnit": null,
+    "sourceVersion": null
+  },
+  "initialFluidRegions": [
+    {
+      "id": "reservoir",
+      "bounds": {
+        "min": [-0.186, 0, -0.042],
+        "max": [-0.078, 0.19504761904761905, 0.042]
+      },
+      "fluidMaterialId": "eau",
+      "velocityMPerSecond": [0, 0, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0]
+    }
+  ]
+}

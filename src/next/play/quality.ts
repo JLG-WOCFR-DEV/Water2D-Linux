@@ -17,6 +17,8 @@ import type { LiquidTier } from '../liquid/tier';
  * - Bocal rond: its spherical wall is qualified at 65 k only (16 cells of radius; journal/bocal.md).
  * - L’aquarium qui déborde: laid on the 65 k grid like the fountain (7.2 mm cells, glass walls two cells thick).
  * - Le canard sous le jet: the duck's flotation, as for « Le canard ».
+ * - Vases communicants: the partition is laid on the 8 mm grid of 65 k, as the fountain's basins are.
+ * - Jets de Torricelli: the holes are two cells of the 6 mm grid of 65 k; finer or coarser, they would not be.
  */
 export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'lacher-balle',
@@ -38,6 +40,8 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'debordement',
   'bocal-rond',
   'canard-jet',
+  'vases-communicants',
+  'jets-torricelli',
 ]);
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null =>

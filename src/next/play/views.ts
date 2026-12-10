@@ -39,6 +39,10 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'fontaine-vasques': { yaw: 0.42, pitch: 0.3, distance: 0.9 },
   // Débordement: three quarters from above, the aquarium and the tray around it on the desk.
   debordement: { yaw: 0.55, pitch: 0.42, distance: 0.82, target: [0, 0.04, 0] },
+  // Vases communicants: nearly from the front, both branches and the passage under the partition in view.
+  'vases-communicants': { yaw: 0.18, pitch: 0.16, distance: 0.78, target: [0, 0.1, 0] },
+  // Jets de Torricelli: from the front, the three jets in profile.
+  'jets-torricelli': { yaw: 0.08, pitch: 0.12, distance: 0.72, target: [0, 0.1, 0] },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
   piscine: { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
 };

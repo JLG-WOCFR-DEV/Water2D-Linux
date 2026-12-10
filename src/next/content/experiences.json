@@ -1466,6 +1466,88 @@
           }
         ]
       }
+    },
+    {
+      "id": "vases-communicants",
+      "tranche": "T6",
+      "title": {
+        "fr": "Vases communicants",
+        "en": "Communicating vessels"
+      },
+      "summary": {
+        "fr": "Deux branches reliées par un trou : l’eau se met au même niveau des deux côtés.",
+        "en": "Two branches joined by a hole: the water levels out on both sides."
+      },
+      "scene": "vases-communicants",
+      "tools": [
+        "stir",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une cloison coupe le bac en deux branches, reliées par un trou carré de 1,6 cm au pied de la cloison. La branche de gauche part de 16 cm d’eau, celle de droite de 5,5 cm. Au fond, la pression vaut ρgh : elle est plus forte sous la colonne la plus haute et pousse l’eau par le trou jusqu’à ce que les deux surfaces soient à la même hauteur, 10,8 cm. Avec la sonde de pression du menu Vue, la même profondeur donne la même pression dans les deux branches.",
+          "en": "A partition cuts the tank into two branches, joined by a 1.6 cm square hole at its foot. The left branch starts with 16 cm of water, the right with 5.5 cm. At the bottom the pressure is ρgh: it is higher under the taller column and pushes water through the hole until both surfaces stand at the same height, 10.8 cm. With the pressure probe of the View menu, the same depth reads the same pressure in both branches."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.2 Measuring Pressure",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-2-measuring-pressure"
+          },
+          {
+            "title": "Wikipedia — Communicating vessels",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Communicating_vessels"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jets-torricelli",
+      "tranche": "T6",
+      "title": {
+        "fr": "Jets de Torricelli",
+        "en": "Torricelli's jets"
+      },
+      "summary": {
+        "fr": "Trois trous dans un réservoir : plus le trou est profond, plus le jet est rapide.",
+        "en": "Three holes in a tank: the deeper the hole, the faster the jet."
+      },
+      "scene": "jets-torricelli",
+      "tools": [
+        "stir",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "La paroi du réservoir est percée de trois trous centrés à 3, 8,4 et 13,8 cm du fond. Selon Torricelli, l’eau sort de chacun à √(2gh), où h est la profondeur du trou sous la surface : 1,8 m/s pour le trou du bas, 1 m/s pour celui du haut. Ici les jets sortent à peu près deux fois moins vite (0,9, 0,7 et 0,4 m/s) : à 6 mm la maille freine l’eau dans un trou si court, mais l’ordre reste le même. Le jet du milieu va le plus loin, car celui du bas tombe de moins haut. Une bonde au fond du bassin renvoie l’eau à trois becs au-dessus du réservoir, ce qui garde son niveau.",
+          "en": "The tank wall has three holes centred 3, 8.4 and 13.8 cm above the floor. By Torricelli's law, water leaves each at √(2gh), h being the depth of the hole below the surface: 1.8 m/s for the bottom hole, 1 m/s for the top one. Here the jets leave about half as fast (0.9, 0.7 and 0.4 m/s): at 6 mm the grid slows water in so short a hole, but the order holds. The middle jet goes farthest, because the bottom one falls from lower. A drain in the basin sends the water back to three spouts above the tank, which keeps its level up."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.6 Bernoulli's Equation",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-6-bernoullis-equation"
+          },
+          {
+            "title": "Wikipedia — Torricelli's law",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Torricelli%27s_law"
+          }
+        ]
+      }
     }
   ]
 }

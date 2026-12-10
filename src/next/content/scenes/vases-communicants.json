@@ -1,0 +1,154 @@
+{
+  "schema": "water2d.scene",
+  "version": 4,
+  "contractVersion": 2,
+  "units": "si",
+  "id": "vases-communicants",
+  "title": "Vases communicants",
+  "dimension": 3,
+  "seed": 1,
+  "extrusionDepthMetres": null,
+  "tank": {
+    "bounds": {
+      "min": [-0.16, 0, -0.064],
+      "max": [0.16, 0.24, 0.064]
+    },
+    "wallThicknessMetres": 0.005
+  },
+  "world": {
+    "bounds": {
+      "min": [-0.16, 0, -0.064],
+      "max": [0.16, 0.24, 0.064]
+    },
+    "boundary": "closed",
+    "tankTopBoundary": "open",
+    "exteriorColliderIds": []
+  },
+  "gravityMPerSecond2": [0, -9.81, 0],
+  "gravityFields": [],
+  "colliders": [
+    {
+      "id": "cloison-arriere",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.0082, 0.1202, 0.028200000000000003]
+      },
+      "transform": {
+        "position": [0, 0.12, -0.036000000000000004],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "cloison-avant",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.0082, 0.1202, 0.028200000000000003]
+      },
+      "transform": {
+        "position": [0, 0.12, 0.036000000000000004],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    },
+    {
+      "id": "cloison-linteau",
+      "shape": {
+        "kind": "box",
+        "halfExtentMetres": [0.0082, 0.1122, 0.0082]
+      },
+      "transform": {
+        "position": [0, 0.128, 0],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "friction": 0
+    }
+  ],
+  "bodies": [],
+  "emitters": [],
+  "drains": [],
+  "lights": [
+    {
+      "id": "sun",
+      "kind": "directional",
+      "transform": {
+        "position": [0.4, 1.2, 0.6],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "colorLinear": [1, 0.98, 0.94],
+      "illuminanceLux": 1000
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera",
+      "position": [0.1, 0.25, 0.75],
+      "orientation": [0, 0, 0, 1],
+      "verticalFovRadians": 0.7853981633974483,
+      "nearMetres": 0.01,
+      "farMetres": 20
+    }
+  ],
+  "activeCameraId": "camera",
+  "trajectories": [],
+  "pbrMaterials": [],
+  "fluidMaterials": [
+    {
+      "id": "eau",
+      "model": "liquid",
+      "densityKgPerM3": 998.2,
+      "viscosityPaSeconds": 0.001002,
+      "surfaceTensionNewtonsPerMetre": 0.07274,
+      "ior": 1.333,
+      "absorptionPerMetre": [0.34, 0.057, 0.0092],
+      "dyeDiffusivityM2PerSecond": 0
+    }
+  ],
+  "dyeZones": [],
+  "parameters": {},
+  "thumbnail": null,
+  "waterState": null,
+  "provenance": {
+    "legacyMetresPerWorldUnit": null,
+    "sourceVersion": null
+  },
+  "initialFluidRegions": [
+    {
+      "id": "trou",
+      "bounds": {
+        "min": [-0.008, 0, -0.008],
+        "max": [0.008, 0.016, 0.008]
+      },
+      "fluidMaterialId": "eau",
+      "velocityMPerSecond": [0, 0, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0]
+    },
+    {
+      "id": "branche-gauche",
+      "bounds": {
+        "min": [-0.16, 0, -0.064],
+        "max": [-0.008, 0.16, 0.064]
+      },
+      "fluidMaterialId": "eau",
+      "velocityMPerSecond": [0, 0, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0]
+    },
+    {
+      "id": "branche-droite",
+      "bounds": {
+        "min": [0.008, 0, -0.064],
+        "max": [0.16, 0.05536842105263157, 0.064]
+      },
+      "fluidMaterialId": "eau",
+      "velocityMPerSecond": [0, 0, 0],
+      "dyeConcentration": 0,
+      "colorLinear": [0, 0, 0, 0]
+    }
+  ]
+}
