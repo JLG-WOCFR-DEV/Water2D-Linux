@@ -58,6 +58,15 @@
   et 0,40 m/s, environ 55 % de √(2gh) dans le bon ordre, le jet du milieu porte le plus loin. Un instantané de
   particules (`sim.snapshot()`) est dépaqueté à 20 flottants par particule, pas 16. Non mesuré sur le M4, cadence non
   passée au tableau d'O2. À juger par l'utilisateur.
+- **Banc Lobovský** (10 décembre, [journal](docs/refonte-2026-10/journal/lobovsky.md)) : rupture de barrage contre un
+  mur, pression aux capteurs de Lobovský et al. 2014 (`apicCheck?scenario=lobovsky`), banc seulement ; solveur
+  inchangé. Front et palier justes ; pics d'impact à 45–78 % des médianes : les parois freinent l'eau (no-slip sur une
+  maille dans `g2p`). Le free-slip met les pics dans la bande à 1/480 s mais casse Martin & Moyce, les feuilles de thé
+  et le retour au repos (la correction de densité par déplacement pompe de l'énergie) : piste close, interrupteurs
+  retirés, gardés au tag `lobovsky-experiments`. Un bac brassé est chaotique : juger `decay` sur plusieurs brassages
+  (`stirSeed=0…3`) ; le produit actuel reste à 0,059 J après 40 s sur un brassage sur quatre. Sonde de pression lissée
+  à l'affichage. Sujet séparé pour après O1 : correction de densité portée par la pression (−20 % par quantum, bac
+  plus calme, ~4,5 % de tassement sous fortes poussées).
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent

@@ -209,7 +209,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private surfaceReadback: GPUBuffer | null = null;
   private surfaceSnapshot: HeightSnapshot | null = null;
   /** Lot 2: the pressure probe (tank frame, m) and its one-texel readback, at most ten per second. */
-  private probe: { point: Vec3; staging: GPUBuffer; busy: boolean; lastAt: number } | null = null;
+  /**
+   * `smoothedPa`: display-only average of the successive readings. Each reading is the pressure of one quantum, and in
+   * agitated water it jumps by about ±0.5 rho g H from one quantum to the next (journal/lobovsky.md); the solver is
+   * untouched. Reset when the probe moves or leaves the liquid.
+   */
+  private probe: {
+    point: Vec3;
+    staging: GPUBuffer;
+    busy: boolean;
+    lastAt: number;
+    smoothedPa: number | null;
+  } | null = null;
   private surfacePolling = false;
   /** O2, development only (`?gpuProfile=1`): solver dispatch timings, summed by label, and the last read rows. */
   private gpuProfile: {
@@ -728,6 +739,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       return;
     }
     if (this.probe) {
+      if (this.probe.point.some((v, a) => v !== point[a])) this.probe.smoothedPa = null;
       this.probe.point = point;
       return;
     }
@@ -741,6 +753,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }),
       busy: false,
       lastAt: 0,
+      smoothedPa: null,
     };
   }
   get pressureProbe(): Vec3 | null {
@@ -792,7 +805,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       });
       if (this.disposed || this.probe?.staging !== read.staging) return;
       const inLiquid = liquid > 0.5,
-        pressurePa = inLiquid ? pressure / liquid : 0,
+        rawPa = inLiquid ? pressure / liquid : 0,
+        probe = this.probe!,
+        // Readings come at most ten per second: a third of each new one, about a quarter-second memory.
+        pressurePa = (probe.smoothedPa = !inLiquid
+          ? null
+          : probe.smoothedPa === null || read.point.some((v, a) => v !== probe.point[a])
+            ? rawPa
+            : probe.smoothedPa + PROBE_SMOOTHING * (rawPa - probe.smoothedPa)) ?? 0,
         g = this.renderGravity ? Math.hypot(...this.renderGravity) : 9.81,
         rho = this.options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
         top = this.surfaceSnapshot
@@ -2070,6 +2090,8 @@ function applyLight(renderer: WaterRenderer, light: LightSpec): void {
 }
 
 /** IEEE half to number (the probe reads one rgba16float texel). */
+/** Share of each new pressure probe reading in the displayed value (display only). */
+const PROBE_SMOOTHING = 1 / 3;
 function halfToFloat(bits: number): number {
   const sign = bits & 0x8000 ? -1 : 1,
     exponent = (bits >> 10) & 0x1f,

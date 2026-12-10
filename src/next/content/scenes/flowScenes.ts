@@ -20,6 +20,34 @@ import { referenceGravityFieldAcceleration } from '../../scene-v2/gravity';
 // ±15% is an authored numerical acceptance tolerance, NOT an experimental confidence interval.
 export const damBreakScene = dam as unknown as SceneDoc4;
 
+// Bench only (not in the experiment list): the H = 300 mm dam break of Lobovský, Botia-Vera, Castellana, Mas-Soler &
+// Souto-Iglesias, Experimental investigation of dynamic pressure loads during dam break, Elsevier, Journal of Fluids and
+// Structures 48, 2014, pp.407–434, https://doi.org/10.1016/j.jfluidstructs.2014.03.009 ; preprint arXiv:1308.0115,
+// https://arxiv.org/abs/1308.0115 (accessed 2026-12-10). Fig. 3 p.7: tank 1610 × 600 × 150 mm (L × D × W), reservoir
+// B = 600 mm, gate to impact wall A = 1010 mm (the 10 mm gate included), H = 300 mm. x runs from the reservoir's end
+// wall to the impact wall at x = 1.61 m; z = 0 is the centre line of the pressure sensors. The gate is not modelled:
+// the column is released whole at t = 0, where the experiment's clock starts when the gate starts rising (median
+// removal 0.069 s, §4.2 p.15). The lid stays closed at D = 600 mm; the experiment is open-topped.
+export const LOBOVSKY = { lengthM: 1.61, depthM: 0.6, widthM: 0.15, reservoirM: 0.6, heightM: 0.3 } as const;
+export function lobovskyScene(): SceneDoc4 {
+  const { lengthM, depthM, widthM, reservoirM, heightM } = LOBOVSKY,
+    half = widthM / 2,
+    bounds = { min: [0, 0, -half] as const, max: [lengthM, depthM, half] as const };
+  return {
+    ...damBreakScene,
+    id: 'lobovsky-300',
+    title: 'Lobovský 2014, H = 300 mm',
+    tank: { ...damBreakScene.tank, bounds },
+    world: { ...damBreakScene.world, bounds },
+    initialFluidRegions: [
+      {
+        ...damBreakScene.initialFluidRegions![0],
+        bounds: { min: [0, 0, -half] as const, max: [reservoirM, heightM, half] as const },
+      },
+    ],
+  };
+}
+
 // Full-depth lock exchange; density contrast is unchanged from P6 (998.2 / 1024.9 kg/m³).
 // Benjamin, Gravity currents and related phenomena, Cambridge UP, JFM 31, 1968, pp.209–248,
 // https://doi.org/10.1017/S0022112068000133 ; Shin, Dalziel & Linden, Gravity currents produced by lock exchange,

@@ -49,6 +49,7 @@ import { resonanceCheck, crossedFountainsCheck, satelliteCheck } from './forcesS
 import { solitaryWaveCheck, pulseRewindCheck } from './solitaryCheck';
 import { damBreakCheck, densityCurrentCheck, teaLeavesCheck, tidesCheck } from './flowScenesCheck';
 import { damBreakScene } from '../content/scenes/flowScenes';
+import { lobovskyCheck } from './lobovskyCheck';
 import { fixedObstacleCheck, fixedObstacleCost, fixedObstacleEquivalence } from './fixedObstacleCheck';
 import { plageCheck } from './plageCheck';
 
@@ -131,7 +132,9 @@ async function decay(device: GPUDevice, count: number) {
     seconds = Number(params.get('seconds') ?? 30),
     series: { t: number; keJ: number; p99: number; level: number; nonFinite: number }[] = [];
   try {
-    if (params.get('stir') !== '0') sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+    // stirSeed moves the stir a little: a stirred tank is chaotic, judge on an ensemble of seeds (journal/lobovsky.md).
+    const seed = Number(params.get('stirSeed') ?? 0);
+    if (params.get('stir') !== '0') sim.impulse([0.1 + 0.03 * seed, 0.1, 0.02 * seed], 0.1, [0.8, 0.5, 0]);
     for (let t = 0; t <= seconds; t += 2) {
       if (t) await advance(device, sim, 2 * perSecond);
       const v = enduranceStats(sim, await sim.snapshot(), rho);
@@ -1943,6 +1946,10 @@ async function main() {
       };
     const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
+  if (params.get('scenario') === 'lobovsky') {
+    const result = await lobovskyCheck(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', lobovsky: result, errors };
   }
   if (params.get('scenario') === 'holes')
     return { status: errors.length ? 'fail' : 'done', holes: await holes(device, counts[0]), errors };
