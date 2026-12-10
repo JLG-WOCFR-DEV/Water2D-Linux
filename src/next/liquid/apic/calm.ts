@@ -17,6 +17,14 @@ export const CALM_RAMP_SECONDS = 8;
 /** Full velocity damping rate (1/s): velocities fall by e in half a second once fully calm. */
 export const CALM_RATE_PER_SECOND = 2;
 
+/** O3 expert mode: the calm's three constants, and whether it runs at all. */
+export interface CalmSettings {
+  readonly enabled: boolean;
+  readonly afterSeconds: number;
+  readonly rampSeconds: number;
+  readonly ratePerSecond: number;
+}
+
 export interface CalmFactors {
   /** Share of the velocity kept per substep (1: no damping). */
   readonly keep: number;
@@ -29,14 +37,23 @@ export interface CalmFactors {
 export const LIVE: CalmFactors = Object.freeze({ keep: 1, flipScale: 1, amount: 0 });
 
 /** The calm of a quantum, from the ticks elapsed since the last action. */
-export function calmFactors(idleTicks: number, quantumSeconds: number, substepSeconds: number): CalmFactors {
+export function calmFactors(
+  idleTicks: number,
+  quantumSeconds: number,
+  substepSeconds: number,
+  settings: Omit<CalmSettings, 'enabled'> = {
+    afterSeconds: CALM_AFTER_SECONDS,
+    rampSeconds: CALM_RAMP_SECONDS,
+    ratePerSecond: CALM_RATE_PER_SECOND,
+  },
+): CalmFactors {
   const idle = idleTicks * quantumSeconds;
-  const amount = Math.min(1, Math.max(0, (idle - CALM_AFTER_SECONDS) / CALM_RAMP_SECONDS));
+  const amount = Math.min(1, Math.max(0, (idle - settings.afterSeconds) / settings.rampSeconds));
   if (amount === 0) return LIVE;
   // Smoothstep: no kink in the water's motion where the damping starts or reaches its rate.
   const eased = amount * amount * (3 - 2 * amount);
   return {
-    keep: Math.exp(-CALM_RATE_PER_SECOND * eased * substepSeconds),
+    keep: Math.exp(-settings.ratePerSecond * eased * substepSeconds),
     flipScale: 1 - eased,
     amount: eased,
   };

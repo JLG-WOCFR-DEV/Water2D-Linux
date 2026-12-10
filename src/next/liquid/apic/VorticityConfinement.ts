@@ -47,6 +47,10 @@ export class VorticityConfinement {
       usage: storage,
     });
   }
+  /** O3 expert mode: a new eps from the next quantum (offset 20: dt, eps, minimum at 16). */
+  setEpsilon(epsilon: number): void {
+    this.device.queue.writeBuffer(this.params, 20, new Float32Array([epsilon]));
+  }
   async compile(phi: GPUBuffer, velocity: GPUBuffer, weights: GPUBuffer, velocityOld: GPUBuffer) {
     const module = this.device.createShaderModule({ label: 'vorticity confinement', code: shader });
     const resources = [this.params, phi, this.vorticity, this.confinement, velocity, weights, velocityOld];

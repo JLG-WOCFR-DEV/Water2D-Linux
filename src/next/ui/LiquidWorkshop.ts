@@ -2352,6 +2352,7 @@ export function LiquidWorkshop({
       realTimeRatio: status?.pace?.realTimeRatio ?? null,
       onGraphicsChange: applyGraphicsSpec,
       onTierChange: changeTier,
+      onReload: restart,
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),

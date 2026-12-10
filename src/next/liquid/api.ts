@@ -4,6 +4,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
 import type { GridField, GridView, ObjectiveReading, ObjectiveSpec } from './objectives/model';
 import type { LiquidPace } from './pace';
 import type { LiquidFaultCode } from './gpu';
+import type { SolverStructure, SolverTuning, SolverTuningPatch } from './apic/tuning';
 export type { LiquidPace } from './pace';
 export type { LiquidFaultCode } from './gpu';
 export type { LiquidTier } from './tier';
@@ -260,6 +261,23 @@ export interface GraphicsSpec {
   readonly waterLook?: WaterLookId;
   readonly renderScale?: 'auto' | number;
 }
+/** O3 expert mode (apic/tuning.ts). */
+export interface SimulationState {
+  readonly tuning: SolverTuning;
+  /** The experience's own live settings (its tier after its scene's adjustments, calm included). */
+  readonly defaults: SolverTuning;
+  /** Creation-time settings the solver runs with. */
+  readonly structure: SolverStructure;
+  /** The tier's own creation-time settings, without the expert overrides. */
+  readonly structureDefaults: SolverStructure;
+  readonly vorticityAvailable: boolean;
+  readonly densityAvailable: boolean;
+  /** 0 live, 1 fully calmed. */
+  readonly calmAmount: number;
+  readonly particles: number;
+  readonly cellMillimetres: number;
+  readonly grid: readonly [number, number, number];
+}
 export interface RuntimeStats {
   readonly fps: number;
   readonly frameMs: number;
@@ -406,6 +424,10 @@ export interface LiquidRuntimeHandle {
   setGraphics?(spec: GraphicsSpec): void;
   /** Live performance & particle telemetry for the top-left HUD. */
   stats?(): RuntimeStats;
+  /** O3 expert mode: the solver's live and creation-time settings, with the experience's own for a reset. */
+  simulation?(): SimulationState | null;
+  /** O3 expert mode: changes live solver settings; journaled for the rewind. */
+  setSimulation?(patch: SolverTuningPatch): Result<void>;
   /** PNG of the last rendered image, excluding interface elements. */
   captureImage(): Promise<Result<Blob>>;
   /** Starts the tap using a catalog material; the finite reservoir returns budget when exhausted. */

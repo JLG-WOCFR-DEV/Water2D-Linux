@@ -4,6 +4,13 @@ import type { GraphicsSpec, LiquidRuntimeHandle, LiquidTier, RuntimeStats, Water
 import { Switch } from './primitives';
 import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
+import { SimulationSettings } from './SimulationSettings';
+import {
+  hasOverrides,
+  readExpertMode,
+  readSimulationOverrides,
+  saveExpertMode,
+} from '../liquid/simulationPrefs';
 
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
@@ -46,6 +53,8 @@ export interface PerformanceHudProps {
   readonly realTimeRatio?: number | null;
   readonly onGraphicsChange: (patch: GraphicsSpec) => void;
   readonly onTierChange: (tier: LiquidTier) => void;
+  /** O3 expert mode: recreates the runtime with its creation-time settings. */
+  readonly onReload: () => void;
 }
 
 export function PerformanceHud({
@@ -57,10 +66,18 @@ export function PerformanceHud({
   realTimeRatio = null,
   onGraphicsChange,
   onTierChange,
+  onReload,
 }: PerformanceHudProps) {
   const host = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [stats, setStats] = useState<RuntimeStats | null>(null);
+  const [expert, setExpert] = useState(() => readExpertMode());
+  // Out of the expert mode its settings are ignored; switching with some set reloads with or without them.
+  const toggleExpert = (on: boolean) => {
+    setExpert(on);
+    saveExpertMode(on);
+    if (hasOverrides(readSimulationOverrides())) onReload();
+  };
 
   useEffect(() => {
     if (!runtime || !ready || !runtime.stats) return;
@@ -103,6 +120,7 @@ export function PerformanceHud({
       },
       h('span', { class: `liquid-perf-dot liquid-perf-dot-${ready ? health : 'idle'}`, 'aria-hidden': true }),
       h('span', { class: 'liquid-perf-fps' }, ready && stats ? `${fps} FPS` : '— FPS'),
+      expert && h('span', { class: 'liquid-perf-expert' }, say('Expert', 'Expert')),
       ready &&
         stats &&
         h(
@@ -266,6 +284,21 @@ export function PerformanceHud({
             ),
           ),
         ),
+        h('div', { class: 'liquid-view-section-title' }, say('Simulation', 'Simulation')),
+        h(
+          'div',
+          { class: 'liquid-perf-toggles' },
+          h(Switch, {
+            label: say('Mode expert', 'Expert mode'),
+            checked: expert,
+            help: say(
+              'Montre tous les réglages du solveur. Ils valent pour cet onglet.',
+              'Shows every solver setting. They last for this tab.',
+            ),
+            onChange: toggleExpert,
+          }),
+        ),
+        expert && h(SimulationSettings, { runtime, ready, onReload }),
         h(MenuCloseButton, { onClose: () => setOpen(false) }),
       ),
   );

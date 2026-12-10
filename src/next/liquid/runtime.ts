@@ -65,6 +65,7 @@ import {
   type ForceArrow,
   type GraphicsSpec,
   type RuntimeStats,
+  type SimulationState,
   type WaterLookId,
   type PourRequest,
   type DyeRequest,
@@ -85,6 +86,14 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
+import {
+  applyStructure,
+  structureFromTier,
+  type SolverStructure,
+  type SolverTuning,
+  type SolverTuningPatch,
+} from './apic/tuning';
+import { NO_OVERRIDES, readExpertMode, readSimulationOverrides } from './simulationPrefs';
 import { chooseTier, isLiquidTier, raiseToMinimum, readTierPreference, type LiquidTier } from './tier';
 import { PaceGovernor } from './pace';
 import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
@@ -198,6 +207,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private bodyStates: BodyState[] = [];
   /** Materials of the object slots the renderer's looks were last packed for (M1). */
   private lookKey = '';
+  /** O3 expert mode: the experience's own settings, for the panel's reset. */
+  private tuningDefaults: SolverTuning | null = null;
+  private structureDefaults: SolverStructure | null = null;
   private polling = false;
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
@@ -372,11 +384,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         const throttle = Number(new URLSearchParams(location.search).get('throttle'));
         throttleMs = Number.isFinite(throttle) ? Math.min(250, Math.max(0, throttle)) : 0;
       }
+      // O3 expert mode: its creation-time settings replace the tier's (simulationPrefs.ts).
+      const overrides = readExpertMode() ? readSimulationOverrides() : NO_OVERRIDES;
+      this.structureDefaults = structureFromTier(tier);
+      const expertTier = applyStructure(tier, overrides.structure);
       // P9 research switch, deliberately absent from production tier selection and product UI.
       const solverTier =
         import.meta.env.DEV && new URLSearchParams(location.search).get('band') === '1'
-          ? { ...tier, narrowBand: true }
-          : tier;
+          ? { ...expertTier, narrowBand: true }
+          : expertTier;
       const profiling =
         import.meta.env.DEV &&
         new URLSearchParams(location.search).get('gpuProfile') === '1' &&
@@ -534,6 +550,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'ready', fraction: 1 });
       // O3: water left alone settles after a while (apic/calm.ts); `?calm=0` keeps it live, for comparison.
       created.value.setCalm(new URLSearchParams(location.search).get('calm') !== '0');
+      this.tuningDefaults = created.value.solverTuning.tuning;
+      // O3 expert mode: its live settings, before the rewind starts recording (they are the initial state).
+      if (Object.keys(overrides.tuning).length) {
+        const { vorticity: _vorticity, ...rest } = overrides.tuning;
+        const tuned = created.value.setTuning(
+          created.value.solverTuning.vorticityAvailable ? overrides.tuning : rest,
+        );
+        if (!tuned.ok) console.warn(`Expert settings not applied: ${tuned.detail}`);
+      }
       const rewind = created.value.enableRewind();
       this.publish({
         phase: 'ready',
@@ -1381,6 +1406,28 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.dynamicScale = null;
       this.setRenderScale(Math.max(0.4, Math.min(1, next.renderScale)));
     }
+  }
+  /** O3 expert mode. */
+  simulation(): SimulationState | null {
+    const sim = this.sim;
+    if (!sim || !this.tuningDefaults || !this.structureDefaults) return null;
+    const live = sim.solverTuning;
+    return {
+      tuning: live.tuning,
+      defaults: this.tuningDefaults,
+      structure: structureFromTier(sim.tier),
+      structureDefaults: this.structureDefaults,
+      vorticityAvailable: live.vorticityAvailable,
+      densityAvailable: live.densityAvailable,
+      calmAmount: sim.calmAmount,
+      particles: sim.count,
+      cellMillimetres: sim.layout.dxMetres * 1000,
+      grid: sim.layout.dims,
+    };
+  }
+  setSimulation(patch: SolverTuningPatch): Result<void> {
+    if (!this.sim) return refusal('stale', 'The solver is not ready');
+    return this.sim.setTuning(patch);
   }
   stats(): RuntimeStats {
     const sim = this.sim;

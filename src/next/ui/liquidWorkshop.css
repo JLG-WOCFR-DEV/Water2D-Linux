@@ -1066,6 +1066,70 @@
   color: var(--ui-text);
 }
 
+/* O3 expert mode: every solver setting, inside the performance panel. */
+.liquid-perf-expert {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--ui-accent) 22%, transparent);
+  color: var(--ui-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.liquid-sim-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 2px 4px;
+}
+.liquid-sim-slider small {
+  font-size: 11px;
+  line-height: 15px;
+}
+.liquid-sim-slider[data-changed='true'] strong {
+  color: var(--ui-accent);
+}
+.liquid-sim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+.liquid-sim-warning {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in oklch, #fbbf24 16%, transparent);
+  color: var(--ui-text);
+}
+.liquid-sim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.liquid-sim-actions > button {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklch, var(--ui-line) 75%, transparent);
+  background: color-mix(in oklch, var(--ui-text) 6%, transparent);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.liquid-sim-actions > button.liquid-sim-apply:not(:disabled) {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.liquid-sim-actions > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Fluides menu — Liquid Glass (light + dark safe) */
 .liquid-fluids-menu[data-active='true'] > summary {
   color: var(--ui-accent);

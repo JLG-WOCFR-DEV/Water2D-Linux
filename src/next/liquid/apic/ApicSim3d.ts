@@ -54,6 +54,7 @@ import {
   type BoxFractions,
 } from './resizableBox';
 import { calmFactors, LIVE, type CalmFactors } from './calm';
+import { patchTuning, tuningFromTier, type SolverTuning, type SolverTuningPatch } from './tuning';
 import {
   DEFAULT_TIER,
   PARTICLES_PER_CELL,
@@ -139,23 +140,14 @@ export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] =
 const SHAPE_SAMPLES = 256;
 const MAX_IMPULSES = 16;
 const FIXED_POINT_SCALE = 2 ** 16;
-/**
- * S3 Zhu-Bridson particle radius (cells), support 1.5 cells. The smallest radius at which water at rest stays at rest:
- * below it, particles just above the zero level sit in air cells, fall without pressure support and pack the top layer
- * (0.50: level drift 1.7 % in 8 s). On the seeded lattice it puts a flat surface 0.2 cell above the particles' height.
- */
-const PHI_RADIUS_CELLS = 0.55;
 /** Jacobi eikonal passes after the interface initialisation: the signed distance is exact-ish over about 4 cells. */
 const REDISTANCE_PASSES = 4;
 /** S4: the density projection is a correction renewed every quantum; two preconditioned CG iterations suffice. */
 const DENSITY_PCG_ITERATIONS = 2;
 const SOR_OMEGA = 1.6;
-/** Transport safety bound: 4 m/s is beyond any gesture or fall in a 40 cm tank. */
-const MAX_SPEED_M_PER_S = 4;
 /** Cells per block edge of the P1 particle sort; must match BLOCK in apic3d.wgsl. */
 const SORT_BLOCK = 4;
 const MG_LEVEL_BYTES = 64;
-const PCG_DEFAULT_TOLERANCE = 1e-3;
 /** Default size limit of the levels run in the fused single-workgroup tail of the V-cycle (S1). */
 const MG_TAIL_MAX_CELLS = 512;
 const MG_TAIL_SHARED_CELLS = 956; // pressureMg.wgsl TAIL_SHARED_CELLS
@@ -239,7 +231,8 @@ type PhysicsCommand =
   | { kind: 'rotation'; value: number }
   | { kind: 'dye'; value: DyeRequest }
   | { kind: 'pour'; value: PourRequest }
-  | { kind: 'stopPour'; id: string };
+  | { kind: 'stopPour'; id: string }
+  | { kind: 'tuning'; value: SolverTuning };
 type ControlState = {
   bodySpecs: ((BodySpec & { held: boolean }) | null)[];
   bodySlots: number;
@@ -251,6 +244,8 @@ type ControlState = {
   band?: { active: boolean; disabled: boolean };
   /** O3: tick of the last action on the water (calm.ts); absent in older snapshots. */
   lastActivityTick?: number;
+  /** O3: live solver settings (tuning.ts, expert mode); absent in older snapshots. */
+  tuning?: SolverTuning;
 };
 type RewindState = {
   control: ControlState;
@@ -313,8 +308,11 @@ export class ApicSim3d {
   /** O3 (calm.ts): per-quantum calm factors of a batch, copied into the params before each quantum. */
   private readonly calmUpload: GPUBuffer;
   private lastActivityTick = 0;
-  /** Off by default: the validation benches measure free decay; the product runtime turns it on (runtime.ts). */
-  private calmEnabled = false;
+  /**
+   * O3 (tuning.ts): live solver settings, from the tier after the scene's adjustments. The calm is off by default: the
+   * validation benches measure free decay; the product runtime turns it on (runtime.ts).
+   */
+  private tuning: SolverTuning;
   private calmNow: CalmFactors = LIVE;
   private pendingDeltaOmega = 0;
   private readonly bodyBuffer: GPUBuffer;
@@ -412,6 +410,7 @@ export class ApicSim3d {
     this.layout = layout;
     this.fixedGeometry = boxes;
     this.tier = tier;
+    this.tuning = tuningFromTier(tier);
     this.cells = layout.dims[0] * layout.dims[1] * layout.dims[2];
     this.faceNodes = (layout.dims[0] + 1) * (layout.dims[1] + 1) * (layout.dims[2] + 1);
     this.gravityCells = scene.gravityMPerSecond2.map((g) => g / layout.dxMetres) as unknown as Vec3;
@@ -745,7 +744,7 @@ export class ApicSim3d {
         u.set([...dims, colour], 0);
         u.set([...coarse, flags], 4);
         f.set([4 ** -level, 4 ** -(level + 1), 0, level === 0 ? 1 : 0], 8);
-        f.set([tier.pcgTolerance ?? PCG_DEFAULT_TOLERANCE, 0, 0, 0], 12);
+        f.set([this.tuning.pressureTolerance, 0, 0, 0], 12);
         device.queue.writeBuffer(buffer, 0, data);
         return buffer;
       }) as [GPUBuffer, GPUBuffer];
@@ -1062,10 +1061,7 @@ export class ApicSim3d {
       u.set([dims[0], dims[1], dims[2], this.count], 0);
       f.set([lo[0], lo[1], lo[2], this.layout.originMetres[1]], 4);
       f.set([hi[0], hi[1], hi[2], dxMetres], 8);
-      f.set(
-        [this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS],
-        12,
-      );
+      f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tuning.surfaceRadiusCells], 12);
       const densities = matterConfig(this.scene);
       f.set(
         [
@@ -1075,12 +1071,7 @@ export class ApicSim3d {
         16,
       );
       f.set(
-        [
-          SOR_OMEGA,
-          MAX_SPEED_M_PER_S / dxMetres,
-          this.tier.flipRatio ?? 0,
-          this.tier.surfaceFlipRatio ?? this.tier.flipRatio ?? 0,
-        ],
+        [SOR_OMEGA, this.tuning.maxSpeed / dxMetres, this.tuning.flipRatio, this.tuning.surfaceFlipRatio],
         20,
       );
       u.set(
@@ -1088,7 +1079,7 @@ export class ApicSim3d {
           colour,
           impulseCount,
           this.bodySlots,
-          (this.tier.bodyForceModel === 'surface' ? 1 : 0) | (this.band?.active ? NARROW_BAND_FLAG : 0),
+          (this.tuning.bodyForces === 'surface' ? 1 : 0) | (this.band?.active ? NARROW_BAND_FLAG : 0),
         ],
         24,
       );
@@ -2150,8 +2141,8 @@ export class ApicSim3d {
           (piston.mode !== 'pulse' || piston.phase === 'advancing' || piston.phase === 'returning'));
       if (driven) this.lastActivityTick = tick;
       out.push(
-        this.calmEnabled
-          ? calmFactors(tick - this.lastActivityTick, this.quantumSeconds, this.dtSubstep)
+        this.tuning.calm.enabled
+          ? calmFactors(tick - this.lastActivityTick, this.quantumSeconds, this.dtSubstep, this.tuning.calm)
           : LIVE,
       );
     }
@@ -2159,7 +2150,44 @@ export class ApicSim3d {
   }
   /** O3: lets water left alone settle (the product) or keeps it live forever (default, as validation benches need). */
   setCalm(enabled: boolean): void {
-    this.calmEnabled = enabled;
+    this.tuning = { ...this.tuning, calm: { ...this.tuning.calm, enabled } };
+  }
+  /** O3 expert mode: the live solver settings, and which of them this solver can change. */
+  get solverTuning(): {
+    readonly tuning: SolverTuning;
+    readonly vorticityAvailable: boolean;
+    readonly densityAvailable: boolean;
+  } {
+    return {
+      tuning: this.tuning,
+      vorticityAvailable: this.vorticity !== null,
+      densityAvailable: this.tier.pressureSolver === 'mgpcg',
+    };
+  }
+  /**
+   * O3 expert mode (tuning.ts): changes live solver settings between two quanta; journaled for the rewind, and an action
+   * on the water like any other (the calm clock restarts). Vorticity cannot be turned on where the scene compiled none.
+   */
+  setTuning(patch: SolverTuningPatch): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    const next = patchTuning(this.tuning, patch);
+    if (!next.ok) return next;
+    if (next.value.vorticity > 0 && !this.vorticity)
+      return refusal('unsupported', 'This scene runs without vorticity confinement');
+    const logged = this.record({ kind: 'tuning', value: next.value });
+    if (!logged.ok) return logged;
+    this.applyTuning(next.value);
+    return success(undefined);
+  }
+  private applyTuning(tuning: SolverTuning): void {
+    const tolerance = tuning.pressureTolerance !== this.tuning.pressureTolerance;
+    this.tuning = tuning;
+    this.vorticity?.setEpsilon(tuning.vorticity);
+    if (tolerance)
+      for (const level of this.mgBuffers)
+        for (const buffer of level.params)
+          this.device.queue.writeBuffer(buffer, 48, new Float32Array([tuning.pressureTolerance, 0, 0, 0]));
+    this.writeParams(0);
   }
   /** O3: how calm the water is at the last simulated quantum, 0 (live) to 1 (fully calmed). */
   get calmAmount(): number {
@@ -2210,7 +2238,7 @@ export class ApicSim3d {
       faceGroups = Math.ceil(this.faceNodes / 64);
     const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES),
       tiled = (this.tier.transfer ?? 'scatter') === 'tiled';
-    const density = this.tier.densityCorrection === true && this.tier.pressureSolver === 'mgpcg';
+    const density = this.tuning.densityCorrection && this.tier.pressureSolver === 'mgpcg';
     const shaped =
       this.shapes !== null &&
       this.bodySpecs.some(
@@ -2381,7 +2409,12 @@ export class ApicSim3d {
         }
         // Not in a tank set spinning or salted after loading either (the scene-level opt-out in `create` covers the rest).
         // Nor in calming water: confinement feeds the very eddies the calm is there to let die (calm.ts).
-        if (this.motion.omega === 0 && !this.matter.salinity && calm[q].amount === 0)
+        if (
+          this.motion.omega === 0 &&
+          !this.matter.salinity &&
+          calm[q].amount === 0 &&
+          this.tuning.vorticity > 0
+        )
           this.vorticity?.encode(dispatch);
         if (this.materials.physics) {
           run('cells', 'cells', cellGroups); // viscosity needs the liquid mask; faces just reset it
@@ -2415,7 +2448,7 @@ export class ApicSim3d {
           encoder.copyBufferToBuffer(this.geometryWeights, 0, this.faceWeight, 0, this.faceWeight.size);
         }
         if (this.bodySlots) {
-          if (this.tier.bodyForceModel === 'surface') {
+          if (this.tuning.bodyForces === 'surface') {
             run('extendPressure', 'extendInit', cellGroups);
             const maxRadius =
               this.bodySpecs.reduce((radius, body) => Math.max(radius, body?.radiusMetres ?? 0), 0) /
@@ -2608,8 +2641,8 @@ export class ApicSim3d {
     }
     run('mg.reduceInit', 'cg.reduceInit', 1);
     const iterations = u
-      ? Math.min(DENSITY_PCG_ITERATIONS, this.tier.multigridCycles ?? 2)
-      : (this.tier.multigridCycles ?? 2);
+      ? Math.min(DENSITY_PCG_ITERATIONS, this.tuning.pressureIterations)
+      : this.tuning.pressureIterations;
     for (let iteration = 0; iteration < iterations; iteration++) {
       this.encodeVCycle(run);
       run('mg.partialRZ', `cg.partialRZ${u}`, partialGroups);
@@ -2662,7 +2695,7 @@ export class ApicSim3d {
     };
     if (this.tier.multigridCoarsening === 'fraction') run('mg.fineFillFromPhi', 'mg.fill.0', groups(0));
     for (let l = 0; l < last; l++) run('mg.coarsenType', `mg.coarsenType.${l}`, groups(l + 1));
-    for (let cycle = 0; cycle < (this.tier.multigridCycles ?? 2); cycle++) {
+    for (let cycle = 0; cycle < this.tuning.pressureIterations; cycle++) {
       smooth(0, MG_SMOOTHING_SWEEPS);
       for (let l = 0; l < last; l++) {
         run('mg.residual', `mg.residual.${l}`, groups(l));
@@ -3287,6 +3320,7 @@ export class ApicSim3d {
       waveMaker: this.waveMakerClock.save(),
       ...(this.band ? { band: this.band.state() } : {}),
       lastActivityTick: this.lastActivityTick,
+      tuning: this.tuning,
     });
   }
   private restoreControls(control: ControlState): void {
@@ -3305,7 +3339,8 @@ export class ApicSim3d {
     this.band?.restore(control.band);
     this.pendingImpulses = structuredClone(control.impulses);
     this.lastActivityTick = control.lastActivityTick ?? this.ticks;
-    this.writeParams(0);
+    if (control.tuning) this.applyTuning(structuredClone(control.tuning));
+    else this.writeParams(0);
   }
   private rewindSources(): GPUBuffer[] {
     return [
@@ -3457,6 +3492,9 @@ export class ApicSim3d {
         break;
       case 'stopPour':
         result = this.stopPour(command.id);
+        break;
+      case 'tuning':
+        result = this.setTuning(command.value);
         break;
     }
     if (!result.ok) throw new Error(`Rewind command ${command.kind}: ${result.detail}`);

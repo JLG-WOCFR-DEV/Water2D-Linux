@@ -34,7 +34,14 @@ import { immersedMeshFraction } from './shapeMetrics';
 import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/shapeQuadrature';
 import { dyeCheck, rayleighCheck } from './matterCheck';
 import { eurekaCheck, honeyCheck, vinaigretteCheck, pourCheck, materialCostCheck } from './materialCheck';
-import { rewindCheck, dropCheck, fountainCheck, rewindCostCheck, calmRewindCheck } from './timeCheck';
+import {
+  rewindCheck,
+  dropCheck,
+  fountainCheck,
+  rewindCostCheck,
+  calmRewindCheck,
+  tuningRewindCheck,
+} from './timeCheck';
 import {
   waveMakerCheck,
   jetsCheck,
@@ -2024,11 +2031,16 @@ async function main() {
     const result = await pumpCheck(device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', pump: result, errors };
   }
-  if (['rewind', 'drop', 'fountain', 'rewind-cost', 'calm-rewind'].includes(params.get('scenario') ?? '')) {
+  if (
+    ['rewind', 'drop', 'fountain', 'rewind-cost', 'calm-rewind', 'tuning-rewind'].includes(
+      params.get('scenario') ?? '',
+    )
+  ) {
     const scenario = params.get('scenario')!,
       checks = {
         rewind: rewindCheck,
         'calm-rewind': calmRewindCheck,
+        'tuning-rewind': tuningRewindCheck,
         drop: dropCheck,
         fountain: fountainCheck,
         'rewind-cost': rewindCostCheck,

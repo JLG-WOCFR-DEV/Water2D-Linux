@@ -113,6 +113,64 @@ export async function calmRewindCheck(device: GPUDevice, tier: ApicTier) {
     sim.dispose();
   }
 }
+/** O3 expert mode: live solver settings changed twice, then a rewind across both replays the same bits. */
+export async function tuningRewindCheck(device: GPUDevice, tier: ApicTier) {
+  const sim = await make(device, productBaseScene(), tier);
+  try {
+    sim.setCalm(true);
+    take(sim.enableRewind());
+    take(sim.impulse([0, 0.1, 0], 0.12, [0.7, 0.2, 0]));
+    await advance(device, sim, 100);
+    take(
+      sim.setTuning({
+        flipRatio: 0.2,
+        surfaceFlipRatio: 0.1,
+        vorticity: 2,
+        densityCorrection: false,
+        pressureIterations: 6,
+        pressureTolerance: 1e-4,
+        maxSpeed: 2,
+        surfaceRadiusCells: 0.7,
+        bodyForces: 'faces',
+        calm: { afterSeconds: 1, rampSeconds: 1, ratePerSecond: 4 },
+      }),
+    );
+    await advance(device, sim, 300, 13);
+    take(sim.setTuning({ flipRatio: 0.9, densityCorrection: true, calm: { enabled: false } }));
+    await advance(device, sim, 200, 11);
+    const tuning = JSON.stringify(sim.solverTuning.tuning);
+    const before = {
+      ...(await fingerprints(await sim.snapshot())),
+      fullParticleBuffer: await fullParticleHash(device, sim),
+    };
+    take(sim.rewind(4));
+    const targetTick = sim.completedTicks;
+    const rewoundTuning = sim.solverTuning.tuning;
+    await advance(device, sim, 480, 7);
+    const after = {
+      ...(await fingerprints(await sim.snapshot())),
+      fullParticleBuffer: await fullParticleHash(device, sim),
+    };
+    const equal = JSON.stringify(before) === JSON.stringify(after);
+    const refused = !sim.setTuning({ flipRatio: 1.5 }).ok;
+    return {
+      passed:
+        equal &&
+        targetTick === 120 &&
+        rewoundTuning.flipRatio === 0.2 &&
+        JSON.stringify(sim.solverTuning.tuning) === tuning &&
+        refused,
+      equal,
+      targetTick,
+      rewoundFlip: rewoundTuning.flipRatio,
+      refused,
+      before,
+      after,
+    };
+  } finally {
+    sim.dispose();
+  }
+}
 export async function rewindCheck(device: GPUDevice, tier: ApicTier) {
   const sim = await make(device, productBaseScene(), tier);
   try {

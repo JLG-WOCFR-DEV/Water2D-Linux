@@ -37,6 +37,9 @@ it('leaves rotating tanks and salt water unconfined, where the shear is the meas
   );
   expect(solver).toContain('tier = { ...tier, vorticityConfinement: 0 };');
   // Nor a tank set spinning, or salted, after it was loaded; nor calming water (O3, calm.ts).
-  expect(solver).toContain('if (this.motion.omega === 0 && !this.matter.salinity && calm[q].amount === 0)');
+  // Nor at eps 0 (O3 expert mode, tuning.ts).
+  expect(solver).toMatch(
+    /this\.motion\.omega === 0 &&\s+!this\.matter\.salinity &&\s+calm\[q\]\.amount === 0 &&\s+this\.tuning\.vorticity > 0/,
+  );
   expect(solver).toContain('this.vorticity?.encode(dispatch);');
 });
