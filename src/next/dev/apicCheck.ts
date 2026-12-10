@@ -9,7 +9,7 @@ import {
   QUANTUM_SECONDS,
   SHAPE_MASS_OFFSET,
 } from '../liquid/apic/ApicSim3d';
-import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
+import { DEFAULT_TIER, PARTICLES_PER_CELL, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
@@ -122,6 +122,107 @@ function measurementTier(count: number): ApicTier {
     ...(params.has('quantum') ? { quantumSeconds: 1 / Number(params.get('quantum')) } : {}),
     ...(params.has('substeps') ? { substepsPerQuantum: Number(params.get('substeps')) } : {}),
   };
+}
+
+/**
+ * O3 flatness: after one stir, how flat is the surface once the water has calmed? Per column, the solver's phi zero
+ * crossing, the top particle, and the height the column's particles would fill at rest (8 per cell): a bump in the
+ * last one is real water, a bump in the first two only is particle noise.
+ */
+async function flatness(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search);
+  const sceneId = params.get('scene'),
+    scene = sceneId ? sceneById(sceneId) : productBaseScene();
+  if (!scene) throw new Error(`Unknown scene ${sceneId}`);
+  const tier = measurementTier(count),
+    created = await ApicSim3d.create(device, scene, tier, sceneId ? await loadBakedBodies() : null);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value,
+    perSecond = Math.round(1 / (tier.quantumSeconds ?? 1 / 120)),
+    seconds = Number(params.get('seconds') ?? 60),
+    every = Number(params.get('every') ?? 10),
+    { dims, lo, hi, originMetres: origin, dxMetres: dx } = sim.layout;
+  sim.setCalm(params.get('calm') !== '0');
+  const spread = (values: number[]) => {
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    const sd = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length);
+    return {
+      meanMm: mean * 1000,
+      sdMm: sd * 1000,
+      rangeMm: (Math.max(...values) - Math.min(...values)) * 1000,
+    };
+  };
+  const series = [];
+  try {
+    if (params.get('stir') !== '0') sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+    for (let t = 0; t <= seconds; t += every) {
+      if (t) await advance(device, sim, every * perSecond);
+      const state = await sim.snapshot(),
+        f = new Float32Array(state.particles),
+        phi = await sim.readCellPhi(),
+        countIn = new Float32Array(dims[0] * dims[2]),
+        top = new Float32Array(dims[0] * dims[2]).fill(-Infinity);
+      let sumV2 = 0;
+      for (let i = 0; i < sim.count; i++) {
+        const o = (i * PARTICLE_STRIDE_BYTES) / 4,
+          x = Math.floor(f[o]),
+          z = Math.floor(f[o + 2]);
+        sumV2 += (f[o + 4] ** 2 + f[o + 5] ** 2 + f[o + 6] ** 2) * dx * dx;
+        if (x < 0 || z < 0 || x >= dims[0] || z >= dims[2]) continue;
+        countIn[x + dims[0] * z]++;
+        top[x + dims[0] * z] = Math.max(top[x + dims[0] * z], f[o + 1]);
+      }
+      const surface: number[] = [],
+        tops: number[] = [],
+        masses: number[] = [];
+      // Every column's phi crossing (mm, -1 dry), walls included, for a map of the surface.
+      const map: number[][] = [];
+      for (let z = 0; z < dims[2]; z++) {
+        const row: number[] = [];
+        for (let x = 0; x < dims[0]; x++) {
+          let h = -1;
+          for (let y = dims[1] - 2; y >= 0; y--) {
+            const lower = phi[x + dims[0] * (y + dims[1] * z)],
+              upper = phi[x + dims[0] * (y + 1 + dims[1] * z)];
+            if (lower < 0 && upper >= 0) {
+              h = Math.round((origin[1] + (y + 0.5 + lower / (lower - upper)) * dx) * 10000) / 10;
+              break;
+            }
+          }
+          row.push(h);
+        }
+        map.push(row);
+      }
+      // Interior columns only (one cell from the walls), with water.
+      for (let z = Math.ceil(lo[2]) + 1; z < Math.floor(hi[2]) - 1; z++)
+        for (let x = Math.ceil(lo[0]) + 1; x < Math.floor(hi[0]) - 1; x++) {
+          const c = x + dims[0] * z;
+          if (!countIn[c]) continue;
+          for (let y = dims[1] - 2; y >= 0; y--) {
+            const lower = phi[x + dims[0] * (y + dims[1] * z)],
+              upper = phi[x + dims[0] * (y + 1 + dims[1] * z)];
+            if (lower < 0 && upper >= 0) {
+              surface.push(origin[1] + (y + 0.5 + lower / (lower - upper)) * dx);
+              break;
+            }
+          }
+          tops.push(origin[1] + top[c] * dx);
+          masses.push(origin[1] + (lo[1] + countIn[c] / PARTICLES_PER_CELL) * dx);
+        }
+      series.push({
+        t,
+        keMilliJ: ((0.5 * scene.fluidMaterials[0].densityKgPerM3 * dx ** 3) / 8) * sumV2 * 1000,
+        calm: sim.calmAmount,
+        phi: spread(surface),
+        top: spread(tops),
+        mass: spread(masses),
+        ...(params.get('map') === '1' ? { map } : {}),
+      });
+    }
+    return { particles: sim.count, dx, columns: series[0]?.phi, series };
+  } finally {
+    sim.dispose();
+  }
 }
 
 /** Rest decay after one stir (10 December): does the tank calm down, or does something feed it? KE every 2 s. */
@@ -2097,6 +2198,11 @@ async function main() {
       [scenario]: result,
       errors,
     };
+  }
+  if (params.get('scenario') === 'flatness') {
+    const rows = [];
+    for (const count of counts) rows.push(await flatness(device, count));
+    return { status: errors.length ? 'fail' : 'done', flatness: rows, errors };
   }
   if (params.get('scenario') === 'decay') {
     const rows = [];

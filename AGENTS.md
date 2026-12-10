@@ -16,7 +16,8 @@
   8 s ; déterministe au retour arrière ; produit seulement, `?calm=0` le coupe, les bancs `apicCheck` le laissent
   coupé). Graduations sur les vitres (`world.levelMarks`, menu Vue). Mode expert (pastille FPS → Simulation,
   `?expert=1`) : tous les réglages du solveur, à chaud et journalisés pour le retour arrière (`apic/tuning.ts`), ou au
-  rechargement ; ils valent pour l'onglet. Reste : appareils réels, paquet scindé, README.
+  rechargement ; ils valent pour l'onglet. Eau calmée dessinée plate (médiane des hauteurs du solveur) ; écume à la durée
+  mesurée, 2,5 s en eau douce, 3,9 s en mer (avant 10 à 21 s). Reste : appareils réels, paquet scindé, README.
 - **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la
   [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html), une page qui remplace celles du 1er et du
   10 novembre : l'image, HydroFX, les expériences et couches arrivées depuis le 11 novembre, l'interface ; captures à

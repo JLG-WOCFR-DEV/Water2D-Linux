@@ -66,6 +66,12 @@ export interface LevelMarksSpec {
   /** Where the ticks stand along the pane (tank frame, x), and on which side of them the numbers go. */
   readonly scales: readonly { readonly xMetres: number; readonly labelSide: 'left' | 'right' }[];
 }
+/**
+ * O3: decay time of whitecap foam, fresh and salt water (Monahan & Zietlow 1969 via Wu 2000; water/08-splashes.wgsl
+ * `foamLife`). The sea look is drawn as sea water.
+ */
+export const FOAM_DECAY_FRESH_SECONDS = 2.5;
+export const FOAM_DECAY_SEA_SECONDS = 3.9;
 /** Submersible coloured LEDs and neon tubes inside the tank (water/00-bindings.wgsl). */
 export const MAX_WATER_LIGHTS = 6;
 const FRAME_FLOATS =
@@ -77,7 +83,8 @@ const FRAME_FLOATS =
   (1 + 3 * MAX_WATER_LIGHTS) * 4 +
   4 +
   4 +
-  3 * 4; // O3: level marks and their scales
+  3 * 4 + // O3: level marks and their scales
+  4; // O3: calm water drawn flat
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -285,6 +292,11 @@ export class WaterRenderer {
   diorama = false;
   /** O3: level marks on the front and back panes (03-geometry.wgsl `levelMarkCoverage`); null hides them. */
   levelMarks: LevelMarksSpec | null = null;
+  /**
+   * O3: share of the free surface drawn at the solver's column heights, 0 to 1 (01-density.wgsl `levelled`). The runtime
+   * follows the solver's calm with it, only where those heights describe the surface (Earth-like gravity).
+   */
+  calmLevel = 0;
   /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
   vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases' = 'water';
   private vizClockSeconds = 0;
@@ -402,6 +414,7 @@ export class WaterRenderer {
       rippleStep: GPUComputePipeline;
       rippleStore: GPUComputePipeline;
       rippleGradients: GPUComputePipeline;
+      calmLevels: GPUComputePipeline;
       caustics: GPURenderPipeline;
     },
     private readonly environment: Environment,
@@ -765,6 +778,7 @@ export class WaterRenderer {
       rippleStep,
       rippleStore,
       rippleGradients,
+      calmLevels,
       caustics,
       environment,
       table,
@@ -793,6 +807,7 @@ export class WaterRenderer {
       compute('rippleStep'),
       compute('rippleBodyStore'),
       compute('rippleGradients'),
+      compute('calmLevelColumns'),
       causticPipeline,
       loadEnvironment(device),
       loadTable(device),
@@ -835,6 +850,7 @@ export class WaterRenderer {
         rippleStep,
         rippleStore,
         rippleGradients,
+        calmLevels,
         caustics,
       },
       environment,
@@ -1080,6 +1096,10 @@ export class WaterRenderer {
     scales.forEach((scale, i) =>
       data.set([scale.xMetres, scale.labelSide === 'left' ? -1 : 1], viewAt + 12 + 2 * i),
     );
+    data.set(
+      [this.calmLevel, this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS, 0, 0],
+      viewAt + 20,
+    );
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {
@@ -1160,6 +1180,19 @@ export class WaterRenderer {
     return this.causticMap;
   }
 
+  private calmLevelBuffer: GPUBuffer | null = null;
+  /** O3: the median water level per solver column, one float per entry of the column heights' rows. */
+  private ensureCalmLevels(floats: number): GPUBuffer {
+    if (!this.calmLevelBuffer || this.calmLevelBuffer.size < floats * 4) {
+      this.calmLevelBuffer?.destroy();
+      this.calmLevelBuffer = this.device.createBuffer({
+        label: 'calm water levels',
+        size: Math.max(16, floats * 4),
+        usage: GPUBufferUsage.STORAGE,
+      });
+    }
+    return this.calmLevelBuffer;
+  }
   /** R1: the solver's column heights copied to a buffer each frame (r32float textures are not filterable, nor bound here). */
   private copySurface(
     encoder: GPUCommandEncoder,
@@ -1329,6 +1362,20 @@ export class WaterRenderer {
       ]),
     );
     compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    // O3: the median level of calm water (01-density.wgsl), only while some of it is drawn flat.
+    const calmLevels = this.ensureCalmLevels(levels.strideFloats * levels.dims[1]);
+    if (this.calmLevel > 0) {
+      compute.setPipeline(this.pipelines.calmLevels);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.calmLevels, [
+          [31, { buffer: levels.buffer }],
+          [33, { buffer: this.rippleUniform }],
+          [58, { buffer: calmLevels }],
+        ]),
+      );
+      compute.dispatchWorkgroups(Math.ceil(levels.dims[0] / 8), Math.ceil(levels.dims[1] / 8));
+    }
     compute.setPipeline(this.pipelines.resolve);
     compute.setBindGroup(
       0,
@@ -1336,6 +1383,8 @@ export class WaterRenderer {
         [0, { buffer: this.frame }],
         [2, { buffer: volume.accumulator }],
         [3, volume.texture.createView()],
+        [33, { buffer: this.rippleUniform }],
+        [58, { buffer: calmLevels }],
       ]),
     );
     compute.dispatchWorkgroups(
@@ -2278,6 +2327,7 @@ export class WaterRenderer {
     this.ripple?.slopes.destroy();
     this.ripple = null;
     this.rippleSurface?.buffer.destroy();
+    this.calmLevelBuffer?.destroy();
     this.rippleSurface = null;
     this.rippleDrops.destroy();
     this.rippleBodies.destroy();

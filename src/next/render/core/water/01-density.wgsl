@@ -63,7 +63,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
       momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
     }}}
     let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
-    textureStore(volumeOut, vec3i(id), vec4f(sum / (4096.0 * rest), velocity));
+    textureStore(volumeOut, vec3i(id), vec4f(levelled(myPos, sum / (4096.0 * rest)), velocity));
     return;
   }
   // Near fixed stone/basin obstacles: normalized 3x3x3 convolution testing only the local obstacle bitmask.
@@ -90,6 +90,69 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   }}}
   let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
   let densityVal = select(0.0, sum / (max(weightSum, 1.0) * rest), weightSum > 0.5);
-  textureStore(volumeOut, vec3i(id), vec4f(densityVal, velocity));
+  // Inside an obstacle the water stays as splatted (none): the level would draw it through the wall.
+  var inObstacle = false;
+  for (var o = 0u; o < nObs; o++) {
+    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz)) {
+      inObstacle = true;
+    }
+  }
+  textureStore(volumeOut, vec3i(id), vec4f(select(levelled(myPos, densityVal), densityVal, inObstacle), velocity));
 }
 
+// O3: calm water drawn flat. The solver's free surface (its level set, column by column) is flat to a tenth of a
+// millimetre once the water has calmed, but the splatted density is not: a column holding a few per cent fewer particles
+// near the top reads lower, and calm water showed centimetre-wide dents (journal/O3.md). Near the solver's level the
+// density is replaced, in proportion to the calm, by a ramp through the iso-level at that height. Dry columns (and those
+// under an object) keep the splatted field, as does everything deeper or higher.
+// The level is the median of the solver's wet columns over 7 x 7 around each one (calmLevels): the columns along a pane
+// read 3.5 mm low (the level set has no particles beyond the glass) and those cut by an obstacle wander by centimetres.
+const CALM_WINDOW = 3;
+@group(0) @binding(58) var<storage, read_write> calmLevels: array<f32>;
+@compute @workgroup_size(8, 8)
+fn calmLevelColumns(@builtin(global_invocation_id) id: vec3u) {
+  let dims = vec2i(R.surfaceDims.xy);
+  let c = vec2i(id.xy);
+  if (any(c >= dims)) { return; }
+  let stride = u32(R.surface.w);
+  let index = u32(c.x) + u32(c.y) * stride;
+  if (surfaceHeights[index] < 0.0) { calmLevels[index] = -1.0; return; }
+  var values: array<f32, 49>;
+  var n = 0;
+  for (var k = -CALM_WINDOW; k <= CALM_WINDOW; k++) { for (var i = -CALM_WINDOW; i <= CALM_WINDOW; i++) {
+    let o = c + vec2i(i, k);
+    if (any(o < vec2i(0)) || any(o >= dims)) { continue; }
+    let h = surfaceHeights[u32(o.x) + u32(o.y) * stride];
+    if (h < 0.0) { continue; }
+    var j = n; // insertion sort, at most 49 values
+    while (j > 0 && values[j - 1] > h) { values[j] = values[j - 1]; j--; }
+    values[j] = h;
+    n++;
+  }}
+  calmLevels[index] = select(values[n / 2], 0.5 * (values[n / 2 - 1] + values[n / 2]), n % 2 == 0);
+}
+// The median level over a tank point, bilinear over wet columns; −1 where all are dry.
+fn calmLevelAt(xz: vec2f) -> f32 {
+  let g = (xz - R.surface.xy) / R.surface.z - 0.5;
+  let base = vec2i(floor(g)); let f = g - floor(g);
+  var height = 0.0; var weight = 0.0;
+  for (var k = 0; k < 4; k++) {
+    let o = vec2i(k & 1, k >> 1u);
+    let c = clamp(base + o, vec2i(0), vec2i(R.surfaceDims.xy) - 1);
+    let h = calmLevels[u32(c.x) + u32(c.y) * u32(R.surface.w)];
+    let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1);
+    if (h >= 0.0 && w > 0.0) { height += h * w; weight += w; }
+  }
+  return select(-1.0, height / weight, weight > 0.0);
+}
+fn levelled(p: vec3f, raw: f32) -> f32 {
+  let calm = F.calmLevel.x;
+  if (calm <= 0.0) { return raw; }
+  let h = calmLevelAt(p.xz);
+  if (h < 0.0) { return raw; }
+  let below = (h - p.y) / F.volumeMin.w; // voxels under the level (negative above)
+  let flat = clamp(F.volumeDims.w + below / 3.0, 0.0, 1.0);
+  // The band spans the splatted surface's own wander about the level: up to a cell and a half each way.
+  let cells = abs(h - p.y) / F.particle.w;
+  return mix(raw, flat, calm * (1.0 - smoothstep(1.5, 2.5, cells)));
+}

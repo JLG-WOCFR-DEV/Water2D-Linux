@@ -61,6 +61,13 @@ fn bubbleRise(radius: f32, g: f32) -> f32 {
 const MIST_RATE = 6.0;
 const MIST_SPEED = vec2f(0.8, 1.8); // m/s
 const MIST_LIFE = 2.0; // s, at most
+// O3 (10 December), foam measured: a whitecap's foam fades exponentially, with a decay time of about 2.5 s in fresh water
+// and 3.9 s in salt water (Monahan & Zietlow 1969, laboratory, as cited by Wu 2000; 1.4 to 4.8 s at sea, Callaghan et al.
+// 2012); a lone bubble at the surface lasts 2.2 s on average on tap water and 3.9 s on sea water. Each fleck of foam
+// draws its life from that exponential law (the patch then fades as the measured foam does), at most four decay times.
+// Before, foam lasted 10 to 21 s, chosen to gather into sheets: four to eight times longer than water does.
+fn foamDecaySeconds() -> f32 { return select(2.5, F.calmLevel.y, F.calmLevel.y > 0.0); }
+fn foamLife(u: f32) -> f32 { let tau = foamDecaySeconds(); return min(-tau * log(max(u, 1e-4)), 4.0 * tau); }
 // Lot 2, eddies (the vorticity cue of production whitewater tools): water swirling hard just under the surface, behind a
 // body or a plunging jet, draws air down into fine bubbles. Curl of the blurred flow (1/s) over which it starts and is
 // full, and the rate per second per particle (visual choices).
@@ -140,8 +147,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   if (hash1(seed) >= rate * dt) { return; }
   let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
   let jitter = vec3f(hash1(seed + 1u), hash1(seed + 2u), hash1(seed + 3u)) - 0.5;
-  // Foam lasts 11 to 22 s at its decay rate: long enough to gather into sheets and streaks on the surface flow.
-  let life = select(select(0.8 + 0.8 * hash1(seed + 4u), 5.0 + 5.0 * hash1(seed + 4u), kind == 1.0), 1.0 + 2.0 * hash1(seed + 4u), kind == 2.0);
+  let life = select(select(0.8 + 0.8 * hash1(seed + 4u), foamLife(hash1(seed + 4u)), kind == 1.0), 1.0 + 2.0 * hash1(seed + 4u), kind == 2.0);
   diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, life), vec4f(v * (0.9 + 0.2 * hash1(seed + 5u)) + jitter * 0.3 * speed, kind));
 }
 
@@ -179,7 +185,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   if (kind == 2.0 && rho < 0.8 && dot(v, up) > 0.0) {
     let slot = atomicAdd(&popCount, 1u);
     if (slot < POP_CAPACITY) { pops[slot] = vec4f(p, bubbleRadius(id.x)); }
-    kind = 1.0; d.pos.w = 0.5 + 0.5 * hash1(id.x * 19u);
+    kind = 1.0; d.pos.w = foamLife(hash1(id.x * 19u + u32(F.diffuse.y)));
   }
   // Foam the flow drags well under the surface (about a voxel down: the density, 0.5 at the surface and 1 in the bulk,
   // past 0.92) and still going down is air carried down, not foam: it
@@ -206,7 +212,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   } else if (kind != 2.0 && rho < 0.3) {
     v = (v + gravityAt(p) * dt) * (1.0 - 0.4 * dt);
   } else if (kind != 2.0 && rho < 0.8) {
-    if (kind == 0.0) { kind = 1.0; d.pos.w = min(d.pos.w + 4.0, 8.0); }
+    if (kind == 0.0) { kind = 1.0; d.pos.w = foamLife(hash1(id.x * 29u + u32(F.diffuse.y))); }
     let n = waterNormal(p);
     let flow = fluidVelocity(p);
     v = mix(v, flow - n * dot(flow, n), 1.0 - exp(-9.0 * dt));
@@ -236,7 +242,8 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let lo = F.tankMin.xyz + margin;
   let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - margin;
   if (any(p < lo) || any(p > hi)) { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
-  let decay = select(select(1.0, select(0.48, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0); // mist: 1 per second
+  // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
+  let decay = select(select(1.0, select(1.0, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && kind == 0.0) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind);
@@ -387,7 +394,7 @@ fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
   if (glued <= 0.002) { return vec4f(0.0); }
   // Multi-scale cellular lace: fine micro-bubbles + larger organic foam webs, broken up softly at the edges.
   let cells = vec2f(in.uv.x * max(in.stretch, 1.0), in.uv.y) * (in.style.w / 0.00135) + in.foam.x;
-  let age = smoothstep(0.4, 5.5, in.foam.y);
+  let age = smoothstep(0.15, 2.0, in.foam.y / foamDecaySeconds()); // fresh foam (life left) is dense, old foam lace
   let walls = mix(0.16, 0.62, age);
   let n1 = valueNoise(vec3f(cells * 0.34, in.foam.x));
   let n2 = valueNoise(vec3f(cells * 0.88, in.foam.x + 3.0));

@@ -178,6 +178,9 @@ export interface LiquidRuntimeOptions {
   readonly minimumTier?: LiquidTier | null;
 }
 
+/** O3: seconds over which calm water drawn flat goes back to the splatted surface after an action. */
+const CALM_LEVEL_RELEASE_SECONDS = 0.6;
+
 /** Product runtime (V2-14): APIC core + surface renderer behind LiquidRuntimeHandle. */
 export class LiquidRuntime implements LiquidRuntimeHandle {
   readonly apiVersion = LIQUID_API_VERSION;
@@ -207,6 +210,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private bodyStates: BodyState[] = [];
   /** Materials of the object slots the renderer's looks were last packed for (M1). */
   private lookKey = '';
+  /** O3: share of the surface drawn at the solver's level, following the calm (released over 0.6 s). */
+  private calmLevel = 0;
   /** O3 expert mode: the experience's own settings, for the panel's reset. */
   private tuningDefaults: SolverTuning | null = null;
   private structureDefaults: SolverStructure | null = null;
@@ -707,6 +712,16 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
     renderer.stepSeconds = quanta * sim.quantumSeconds; // splashes follow simulated time: frozen in pause, slowed by the rate
+    // O3: calm water drawn flat (01-density.wgsl `levelled`); an action brings the splatted surface back within 0.6 s.
+    const columnsDescribeSurface =
+      heightSurfaceSupported(this.renderGravity) &&
+      !this.fields.some((f) => f.enabled && f.affectFluid && f.maxAccelerationMPerSecond2 > 0);
+    const calmTarget = columnsDescribeSurface ? sim.calmAmount : 0;
+    this.calmLevel =
+      calmTarget >= this.calmLevel
+        ? calmTarget
+        : Math.max(calmTarget, this.calmLevel - renderer.stepSeconds / CALM_LEVEL_RELEASE_SECONDS);
+    renderer.calmLevel = this.calmLevel;
     renderer.gravityFields = this.fields;
     renderer.fieldWorld = this.options.scene.world.bounds;
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
