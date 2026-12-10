@@ -1412,6 +1412,28 @@ export function LiquidWorkshop({
     };
   }, [runtime, ready, challengeOpen, challengeFolded, tourActive]);
 
+  // On a narrow screen the challenge card spans the width under the banner: the FPS chip goes under the card, folded
+  // or not, instead of on its title (O1, 10 December).
+  useEffect(() => {
+    const hud = canvas.current?.closest('main')?.querySelector<HTMLElement>('.liquid-perf-hud'),
+      card = hud?.parentElement?.querySelector<HTMLElement>('.liquid-challenge');
+    if (!hud || !card) return;
+    const place = () => {
+      hud.style.removeProperty('top');
+      if (card.offsetLeft < hud.offsetLeft + hud.offsetWidth)
+        hud.style.top = `${card.offsetTop + card.offsetHeight + 6}px`;
+    };
+    const sizes = new ResizeObserver(place);
+    sizes.observe(card);
+    window.addEventListener('resize', place);
+    place();
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener('resize', place);
+      hud.style.removeProperty('top');
+    };
+  }, [ready, narrow, challengeOpen, challengeFolded, tourActive]);
+
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       const contexts = [event.target, document.activeElement, ...event.composedPath()].filter(

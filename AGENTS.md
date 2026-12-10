@@ -10,10 +10,11 @@
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
-- **À faire maintenant** : [plan du 10 novembre](docs/refonte-2026-10/plan-2026-11-10.md). A1 à A6 et B7 faits et fusionnés le
-  10 novembre (journaux A1–A6, B7). Verdict de l'utilisateur attendu sur la
-  [revue A1–A3](docs/refonte-2026-10/revue/2026-11-10.html). La campagne des défis charge maintenant les formes cuites,
-  comme l'atelier (B7).
+- **À faire maintenant : O1** ([journal](docs/refonte-2026-10/journal/O1.md)). Verdict de l'utilisateur attendu sur la
+  [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html), une page qui remplace celles du 1er et du
+  10 novembre : l'image, HydroFX, les expériences et couches arrivées depuis le 11 novembre, l'interface ; captures à
+  instant simulé fixe et clips (`scripts/review-bench.mjs`). Ensuite : retirer, retoucher, refaire les vignettes.
+  [Plan du 10 novembre](docs/refonte-2026-10/plan-2026-11-10.md) : A1 à A6 et B7 faits et fusionnés le 10 novembre.
 - **Fontaine à vasques** (11 novembre, [journal](docs/refonte-2026-10/journal/fontaine.md)) : 34ᵉ expérience ; une scène
   avec bonde (`drains`) recircule son eau par une pompe déterministe, en APIC pur ; huit boîtes fixes au plus. Fontaine
   de Colladon et Fontaines croisées y sont passées (B6, même journal). Une boîte fixe doit tomber sur les plans de la
@@ -72,7 +73,7 @@
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent
   qu'en mode Défi (`ui.mode`, `?mode=defi`) ; Libre par défaut, à confirmer par l'utilisateur.
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
-  ranger) attend le verdict de l'utilisateur ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
+  ranger) attend le verdict de l'utilisateur sur la [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html) ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
   10 novembre, onze scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, Fontaine à vasques le
   12, geste de
   mesure dans le bac), garde `node scripts/pace-table.mjs --compare` ; depuis la pompe (12 novembre) Colladon est à

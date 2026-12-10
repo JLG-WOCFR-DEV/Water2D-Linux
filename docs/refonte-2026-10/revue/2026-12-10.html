@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue O1 — 10 décembre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); --warn: light-dark(#9a4a12, #f2b27a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 96px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 64px 0 4px; padding-top: 16px; border-top: 2px solid var(--line); }
+  h3 { font-size: 18px; margin: 44px 0 10px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  nav ol { margin: 8px 0 0; padding-left: 20px; columns: 2 280px; font-size: 14px; }
+  nav a { color: var(--accent); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img, figure video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+  figure img { cursor: zoom-in; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  .pair.phone { grid-template-columns: repeat(auto-fit, minmax(200px, 260px)); }
+  .pair.phone figure img { aspect-ratio: 390 / 844; }
+  .verdict { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 12px 0 0; display: grid; gap: 8px; }
+  .verdict legend { font-weight: 600; padding: 0; }
+  .verdict fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+  .verdict label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+  .verdict textarea { width: 100%; min-height: 40px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .note { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+  th { border-top: 0; color: var(--muted); font-weight: 600; }
+  .bar { position: sticky; bottom: 0; margin-top: 40px; padding: 12px 0; background: var(--bg); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px solid var(--line); }
+  button { font: inherit; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+  #out { width: 100%; min-height: 140px; font: 13px/1.4 ui-monospace, monospace; display: none; }
+  code { font-size: 13px; overflow-wrap: anywhere; }
+  img.zoomed { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; z-index: 10; background: rgba(0, 0, 0, 0.9); cursor: zoom-out; aspect-ratio: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue O1 — tout ce qui attend votre verdict</h1>
+  <p class="muted">10 décembre 2026, branche <code>o1/revue-decembre</code> à <code>e4027f7e</code>. Cette page remplace les revues du
+  <a href="2026-11-01.html">1er novembre</a> (l'image) et du <a href="2026-11-10.html">10 novembre</a> (la première impression),
+  restées sans verdict, et y ajoute tout ce qui est arrivé depuis : HydroFX (embruns, brume, objets mouillés), bocal, canard sous le
+  jet, boîte réglable, vue Pression, vases et Torricelli, onglets Libre | Défi.</p>
+  <p class="muted">Captures refaites le 10 décembre sur la <b>GTX 1070</b> (Vulkan, Chromium sans fenêtre), pas sur le M4 : même
+  rendu, à la précision près. Chaque image est figée au même instant simulé, avec puis sans l'interrupteur de rendu de l'effet : même
+  image, même physique, seul l'effet change. Les clips sont pris image par image au ralenti puis remis en temps réel (30 i/s de
+  temps simulé) : ils montrent le mouvement, pas la cadence. Banc <code>scripts/review-bench.mjs</code>, relevé dans
+  <a href="2026-12-10/report.json">report.json</a>. Les parties 3 et 4 reprennent des captures plus anciennes, datées.</p>
+  <p class="muted">Cliquer une image l'agrandit. Choisir une réponse par section, ajouter une note si besoin, puis « Copier mes
+  verdicts » en bas et coller le texte dans la conversation. Les choix restent mémorisés dans ce navigateur.</p>
+
+  <nav aria-label="Sommaire"><ol id="toc"></ol></nav>
+
+  <h2>Partie 1 · L'image de l'eau</h2>
+
+  <section data-id="R1" data-title="Rides fines (R1)">
+    <h3>Rides fines (R1)</h3>
+    <p>Une couche d'ondes de 1,2 mm dessinée par-dessus la surface du solveur, nourrie par le doigt, les objets et les impacts.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/ripples-calme--ripples-on.jpg" alt="Calme, trois gouttes, avec rides"><figcaption><b>Bac au repos, trois gouttes, 0,4 s après, avec rides</b> — anneaux nets sur la surface et sur le fond.</figcaption></figure>
+      <figure><img src="2026-12-10/ripples-calme--ripples-off.jpg" alt="Calme, trois gouttes, sans rides"><figcaption><b>Même instant, sans rides</b> (<code>?ripples=0</code>).</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/ripples-canard--ripples-on.jpg" alt="Canard à 4 s, avec rides"><figcaption><b>Canard à 4 s, avec rides</b></figcaption></figure>
+      <figure><img src="2026-12-10/ripples-canard--ripples-off.jpg" alt="Canard à 4 s, sans rides"><figcaption><b>Sans rides</b>.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="R2" data-title="Caustiques (R2)">
+    <h3>Caustiques (R2)</h3>
+    <p>Filets de lumière au fond par aire différentielle, au lieu de l'ancienne estimation.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/caustics-piscine--caustics-on.jpg" alt="Piscine agitée, avec caustiques"><figcaption><b>Piscine à 3 s, après un coup et deux gouttes, avec caustiques</b></figcaption></figure>
+      <figure><img src="2026-12-10/caustics-piscine--caustics-off.jpg" alt="Piscine agitée, sans caustiques"><figcaption><b>Sans caustiques</b> (<code>?caustics=0</code>) — à cette agitation la différence est faible ; elle se voit surtout en mouvement.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="R4" data-title="Jets et lames (R4)">
+    <h3>Jets et lames (R4)</h3>
+    <p>L'eau détachée du volume dessinée comme une surface lisse et transparente, au lieu de traînées de particules. Les fontaines
+    coulent maintenant sans fin (B6 corrigé le 12 novembre : une bonde rend l'eau versée) ; le 1er novembre, Fontaines croisées était
+    déjà à sec à 4 s.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/jets-colladon--screenJets-on.jpg" alt="Colladon à 4 s, jet en surface"><figcaption><b>Colladon à 4 s, jet en surface</b> — continu, transparent.</figcaption></figure>
+      <figure><img src="2026-12-10/jets-colladon--screenJets-off.jpg" alt="Colladon à 4 s, ancien jet"><figcaption><b>Ancien rendu</b> (<code>?jets=0</code>) — traînées.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/jets-croisees--screenJets-on.jpg" alt="Fontaines croisées à 4 s, jets en surface"><figcaption><b>Fontaines croisées à 4 s</b> — les quatre jets coulent et se croisent.</figcaption></figure>
+      <figure><img src="2026-12-10/jets-croisees--screenJets-off.jpg" alt="Fontaines croisées à 4 s, ancien jet"><figcaption><b>Ancien rendu</b></figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/colladon-20s--actuel.jpg" alt="Colladon à 20 s, cadrage du produit"><figcaption><b>Colladon à 20 s</b>, cadrage du produit — le jet tient (il s'arrêtait à 11,5 s).</figcaption></figure>
+      <figure><img src="2026-12-10/vasques--actuel.jpg" alt="Fontaine à vasques à 8 s"><figcaption><b>Fontaine à vasques à 8 s</b> (34ᵉ expérience, 11 novembre) — l'eau recircule par une pompe.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="R5a" data-title="Écume en nappe (R5)">
+    <h3>Écume en nappe (R5)</h3>
+    <div class="pair">
+      <figure><img src="2026-12-10/foam-colladon--foamLayer-on.jpg" alt="Colladon de près, écume en nappe"><figcaption><b>Colladon de près, écume en nappe</b> — taches sommées, étirées par le courant.</figcaption></figure>
+      <figure><img src="2026-12-10/foam-colladon--foamLayer-off.jpg" alt="Colladon de près, écume tache par tache"><figcaption><b>Ancien rendu</b> (<code>?foam=0</code>) — tache par tache.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/foam-storm--foamLayer-on_bubbleCloud-on_splashes-on.jpg" alt="Tempête à 8 s, rendu actuel"><figcaption><b>Bac au repos, batteur « Tempête », 8 s</b> — écume des crêtes, eau blanche, nuage de bulles.</figcaption></figure>
+      <figure><img src="2026-12-10/foam-storm--foamLayer-off_bubbleCloud-on_splashes-on.jpg" alt="Tempête, écume tache par tache"><figcaption><b>Même instant, écume tache par tache</b></figcaption></figure>
+    </div>
+    <p class="note">Question du 1er novembre résolue : le grand panneau gris contre la vitre gauche pendant la tempête est la
+    <b>plaque du batteur</b>, dessinée sur toute la hauteur du bac (<code>04-bodies.wgsl</code>), pas une lame d'eau ni un défaut.
+    Il reste sur l'image sans écume ni éclaboussures.</p>
+  </section>
+
+  <section data-id="R5b" data-title="Nuage de bulles fines (R5)">
+    <h3>Nuage de bulles fines (R5)</h3>
+    <div class="pair">
+      <figure><img src="2026-12-10/foam-storm--foamLayer-on_bubbleCloud-on_splashes-on.jpg" alt="Tempête avec nuage de bulles"><figcaption><b>Avec nuage</b> — voile laiteux sous les crêtes.</figcaption></figure>
+      <figure><img src="2026-12-10/foam-storm--foamLayer-on_bubbleCloud-off_splashes-on.jpg" alt="Tempête sans nuage de bulles"><figcaption><b>Sans nuage</b> (<code>?cloud=0</code>) — bulles en perles seulement.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="H2" data-title="Embruns, brume, bulles de tourbillon (HydroFX lot 2)">
+    <h3>Embruns, brume, bulles de tourbillon (HydroFX, lot 2)</h3>
+    <p>Depuis le 8 décembre : un embrun rapide s'effiloche en bouffées de brume qui retombent et s'éteignent en 2 s ; des bulles
+    naissent sous la surface là où l'eau tourbillonne ; jusqu'à 131 k éclats dessinés. Il n'y a pas d'interrupteur pour la brume
+    seule : « sans » coupe tous les éclats (embruns, bulles, brume, écume en sprites).</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/splash-granite--0,35s--splashes-on.jpg" alt="Grand splash à 0,35 s, avec éclats"><figcaption><b>Grand splash, 0,35 s</b> — la balle de granit entre dans l'eau.</figcaption></figure>
+      <figure><img src="2026-12-10/splash-granite--0,35s--splashes-off.jpg" alt="Grand splash à 0,35 s, sans éclats"><figcaption><b>Même instant, sans éclats</b></figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/splash-granite--0,6s--splashes-on.jpg" alt="Grand splash à 0,6 s, avec éclats"><figcaption><b>0,6 s</b> — la gerbe retombe, la brume monte.</figcaption></figure>
+      <figure><img src="2026-12-10/splash-granite--0,6s--splashes-off.jpg" alt="Grand splash à 0,6 s, sans éclats"><figcaption><b>Sans éclats</b></figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><video src="2026-12-10/splash-granite-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 0 à 6 s</b> — la chute, la gerbe, la brume.</figcaption></figure>
+      <figure><img src="2026-12-10/foam-storm--foamLayer-on_bubbleCloud-on_splashes-off.jpg" alt="Tempête sans éclats"><figcaption><b>Tempête à 8 s sans éclats</b> — à comparer à la première image de la section « Écume en nappe ».</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="H3" data-title="Objets mouillés (HydroFX lot 3)">
+    <h3>Objets mouillés (HydroFX, lot 3)</h3>
+    <p>Chaque objet garde une carte de mouillage : sorti de l'eau, un film le fait luire, et une matière poreuse (le bois) reste
+    sombre ; tout sèche en 9 s de temps simulé. Ici l'objet est tenu à 30 cm par l'outil « saisir » à 3 s, puis figé à quatre instants.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/wet-pin--2,9s--actuel.jpg" alt="Balle de pin dans l'eau, 2,9 s"><figcaption><b>Balle de pin à 2,9 s</b>, dans l'eau</figcaption></figure>
+      <figure><img src="2026-12-10/wet-pin--4s--actuel.jpg" alt="Balle de pin sortie depuis 1 s"><figcaption><b>4 s</b>, sortie depuis 1 s : sombre et luisante</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/wet-pin--7s--actuel.jpg" alt="Balle de pin à 7 s"><figcaption><b>7 s</b>, elle sèche</figcaption></figure>
+      <figure><img src="2026-12-10/wet-pin--14s--actuel.jpg" alt="Balle de pin à 14 s"><figcaption><b>14 s</b>, sèche</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/wet-canard--2,9s--actuel.jpg" alt="Canard dans l'eau, 2,9 s"><figcaption><b>Canard à 2,9 s</b>, dans l'eau</figcaption></figure>
+      <figure><img src="2026-12-10/wet-canard--4s--actuel.jpg" alt="Canard sorti depuis 1 s"><figcaption><b>4 s</b> : le plastique luit sans foncer</figcaption></figure>
+      <figure><img src="2026-12-10/wet-canard--14s--actuel.jpg" alt="Canard à 14 s"><figcaption><b>14 s</b>, sec</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="TAA" data-title="Lissage temporel (TAA)">
+    <h3>Lissage temporel (TAA)</h3>
+    <p>L'image est lissée d'une image à l'autre (<code>?taa=0</code> pour le couper) : moins d'escaliers sur les arêtes et les reflets,
+    au prix d'un léger flou en mouvement.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/taa-canard--taa-on.jpg" alt="Canard de près, avec lissage"><figcaption><b>Canard de près, avec lissage</b></figcaption></figure>
+      <figure><img src="2026-12-10/taa-canard--taa-off.jpg" alt="Canard de près, sans lissage"><figcaption><b>Sans lissage</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="F" data-title="Faces latérales de l'eau et ligne de flottaison">
+    <h3>Faces latérales de l'eau et ligne de flottaison</h3>
+    <p>Vue par défaut, les faces de l'eau contre les vitres virent au brun-rouge (reflet de la table et du mur) ; vue basse, elles sont bleu-vert.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/side-canard--actuel.jpg" alt="Canard, vue par défaut"><figcaption><b>Canard, vue par défaut</b></figcaption></figure>
+      <figure><img src="2026-12-10/side-canard-low--actuel.jpg" alt="Canard, vue basse"><figcaption><b>Vue basse</b> — ligne d'eau contre la vitre, canard posé.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/waterline-bois-pierre--actuel.jpg" alt="Bois et pierre, ligne de flottaison de près"><figcaption><b>Bois et pierre, de près</b> — ligne de flottaison de la balle de bois ; la surface reste à une maille de solveur (1,74 cm), que O5 affinerait.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="M" data-title="Matières des objets (M1–M5)">
+    <h3>Matières des objets (M1–M5)</h3>
+    <p>Les douze matières du catalogue en billes, puis les objets du plateau, au soleil de midi et du soir. <b>Captures du 1er novembre
+    (M4)</b> : le rendu des matières n'a pas changé depuis, hors du mouillage (section précédente). Le verre et la glace ne sont
+    proposés qu'aux billes, où ils sont transparents.</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/lot1-midi.jpg" alt="Balsa, liège, pin, chêne, glace, caoutchouc à midi"><figcaption><b>Balsa, liège, pin, chêne, glace, caoutchouc</b> — midi</figcaption></figure>
+      <figure><img src="2026-11-01/lot2-midi.jpg" alt="Polyéthylène, PVC, verre, granit, aluminium, acier à midi"><figcaption><b>Polyéthylène, PVC, verre, granit, aluminium, acier</b> — midi</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-01/lot2-soir.jpg" alt="Même lot au soir"><figcaption><b>Même lot, soir</b></figcaption></figure>
+      <figure><img src="2026-11-01/lot3-midi.jpg" alt="Objets du plateau à midi"><figcaption><b>Objets du plateau</b> : canard, cube de chêne, galet, cylindre d'acier, cube d'aluminium, bille de verre — midi</figcaption></figure>
+      <figure><img src="2026-11-01/lot3-soir.jpg" alt="Objets du plateau au soir"><figcaption><b>Objets du plateau, soir</b></figcaption></figure>
+    </div>
+  </section>
+
+  <h2>Partie 2 · Expériences et couches arrivées depuis le 11 novembre</h2>
+
+  <section data-id="BOCAL" data-title="Bocal rond">
+    <h3>Bocal rond (18 novembre)</h3>
+    <p>Une boule de verre à moitié pleine ; la tirer de côté la penche jusqu'à 45°, relâchée elle revient droite. Rien ne freine l'eau
+    contre le verre : elle se balance longtemps (à juger). Embruns, mousse, rides et caustiques coupés ; 65 k particules.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/bocal--3s--actuel.jpg" alt="Bocal au repos, 3 s"><figcaption><b>Au repos, 3 s</b></figcaption></figure>
+      <figure><img src="2026-12-10/bocal--4s--actuel.jpg" alt="Bocal penché de 30°, 4 s"><figcaption><b>Penché de 30° depuis 0,8 s</b> — le banc penche la pesanteur, comme le geste ; le verre reste droit à l'image.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><video src="2026-12-10/bocal-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 0,5 à 10 s</b> — penché de 30° à 1,5 s, relâché à 3 s, puis le balancement.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="CANARD-JET" data-title="Le canard sous le jet">
+    <h3>Le canard sous le jet (8 décembre)</h3>
+    <p>Le canard dans un petit bac (maille de 8,2 mm), sous la buse orientable du menu Forces ; une bonde recycle l'eau. Défi
+    « Le canard dans le coin ». Menu Vue, « Traverser les vitres (no clip) » : le zoom avance à travers le verre jusque dans l'eau.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/canard-jet--actuel.jpg" alt="Canard sous le jet à 6 s"><figcaption><b>À 6 s</b>, cadrage du produit</figcaption></figure>
+      <figure><img src="2026-12-10/canard-jet-noclip--actuel.jpg" alt="Sous l'eau, no clip"><figcaption><b>No clip, sous l'eau</b> — le canard vu par en dessous, le jet qui perce la surface.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><video src="2026-12-10/canard-jet-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 1 à 9 s</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="BOX" data-title="Boîte réglable et qualité haute à 1/60 s">
+    <h3>Boîte réglable et qualité haute à 1/60 s (10 décembre)</h3>
+    <p>Menu Vue, « Boîte réglable » : la paroi droite avance en piston (0,85 m/s au plus) et la profondeur se règle, de 42 à 100 %,
+    sur les bacs rectangulaires sans bocal, obstacle fixe ni bonde. Ici qualité Haute (263 564 particules, un quantum de 1/60 s),
+    bac au repos de 18 cm d'eau ; la boîte passe à 75 % de largeur et 85 % de profondeur à 1 s.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/box--0,9s--actuel.jpg" alt="Bac au repos en qualité haute, 0,9 s"><figcaption><b>Avant, 0,9 s</b></figcaption></figure>
+      <figure><video src="2026-12-10/box-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 0,5 à 8 s</b> — les parois avancent, l'eau monte et bat.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/box-fit--6s--actuel.jpg" alt="Boîte à 75 × 85 %, 6 s"><figcaption><b>6 s</b></figcaption></figure>
+      <figure><img src="2026-12-10/box-fit--25s--actuel.jpg" alt="Boîte à 75 × 85 %, 25 s"><figcaption><b>25 s</b> — l'eau bat encore.</figcaption></figure>
+    </div>
+    <p class="note"><b>Trouvé pendant la revue : l'eau se tasse quand la boîte rétrécit.</b> Le volume d'eau devrait monter la
+    surface à 28 cm. Une sonde à 1 cm du fond lit 2 531 Pa à 6 s, 2 231 à 15 s, 1 945 à 25 s, quand 27 cm d'eau donneraient
+    environ 2 660 Pa ; le nombre de particules ne change pas. L'eau semble donc perdre de l'ordre d'un quart de son volume, à
+    confirmer eau au repos et sur toute la surface (elle bat encore à 25 s). Écrasée plus loin que son volume (55 % × 70 % : il
+    faudrait 47 cm d'eau dans 40 cm de bac), elle ne déborde pas, elle se tasse (image ci-dessous). Le réglage descend
+    jusqu'à 42 % × 42 %. Touche le solveur : à décider (borne du réglage selon le volume d'eau, ou correction de densité).</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/box--6s--actuel.jpg" alt="Boîte à 55 × 70 %, 6 s"><figcaption><b>55 % × 70 %, 6 s</b> — 47 cm d'eau attendus, la surface bat vers 28 cm.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="PRESSION" data-title="Vue Pression et sonde">
+    <h3>Vue Pression et sonde (10 décembre)</h3>
+    <p>Menu Vue, « Pression » : la pression du solveur en pascals, de bleu (faible) à jaune (forte), violet pour la succion.
+    « Sonde de pression » : une poignée à glisser, sa lecture à côté de ρgh.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/pressure-calme--actuel.jpg" alt="Bac au repos en vue Pression, avec la sonde"><figcaption><b>Bac au repos, 3 s</b>, sonde à 9,5 cm du fond, 9,0 cm sous la surface : 883 Pa, pour 884 Pa de ρgh.</figcaption></figure>
+      <figure><img src="2026-12-10/pressure-splash--actuel.jpg" alt="Grand splash en vue Pression"><figcaption><b>Grand splash à 1,1 s</b> — la surpression sous la balle et le long du fond.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="OUVERT" data-title="Aquarium ouvert">
+    <h3>Aquarium ouvert (10 décembre)</h3>
+    <p>Menu Vue, « Aquarium ouvert » : l'eau qui passe le bord sort du bac et est comptée. Ici le batteur à 3 cm d'amplitude, à la
+    fréquence de résonance du bac.</p>
+    <div class="pair">
+      <figure><video src="2026-12-10/overflow-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 0,5 à 10 s</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="VASES" data-title="Vases communicants">
+    <h3>Vases communicants (10 décembre)</h3>
+    <p>Deux branches reliées par un trou de 1,6 cm se mettent de niveau en une quinzaine de secondes ; la sonde y lit 437 contre
+    436 Pa à même profondeur.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/vases--0,5s--actuel.jpg" alt="Vases communicants à 0,5 s"><figcaption><b>0,5 s</b></figcaption></figure>
+      <figure><img src="2026-12-10/vases--5s--actuel.jpg" alt="Vases communicants à 5 s"><figcaption><b>5 s</b></figcaption></figure>
+      <figure><img src="2026-12-10/vases--16s--actuel.jpg" alt="Vases communicants à 16 s"><figcaption><b>16 s</b>, de niveau</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><video src="2026-12-10/vases-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 0 à 16 s</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="TORRICELLI" data-title="Jets de Torricelli">
+    <h3>Jets de Torricelli (10 décembre)</h3>
+    <p>Un réservoir percé de trois trous, recyclé par une bonde et trois becs. Les jets sortent à 0,88, 0,67 et 0,40 m/s, environ
+    55 % de √(2gh) dans le bon ordre ; celui du milieu porte le plus loin. À juger : la tache blanche en haut à gauche, là
+    où les becs rendent l'eau au réservoir, et l'eau du réservoir, presque invisible de côté.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/torricelli--actuel.jpg" alt="Jets de Torricelli à 6 s"><figcaption><b>À 6 s</b></figcaption></figure>
+      <figure><video src="2026-12-10/torricelli-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 1 à 9 s</b></figcaption></figure>
+    </div>
+  </section>
+
+  <h2>Partie 3 · L'interface</h2>
+
+  <section data-id="MODE" data-title="Onglets Libre | Défi" data-choices="Garder, Libre par défaut|Garder, Défi par défaut|Revenir à un seul mode">
+    <h3>Onglets Libre | Défi (11 novembre)</h3>
+    <p>Le bandeau porte deux onglets : la carte de défi, sa mesure et ses félicitations n'existent qu'en mode Défi
+    (<code>?mode=defi</code>). Libre par défaut, à confirmer. Captures du 10 décembre, Le canard sous le jet à 3 s.</p>
+    <p class="note">Corrigé pendant la revue : sur téléphone, en mode Défi, la pastille FPS (ajoutée après la passe du
+    11 novembre) couvrait le titre de la carte, pliée ou dépliée, jusqu'à 520 px de large. Elle passe sous la carte.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/ui-libre--actuel.jpg" alt="Mode Libre sur ordinateur"><figcaption><b>Libre</b>, ordinateur</figcaption></figure>
+      <figure><img src="2026-12-10/ui-defi--actuel.jpg" alt="Mode Défi sur ordinateur"><figcaption><b>Défi</b>, ordinateur</figcaption></figure>
+    </div>
+    <div class="pair phone">
+      <figure><img src="2026-12-10/ui-libre-phone--actuel.jpg" alt="Mode Libre sur téléphone"><figcaption><b>Libre</b>, téléphone émulé</figcaption></figure>
+      <figure><img src="2026-12-10/ui-defi-phone--avant.jpg" alt="Mode Défi sur téléphone, avant la correction"><figcaption><b>Défi, avant</b> — la pastille sur le titre</figcaption></figure>
+      <figure><img src="2026-12-10/ui-defi-phone--actuel.jpg" alt="Mode Défi sur téléphone"><figcaption><b>Défi, après</b></figcaption></figure>
+    </div>
+  </section>
+
+  <h2>Partie 4 · La première impression (captures du 10 novembre, M4)</h2>
+  <p class="muted">Repris de la <a href="2026-11-10.html">revue du 10 novembre</a>, sans changement depuis hormis le débordement
+  corrigé le 11 novembre et les onglets ci-dessus. « Avant » est la même version avec <code>?opening=0&amp;frame=0</code>.</p>
+
+  <section data-id="A1-ouverture" data-title="Ouvertures (A1)">
+    <h3>Les ouvertures (A1)</h3>
+    <p>Dans ses deux premières secondes, l'expérience joue elle-même un geste léger (une vague, des gouttes, deux courants) pour
+    montrer son phénomène ; le premier geste du visiteur l'interrompt. Aucune ne donne d'étoile à un défi. Six expériences restent
+    immobiles exprès (bac au repos, lâchers de balles, Eurêka, Tour de densité).</p>
+    <div class="pair">
+      <figure><img src="2026-11-10/atelier--desktop--avant.jpg" alt="Atelier libre à 1,4 s, avant"><figcaption><b>Atelier libre à 1,4 s, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/atelier--desktop--apres.jpg" alt="Atelier libre à 1,4 s, après"><figcaption><b>Après</b> — une vague traverse le bac.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-10/encre--desktop--avant.jpg" alt="Encre à 3 s, avant"><figcaption><b>Encre à 3 s, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/encre--desktop--apres.jpg" alt="Encre à 3 s, après"><figcaption><b>Après</b> — deux courants opposés sous les encres.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A1-cadrage" data-title="Cadrage (A1)">
+    <h3>Le cadrage (A1)</h3>
+    <p>La caméra fait tenir la boîte du bac dans la place que laissent le bandeau, la carte Défi et la barre, à l'angle choisi pour
+    l'expérience, jusqu'au premier geste de vue. Faraday est vue de côté et de bas : c'était la question « l'eau paraît absente » du
+    1er novembre. Les deux dernières images sont du 10 décembre.</p>
+    <div class="pair">
+      <figure><img src="2026-11-10/eureka--desktop--avant.jpg" alt="Eurêka, avant"><figcaption><b>Eurêka, avant</b> — la cuvette de 7,5 cm au loin.</figcaption></figure>
+      <figure><img src="2026-11-10/eureka--desktop--apres.jpg" alt="Eurêka, après"><figcaption><b>Après</b></figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-10/vague-solitaire--desktop--avant.jpg" alt="Vague solitaire, avant"><figcaption><b>Vague solitaire, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/vague-solitaire--desktop--apres.jpg" alt="Vague solitaire, après"><figcaption><b>Après</b> — le canal sur toute la largeur.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-10/ondes-faraday--desktop--avant.jpg" alt="Faraday, avant"><figcaption><b>Ondes de Faraday, avant</b> — 6 cm d'eau claire vus d'en haut.</figcaption></figure>
+      <figure><img src="2026-12-10/faraday--2s--actuel.jpg" alt="Faraday à 2 s, cadrage actuel"><figcaption><b>Aujourd'hui, 2 s</b> — vue basse.</figcaption></figure>
+      <figure><img src="2026-12-10/faraday--6s--actuel.jpg" alt="Faraday à 6 s, cadrage actuel"><figcaption><b>6 s</b> — le bac vibre de lui-même : ondes et brume.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A2" data-title="Catalogue et tiroir (A2)" data-choices="Garder|Garder, renommer des groupes|Revenir à la liste">
+    <h3>Catalogue et tiroir (A2)</h3>
+    <p>Six groupes, dont les noms sont à relire : <b>Premiers gestes</b>, <b>Gravité et lumière</b>, <b>Mélanges</b>,
+    <b>Grandes expériences</b>, <b>Machines et forces</b>, <b>Écoulements</b>. Le tiroir passe en trois colonnes sur grand écran ;
+    sur téléphone le catalogue est une liste. Le catalogue compte depuis cinq expériences de plus.</p>
+    <div class="pair">
+      <figure><img src="2026-11-10/tiroir--desktop.jpg" alt="Tiroir sur ordinateur"><figcaption><b>Tiroir, ordinateur</b></figcaption></figure>
+      <figure><img src="2026-11-10/catalogue--desktop.jpg" alt="Catalogue sur ordinateur"><figcaption><b>Catalogue, ordinateur</b></figcaption></figure>
+    </div>
+    <div class="pair phone">
+      <figure><img src="2026-11-10/catalogue--phone.jpg" alt="Catalogue sur téléphone"><figcaption><b>Catalogue, téléphone</b></figcaption></figure>
+      <figure><img src="2026-11-10/tiroir--phone.jpg" alt="Tiroir sur téléphone"><figcaption><b>Tiroir, téléphone</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A3" data-title="Téléphone (A3)">
+    <h3>Téléphone (A3)</h3>
+    <p>Carte Défi pliée sur une ligne (un toucher la déplie), une seule bulle à la fois et au-dessus de la barre, noms courts sous
+    les icônes de la barre, cibles de 44 px pour les buses, canaux longs vus en diagonale en portrait. Émulation seulement.</p>
+    <div class="pair phone">
+      <figure><img src="2026-11-10/vague-solitaire--phone--avant.jpg" alt="Vague solitaire sur téléphone, avant"><figcaption><b>Vague solitaire, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/vague-solitaire--phone--apres.jpg" alt="Vague solitaire sur téléphone, après"><figcaption><b>Après</b> — en diagonale, cadré entre la carte et la barre.</figcaption></figure>
+      <figure><img src="2026-11-10/defi-deplie--phone.jpg" alt="Carte Défi dépliée"><figcaption><b>Carte Défi dépliée</b> d'un toucher</figcaption></figure>
+    </div>
+    <div class="pair phone">
+      <figure><img src="2026-11-10/fontaines-croisees--phone--avant.jpg" alt="Fontaines croisées sur téléphone, avant"><figcaption><b>Fontaines croisées, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/fontaines-croisees--phone--apres.jpg" alt="Fontaines croisées sur téléphone, après"><figcaption><b>Après</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A6" data-title="Une seule voix (A6)" data-choices="Vouvoiement, garder|Préférer le tutoiement|Retoucher des consignes">
+    <h3>Textes (A6)</h3>
+    <p>Les défis tutoyaient, les résumés vouvoyaient. Tout est au <b>vouvoiement</b> ; chaque consigne dit le geste puis la cible.</p>
+    <table>
+      <tr><th>Défi</th><th>Avant</th><th>Après</th></tr>
+      <tr><td>Ondes de Faraday</td><td>Règle les vibrations : soulève 60 mL au-dessus de 25 cm.</td><td>Secouez plus fort, pas à pas : faites sauter 60 mL d'eau au-dessus de 25 cm.</td></tr>
+      <tr><td>Seau de Newton</td><td>Accélère le bac : soulève 60 mL au-dessus de 28 cm près du bord droit.</td><td>Faites tourner le bac plus vite : faites grimper 60 mL au-dessus de 28 cm.</td></tr>
+      <tr><td>Courant de densité</td><td>Conduis 2 L d'eau salée dans les seize derniers centimètres du canal.</td><td>Penchez la gravité : conduisez 2 L d'eau salée dans les 16 derniers cm du canal.</td></tr>
+      <tr><td>Vague solitaire</td><td>Donne un grand coup de batteur : vise 11,8 cm au milieu du canal.</td><td>Donnez un grand coup de batteur : visez une crête de 11,8 cm au milieu du canal.</td></tr>
+    </table>
+  </section>
+
+  <h2>Hors verdict</h2>
+  <p>Le <b>banc Lobovský</b> (rupture de barrage contre un mur, <code>apicCheck?scenario=lobovsky</code>) est un banc de mesure, pas
+  une expérience du catalogue. Le confinement de vorticité (HydroFX, lot 1) ne se juge pas sur une image : 23 défis sur 23 restent à
+  trois étoiles. Après vos verdicts : les couches retirées sortent du code, puis les vignettes du catalogue sont refaites.</p>
+
+  <div class="bar">
+    <button type="button" id="copy">Copier mes verdicts</button>
+    <span class="muted" id="status" role="status"></span>
+    <textarea id="out" readonly aria-label="Verdicts à copier"></textarea>
+  </div>
+</main>
+<script>
+  const KEY = 'water2d-revue-2026-12-10', DEFAULT = 'Garder|Garder, à retoucher|Retirer';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage unavailable */ } };
+  const toc = document.getElementById('toc');
+  for (const section of document.querySelectorAll('section[data-id]')) {
+    const id = section.dataset.id, choices = (section.dataset.choices || DEFAULT).split('|'), state = saved[id] || {};
+    section.id = `s-${id}`;
+    const item = document.createElement('li'), link = document.createElement('a');
+    link.href = `#s-${id}`; link.textContent = section.dataset.title; item.append(link); toc.append(item);
+    const box = document.createElement('div'); box.className = 'verdict';
+    const set = document.createElement('fieldset'), legend = document.createElement('legend');
+    legend.textContent = 'Verdict'; set.append(legend);
+    for (const choice of choices) {
+      const label = document.createElement('label'), input = document.createElement('input');
+      input.type = 'radio'; input.name = `v-${id}`; input.value = choice; input.checked = state.choice === choice;
+      input.addEventListener('change', () => { saved[id] = { ...saved[id], choice }; save(); });
+      label.append(input, choice); set.append(label);
+    }
+    const note = document.createElement('textarea'); note.placeholder = 'Note (facultatif)'; note.value = state.note || '';
+    note.setAttribute('aria-label', `Note : ${section.dataset.title}`);
+    note.addEventListener('input', () => { saved[id] = { ...saved[id], note: note.value }; save(); });
+    box.append(set, note); section.append(box);
+  }
+  for (const img of document.querySelectorAll('figure img')) img.addEventListener('click', () => img.classList.toggle('zoomed'));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const lines = ['Verdicts de la revue O1 (10 décembre) :'];
+    for (const section of document.querySelectorAll('section[data-id]')) {
+      const state = saved[section.dataset.id] || {};
+      lines.push(`- ${section.dataset.title} : ${state.choice || 'pas de verdict'}${state.note ? ` — ${state.note.trim()}` : ''}`);
+    }
+    const text = lines.join('\n'), out = document.getElementById('out'), status = document.getElementById('status');
+    out.value = text;
+    try { await navigator.clipboard.writeText(text); status.textContent = 'Copié : collez-le dans la conversation.'; out.style.display = 'none'; }
+    catch { out.style.display = 'block'; out.select(); status.textContent = 'Copie automatique impossible ici : sélectionnez le texte ci-dessous.'; }
+  });
+</script>
+</body>
+</html>

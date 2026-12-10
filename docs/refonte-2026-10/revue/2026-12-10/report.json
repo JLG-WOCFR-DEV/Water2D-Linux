@@ -1,0 +1,448 @@
+{
+  "base": "http://127.0.0.1:4391",
+  "browser": "159.0.8154.6",
+  "gpu": "NVIDIA GTX 1070, Vulkan (ANGLE), Chromium headless",
+  "commit": "e4027f7e",
+  "date": "2026-12-10",
+  "note": "The first run (ripples-calme to waterline-bois-pierre, splash-granite and wet-* stills included) was stopped before writing its report: those shots have no entry here, their files are in this folder.",
+  "shots": [
+    {
+      "id": "splash-granite-clip",
+      "route": "grand-splash",
+      "clip": {
+        "file": "splash-granite-clip.mp4",
+        "fromSim": 0.016666666666666666,
+        "toSim": 6,
+        "frames": 288
+      },
+      "errors": []
+    },
+    {
+      "id": "taa-canard",
+      "route": "canard",
+      "view": {
+        "yaw": 0.5,
+        "pitch": 0.3,
+        "distance": 0.45,
+        "target": [
+          0,
+          0.2,
+          0
+        ]
+      },
+      "captures": [
+        {
+          "at": 4,
+          "frozenAt": 4.008333333333333,
+          "variant": {
+            "taa": true
+          },
+          "file": "taa-canard--taa-on.jpg"
+        },
+        {
+          "at": 4,
+          "frozenAt": 4.008333333333333,
+          "variant": {
+            "taa": false
+          },
+          "file": "taa-canard--taa-off.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "faraday",
+      "route": "ondes-faraday",
+      "view": null,
+      "captures": [
+        {
+          "at": 2,
+          "frozenAt": 2.0083333333333333,
+          "variant": {},
+          "file": "faraday--2s--actuel.jpg"
+        },
+        {
+          "at": 6,
+          "frozenAt": 6.016666666666667,
+          "variant": {},
+          "file": "faraday--6s--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "colladon-20s",
+      "route": "fontaine-colladon",
+      "view": null,
+      "captures": [
+        {
+          "at": 20,
+          "frozenAt": 20.025,
+          "variant": {},
+          "file": "colladon-20s--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "vasques",
+      "route": "fontaine-vasques",
+      "view": null,
+      "captures": [
+        {
+          "at": 8,
+          "frozenAt": 8,
+          "variant": {},
+          "file": "vasques--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "bocal",
+      "route": "bocal-rond",
+      "view": null,
+      "captures": [
+        {
+          "at": 3,
+          "frozenAt": 3.0083333333333333,
+          "variant": {},
+          "file": "bocal--3s--actuel.jpg"
+        },
+        {
+          "at": 4,
+          "frozenAt": 4,
+          "variant": {},
+          "file": "bocal--4s--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "bocal-clip",
+      "route": "bocal-rond",
+      "clip": {
+        "file": "bocal-clip.mp4",
+        "fromSim": 0.5125,
+        "toSim": 9.995833333333334,
+        "frames": 456
+      },
+      "errors": []
+    },
+    {
+      "id": "canard-jet",
+      "route": "canard-jet",
+      "view": null,
+      "captures": [
+        {
+          "at": 6,
+          "frozenAt": 6.008333333333333,
+          "variant": {},
+          "file": "canard-jet--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "canard-jet-clip",
+      "route": "canard-jet",
+      "clip": {
+        "file": "canard-jet-clip.mp4",
+        "fromSim": 1.0166666666666666,
+        "toSim": 8.991666666666667,
+        "frames": 382
+      },
+      "errors": []
+    },
+    {
+      "id": "canard-jet-noclip",
+      "route": "canard-jet",
+      "view": {
+        "yaw": 0.35,
+        "pitch": 0.05,
+        "distance": 0.12,
+        "target": [
+          0,
+          0.045,
+          0.02
+        ]
+      },
+      "captures": [
+        {
+          "at": 6,
+          "frozenAt": 6.008333333333333,
+          "variant": {},
+          "file": "canard-jet-noclip--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "box",
+      "route": "calme",
+      "view": null,
+      "captures": [
+        {
+          "at": 0.9,
+          "frozenAt": 0.9166666666666666,
+          "particles": 263564,
+          "variant": {},
+          "file": "box--0,9s--actuel.jpg",
+          "probe": {
+            "pointMetres": [
+              -0.1,
+              0.01,
+              0
+            ],
+            "pressurePa": 1696.9173726429833,
+            "inLiquid": true,
+            "depthMetres": 0.17324361935321664,
+            "hydrostaticPa": 1696.4607700245163
+          }
+        },
+        {
+          "at": 6,
+          "frozenAt": 6,
+          "particles": 263564,
+          "variant": {},
+          "file": "box--6s--actuel.jpg",
+          "probe": {
+            "pointMetres": [
+              -0.1,
+              0.01,
+              0
+            ],
+            "pressurePa": 3353.846639186265,
+            "inLiquid": true,
+            "depthMetres": 0.2862388209840596,
+            "hydrostaticPa": 2802.9484287526884
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "box-clip",
+      "route": "calme",
+      "clip": {
+        "file": "box-clip.mp4",
+        "fromSim": 0.5083333333333333,
+        "toSim": 8,
+        "frames": 360
+      },
+      "errors": []
+    },
+    {
+      "id": "pressure-calme",
+      "route": "calme",
+      "view": null,
+      "captures": [
+        {
+          "at": 3,
+          "frozenAt": 3.025,
+          "variant": {},
+          "file": "pressure-calme--actuel.jpg",
+          "probe": {
+            "pointMetres": [
+              0,
+              0.095,
+              0
+            ],
+            "pressurePa": 883.1568019596635,
+            "inLiquid": true,
+            "depthMetres": 0.09025589096718017,
+            "hydrostaticPa": 883.8165518653391
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "pressure-splash",
+      "route": "grand-splash",
+      "view": null,
+      "captures": [
+        {
+          "at": 1.1,
+          "frozenAt": 1.125,
+          "variant": {},
+          "file": "pressure-splash--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "overflow-clip",
+      "route": "calme",
+      "clip": {
+        "file": "overflow-clip.mp4",
+        "fromSim": 0.5125,
+        "toSim": 9.9875,
+        "frames": 454
+      },
+      "errors": []
+    },
+    {
+      "id": "vases",
+      "route": "vases-communicants",
+      "view": null,
+      "captures": [
+        {
+          "at": 0.5,
+          "frozenAt": 0.5,
+          "variant": {},
+          "file": "vases--0,5s--actuel.jpg"
+        },
+        {
+          "at": 5,
+          "frozenAt": 5.008333333333333,
+          "variant": {},
+          "file": "vases--5s--actuel.jpg"
+        },
+        {
+          "at": 16,
+          "frozenAt": 16,
+          "variant": {},
+          "file": "vases--16s--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "vases-clip",
+      "route": "vases-communicants",
+      "clip": {
+        "file": "vases-clip.mp4",
+        "fromSim": 0.020833333333333332,
+        "toSim": 15.995833333333334,
+        "frames": 767
+      },
+      "errors": []
+    },
+    {
+      "id": "torricelli",
+      "route": "jets-torricelli",
+      "view": null,
+      "captures": [
+        {
+          "at": 6,
+          "frozenAt": 6.008333333333333,
+          "variant": {},
+          "file": "torricelli--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "torricelli-clip",
+      "route": "jets-torricelli",
+      "clip": {
+        "file": "torricelli-clip.mp4",
+        "fromSim": 1.0125,
+        "toSim": 8.995833333333334,
+        "frames": 384
+      },
+      "errors": []
+    },
+    {
+      "id": "ui-libre",
+      "route": "canard-jet",
+      "view": null,
+      "captures": [
+        {
+          "at": 3,
+          "frozenAt": 3.0166666666666666,
+          "variant": {},
+          "file": "ui-libre--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "ui-defi",
+      "route": "canard-jet",
+      "view": null,
+      "captures": [
+        {
+          "at": 3,
+          "frozenAt": 3.0083333333333333,
+          "variant": {},
+          "file": "ui-defi--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "ui-libre-phone",
+      "route": "canard-jet",
+      "view": null,
+      "captures": [
+        {
+          "at": 3,
+          "frozenAt": 3,
+          "variant": {},
+          "file": "ui-libre-phone--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "ui-defi-phone",
+      "route": "canard-jet",
+      "view": null,
+      "captures": [
+        {
+          "at": 3,
+          "frozenAt": 3.0083333333333333,
+          "variant": {},
+          "file": "ui-defi-phone--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "box-fit",
+      "route": "calme",
+      "view": null,
+      "captures": [
+        {
+          "at": 6,
+          "frozenAt": 6,
+          "particles": 263564,
+          "variant": {},
+          "file": "box-fit--6s--actuel.jpg",
+          "probe": {
+            "pointMetres": [
+              -0.1,
+              0.01,
+              0
+            ],
+            "pressurePa": 2531.0927653854337,
+            "inLiquid": true,
+            "depthMetres": 0.21812630386029092,
+            "hydrostaticPa": 2135.967366595889
+          }
+        },
+        {
+          "at": 25,
+          "frozenAt": 25,
+          "particles": 263564,
+          "variant": {},
+          "file": "box-fit--25s--actuel.jpg",
+          "probe": {
+            "pointMetres": [
+              -0.1,
+              0.01,
+              0
+            ],
+            "pressurePa": 1945.1402121208405,
+            "inLiquid": true,
+            "depthMetres": 0.1922324130101416,
+            "hydrostaticPa": 1882.4055316805561
+          }
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
