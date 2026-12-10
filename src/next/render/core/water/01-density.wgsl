@@ -68,10 +68,44 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   }
   // Near fixed stone/basin obstacles: normalized 3x3x3 convolution testing only the local obstacle bitmask.
   // Keeps water dead flat up to every stone wall & floor without bleeding across thin walls or hurting frame rate.
+  let here = nearObstacleTaps(vec3i(id), nearMask, nObs);
+  let velocity = select(vec3f(0.0), here.momentum / MOMENTUM_SCALE / (here.sum / SPLAT_SCALE), here.sum > 0.01 * SPLAT_SCALE);
+  var densityVal = select(0.0, here.sum / (max(here.weight, 1.0) * rest), here.weight > 0.5);
+  // O3: the solver packs particles against a solid face, most just under the surface (twice the rest density beside
+  // the partition of the communicating vessels while the water flows), and density read as height drew the water 4 to
+  // 7 mm above the solver's level there, a lip climbing the wall. The densest of the BULK_DEPTH voxels below in the same
+  // column says how packed it is: denser than at rest, it scales this voxel down (never up: near the floor, under an
+  // overhang or in air the voxels below read less). Only under the free surface (little water two voxels up): deeper,
+  // the flow through a hole packs particles too, and scaling there drew air pockets in the water.
+  let over = nearObstacleTaps(vec3i(id) + vec3i(0, 2, 0), nearMask, nObs);
+  if (over.weight <= 0.5 || over.sum / (over.weight * rest) < 0.5 * F.volumeDims.w) {
+    var packed = 1.0;
+    for (var below = 1; below <= BULK_DEPTH; below++) {
+      let deep = nearObstacleTaps(vec3i(id) - vec3i(0, below, 0), nearMask, nObs);
+      if (deep.weight > 0.5) { packed = max(packed, deep.sum / (deep.weight * rest)); }
+    }
+    densityVal /= packed;
+  }
+  // Inside an obstacle the voxel carries the water beside it (its unblocked taps), levelled at that water's column: the
+  // surface then meets the face at the level it has beside it. Rays never march inside the solid; its faces sample it.
+  var inObstacle = false;
+  for (var o = 0u; o < nObs; o++) {
+    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz)) {
+      inObstacle = true;
+    }
+  }
+  let column = select(myPos.xz, here.centroid, inObstacle && here.weight > 0.5);
+  textureStore(volumeOut, vec3i(id), vec4f(levelled(vec3f(column.x, myPos.y, column.y), densityVal), velocity));
+}
+const BULK_DEPTH = 3;
+struct ObstacleTaps { sum: f32, weight: f32, momentum: vec3f, centroid: vec2f }
+// The 3x3x3 binomial taps around voxel `centre` that lie outside the nearby obstacles (a tap counts as blocked from
+// 0.05 voxel inside one), their weight, and the mean xz of those taps.
+fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32) -> ObstacleTaps {
   let taps3 = array<f32, 3>(1.0, 2.0, 1.0);
-  var weightSum = 0.0;
+  var out = ObstacleTaps(0.0, 0.0, vec3f(0.0), vec2f(0.0));
   for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
-    let c = foldedVoxel(vec3i(id) + vec3i(i, j, k));
+    let c = foldedVoxel(centre + vec3i(i, j, k));
     let tapPos = F.volumeMin.xyz + (vec3f(c) + 0.5) * F.volumeMin.w;
     var blocked = false;
     for (var o = 0u; o < nObs; o++) {
@@ -83,21 +117,14 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
     }
     if (blocked) { continue; }
     let tap = taps3[i + 1] * taps3[j + 1] * taps3[k + 1];
-    weightSum += tap;
+    out.weight += tap;
+    out.centroid += tap * tapPos.xz;
     let slot = voxelIndex(c) * 4u;
-    sum += tap * f32(atomicLoad(&densityAcc[slot]));
-    momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
+    out.sum += tap * f32(atomicLoad(&densityAcc[slot]));
+    out.momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
   }}}
-  let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
-  let densityVal = select(0.0, sum / (max(weightSum, 1.0) * rest), weightSum > 0.5);
-  // Inside an obstacle the water stays as splatted (none): the level would draw it through the wall.
-  var inObstacle = false;
-  for (var o = 0u; o < nObs; o++) {
-    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz)) {
-      inObstacle = true;
-    }
-  }
-  textureStore(volumeOut, vec3i(id), vec4f(select(levelled(myPos, densityVal), densityVal, inObstacle), velocity));
+  out.centroid /= max(out.weight, 1e-6);
+  return out;
 }
 
 // O3: calm water drawn flat. The solver's free surface (its level set, column by column) is flat to a tenth of a

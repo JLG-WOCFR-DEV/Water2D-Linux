@@ -18,7 +18,9 @@
   `?expert=1`) : tous les réglages du solveur, à chaud et journalisés pour le retour arrière (`apic/tuning.ts`), ou au
   rechargement ; ils valent pour l'onglet. Eau calmée dessinée plate (médiane des hauteurs du solveur) ; écume à la durée
   mesurée, 2,5 s en eau douce, 3,9 s en mer (avant 10 à 21 s). Moteur chargé à part (`liquid/loadRuntime.ts`, paquet
-  `runtime`), parties rares à la demande : l'atelier paraît avant l'arrivée du moteur. Reste : appareils réels, README.
+  `runtime`), parties rares à la demande : l'atelier paraît avant l'arrivée du moteur. Cloison des vases sans traînée ni
+  contour noir (un solide contre la vitre est mouillé d'après l'eau à côté ; densité tassée contre un obstacle ramenée au
+  repos sous la surface). Reste : appareils réels, README.
 - **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la
   [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html), une page qui remplace celles du 1er et du
   10 novembre : l'image, HydroFX, les expériences et couches arrivées depuis le 11 novembre, l'interface ; captures à

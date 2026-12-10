@@ -17,10 +17,11 @@ import { FOAM_DECAY_FRESH_SECONDS, FOAM_DECAY_SEA_SECONDS } from '../src/next/re
 describe('O3: calm water drawn flat, foam that fades as water does', () => {
   const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
   const splashes = readFileSync('src/next/render/core/water/08-splashes.wgsl', 'utf8');
-  it('levels the splatted surface on the median of the solver columns, never inside an obstacle', () => {
-    expect(density.match(/levelled\(myPos, /g)?.length).toBe(2);
+  it('levels the splatted surface on the median of the solver columns, inside an obstacle at the water beside it', () => {
+    expect(density.match(/levelled\(myPos, /g)?.length).toBe(1);
     expect(density).toContain('const CALM_WINDOW = 3;');
-    expect(density).toContain('select(levelled(myPos, densityVal), densityVal, inObstacle)');
+    expect(density).toContain('let column = select(myPos.xz, here.centroid, inObstacle && here.weight > 0.5);');
+    expect(density).toContain('levelled(vec3f(column.x, myPos.y, column.y), densityVal)');
     expect(density).toContain('if (calm <= 0.0) { return raw; }');
   });
   it('draws foam lives from the measured exponential decay, fresh and sea water', () => {
@@ -28,6 +29,22 @@ describe('O3: calm water drawn flat, foam that fades as water does', () => {
     expect(FOAM_DECAY_SEA_SECONDS).toBe(3.9);
     expect(splashes).toContain('min(-tau * log(max(u, 1e-4)), 4.0 * tau)');
     expect(splashes).not.toContain('5.0 + 5.0 * hash1(seed + 4u)');
+  });
+});
+
+describe('O3: water against a fixed obstacle (the partition of the communicating vessels)', () => {
+  const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
+  const shading = readFileSync('src/next/render/core/water/06-shading.wgsl', 'utf8');
+  it('reads particles packed against a solid face as rest density, only under the free surface', () => {
+    expect(density).toContain('const BULK_DEPTH = 3;');
+    expect(density).toContain('nearObstacleTaps(vec3i(id) + vec3i(0, 2, 0), nearMask, nObs)');
+    expect(density).toContain('packed = max(packed, deep.sum / (deep.weight * rest));');
+    expect(density).toContain('densityVal /= packed;');
+  });
+  it('sees a solid that touches a pane wet beside water at its height, and finds no water surface inside it', () => {
+    expect(shading.match(/= wetAtGlass\(/g)?.length).toBe(3);
+    expect(shading).toContain('if (insideObstacle(q, 0.0) < 0) { return wet(q); }');
+    expect(shading).toContain('if (plate > 2e-5) { t = marchSurface(origin, direction, limit, inWater); }');
   });
 });
 

@@ -580,6 +580,35 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
 }
 
 struct PaneRay { origin: vec3f, direction: vec3f, reflection: vec3f, reflectance: f32 }
+// O3: where a fixed obstacle touches a pane (the partition of the communicating vessels, a beach of sand), a ray leaving
+// the glass is already in the solid, with no water between. The density there is only what the splat carried into the
+// solid, and its wet/dry contour drew a pale blob on the partition, outlined in black where the trace then found a
+// water surface inside the wood. The solid is seen wet where water stands beside it at the same height: the first point
+// out of the obstacles along the four horizontal directions, a voxel at a time (the partition is wet up to the level of
+// the branch on each side; sand is soaked below the water's level, dry above), as far as across the tank. Elsewhere,
+// the density at the point.
+fn wetAtGlass(p: vec3f) -> bool {
+  let i = insideObstacle(p, 0.0);
+  if (i < 0 || obstacleGlass(u32(i))) { return wet(p); }
+  let lo = F.tankMin.xyz + 0.5 * F.volumeMin.w;
+  let hi = F.tankMax.xyz - 0.5 * F.volumeMin.w;
+  let start = clamp(p, lo, hi);
+  var open = vec4<bool>(true);
+  let span = hi - lo;
+  let steps = min(i32(ceil(max(span.x, span.z) / F.volumeMin.w)), 256);
+  for (var step = 1; step <= steps; step++) {
+    let reach = f32(step) * F.volumeMin.w;
+    for (var d = 0; d < 4; d++) {
+      if (!open[d]) { continue; }
+      let axis = select(vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0), d < 2);
+      let q = start + axis * select(-reach, reach, (d & 1) == 1);
+      if (any(q < lo) || any(q > hi)) { open[d] = false; continue; }
+      if (insideObstacle(q, 0.0) < 0) { return wet(q); }
+    }
+    if (!any(open)) { break; }
+  }
+  return false;
+}
 // A parallel pane of the prescribed thickness: refract in, cross, refract out. Bevelled normal near the edges.
 fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor: f32, outgoingIor: f32, inset: f32) -> PaneRay {
   var flat = faceNormal(point, lo, hi);
@@ -825,7 +854,9 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let plate = solidHit(origin, direction);
     let wlight = waterLightHit(origin, direction);
     let limit = max(0.0, min(box.y, min(body.x, min(nozzle, min(plate, wlight.distance)))));
-    let t = marchSurface(origin, direction, limit, inWater);
+    // A ray that starts in a solid (at a pane it touches) meets it at once: no water surface to look for inside it.
+    var t = -1.0;
+    if (plate > 2e-5) { t = marchSurface(origin, direction, limit, inWater); }
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
@@ -1337,7 +1368,7 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
     let point = eye + direction * inner.x;
     let flat = faceNormal(point, F.tankMin.xyz, F.tankMax.xyz);
     if (flat.y > 0.5) { entry.origin = point + direction * 1e-4; entry.traced = true; return entry; }
-    let water = wet(point + direction * 0.25 * F.volumeMin.w);
+    let water = wetAtGlass(point + direction * 0.25 * F.volumeMin.w);
     if (!water) { entry.origin = point + direction * 1e-4; entry.traced = true; return entry; }
     var normal = flat;
     if (dot(normal, direction) > 0.0) { normal = -normal; }
@@ -1361,14 +1392,14 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
   if (frameAtPoint(point)) {
     let inner = boxHit(point, direction, F.tankMin.xyz, F.tankMax.xyz);
     if (inner.y <= max(inner.x, 0.0)) { entry.colour = shadeEdge(outside(point, direction), flat, direction); return entry; }
-    entry.origin = point + direction * (max(inner.x, 0.0) + 1e-4); entry.inWater = wet(entry.origin);
+    entry.origin = point + direction * (max(inner.x, 0.0) + 1e-4); entry.inWater = wetAtGlass(entry.origin);
     entry.traced = true; entry.edge = true; entry.normal = flat;
     return entry;
   }
   if (abs(flat.y) < 0.5) {
     // Front pane: the medium at the ray's actual exit from the glass decides air-glass-air or air-glass-water.
     let dry = throughPane(point, direction, outerLo(), outerHi(), 1.0, 1.0, F.glass.z);
-    let water = wet(dry.origin + dry.direction * 0.25 * F.volumeMin.w);
+    let water = wetAtGlass(dry.origin + dry.direction * 0.25 * F.volumeMin.w);
     var ior = n1Of(water);
     if (oil && water) { ior = phaseIor(dry.origin + dry.direction * 0.25 * F.volumeMin.w); }
     let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, ior, F.glass.z);
