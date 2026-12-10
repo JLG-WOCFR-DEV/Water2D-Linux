@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // U3, A2: experience thumbnails from real captures of the simulation, at a simulated instant that shows the
 // experience (A1 openings and framing included), the whole 1280×800 canvas (16:10) shrunk to a 320×200 JPEG with macOS
-// `sips` into src/next/content/thumbnails/. Development server only (`globalThis.__water2dDev`), under the GPU lock;
+// `sips` (ffmpeg elsewhere) into src/next/content/thumbnails/. Development server only (`globalThis.__water2dDev`), under the GPU lock;
 // waits on simulated time, so a busy GPU only makes it slower.
 //   node scripts/capture-thumbnails.mjs [--base http://127.0.0.1:4186] [--only vagues,canard]
 import { chromium } from 'playwright';
@@ -80,7 +80,16 @@ while (!lock.ok) {
   await new Promise((resolve) => setTimeout(resolve, 20_000));
   lock = acquire(defaultLockPath(), mission, { ttlMinutes: 120 });
 }
-const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
+// Headless; on Linux the real GPU needs ANGLE on Vulkan (SwiftShader otherwise), as in review-bench.mjs.
+const linuxGpu = [
+  '--ignore-gpu-blocklist',
+  '--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan',
+  '--use-angle=vulkan',
+];
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--enable-unsafe-webgpu', ...(process.platform === 'linux' ? linuxGpu : [])],
+});
 try {
   for (const [route, seconds] of SHOTS) {
     if (only && !only.includes(route)) continue;
@@ -125,11 +134,20 @@ try {
         path: png,
         clip: await page.locator('canvas.liquid-workshop-canvas').boundingBox(),
       });
-      execFileSync(
-        'sips',
-        ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', png, '--out', jpg],
-        { stdio: 'ignore' },
-      );
+      if (process.platform === 'darwin')
+        execFileSync(
+          'sips',
+          ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', png, '--out', jpg],
+          { stdio: 'ignore' },
+        );
+      else
+        execFileSync(
+          'ffmpeg',
+          ['-y', '-v', 'error', '-i', png, '-vf', 'scale=320:200:flags=lanczos', '-q:v', '5', jpg],
+          {
+            stdio: 'ignore',
+          },
+        );
       console.log(`${route}: ${jpg} (${statSync(jpg).size} B)`);
     } catch (error) {
       console.error(`${route}: ${error.message}`);
