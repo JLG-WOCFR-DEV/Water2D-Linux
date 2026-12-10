@@ -77,6 +77,7 @@ import { freeArea } from '../render/core/scene/framing';
 import { bubbleFor } from './bubbles';
 import { openingFor } from '../play/openings';
 import { MoonHandle } from './MoonHandle';
+import { ProbeHandle, probeStart } from './ProbeHandle';
 import { RegionMark } from './RegionMark';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
@@ -572,6 +573,11 @@ export function LiquidWorkshop({
   const [pourDoseMl, setPourDoseMl] = useState(200);
   const [tapFraction, setTapFraction] = useState(0.5);
   const [tapShown, setTapShown] = useState(false);
+  // Lot 2: the pressure probe (View menu); a new runtime (quality change, reload) gets it back where it was.
+  const [probeOn, setProbeOn] = useState(false);
+  useEffect(() => {
+    if (runtime && probeOn && !runtime.pressureProbe) runtime.setPressureProbe(probeStart(scene.tank.bounds));
+  }, [runtime, probeOn]);
   const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
     setView(next);
@@ -1688,13 +1694,16 @@ export function LiquidWorkshop({
     fast: liquidWorkshopCopy.spinFast,
     faster: liquidWorkshopCopy.spinFaster,
   } as const;
-  // P7 Eurêka: the water pushed out of a brim-full tank, summed over materials, in millilitres.
+  // P7 Eurêka, and any tank opened from the View menu: the water gone over the rim, summed over materials, in mL.
+  const spilledMl = status?.overflowedLitres
+    ? Math.round(Object.values(status.overflowedLitres).reduce((sum, litres) => sum + litres, 0) * 1000)
+    : 0;
   const overflowedMl =
     status?.overflowedLitres &&
     (status.capabilities ?? []).includes('overflow') &&
     scene.world.tankTopBoundary === 'open' &&
-    tools.includes('ball')
-      ? Math.round(Object.values(status.overflowedLitres).reduce((sum, litres) => sum + litres, 0) * 1000)
+    (tools.includes('ball') || (status.overflowOpen === true && spilledMl > 0))
+      ? spilledMl
       : null;
   const inkCopy = {
     cyan: liquidWorkshopCopy.inkCyan,
@@ -2159,9 +2168,20 @@ export function LiquidWorkshop({
           view,
           box,
           canResizeBox: runtime?.canResizeBox ?? false,
+          canOpenTop:
+            scene.world.tankTopBoundary === 'open' && (status?.capabilities ?? []).includes('overflow'),
+          overflowOpen: status?.overflowOpen ?? false,
           disabled: !ready,
           onChange: applyViewSpec,
           onBoxChange: applyBoxSpec,
+          onOverflowChange: (open) => {
+            if (runtime && !runtime.setOverflow(open).ok) notify(text(inspectorCopy.refusedHint));
+          },
+          probeOn,
+          onProbeChange: (on: boolean) => {
+            runtime?.setPressureProbe(on ? probeStart(scene.tank.bounds) : null);
+            setProbeOn(on);
+          },
         }),
         overflowedMl !== null &&
           h(
@@ -2302,6 +2322,7 @@ export function LiquidWorkshop({
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
+    probeOn && h(ProbeHandle, { runtime, ready, tank: scene.tank.bounds, reading: status?.probe ?? null }),
     markedRegion &&
       challengeOpen &&
       h(RegionMark, { runtime, ready, region: markedRegion, levelMetres: markedLevel }),

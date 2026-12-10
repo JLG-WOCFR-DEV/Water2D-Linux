@@ -516,3 +516,64 @@
     inset: -10px;
   }
 }
+/* Lot 2: the pressure probe, a small gauge dragged in the water, and its reading. */
+.liquid-probe-handle {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+.liquid-probe-handle::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--ui-surface);
+  border-radius: 50%;
+  background: var(--ui-accent);
+  box-shadow: var(--ui-shadow);
+}
+.liquid-probe-handle:active {
+  cursor: grabbing;
+}
+.liquid-probe-handle:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.liquid-probe-handle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.liquid-probe-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  gap: 1px;
+  margin: -14px 0 0 26px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+.liquid-probe-label span {
+  color: var(--ui-muted);
+  font-size: 11px;
+}

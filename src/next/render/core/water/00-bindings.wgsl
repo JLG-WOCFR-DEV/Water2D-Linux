@@ -62,6 +62,7 @@ struct Frame {
   roomMood: vec4f,               // x: nightAmount [0..1], y: roomLamp [0..1], z: waterLightCount, w: windowGlow [0..1]
   waterLights: array<vec4f, 18>, // up to 6 submersible LEDs/neons x 3 vec4f (pos+kind, axis+size, colour+intensity)
   viewFlags: vec4f,              // x: diorama (1 = glass-free water), y: vizMode (0 water, 1 pressure, 2 velocity, 3 forces, 4 vorticity), z: vizOpacity, w: simTime (s)
+  pressureDims: vec4f,           // Lot 1: solver pressure volume, cells per axis (origin, cell size: F.particle); w = 1 when bound
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

@@ -68,24 +68,34 @@ export interface ViewMenuProps {
   readonly view: Required<ViewSpec>;
   readonly box?: Required<BoxBoundsSpec>;
   readonly canResizeBox?: boolean;
+  readonly canOpenTop?: boolean;
+  readonly overflowOpen?: boolean;
   readonly disabled: boolean;
   readonly onChange: (next: Required<ViewSpec>) => void;
   readonly onBoxChange?: (next: Required<BoxBoundsSpec>) => void;
+  readonly onOverflowChange?: (open: boolean) => void;
+  readonly probeOn?: boolean;
+  readonly onProbeChange?: (on: boolean) => void;
 }
 
 export function ViewMenu({
   view,
   box,
   canResizeBox = false,
+  canOpenTop = false,
+  overflowOpen = false,
   disabled,
   onChange,
   onBoxChange,
+  onOverflowChange,
+  probeOn = false,
+  onProbeChange,
 }: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
   const boxResized =
     canResizeBox && box !== undefined && (box.widthFraction < 0.995 || box.depthFraction < 0.995);
-  const active = view.diorama || view.noclip || view.viz !== 'water' || boxResized;
+  const active = view.diorama || view.noclip || view.viz !== 'water' || boxResized || overflowOpen || probeOn;
 
   useEffect(() => {
     if (!open) return;
@@ -137,6 +147,22 @@ export function ViewMenu({
           onChange: (checked) => onChange({ ...view, diorama: checked }),
         }),
       ),
+      canOpenTop &&
+        onOverflowChange &&
+        h(
+          'div',
+          { class: 'liquid-view-row' },
+          h(Switch, {
+            label: say('Aquarium ouvert (sans couvercle)', 'Open-top tank (overflow)'),
+            help: say(
+              'Retire le plafond invisible : les vagues et l’eau comprimée peuvent déborder par-dessus le bord.',
+              'Removes the invisible lid: waves and squeezed water can splash and spill over the rim.',
+            ),
+            checked: overflowOpen,
+            disabled,
+            onChange: onOverflowChange,
+          }),
+        ),
       h(
         'div',
         { class: 'liquid-view-row' },
@@ -217,6 +243,21 @@ export function ViewMenu({
             ),
         ),
       h('div', { class: 'liquid-view-section-title' }, say('Champs physiques', 'Physics fields')),
+      onProbeChange &&
+        h(
+          'div',
+          { class: 'liquid-view-row' },
+          h(Switch, {
+            label: say('Sonde de pression', 'Pressure probe'),
+            help: say(
+              'Une sonde à glisser dans l’eau : la pression du solveur, à comparer à ρgh.',
+              'A probe to drag through the water: the solver’s pressure, next to ρgh.',
+            ),
+            checked: probeOn,
+            disabled,
+            onChange: onProbeChange,
+          }),
+        ),
       h(
         'div',
         {
@@ -380,6 +421,12 @@ export function PhysicsOverlay({
           h('span', { style: 'color:#818cf8' }, say('● Salée', '● Salt')),
           h('span', { style: 'color:#facc15' }, say('● Huile', '● Oil')),
           h('span', { style: 'color:#fb923c' }, say('● Miel', '● Honey')),
+        ),
+      viz === 'pressure' &&
+        h(
+          'div',
+          { class: 'liquid-viz-force-keys' },
+          h('span', { style: 'color:#a855f7' }, say('● Succion (sous 0 Pa)', '● Suction (below 0 Pa)')),
         ),
       viz === 'forces' &&
         h(

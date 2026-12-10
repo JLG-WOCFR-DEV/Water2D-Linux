@@ -111,7 +111,42 @@ function measurementTier(count: number): ApicTier {
     unitFineWeights: params.has('unitWeights')
       ? params.get('unitWeights') !== '0'
       : DEFAULT_TIER.unitFineWeights,
+    ...(params.has('quantum') ? { quantumSeconds: 1 / Number(params.get('quantum')) } : {}),
+    ...(params.has('substeps') ? { substepsPerQuantum: Number(params.get('substeps')) } : {}),
   };
+}
+
+/** Rest decay after one stir (10 December): does the tank calm down, or does something feed it? KE every 2 s. */
+async function decay(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search);
+  const sceneId = params.get('scene'),
+    scene = sceneId ? sceneById(sceneId) : productBaseScene();
+  if (!scene) throw new Error(`Unknown scene ${sceneId}`);
+  const tier = measurementTier(count),
+    created = await ApicSim3d.create(device, scene, tier, sceneId ? await loadBakedBodies() : null);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value,
+    rho = scene.fluidMaterials[0].densityKgPerM3,
+    perSecond = Math.round(1 / (tier.quantumSeconds ?? 1 / 120)),
+    seconds = Number(params.get('seconds') ?? 30),
+    series: { t: number; keJ: number; p99: number; level: number; nonFinite: number }[] = [];
+  try {
+    if (params.get('stir') !== '0') sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+    for (let t = 0; t <= seconds; t += 2) {
+      if (t) await advance(device, sim, 2 * perSecond);
+      const v = enduranceStats(sim, await sim.snapshot(), rho);
+      series.push({
+        t,
+        keJ: v.kineticEnergyJ,
+        p99: v.p99SpeedMPerSecond,
+        level: v.particleCentileLevelM,
+        nonFinite: v.nonFiniteValues,
+      });
+    }
+    return { particles: sim.count, dx: sim.layout.dxMetres, quantum: 1 / perSecond, tier, series };
+  } finally {
+    sim.dispose();
+  }
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -2042,6 +2077,11 @@ async function main() {
       [scenario]: result,
       errors,
     };
+  }
+  if (params.get('scenario') === 'decay') {
+    const rows = [];
+    for (const count of counts) rows.push(await decay(device, count));
+    return { status: errors.length ? 'fail' : 'done', decay: rows, errors };
   }
   if (params.get('scenario') === 'throughput') {
     const rows = [];

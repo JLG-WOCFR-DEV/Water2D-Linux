@@ -101,6 +101,16 @@ export interface LiquidStatus {
   readonly waveMaker?: WaveMakerStatus | null;
   /** Water going over the rim leaves the tank (`overflowedLitres` counts it); the scene's choice until `setOverflow`. */
   readonly overflowOpen?: boolean;
+  /** Lot 2: the pressure probe's last reading (gauge Pa), about ten per second; null when no probe is placed. */
+  readonly probe?: {
+    readonly pointMetres: Vec3;
+    readonly pressurePa: number;
+    readonly inLiquid: boolean;
+    /** Below the local free surface, from the height field; null when unknown (no surface under the probe). */
+    readonly depthMetres: number | null;
+    /** rho g h for that depth with the scene's water: what a still tank would read. */
+    readonly hydrostaticPa: number | null;
+  } | null;
   readonly rewind?: {
     readonly gpuBytes: number;
     readonly gpuMaxBytes: number;

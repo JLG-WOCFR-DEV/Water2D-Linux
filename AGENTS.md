@@ -46,6 +46,12 @@
   grand-splash à 264 k sur la GTX 1070 (32 avant), non mesuré sur le M4. Menu Vue, « Boîte réglable » : largeur (paroi
   droite en piston, 0,85 m/s au plus) et profondeur de 42 à 100 %, sur les bacs rectangulaires sans bocal, obstacle fixe
   ni bonde, façon fluid-simulation-tsl. Couche accordée par l'utilisateur malgré la règle d'O1. À juger par l'utilisateur.
+- **Stabilité Haute, pression, sonde, aquarium ouvert** (10 décembre) : à 262 k, FLIP 0,7/0,5 ne se calmait jamais
+  (cycle entretenu par la correction de densité, vorticité hors de cause) ; Haute passe à FLIP 0,2/0,15, revenu au
+  repos en une minute, niveau tenu (`apicCheck?scenario=decay`, GTX 1070). Vue → Pression lit la pression du solveur
+  (Pa, texture exportée seulement quand on la regarde ; violet = succion). Vue → « Sonde de pression » : poignée à
+  glisser, pression interpolée à côté de ρgh (834 contre 835 Pa à 8,5 cm dans le bac au repos). Vue → « Aquarium
+  ouvert » : l'eau qui passe le bord sort du bac et est comptée. Non mesuré sur le M4. À juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent

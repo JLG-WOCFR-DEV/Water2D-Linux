@@ -66,6 +66,7 @@ const FRAME_FLOATS =
   4 +
   9 * 4 +
   (1 + 3 * MAX_WATER_LIGHTS) * 4 +
+  4 +
   4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
@@ -275,6 +276,13 @@ export class WaterRenderer {
   /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
   vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases' = 'water';
   private vizClockSeconds = 0;
+  /** Lot 1: the solver's gauge pressure in pascals (r) and liquid flag (g) on the solver grid, while View → Pressure is on. */
+  pressure: {
+    view: GPUTextureView;
+    dims: readonly [number, number, number];
+    originMetres: V3;
+    dxMetres: number;
+  } | null = null;
   /** Submersible coloured LEDs and neon tubes inside the tank (tank-local metres). */
   waterLights: readonly {
     kind: 'led' | 'neon';
@@ -1052,6 +1060,8 @@ export class WaterRenderer {
     this.vizClockSeconds += Math.max(0, Math.min(this.stepSeconds, 0.05));
     const viewAt = moodAt + 4 + MAX_WATER_LIGHTS * 12;
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
+    // Lot 1: solver pressure volume, cells per axis; w = 1 when bound (its origin and cell size are F.particle's).
+    data.set(this.pressure ? [...this.pressure.dims, 1] : [1, 1, 1, 0], viewAt + 4);
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {
@@ -1591,6 +1601,7 @@ export class WaterRenderer {
             [20, tapTargets.colour.createView()],
             [21, tapTargets.depth.createView()],
             [22, this.materials?.view ?? this.noDye.createView()],
+            [57, this.pressure?.view ?? this.noDye.createView()],
             [25, { buffer: this.jetPaths }],
             [27, rippleIn(ripple.current)],
             [33, { buffer: this.rippleUniform }],

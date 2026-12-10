@@ -63,6 +63,7 @@ import {
   type ApicTier,
 } from './layout';
 import type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
+import { PressureExport } from './pressureExport';
 import { invert3, visualForMaterial, type BakedBodies } from '../../render/core/bodies/visuals';
 export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 export type { DyeVolumeView } from './MatterTransport';
@@ -1986,6 +1987,31 @@ export class ApicSim3d {
   readMatterCells() {
     return this.matter.readCells();
   }
+  private pressureOut: PressureExport | null = null;
+  /** Lot 1: the solver pressure in pascals (gauge), refreshed by encodePressureExport; created on first use. */
+  pressureView(): DyeVolumeView {
+    return this.pressureExport().view();
+  }
+  /** Copies the last projected pressure into the pressure texture (after the quanta of a frame). */
+  encodePressureExport(encoder: GPUCommandEncoder): void {
+    this.pressureExport().encode(encoder);
+  }
+  /** The texture behind pressureView, for a probe readback. */
+  pressureTexture(): GPUTexture {
+    return this.pressureExport().source;
+  }
+  private pressureExport(): PressureExport {
+    this.pressureOut ??= new PressureExport(
+      this.device,
+      this.layout.dims,
+      this.layout.originMetres,
+      this.layout.dxMetres,
+      this.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
+      this.buffers.pressure,
+      this.buffers.cellType,
+    );
+    return this.pressureOut;
+  }
   materialView(): DyeVolumeView {
     return this.materials.view();
   }
@@ -3556,6 +3582,8 @@ export class ApicSim3d {
     this.disposed = true;
     this.history?.points.forEach((p) => p.buffers.forEach((b) => b.destroy()));
     this.history = null;
+    this.pressureOut?.destroy();
+    this.pressureOut = null;
     for (const buffer of [
       this.particles,
       ...Object.values(this.buffers),

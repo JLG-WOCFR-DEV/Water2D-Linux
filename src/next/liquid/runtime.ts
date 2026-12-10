@@ -96,6 +96,7 @@ import {
   unpackHeights,
   unpackRgba,
   type HeightSnapshot,
+  surfaceHeightAt,
 } from './capture';
 
 // The capability list lives in a module without dependencies, so that the home page does not load the engine (P15).
@@ -207,6 +208,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
   private surfaceSnapshot: HeightSnapshot | null = null;
+  /** Lot 2: the pressure probe (tank frame, m) and its one-texel readback, at most ten per second. */
+  private probe: { point: Vec3; staging: GPUBuffer; busy: boolean; lastAt: number } | null = null;
   private surfacePolling = false;
   /** O2, development only (`?gpuProfile=1`): solver dispatch timings, summed by label, and the last read rows. */
   private gpuProfile: {
@@ -647,6 +650,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
+    // Lot 1: the solver's pressure, copied only while View → Pressure or the probe looks at it.
+    if (renderer.vizMode === 'pressure' || this.probe) sim.encodePressureExport(encoder);
+    renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     renderer.boxBounds = this.canResizeBox ? sim.liveTankBounds() : null;
@@ -693,7 +699,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       );
       this.surfacePolling = true;
     }
+    const probeRead = this.encodeProbe(encoder, sim);
     device.queue.submit([encoder.finish()]);
+    if (probeRead) void this.readProbe(probeRead);
     void device.queue.onSubmittedWorkDone().then(() => {
       if (this.disposed) return;
       const doneAt = performance.now();
@@ -709,6 +717,104 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const events = sim.drainEvents();
     if (events.length) for (const listener of [...this.eventListeners]) listener(events);
     if (readSurface) void this.readSurface(surface);
+  }
+
+  /** Lot 2: places the pressure probe (tank frame, m), or removes it with null. */
+  setPressureProbe(point: Vec3 | null): void {
+    if (!point) {
+      if (this.probe && !this.probe.busy) this.probe.staging.destroy();
+      this.probe = null;
+      this.publish({ probe: null });
+      return;
+    }
+    if (this.probe) {
+      this.probe.point = point;
+      return;
+    }
+    if (!this.device) return;
+    this.probe = {
+      point,
+      staging: this.device.createBuffer({
+        label: 'pressure probe readback',
+        size: 1024,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      }),
+      busy: false,
+      lastAt: 0,
+    };
+  }
+  get pressureProbe(): Vec3 | null {
+    return this.probe?.point ?? null;
+  }
+  /** Copies the 2 x 2 x 2 cells around the probe (cell-centred values), for a trilinear reading of the pressure. */
+  private encodeProbe(
+    encoder: GPUCommandEncoder,
+    sim: ApicSim3d,
+  ): { point: Vec3; staging: GPUBuffer; weights: number[] } | null {
+    const probe = this.probe,
+      now = performance.now();
+    if (!probe || probe.busy || now - probe.lastAt < 100) return null;
+    const view = sim.pressureView(),
+      u = probe.point.map((v, a) => (v - view.originMetres[a]) / view.dxMetres - 0.5),
+      base = u.map((v, a) => Math.min(view.dims[a] - 2, Math.max(0, Math.floor(v)))),
+      t = u.map((v, a) => Math.min(1, Math.max(0, v - base[a])));
+    if (view.dims.some((n) => n < 2)) return null;
+    encoder.copyTextureToBuffer(
+      { texture: view.texture, origin: base as [number, number, number] },
+      { buffer: probe.staging, bytesPerRow: 256, rowsPerImage: 2 },
+      [2, 2, 2],
+    );
+    // Texel (i, j, k) sits at byte 256 * (j + 2 k) + 8 i.
+    const weights: number[] = [];
+    for (let k = 0; k < 2; k++)
+      for (let j = 0; j < 2; j++)
+        for (let i = 0; i < 2; i++)
+          weights.push((i ? t[0] : 1 - t[0]) * (j ? t[1] : 1 - t[1]) * (k ? t[2] : 1 - t[2]));
+    probe.busy = true;
+    probe.lastAt = now;
+    return { point: [...probe.point] as unknown as Vec3, staging: probe.staging, weights };
+  }
+  private async readProbe(read: { point: Vec3; staging: GPUBuffer; weights: number[] }): Promise<void> {
+    try {
+      await read.staging.mapAsync(GPUMapMode.READ);
+      const texels = new Uint16Array(read.staging.getMappedRange(0, 1024).slice(0));
+      read.staging.unmap();
+      let pressure = 0,
+        liquid = 0;
+      read.weights.forEach((w, n) => {
+        const i = n & 1,
+          j = (n >> 1) & 1,
+          k = n >> 2,
+          at = (256 * (j + 2 * k) + 8 * i) / 2,
+          share = halfToFloat(texels[at + 1]);
+        pressure += w * share * halfToFloat(texels[at]);
+        liquid += w * share;
+      });
+      if (this.disposed || this.probe?.staging !== read.staging) return;
+      const inLiquid = liquid > 0.5,
+        pressurePa = inLiquid ? pressure / liquid : 0,
+        g = this.renderGravity ? Math.hypot(...this.renderGravity) : 9.81,
+        rho = this.options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
+        top = this.surfaceSnapshot
+          ? surfaceHeightAt(this.surfaceSnapshot, read.point[0], read.point[2])
+          : null,
+        depthMetres = top === null ? null : Math.max(0, top - read.point[1]);
+      this.publish({
+        probe: {
+          pointMetres: read.point,
+          pressurePa,
+          inLiquid,
+          depthMetres: inLiquid ? depthMetres : null,
+          hydrostaticPa: inLiquid && depthMetres !== null ? rho * g * depthMetres : null,
+        },
+      });
+    } catch {
+      /* Device loss is reported by the device listener. */
+    } finally {
+      if (read.staging.mapState === 'mapped') read.staging.unmap();
+      if (this.probe?.staging === read.staging) this.probe.busy = false;
+      else read.staging.destroy();
+    }
   }
 
   private async readSurface(surface: ReturnType<ApicSim3d['surfaceView']>): Promise<void> {
@@ -1352,6 +1458,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.tankMotion = this.tankMotion();
       renderer.dye = sim.dyeActive ? sim.dyeView() : null;
       renderer.materials = sim.materialsActive ? sim.materialView() : null;
+      if (renderer.vizMode === 'pressure') sim.encodePressureExport(encoder);
+      renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
       renderer.jets = this.litJets();
       renderer.waveMaker = sim.waveMaker();
       renderer.render(
@@ -1959,4 +2067,14 @@ function applyLight(renderer: WaterRenderer, light: LightSpec): void {
     colorLinear: item.colorLinear,
     intensity: item.intensity,
   }));
+}
+
+/** IEEE half to number (the probe reads one rgba16float texel). */
+function halfToFloat(bits: number): number {
+  const sign = bits & 0x8000 ? -1 : 1,
+    exponent = (bits >> 10) & 0x1f,
+    fraction = bits & 0x3ff;
+  if (exponent === 0) return sign * 2 ** -14 * (fraction / 1024);
+  if (exponent === 31) return fraction ? NaN : sign * Infinity;
+  return sign * 2 ** (exponent - 15) * (1 + fraction / 1024);
 }

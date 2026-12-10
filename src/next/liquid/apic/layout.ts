@@ -79,7 +79,17 @@ export const DEFAULT_TIER: ApicTier = {
 export const TIERS = Object.freeze({
   low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),
   default: Object.freeze({ ...DEFAULT_TIER }),
-  high: Object.freeze({ ...DEFAULT_TIER, targetParticles: 262_144, quantumSeconds: 1 / 60 }),
+  // 10 December: at 262 k (dx 11 mm) FLIP 0.7 / 0.5 never settles: the once-per-quantum density projection moves
+  // particles and the FLIP increment turns that into velocity, a slow limit cycle (kinetic energy rising for 30 s after
+  // a stir, the same without vorticity confinement, at 1/120 s too). FLIP 0.2 / 0.15 calms down within a minute and keeps
+  // the level (GTX 1070, `apicCheck?scenario=decay`); 0.35 still wanders, 0.5 re-ignites after 26 s.
+  high: Object.freeze({
+    ...DEFAULT_TIER,
+    targetParticles: 262_144,
+    quantumSeconds: 1 / 60,
+    flipRatio: 0.2,
+    surfaceFlipRatio: 0.15,
+  }),
 });
 
 export interface ApicLayout {

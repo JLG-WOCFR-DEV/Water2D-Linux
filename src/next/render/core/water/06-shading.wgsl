@@ -673,7 +673,28 @@ fn vizColormap(tIn: f32) -> vec3f {
   if (t < 0.8) { return mix(c3, c4, (t - 0.6) * 5.0); }
   return mix(c4, c5, (t - 0.8) * 5.0);
 }
+// Lot 1: the solver's gauge pressure (Pa, r) and liquid flag (g), cell-centred on the solver grid.
+@group(0) @binding(57) var solverPressure: texture_3d<f32>;
+fn solverPressureAt(p: vec3f) -> vec2f {
+  let uvw = (p - F.particle.xyz) / (F.particle.w * F.pressureDims.xyz);
+  let s = textureSampleLevel(solverPressure, clampSampler, uvw, 0.0);
+  return vec2f(s.r / max(s.g, 0.05), s.g); // filtered next to air: divide by the liquid share
+}
 fn vizSample(p: vec3f, mode: u32) -> vec4f {
+  if (mode == 1u && F.pressureDims.w > 0.5) {
+    // Lot 1: the pressure the solver projected with, not an estimate: impacts, the piston, suction behind an object.
+    // Same scale as the estimate below (hydrostatic at 65 % of the tank height), so the colours keep their meaning.
+    let tankSize = F.tankMax.xyz - F.tankMin.xyz;
+    let gMag = length(gravityAt(p));
+    let pScale = max(998.2 * max(gMag, 2.0) * tankSize.y * 0.65, 250.0);
+    let solved = solverPressureAt(p);
+    let t = clamp(solved.x / pScale, 0.0, 1.0);
+    let iso = 1.0 - smoothstep(0.0, 0.055, abs(fract(t * 8.0) - 0.5));
+    // Suction (below atmospheric) in violet, deeper with its magnitude.
+    let suction = clamp(-solved.x / (0.25 * pScale), 0.0, 1.0);
+    let col = mix(mix(vizColormap(t), vec3f(1.0), iso * 0.42), vec3f(0.62, 0.22, 0.95), suction);
+    return vec4f(col, 0.85);
+  }
   if (mode == 1u) {
     // Hydrostatic pressure along the local gravity vector minus dynamic (Bernoulli) pressure, using local density.
     let gVec = gravityAt(p);
