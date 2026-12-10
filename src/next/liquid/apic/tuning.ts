@@ -125,7 +125,7 @@ export interface SolverStructure {
 }
 
 export const STRUCTURE_CHOICES = Object.freeze({
-  targetParticles: [16_384, 32_768, 65_536, 131_072, 196_608, 262_144],
+  targetParticles: [16_384, 32_768, 65_536, 131_072, 196_608, 262_144, 393_216, 524_288],
   substepsPerQuantum: [1, 2, 3, 4, 6, 8],
   quantumSeconds: [1 / 240, 1 / 120, 1 / 60],
   pressureSolver: ['mgpcg', 'multigrid', 'sor'],

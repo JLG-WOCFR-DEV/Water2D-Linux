@@ -5,7 +5,7 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
   let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
   let velocity = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
   // Images across the high x and z walls (both in that corner), velocity mirrored.
-  let near = F.tankMax.xz - world.xz < vec2f(GHOST_VOXELS * F.volumeMin.w);
+  let near = F.tankMax.xz - world.xz < vec2f(GHOST_VOXELS * F.volumeMin.w * f32(surfaceStride()));
   let image = 2.0 * F.tankMax.xz - world.xz;
   for (var m = 0u; m < 4u; m++) {
     let flip = vec2<bool>((m & 1u) != 0u, (m & 2u) != 0u);
@@ -35,40 +35,162 @@ fn splatAt(world: vec3f, velocity: vec3f) {
 
 // Binomial 5x5x5 blur (about one voxel of standard deviation) of the splatted counts, normalized so that resting water
 // reads 1 (8 particles per solver cell). Particle-scale noise is below the voxel and would read as a crumpled surface.
+// O3 finer surface (surfaceStride() = 2: two voxels per solver cell along each axis): the same blur over half-size voxels
+// halves the smoothing, so splashes and sheets keep their shape. Next to an object the particles stop half a cell short
+// of its surface, a gap the half-size blur no longer fills (a film of air drawn around a stone lying on the floor):
+// there the taps spread one solver cell apart, the solver-resolution blur, blended in over a cell and a half. Under water
+// the taps inside the object are left out too (an air pocket under a stone on the floor, at any surface detail).
+fn surfaceStride() -> i32 { return max(1, i32(round(F.particle.w / F.volumeMin.w))); }
+struct BlurTaps { sum: f32, momentum: vec3f }
+// `skipBodies`: taps inside an object are left out and the rest renormalized, as beside a fixed obstacle.
+fn binomialTaps(centre: vec3i, spacing: i32, skipBodies: bool) -> BlurTaps {
+  let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
+  var out = BlurTaps(0.0, vec3f(0.0));
+  var weight = 0.0;
+  for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
+    let c = foldedVoxel(centre + vec3i(i, j, k) * spacing);
+    let tapPos = F.volumeMin.xyz + (vec3f(c) + 0.5) * F.volumeMin.w;
+    // Spread taps reach past the margin the glass folds: beyond a pane or under the floor they are left out instead.
+    if (spacing > 1 && (any(tapPos.xz < F.tankMin.xz) || any(tapPos.xz > F.tankMax.xz) || tapPos.y < F.tankMin.y)) { continue; }
+    if (skipBodies && insideBody(tapPos)) { continue; }
+    let tap = taps[i + 2] * taps[j + 2] * taps[k + 2];
+    weight += tap;
+    let slot = voxelIndex(c) * 4u;
+    out.sum += tap * f32(atomicLoad(&densityAcc[slot]));
+    out.momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
+  }}}
+  let scale = select(0.0, 4096.0 / weight, weight > 0.5);
+  return BlurTaps(out.sum * scale, out.momentum * scale);
+}
+fn insideBody(p: vec3f) -> bool {
+  for (var b = 0u; b < u32(F.tankMax.w); b++) {
+    let body = bodies[b];
+    if (body.velocity.w < 0.5) { continue; }
+    let r = bodyRadius(body);
+    if (distance(p, bodyCentre(body)) > SHAPE_BOUND * r) { continue; }
+    if (shapeDistance(bodyVisual(body), bodyLocal(b, p)) < 0.0) { return true; }
+  }
+  return false;
+}
+// The 5x5x5 binomial is separable: x, y then z through two float buffers (blurX, blurY, blurZ). 15 reads per voxel
+// instead of 125, which the finer surface (eight times the voxels) needs. foldedVoxel clamps each axis on its own.
+// With the finer surface, the half-size voxels hold about one particle each: in flowing water the blurred field dipped
+// under the iso-level here and there, air bubbles drawn inside the water (and a crumpled surface in the round bowl).
+// The same blur again, its taps one solver cell apart (coarseX, coarseY, z in resolve), gives the solver-resolution
+// field, the one drawn without the finer surface. Where it reads water here and two cells up (under the surface) the
+// finer field is raised to it, so the voids between particles stay hidden as before; the surface, sheets and splashes
+// keep the finer field.
+@group(0) @binding(59) var<storage, read> blurIn: array<vec4f>;
+@group(0) @binding(60) var<storage, read_write> blurOut: array<vec4f>;
+@group(0) @binding(61) var<storage, read> coarseIn: array<f32>;
+@group(0) @binding(62) var<storage, read_write> coarseOut: array<f32>;
+const BINOMIAL5 = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
+fn accumulated(c: vec3i) -> vec4f {
+  let slot = voxelIndex(c) * 4u;
+  return vec4f(f32(atomicLoad(&densityAcc[slot])), f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
+}
+@compute @workgroup_size(4, 4, 4)
+fn blurX(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= dims())) { return; }
+  var out = vec4f(0.0);
+  for (var i = -2; i <= 2; i++) { out += BINOMIAL5[i + 2] * accumulated(foldedVoxel(vec3i(id) + vec3i(i, 0, 0))); }
+  blurOut[voxelIndex(vec3i(id))] = out;
+}
+@compute @workgroup_size(4, 4, 4)
+fn blurY(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= dims())) { return; }
+  var out = vec4f(0.0);
+  for (var j = -2; j <= 2; j++) { out += BINOMIAL5[j + 2] * blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, j, 0)))]; }
+  blurOut[voxelIndex(vec3i(id))] = out;
+}
+@compute @workgroup_size(4, 4, 4)
+fn blurZ(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= dims())) { return; }
+  var out = vec4f(0.0);
+  for (var k = -2; k <= 2; k++) { out += BINOMIAL5[k + 2] * blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, 0, k)))]; }
+  blurOut[voxelIndex(vec3i(id))] = out;
+}
+@compute @workgroup_size(4, 4, 4)
+fn coarseX(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= dims())) { return; }
+  var out = 0.0;
+  let s = surfaceStride();
+  for (var i = -2; i <= 2; i++) { out += BINOMIAL5[i + 2] * blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(i * s, 0, 0)))].x; }
+  coarseOut[voxelIndex(vec3i(id))] = out;
+}
+@compute @workgroup_size(4, 4, 4)
+fn coarseY(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= dims())) { return; }
+  var out = 0.0;
+  let s = surfaceStride();
+  for (var j = -2; j <= 2; j++) { out += BINOMIAL5[j + 2] * coarseIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, j * s, 0)))]; }
+  coarseOut[voxelIndex(vec3i(id))] = out;
+}
+// The solver-resolution density at voxel `centre` (1 at rest).
+fn coarseDensity(centre: vec3i, rest: f32) -> f32 {
+  var out = 0.0;
+  let s = surfaceStride();
+  for (var k = -2; k <= 2; k++) { out += BINOMIAL5[k + 2] * coarseIn[voxelIndex(foldedVoxel(centre + vec3i(0, 0, k * s)))]; }
+  return out / (4096.0 * 4096.0 * rest);
+}
+// 1 within a solver cell of an object's bound, 0 from two and a half cells.
+fn bodyNearness(p: vec3f) -> f32 {
+  var near = 0.0;
+  for (var b = 0u; b < u32(F.tankMax.w); b++) {
+    let body = bodies[b];
+    if (body.velocity.w < 0.5) { continue; }
+    let bound = bodyRadius(body) * select(SHAPE_BOUND, 1.0, bodyVisual(body) == 0u);
+    let gap = distance(p, bodyCentre(body)) - bound;
+    near = max(near, 1.0 - smoothstep(F.particle.w, 2.5 * F.particle.w, gap));
+  }
+  return near;
+}
 @compute @workgroup_size(4, 4, 4)
 fn resolve(@builtin(global_invocation_id) id: vec3u) {
   let d = dims();
   if (any(id >= d)) { return; }
   let rest = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
   let nObs = min(u32(F.obstacleCount.x), MAX_OBSTACLES);
+  let stride = surfaceStride();
   var nearMask = 0u;
   let myPos = F.volumeMin.xyz + (vec3f(id) + 0.5) * F.volumeMin.w;
   if (nObs > 0u) {
-    let pad = 2.6 * F.volumeMin.w;
+    let pad = 2.6 * F.volumeMin.w * f32(stride);
     for (var o = 0u; o < nObs; o++) {
       if (all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz + pad)) {
         nearMask |= (1u << o);
       }
     }
   }
-  var sum = 0.0;
-  var momentum = vec3f(0.0);
   if (nearMask == 0u) {
-    let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
-    for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
-      let c = foldedVoxel(vec3i(id) + vec3i(i, j, k));
-      let tap = taps[i + 2] * taps[j + 2] * taps[k + 2];
-      let slot = voxelIndex(c) * 4u;
-      sum += tap * f32(atomicLoad(&densityAcc[slot]));
-      momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
-    }}}
+    let fine = blurIn[voxelIndex(vec3i(id))];
+    var taps = BlurTaps(fine.x, fine.yzw);
+    let near = bodyNearness(myPos);
+    if (near > 0.0) {
+      // Only under water (two cells up still reads water): at the waterline of a floating duck the spread taps and those
+      // left out inside it raised the water against its side and left dark flecks on the surface around it.
+      let above = binomialTaps(vec3i(id) + vec3i(0, 2 * stride, 0), stride, true);
+      if (above.sum / (4096.0 * rest) > F.volumeDims.w) {
+        let coarse = binomialTaps(vec3i(id), stride, true);
+        taps = BlurTaps(mix(taps.sum, coarse.sum, near), mix(taps.momentum, coarse.momentum, near));
+      }
+    }
+    let sum = taps.sum;
+    let momentum = taps.momentum;
     let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
-    textureStore(volumeOut, vec3i(id), vec4f(levelled(myPos, sum / (4096.0 * rest)), velocity));
+    var density = sum / (4096.0 * rest);
+    if (stride > 1) {
+      let bulk = coarseDensity(vec3i(id), rest);
+      if (bulk >= F.volumeDims.w && coarseDensity(vec3i(id) + vec3i(0, 2 * stride, 0), rest) >= F.volumeDims.w) {
+        density = max(density, bulk);
+      }
+    }
+    textureStore(volumeOut, vec3i(id), vec4f(levelled(myPos, density), velocity));
     return;
   }
   // Near fixed stone/basin obstacles: normalized 3x3x3 convolution testing only the local obstacle bitmask.
   // Keeps water dead flat up to every stone wall & floor without bleeding across thin walls or hurting frame rate.
-  let here = nearObstacleTaps(vec3i(id), nearMask, nObs);
+  let here = nearObstacleTaps(vec3i(id), nearMask, nObs, stride);
   let velocity = select(vec3f(0.0), here.momentum / MOMENTUM_SCALE / (here.sum / SPLAT_SCALE), here.sum > 0.01 * SPLAT_SCALE);
   var densityVal = select(0.0, here.sum / (max(here.weight, 1.0) * rest), here.weight > 0.5);
   // O3: the solver packs particles against a solid face, most just under the surface (twice the rest density beside
@@ -77,11 +199,11 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   // column says how packed it is: denser than at rest, it scales this voxel down (never up: near the floor, under an
   // overhang or in air the voxels below read less). Only under the free surface (little water two voxels up): deeper,
   // the flow through a hole packs particles too, and scaling there drew air pockets in the water.
-  let over = nearObstacleTaps(vec3i(id) + vec3i(0, 2, 0), nearMask, nObs);
+  let over = nearObstacleTaps(vec3i(id) + vec3i(0, 2 * stride, 0), nearMask, nObs, stride);
   if (over.weight <= 0.5 || over.sum / (over.weight * rest) < 0.5 * F.volumeDims.w) {
     var packed = 1.0;
     for (var below = 1; below <= BULK_DEPTH; below++) {
-      let deep = nearObstacleTaps(vec3i(id) - vec3i(0, below, 0), nearMask, nObs);
+      let deep = nearObstacleTaps(vec3i(id) - vec3i(0, below * stride, 0), nearMask, nObs, stride);
       if (deep.weight > 0.5) { packed = max(packed, deep.sum / (deep.weight * rest)); }
     }
     densityVal /= packed;
@@ -99,13 +221,13 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
 }
 const BULK_DEPTH = 3;
 struct ObstacleTaps { sum: f32, weight: f32, momentum: vec3f, centroid: vec2f }
-// The 3x3x3 binomial taps around voxel `centre` that lie outside the nearby obstacles (a tap counts as blocked from
-// 0.05 voxel inside one), their weight, and the mean xz of those taps.
-fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32) -> ObstacleTaps {
+// The 3x3x3 binomial taps around voxel `centre`, `spacing` voxels apart (one solver cell), that lie outside the nearby
+// obstacles (a tap counts as blocked from 0.05 voxel inside one), their weight, and the mean xz of those taps.
+fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32) -> ObstacleTaps {
   let taps3 = array<f32, 3>(1.0, 2.0, 1.0);
   var out = ObstacleTaps(0.0, 0.0, vec3f(0.0), vec2f(0.0));
   for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
-    let c = foldedVoxel(centre + vec3i(i, j, k));
+    let c = foldedVoxel(centre + vec3i(i, j, k) * spacing);
     let tapPos = F.volumeMin.xyz + (vec3f(c) + 0.5) * F.volumeMin.w;
     var blocked = false;
     for (var o = 0u; o < nObs; o++) {

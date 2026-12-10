@@ -1,5 +1,5 @@
 /** Creation-time capacity choice. Structural inputs also accept fake hardware without WebGPU or a clock. */
-export type LiquidTier = 'low' | 'default' | 'high';
+export type LiquidTier = 'low' | 'default' | 'high' | 'ultra';
 export interface TierAdapterInfo {
   readonly isFallbackAdapter: boolean;
 }
@@ -9,7 +9,7 @@ export interface TierLimits {
 export const TIER_STORAGE_THRESHOLD_BYTES = 128 * 1024 * 1024;
 export const TIER_STORAGE_KEY = 'water2d.tier';
 export function isLiquidTier(value: unknown): value is LiquidTier {
-  return value === 'low' || value === 'default' || value === 'high';
+  return value === 'low' || value === 'default' || value === 'high' || value === 'ultra';
 }
 
 /** Storage is optional (private browsing, blocked storage, server-side tests). Never write a suggestion automatically. */
@@ -32,7 +32,7 @@ export function saveTierPreference(tier: LiquidTier, storage?: Pick<Storage, 'se
   }
 }
 
-const TIER_RANK: Record<LiquidTier, number> = { low: 0, default: 1, high: 2 };
+const TIER_RANK: Record<LiquidTier, number> = { low: 0, default: 1, high: 2, ultra: 3 };
 /**
  * P15: an experience may require a minimum tier (its physics or its challenge is not qualified below). The chosen
  * tier is raised to it, except when the URL forces a tier, or when the hardware itself is the reason for the lower

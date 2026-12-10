@@ -4,7 +4,7 @@ import type { SceneDoc4 } from '../../scene-v2/types';
 /** Pure layout of the APIC backend (V2-10): grid from SI scene, deterministic particle seed. */
 export const PARTICLES_PER_CELL = 8;
 export const GUARD_CELLS = 3;
-export const APIC_LIMITS = { minParticles: 1024, maxParticles: 262_144, maxCellsPerAxis: 256 } as const;
+export const APIC_LIMITS = { minParticles: 1024, maxParticles: 524_288, maxCellsPerAxis: 256 } as const;
 
 export interface ApicTier {
   /** Requested particle budget; the seed fills the scene's fluid at PARTICLES_PER_CELL per cell. */
@@ -90,6 +90,15 @@ export const TIERS = Object.freeze({
     flipRatio: 0.2,
     surfaceFlipRatio: 0.15,
   }),
+  // 10 December, O3: the user found the water « thick ». Twice the high tier (dx 8.7 mm where high is 11 mm): the
+  // rendered surface follows the solver cell, so splashes and sheets come out finer. Opt-in only, same settings as high.
+  ultra: Object.freeze({
+    ...DEFAULT_TIER,
+    targetParticles: 524_288,
+    quantumSeconds: 1 / 60,
+    flipRatio: 0.2,
+    surfaceFlipRatio: 0.15,
+  }),
 });
 
 export interface ApicLayout {
@@ -137,8 +146,14 @@ export function apicLayout(
   const boxes = fluidBoxes(scene);
   const fluidVolume = freeFluidVolumeMetres3 ?? boxes.reduce((sum, box) => sum + volume(box), 0);
   if (!(fluidVolume > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
-  const dx = Math.cbrt((fluidVolume * PARTICLES_PER_CELL) / tier.targetParticles);
   const tank = scene.tank.bounds;
+  // O3: a long tank at a large budget would need more than maxCellsPerAxis cells; the cell grows to fit and the scene
+  // then holds fewer particles than asked (the ultra tier on the solitary wave, the high tier on the beach).
+  const widest = Math.max(...[0, 1, 2].map((i) => tank.max[i] - tank.min[i]));
+  const dx = Math.max(
+    Math.cbrt((fluidVolume * PARTICLES_PER_CELL) / tier.targetParticles),
+    widest / (APIC_LIMITS.maxCellsPerAxis - 2 * GUARD_CELLS - 1),
+  );
   const cells = [0, 1, 2].map((i) => (tank.max[i] - tank.min[i]) / dx);
   const dims = cells.map((c) => Math.ceil(c) + 2 * GUARD_CELLS) as unknown as [number, number, number];
   if (dims.some((d) => d > APIC_LIMITS.maxCellsPerAxis))

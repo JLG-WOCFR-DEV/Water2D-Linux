@@ -833,6 +833,33 @@ fn faceWeightSum(n: vec3i, a: i32) -> f32 {
   if (!insideFace(n)) { return 0.0; }
   return dec(atomicLoad(&faceAcc[faceIndex(n) * 6u + u32(a) * 2u + 1u]));
 }
+// Fraction of cell volume a body fills, from the signed distance at its centre (cells, planar estimate).
+fn bodyFillAt(x: vec3f) -> f32 {
+  let hit = nearestBody(x);
+  return select(0.0, clamp(0.5 - hit.y, 0.0, 1.0), hit.x >= 0.0);
+}
+// The six face kernels of cell c (quadratic B-spline integrated over each cell: 1/48, 23/48, 23/48, 1/48 along the
+// face normal, 1/6, 2/3, 1/6 across), weighted by the part of each cell outside the bodies: 6 away from any body.
+fn openKernelWeight(c: vec3i) -> f32 {
+  var fill: array<f32, 125>;
+  for (var k = 0; k < 5; k++) { for (var j = 0; j < 5; j++) { for (var i = 0; i < 5; i++) {
+    fill[i + 5 * (j + 5 * k)] = bodyFillAt(vec3f(c + vec3i(i - 2, j - 2, k - 2)) + 0.5);
+  }}}
+  let along = array<f32, 4>(1.0 / 48.0, 23.0 / 48.0, 23.0 / 48.0, 1.0 / 48.0);
+  let across = array<f32, 3>(1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0);
+  var open = 0.0;
+  for (var a = 0; a < 3; a++) { for (var side = 0; side < 2; side++) {
+    for (var t = 0; t < 4; t++) { for (var u = 0; u < 3; u++) { for (var v = 0; v < 3; v++) {
+      var o = vec3i(0);
+      o[a] = t - 2 + side;
+      o[(a + 1) % 3] = u - 1;
+      o[(a + 2) % 3] = v - 1;
+      let index = (o.x + 2) + 5 * ((o.y + 2) + 5 * (o.z + 2));
+      open += along[t] * across[u] * across[v] * (1.0 - fill[index]);
+    }}}
+  }}
+  return open;
+}
 @compute @workgroup_size(WG)
 fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
@@ -848,6 +875,7 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   }
   let c = cellOf(id.x);
   var sum = 0.0;
+  var open = 6.0; // rest weight of the six face kernels outside any body, in units of the rest density
   for (var a = 0; a < 3; a++) { sum += faceWeightSum(c, a) + faceWeightSum(c + axisCell(a), a); }
   // Bulk: the B-spline supports of the six faces (1.5 cells) see only full cells, at least two cells from the free
   // surface (the redistanced phi of S3), from the walls and from a body.
@@ -864,11 +892,15 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
       if (!CORRECT_DENSITY_AT_FIXED) { rhs[id.x]=0.0; return; }
       bulk = false; // excess only: the kernel sum misses the particles the box excludes
     }
-    for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
-      if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
-    }}}
+    // O3: beside a body the six kernels reach into it, where no particle can be, so the sum reads low there. The sum
+    // is compared with the rest weight of the kernels' open part, both ways while enough of it is open.
+    let body = nearestBody(centre);
+    if (body.x >= 0.0 && body.y < 2.5) {
+      open = openKernelWeight(c);
+      if (open < 3.0) { bulk = false; }
+    }
   }
-  let error = sum / (6.0 * P.sim.z) - 1.0;
+  let error = sum / (max(open, 0.5) * P.sim.z) - 1.0;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error);
   rhs[id.x] = -clamp(excess, select(0.0, -DENSITY_MAX_ERROR, bulk), DENSITY_MAX_ERROR);
 }

@@ -1487,6 +1487,10 @@ export class ApicSim3d {
       7: b.cellType,
       8: b.phi,
       10: this.bodyBuffer,
+      // O3: the open part of the kernels beside a body comes from its shape.
+      23: this.poseBuffer,
+      24: this.shapeField.createView(),
+      25: this.shapeSampler,
     });
     bind('densityShift', 'densityShift', {
       0: P,

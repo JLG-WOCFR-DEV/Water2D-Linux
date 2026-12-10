@@ -16,7 +16,7 @@ export interface PaceSample {
 }
 export const PACE_WINDOW_MS = 2000;
 export const PACE_SUSTAIN_MS = 5000;
-const LOWER_TIER = { high: 'default', default: 'low', low: null } as const;
+const LOWER_TIER = { ultra: 'high', high: 'default', default: 'low', low: null } as const;
 
 /** Observation only. No callback, clock, simulation command, storage write or capacity change. */
 export class PaceGovernor {

@@ -15,12 +15,12 @@ const fallbackFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: true })
 const largeFake: TierLimits = Object.freeze({ maxStorageBufferBindingSize: 256 * 1024 * 1024 });
 const smallFake: TierLimits = Object.freeze({ maxStorageBufferBindingSize: 64 * 1024 * 1024 });
 
-it('publishes three particle budgets with the same pressure and transport settings (high: 1/60 s, FLIP 0.2 / 0.15)', () => {
-  expect(Object.keys(TIERS)).toEqual(['low', 'default', 'high']);
-  expect(Object.values(TIERS).map((tier) => tier.targetParticles)).toEqual([32768, 65536, 262144]);
+it('publishes four particle budgets with the same pressure and transport settings (high, ultra: 1/60 s, FLIP 0.2 / 0.15)', () => {
+  expect(Object.keys(TIERS)).toEqual(['low', 'default', 'high', 'ultra']);
+  expect(Object.values(TIERS).map((tier) => tier.targetParticles)).toEqual([32768, 65536, 262144, 524288]);
   for (const [name, tier] of Object.entries(TIERS)) {
     const { quantumSeconds, flipRatio, surfaceFlipRatio, ...rest } = tier;
-    const high = name === 'high';
+    const high = name === 'high' || name === 'ultra';
     expect({
       ...rest,
       targetParticles: 65536,

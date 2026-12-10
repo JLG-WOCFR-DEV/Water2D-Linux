@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import experiences from '../src/next/content/experiences.json';
+import { sceneById } from '../src/next/content/scenes';
+import { APIC_LIMITS, apicLayout, TIERS } from '../src/next/liquid/apic/layout';
+import { STRUCTURE_CHOICES } from '../src/next/liquid/apic/tuning';
+import { readGraphicsPreference, saveGraphicsPreference } from '../src/next/liquid/graphicsPrefs';
+import { PaceGovernor } from '../src/next/liquid/pace';
+import { isLiquidTier, raiseToMinimum } from '../src/next/liquid/tier';
+import { TRAY_OBJECTS, traySize } from '../src/next/ui/objectTray';
+
+describe('O3: the ultra tier (524 k particles)', () => {
+  it('is a tier the query, the preference and the pace governor know', () => {
+    expect(isLiquidTier('ultra')).toBe(true);
+    expect(TIERS.ultra.targetParticles).toBe(APIC_LIMITS.maxParticles);
+    expect(STRUCTURE_CHOICES.targetParticles).toContain(524_288);
+    expect(raiseToMinimum('ultra', 'default', null, 'default')).toBe('ultra');
+    const governor = new PaceGovernor('ultra');
+    let now = 0,
+      sim = 0;
+    for (let i = 0; i < 200; i++) {
+      now += 50;
+      sim += 0.025;
+      governor.sample({ nowMs: now, simSeconds: sim, paused: false, visible: true, rate: 1 });
+    }
+    expect(governor.status().suggestedTier).toBe('high');
+  });
+  it('lays out every experience, a long tank with a larger cell than its budget asks', () => {
+    for (const experience of experiences.experiences) {
+      const scene = sceneById(experience.scene);
+      if (!scene) continue;
+      for (const tier of [TIERS.high, TIERS.ultra]) {
+        const layout = apicLayout(scene, tier);
+        expect(layout.ok, `${experience.id} at ${tier.targetParticles}`).toBe(true);
+        if (layout.ok)
+          expect(Math.max(...layout.value.dims)).toBeLessThanOrEqual(APIC_LIMITS.maxCellsPerAxis);
+      }
+    }
+    const wave = apicLayout(sceneById('vague-solitaire')!, TIERS.ultra);
+    expect(wave.ok && wave.value.dims[0]).toBe(255);
+  });
+});
+
+describe('O3: the fine surface (two density voxels per solver cell)', () => {
+  const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
+  const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
+  it('is a saved graphics option that halves the density voxel', () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+    };
+    expect(readGraphicsPreference(storage)?.fineSurface).toBeUndefined();
+    saveGraphicsPreference({ fineSurface: true }, storage);
+    expect(readGraphicsPreference(storage)?.fineSurface).toBe(true);
+    expect(renderer).toContain('const voxel = dx / this.surfaceDetail;');
+    expect(renderer).toContain('return voxels * 16 <= budget ? voxel : dx;');
+  });
+  it('blurs in three separable passes, then raises the bulk to the solver-resolution field', () => {
+    for (const entry of ['fn blurX(', 'fn blurY(', 'fn blurZ(', 'fn coarseX(', 'fn coarseY(']) {
+      expect(density).toContain(entry);
+      expect(renderer).toContain(`compute('${entry.slice(3, -1)}')`);
+    }
+    expect(density).toContain(
+      'if (bulk >= F.volumeDims.w && coarseDensity(vec3i(id) + vec3i(0, 2 * stride, 0), rest) >= F.volumeDims.w)',
+    );
+    expect(renderer).toContain('if (this.surfaceDetail > 1) {');
+  });
+  it('fills the gap between the particles and an object under water only', () => {
+    expect(density).toContain('let above = binomialTaps(vec3i(id) + vec3i(0, 2 * stride, 0), stride, true);');
+    expect(density).toContain('if (skipBodies && insideBody(tapPos)) { continue; }');
+  });
+});
+
+describe('O3: a large heavy object raises the water by its volume', () => {
+  it('offers a boulder sized to the tank', () => {
+    const boulder = TRAY_OBJECTS.find((o) => o.id === 'boulder')!;
+    expect(boulder.materialId).toBe('granite');
+    const basin = { min: [-0.3, 0, -0.2], max: [0.3, 0.3, 0.2] };
+    expect(traySize(boulder, basin)).toBeCloseTo(0.08);
+    const cup = { min: [-0.0375, 0, -0.0375], max: [0.0375, 0.1, 0.0375] };
+    expect(traySize(boulder, cup)).toBeCloseTo(0.015);
+    const other = TRAY_OBJECTS.find((o) => o.tankFraction === undefined)!;
+    expect(traySize(other, cup)).toBe(other.sizeMetres);
+  });
+  it('compares the kernel sum beside a body with the rest weight of its open part, both ways', () => {
+    const wgsl = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const rhs = wgsl.slice(wgsl.indexOf('fn densityRhs'), wgsl.indexOf('fn densityShift'));
+    expect(wgsl).toContain('fn openKernelWeight(c: vec3i) -> f32');
+    expect(rhs).toContain('open = openKernelWeight(c);');
+    expect(rhs).toContain('if (open < 3.0) { bulk = false; }');
+    expect(rhs).toContain('sum / (max(open, 0.5) * P.sim.z) - 1.0');
+  });
+});

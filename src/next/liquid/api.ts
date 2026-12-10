@@ -260,6 +260,8 @@ export interface GraphicsSpec {
   readonly bloom?: boolean;
   readonly waterLook?: WaterLookId;
   readonly renderScale?: 'auto' | number;
+  /** O3: the surface drawn on a grid twice as fine as the solver's (sharper splashes and sheets, ~+2 ms). */
+  readonly fineSurface?: boolean;
 }
 /** O3 expert mode (apic/tuning.ts). */
 export interface SimulationState {
@@ -284,7 +286,7 @@ export interface RuntimeStats {
   readonly particles: number;
   readonly maxParticles: number;
   readonly remainingLitres: number;
-  readonly tier: 'low' | 'default' | 'high';
+  readonly tier: 'low' | 'default' | 'high' | 'ultra';
   readonly renderScale: number;
 }
 export interface ForceArrow {

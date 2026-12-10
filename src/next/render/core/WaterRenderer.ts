@@ -213,6 +213,8 @@ export class WaterRenderer {
   spriteOcclusion = true;
   /** R2 comparison switch: false lights the floor as under flat water (`?caustics=0`). */
   caustics = true;
+  /** O3: density voxels per solver cell along each axis (1 or 2); 2 draws a finer surface from the same particles. */
+  surfaceDetail: 1 | 2 = 1;
   /** R4 comparison switch: false draws the detached particles as the D1 streaks (`?jets=0`). */
   screenJets = true;
   /** R5 comparison switch: false draws the foam patch by patch, each blended over the last (`?foam=0`). */
@@ -250,6 +252,8 @@ export class WaterRenderer {
     min: V3;
     voxel: number;
     accumulator: GPUBuffer;
+    /** The separable blur's passes, then the solver-resolution density of the finer surface (01-density.wgsl). */
+    blur: [GPUBuffer, GPUBuffer, GPUBuffer, GPUBuffer];
     texture: GPUTexture;
   } | null = null;
   look: WaterLook = 'aquarium';
@@ -381,6 +385,11 @@ export class WaterRenderer {
     private readonly device: GPUDevice,
     private readonly pipelines: {
       splat: GPUComputePipeline;
+      blurX: GPUComputePipeline;
+      blurY: GPUComputePipeline;
+      blurZ: GPUComputePipeline;
+      coarseX: GPUComputePipeline;
+      coarseY: GPUComputePipeline;
       resolve: GPUComputePipeline;
       oil: GPUComputePipeline;
       emit: GPUComputePipeline;
@@ -756,6 +765,11 @@ export class WaterRenderer {
     ]);
     const [
       splat,
+      blurX,
+      blurY,
+      blurZ,
+      coarseX,
+      coarseY,
       resolve,
       oil,
       emit,
@@ -785,6 +799,11 @@ export class WaterRenderer {
       shapes,
     ] = await Promise.all([
       compute('splat'),
+      compute('blurX'),
+      compute('blurY'),
+      compute('blurZ'),
+      compute('coarseX'),
+      compute('coarseY'),
       compute('resolve'),
       compute('buildOilColumns'),
       compute('emitDiffuse'),
@@ -817,6 +836,11 @@ export class WaterRenderer {
       device,
       {
         splat,
+        blurX,
+        blurY,
+        blurZ,
+        coarseX,
+        coarseY,
         resolve,
         oil,
         emit,
@@ -860,6 +884,21 @@ export class WaterRenderer {
   }
 
   /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
+  /**
+   * The density voxel: the solver cell, or half of it with the fine surface while its accumulator (16 bytes a voxel)
+   * stays within the device's storage binding limit and 256 MB (the satellite at 524 k would need 157 MB).
+   */
+  private volumeVoxel(tank: Aabb, dx: number): number {
+    if (this.surfaceDetail === 1) return dx;
+    const voxel = dx / this.surfaceDetail;
+    const voxels = tank.min.reduce(
+      (product, value, axis) => product * (Math.ceil((tank.max[axis] - value) / voxel) + 2 * MARGIN_VOXELS),
+      1,
+    );
+    const budget = Math.min(this.device.limits.maxStorageBufferBindingSize, 256 * 1024 * 1024);
+    return voxels * 16 <= budget ? voxel : dx;
+  }
+
   private ensureVolume(tank: Aabb, dx: number) {
     const min = tank.min.map((value) => value - MARGIN_VOXELS * dx) as unknown as V3;
     const dims = tank.min.map(
@@ -874,7 +913,14 @@ export class WaterRenderer {
     )
       return current;
     current?.accumulator.destroy();
+    current?.blur.forEach((buffer) => buffer.destroy());
     current?.texture.destroy();
+    const blur = (label: string, bytes = 16) =>
+      this.device.createBuffer({
+        label,
+        size: dims[0] * dims[1] * dims[2] * bytes,
+        usage: GPUBufferUsage.STORAGE,
+      });
     this.volume = {
       dims,
       min,
@@ -884,6 +930,12 @@ export class WaterRenderer {
         size: dims[0] * dims[1] * dims[2] * 16,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
       }),
+      blur: [
+        blur('water density blurred'),
+        blur('water density half blurred'),
+        blur('water coarse density half blurred', 4),
+        blur('water coarse density', 4),
+      ],
       texture: this.device.createTexture({
         label: 'water density volume',
         dimension: '3d',
@@ -1237,7 +1289,7 @@ export class WaterRenderer {
     gravity: V3 = [0, -9.81, 0],
     targetFormat: 'canvas' | 'rgba8unorm' = 'canvas',
   ): void {
-    const volume = this.ensureVolume(tank, particles.dxMetres);
+    const volume = this.ensureVolume(tank, this.volumeVoxel(tank, particles.dxMetres));
     this.frameIndex++;
     const useTaa = this.taa && targetFormat !== 'rgba8unorm',
       taa = useTaa ? this.ensureTaa(width, height) : null;
@@ -1376,13 +1428,72 @@ export class WaterRenderer {
       );
       compute.dispatchWorkgroups(Math.ceil(levels.dims[0] / 8), Math.ceil(levels.dims[1] / 8));
     }
+    const volumeGroups = volume.dims.map((value) => Math.ceil(value / 4)) as [number, number, number];
+    compute.setPipeline(this.pipelines.blurX);
+    compute.setBindGroup(
+      0,
+      group(this.pipelines.blurX, [
+        [0, { buffer: this.frame }],
+        [2, { buffer: volume.accumulator }],
+        [60, { buffer: volume.blur[0] }],
+      ]),
+    );
+    compute.dispatchWorkgroups(...volumeGroups);
+    compute.setPipeline(this.pipelines.blurY);
+    compute.setBindGroup(
+      0,
+      group(this.pipelines.blurY, [
+        [0, { buffer: this.frame }],
+        [59, { buffer: volume.blur[0] }],
+        [60, { buffer: volume.blur[1] }],
+      ]),
+    );
+    compute.dispatchWorkgroups(...volumeGroups);
+    compute.setPipeline(this.pipelines.blurZ);
+    compute.setBindGroup(
+      0,
+      group(this.pipelines.blurZ, [
+        [0, { buffer: this.frame }],
+        [59, { buffer: volume.blur[1] }],
+        [60, { buffer: volume.blur[0] }],
+      ]),
+    );
+    compute.dispatchWorkgroups(...volumeGroups);
+    if (this.surfaceDetail > 1) {
+      compute.setPipeline(this.pipelines.coarseX);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.coarseX, [
+          [0, { buffer: this.frame }],
+          [59, { buffer: volume.blur[0] }],
+          [62, { buffer: volume.blur[2] }],
+        ]),
+      );
+      compute.dispatchWorkgroups(...volumeGroups);
+      compute.setPipeline(this.pipelines.coarseY);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.coarseY, [
+          [0, { buffer: this.frame }],
+          [61, { buffer: volume.blur[2] }],
+          [62, { buffer: volume.blur[3] }],
+        ]),
+      );
+      compute.dispatchWorkgroups(...volumeGroups);
+    }
     compute.setPipeline(this.pipelines.resolve);
     compute.setBindGroup(
       0,
       group(this.pipelines.resolve, [
         [0, { buffer: this.frame }],
         [2, { buffer: volume.accumulator }],
+        [59, { buffer: volume.blur[0] }],
+        [61, { buffer: volume.blur[3] }],
         [3, volume.texture.createView()],
+        [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+        [9, this.shapes.distance.createView()],
+        [11, this.clampSampler],
+        [16, { buffer: bodies?.poses ?? this.emptyPoses }],
         [33, { buffer: this.rippleUniform }],
         [58, { buffer: calmLevels }],
       ]),
@@ -2295,6 +2406,7 @@ export class WaterRenderer {
   dispose(): void {
     this.disposed = true;
     this.volume?.accumulator.destroy();
+    this.volume?.blur.forEach((buffer) => buffer.destroy());
     this.volume?.texture.destroy();
     this.volume = null;
     this.targets?.hdr.destroy();

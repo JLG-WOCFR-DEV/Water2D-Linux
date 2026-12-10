@@ -20,7 +20,9 @@ describe('O3: calm water drawn flat, foam that fades as water does', () => {
   it('levels the splatted surface on the median of the solver columns, inside an obstacle at the water beside it', () => {
     expect(density.match(/levelled\(myPos, /g)?.length).toBe(1);
     expect(density).toContain('const CALM_WINDOW = 3;');
-    expect(density).toContain('let column = select(myPos.xz, here.centroid, inObstacle && here.weight > 0.5);');
+    expect(density).toContain(
+      'let column = select(myPos.xz, here.centroid, inObstacle && here.weight > 0.5);',
+    );
     expect(density).toContain('levelled(vec3f(column.x, myPos.y, column.y), densityVal)');
     expect(density).toContain('if (calm <= 0.0) { return raw; }');
   });
@@ -37,7 +39,9 @@ describe('O3: water against a fixed obstacle (the partition of the communicating
   const shading = readFileSync('src/next/render/core/water/06-shading.wgsl', 'utf8');
   it('reads particles packed against a solid face as rest density, only under the free surface', () => {
     expect(density).toContain('const BULK_DEPTH = 3;');
-    expect(density).toContain('nearObstacleTaps(vec3i(id) + vec3i(0, 2, 0), nearMask, nObs)');
+    expect(density).toContain(
+      'nearObstacleTaps(vec3i(id) + vec3i(0, 2 * stride, 0), nearMask, nObs, stride)',
+    );
     expect(density).toContain('packed = max(packed, deep.sum / (deep.weight * rest));');
     expect(density).toContain('densityVal /= packed;');
   });

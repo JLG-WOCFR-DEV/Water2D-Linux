@@ -28,6 +28,7 @@ const TIER_OPTIONS: readonly {
   { id: 'low', fr: 'Léger', en: 'Light', count: '32 k' },
   { id: 'default', fr: 'Standard', en: 'Standard', count: '65 k' },
   { id: 'high', fr: 'Haute', en: 'High', count: '262 k' },
+  { id: 'ultra', fr: 'Ultra', en: 'Ultra', count: '524 k' },
 ];
 
 const SCALE_OPTIONS: readonly { readonly id: 'auto' | number; readonly label: string }[] = [
@@ -258,6 +259,12 @@ export function PerformanceHud({
             checked: graphics.taa,
             disabled: !ready,
             onChange: (checked) => onGraphicsChange({ taa: checked }),
+          }),
+          h(Switch, {
+            label: say('Surface fine', 'Fine surface'),
+            checked: !isBowl && graphics.fineSurface,
+            disabled: !ready || isBowl,
+            onChange: (checked) => onGraphicsChange({ fineSurface: checked }),
           }),
           h(Switch, {
             label: 'Bloom',

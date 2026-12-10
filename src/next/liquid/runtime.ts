@@ -240,6 +240,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     bloom: true,
     waterLook: 'clear',
     renderScale: 'auto',
+    fineSurface: false,
   };
   private smoothedFrameMs = 16.67;
   private gpuDoneTimestamps: number[] = [];
@@ -532,6 +533,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         bloom: renderer.bloom,
         waterLook: renderer.look as WaterLookId,
         renderScale: this.dynamicScale ? 'auto' : this.renderScale,
+        fineSurface: this.graphicsSpec.fineSurface,
       };
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
       renderer.bowl = this.options.scene.world.tankShape === 'sphere';
@@ -1401,6 +1403,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       bloom: spec.bloom ?? this.graphicsSpec.bloom,
       waterLook: spec.waterLook ?? this.graphicsSpec.waterLook,
       renderScale: spec.renderScale ?? this.graphicsSpec.renderScale,
+      fineSurface: spec.fineSurface ?? this.graphicsSpec.fineSurface,
     };
     this.graphicsSpec = next;
     if (this.renderer) {
@@ -1411,6 +1414,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.renderer.taa = next.taa;
       this.renderer.bloom = next.bloom;
       this.renderer.look = next.waterLook;
+      // The round bowl keeps the solver-resolution surface: finer, its moving water read crumpled against the sphere.
+      this.renderer.surfaceDetail = !bowl && next.fineSurface ? 2 : 1;
     }
     if (next.renderScale === 'auto') {
       const dpr = Math.max(1, window.devicePixelRatio || 1);

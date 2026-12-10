@@ -285,6 +285,11 @@
 .liquid-tray-stone {
   background: #6f6b67;
 }
+.liquid-tray-boulder {
+  background: #6a6662;
+  border-radius: 50% / 40%;
+  transform: scale(1.25);
+}
 .liquid-tray-steel-cylinder {
   background: linear-gradient(90deg, #8d8a86, #e4e0da 45%, #8d8a86);
   border-radius: 2px;

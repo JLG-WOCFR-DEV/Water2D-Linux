@@ -41,7 +41,7 @@ import { TimeBar } from './TimeBar';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
-import { TRAY_OBJECTS, type TrayObject } from './objectTray';
+import { TRAY_OBJECTS, traySize, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
 import {
   liftMakesSense,
@@ -602,6 +602,7 @@ export function LiquidWorkshop({
       bloom: saved?.bloom ?? true,
       waterLook: 'clear',
       renderScale: saved?.renderScale ?? 'auto',
+      fineSurface: saved?.fineSurface ?? false,
     };
   });
   const graphicsRef = useRef(graphics);
@@ -655,6 +656,7 @@ export function LiquidWorkshop({
       taa: cur.taa,
       bloom: cur.bloom,
       renderScale: cur.renderScale,
+      fineSurface: cur.fineSurface,
       waterLook: waterLookEdited.current ? cur.waterLook : base.waterLook,
     };
     graphicsRef.current = merged;
@@ -1215,15 +1217,16 @@ export function LiquidWorkshop({
     const instance = runtimeRef.current;
     if (!instance) return null;
     const tank = scene.tank.bounds,
-      count = instance.status().bodies.length;
+      count = instance.status().bodies.length,
+      size = traySize(object, tank);
     const result = instance.addBody({
       shape: 'sphere',
-      sizeMetres: object.sizeMetres,
+      sizeMetres: size,
       densityKgPerM3: object.densityKgPerM3,
       materialId: object.materialId ?? undefined,
       ...(object.drawnAs ? { drawnAs: object.drawnAs } : {}),
       colourLinear: object.colourLinear,
-      positionMetres: at ?? dropPoint(tank, object.sizeMetres, count),
+      positionMetres: at ?? dropPoint(tank, size, count),
     });
     // On a phone the settings are a sheet over the lower half of the screen: it no longer opens by itself on the object
     // that has just been dropped (a tap on the object opens it); beside the object, on a wide screen, it still does.
@@ -1288,7 +1291,8 @@ export function LiquidWorkshop({
       instance = runtimeRef.current;
     if (!rect || !instance) return;
     const picked = instance.pickWorld([clientX - rect.left, clientY - rect.top]);
-    addObject(object, picked ? dropPointAt(scene.tank.bounds, object.sizeMetres, picked) : undefined);
+    const size = traySize(object, scene.tank.bounds);
+    addObject(object, picked ? dropPointAt(scene.tank.bounds, size, picked) : undefined);
   };
   // Settings menus stay open until « Fermer »; opening one closes the others (they share the toolbar's space).
   useEffect(() => {
