@@ -182,14 +182,42 @@ fn cellSolid(c: vec3i) -> bool {
 }
 fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
 fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
+// Resizable box. A wall that stops in the outer half of a cell leaves that cell solid (its centre is outside, see
+// cellSolid): particles clamped against the wall would sit in it for good, out of reach of the pressure and of the
+// density correction. While the box is resized they are kept to the last fluid cell. And a wall that sweeps
+// particles onto one plane gives them one coordinate: from then on they get the same velocity and the same density
+// shift and never part, piling up to thousands in a cell (O1, 10 December). Against a resized wall they land at a
+// deterministic depth of up to 0.3 cell instead, and so against the lid, which a squeezed box's waves reach. The
+// tank's own walls are unchanged, and nothing changes while the box is whole.
+fn particleLo() -> vec3f {
+  var lo = P.lo.xyz;
+  if (P.wallVel.w > 0.5) { lo.z = max(lo.z, ceil(lo.z - 0.5)); }
+  return lo;
+}
+fn particleHi() -> vec3f {
+  var hi = P.hi.xyz;
+  if (P.wallVel.w > 0.5) { hi.x = min(hi.x, floor(hi.x - 0.5) + 1.0); hi.z = min(hi.z, floor(hi.z - 0.5) + 1.0); }
+  return hi;
+}
+fn wallDepth(a: f32, b: f32, salt: u32) -> f32 {
+  var h = ((bitcast<u32>(a) * 747796405u) ^ (bitcast<u32>(b) * 2891336453u)) ^ salt;
+  h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+  return 0.3 * f32((h >> 22u) ^ h) / 4294967296.0;
+}
 fn clampInside(x: vec3f) -> vec3f {
-  if (USE_WAVE_MAKER) {
-    var lo = P.lo.xyz; lo.x = W.w;
-    if (USE_OPEN_TOP) { return clamp(x, lo + 0.001, vec3f(P.hi.x - 0.001, f32(P.dims.y) - 1.001, P.hi.z - 0.001)); }
-    return clamp(x, lo + 0.001, P.hi.xyz - 0.001);
+  let hi = particleHi();
+  var lo = particleLo();
+  if (USE_WAVE_MAKER) { lo.x = W.w; }
+  var top = hi - 0.001;
+  if (USE_OPEN_TOP) { top.y = f32(P.dims.y) - 1.001; }
+  var r = clamp(x, lo + 0.001, top);
+  if (P.wallVel.w > 0.5) {
+    if (x.x > top.x) { r.x = top.x - wallDepth(r.y, r.z, 1u); }
+    if (!USE_OPEN_TOP && x.y > top.y) { r.y = top.y - wallDepth(r.x, r.z, 4u); } // water squeezed against the lid
+    if (x.z > top.z) { r.z = top.z - wallDepth(r.x, r.y, 2u); }
+    if (x.z < lo.z + 0.001) { r.z = lo.z + 0.001 + wallDepth(r.x, r.y, 3u); }
   }
-  if (USE_OPEN_TOP) { return clamp(x, P.lo.xyz + 0.001, vec3f(P.hi.x - 0.001, f32(P.dims.y) - 1.001, P.hi.z - 0.001)); }
-  return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001);
+  return r;
 }
 // Read immutable P2G momentum, never another invocation's faceVel. Fixed four-neighbour MAC interpolation.
 fn transferredComponent(n: vec3i, a: i32) -> f32 {
@@ -1019,14 +1047,15 @@ fn g2pParticle(index: u32) {
   }
   if (USE_WAVE_MAKER && x.x < W.z + 0.001) { v.x = max(v.x, W.y); }
   if (P.wallVel.w > 0.5) {
-    if (x.x > P.hi.x - 0.001) { v.x = min(v.x, P.wallVel.x); }
-    if (x.z < P.lo.z + 0.001) { v.z = max(v.z, P.wallVel.y); }
-    if (x.z > P.hi.z - 0.001) { v.z = min(v.z, P.wallVel.z); }
+    let lo = particleLo(); let hi = particleHi();
+    if (x.x > hi.x - 0.001) { v.x = min(v.x, P.wallVel.x); }
+    if (x.z < lo.z + 0.001) { v.z = max(v.z, P.wallVel.y); }
+    if (x.z > hi.z - 0.001) { v.z = min(v.z, P.wallVel.z); }
   }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   var bounded = clampInside(x);
-  if (USE_WAVE_MAKER) { bounded.x = clamp(x.x, W.z + 0.001, P.hi.x - 0.001); }
+  if (USE_WAVE_MAKER) { bounded.x = select(max(x.x, W.z + 0.001), bounded.x, x.x > particleHi().x - 0.001); }
   if(USE_FIXED_OBSTACLES) {
     let contact=fixedContact(p.pos.xyz,bounded,0.0); bounded=contact.position;
     let inward=dot(v,contact.normal); if(inward<0.0) { v-=inward*contact.normal; }

@@ -105,10 +105,13 @@ export { APIC_RUNTIME_CAPABILITIES };
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water/*.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
-/** The P7 tap's exit velocity, straight down after a one-centimetre fall (`jetDescriptor`, materials.ts): sqrt(2 g h). */
-const TAP_FALL_M_PER_S = Math.sqrt(2 * 9.81 * 0.01);
-const isTapFall = (v: readonly number[]) =>
-  v[0] === 0 && v[2] === 0 && Math.abs(v[1] + TAP_FALL_M_PER_S) < 1e-12;
+/**
+ * A pour falling within 10° of straight down (the P7 tap, a pump's spouts) is not lit: light is guided along a jet that
+ * curves, as Colladon's does. Lit, the three spouts of Jets de Torricelli made a glowing white block over the
+ * reservoir (O1, 10 December).
+ */
+const isVerticalPour = (v: readonly number[]) =>
+  v[1] < 0 && Math.hypot(v[0], v[2]) <= Math.tan(Math.PI / 18) * -v[1];
 const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => (/^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1);
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
@@ -808,11 +811,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         rawPa = inLiquid ? pressure / liquid : 0,
         probe = this.probe!,
         // Readings come at most ten per second: a third of each new one, about a quarter-second memory.
-        pressurePa = (probe.smoothedPa = !inLiquid
-          ? null
-          : probe.smoothedPa === null || read.point.some((v, a) => v !== probe.point[a])
-            ? rawPa
-            : probe.smoothedPa + PROBE_SMOOTHING * (rawPa - probe.smoothedPa)) ?? 0,
+        pressurePa =
+          (probe.smoothedPa = !inLiquid
+            ? null
+            : probe.smoothedPa === null || read.point.some((v, a) => v !== probe.point[a])
+              ? rawPa
+              : probe.smoothedPa + PROBE_SMOOTHING * (rawPa - probe.smoothedPa)) ?? 0,
         g = this.renderGravity ? Math.hypot(...this.renderGravity) : 9.81,
         rho = this.options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
         top = this.surfaceSnapshot
@@ -1402,7 +1406,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
    * experiment. A tap is not lit: its descriptor carries the P7 one-centimetre fall straight down (`jetDescriptor`). */
   private litJets(): WaterRenderer['jets'] {
     return (this.sim?.jets() ?? [])
-      .filter((jet) => jet.active && !isTapFall(jet.velocityMPerSecond))
+      .filter((jet) => jet.active && !isVerticalPour(jet.velocityMPerSecond))
       .slice(0, MAX_JETS)
       .map((jet) => ({
         nozzleMetres: [...jet.positionMetres] as V3,

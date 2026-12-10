@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { TIERS, type ApicLayout } from '../src/next/liquid/apic/layout';
 import { emittedParticles, PourClock } from '../src/next/liquid/apic/materials';
 import {
+  BOX_FILL_LIMIT,
   BOX_MAX_STEP_CELLS,
   clampBoxFractions,
   DEFAULT_BOX_FRACTIONS,
+  fitBoxToWater,
   stepResizableBox,
 } from '../src/next/liquid/apic/resizableBox';
 import { TankMotionClock } from '../src/next/liquid/apic/tankMotion';
@@ -106,5 +108,43 @@ describe('resizableBox (shuya-tamaru piston width & symmetric depth)', () => {
     expect(out.wallVel[2]).toBeCloseTo(0, 6);
     const centerZ = 0.5 * (sampleLayout.tank.min[2] + sampleLayout.tank.max[2]);
     expect(0.5 * (out.tankBounds.min[2] + out.tankBounds.max[2])).toBeCloseTo(centerZ, 6);
+  });
+});
+
+describe('fitBoxToWater (O1: a closed box never gets smaller than its water)', () => {
+  // 34 x 20 x 22 interior cells; water 9 cells deep fills 45 % of the height.
+  const waterCells = 34 * 22 * 9;
+  const minArea = waterCells / (BOX_FILL_LIMIT * 20 * 34 * 22);
+
+  it('keeps a request the water fits in', () => {
+    const frac = { widthFraction: 0.75, depthFraction: 0.85 };
+    expect(fitBoxToWater(sampleLayout, frac, waterCells, false)).toEqual(frac);
+  });
+
+  it('raises both fractions in proportion to the water floor area, on a closed top', () => {
+    const fitted = fitBoxToWater(
+      sampleLayout,
+      { widthFraction: 0.42, depthFraction: 0.42 },
+      waterCells,
+      false,
+    );
+    expect(fitted.widthFraction * fitted.depthFraction).toBeCloseTo(minArea, 6);
+    expect(fitted.widthFraction).toBeCloseTo(fitted.depthFraction, 6);
+  });
+
+  it('raises the other fraction alone once one reaches 1', () => {
+    const fitted = fitBoxToWater(
+      sampleLayout,
+      { widthFraction: 0.95, depthFraction: 0.42 },
+      waterCells,
+      false,
+    );
+    expect(fitted.widthFraction).toBe(1);
+    expect(fitted.depthFraction).toBeCloseTo(minArea, 6);
+  });
+
+  it('lets an open top squeeze the water over the rim', () => {
+    const frac = { widthFraction: 0.42, depthFraction: 0.42 };
+    expect(fitBoxToWater(sampleLayout, frac, waterCells, true)).toEqual(frac);
   });
 });

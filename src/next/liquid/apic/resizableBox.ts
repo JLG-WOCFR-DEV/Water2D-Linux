@@ -34,6 +34,33 @@ export function clampBoxFractions(spec: Partial<BoxFractions>): BoxFractions {
   };
 }
 
+/** Share of the closed box's height the water may fill once it is squeezed: room left for waves. */
+export const BOX_FILL_LIMIT = 0.9;
+
+/**
+ * A closed box never gets smaller than its water (O1, 10 December): squeezed past it, the water had nowhere to go and
+ * piled up against the lid. The floor area keeps at least `waterCells / (BOX_FILL_LIMIT * height)`, both fractions
+ * raised in proportion (the other one alone once one reaches 1). With an open top the water may go over the rim.
+ */
+export function fitBoxToWater(
+  layout: ApicLayout,
+  frac: BoxFractions,
+  waterCells: number,
+  openTop: boolean,
+): BoxFractions {
+  if (openTop || !(waterCells > 0)) return frac;
+  const span = [0, 1, 2].map((a) => Math.max(layout.hi[a] - layout.lo[a], 1));
+  const minArea = Math.min(1, waterCells / (BOX_FILL_LIMIT * span[1] * span[0] * span[2]));
+  const area = frac.widthFraction * frac.depthFraction;
+  if (area >= minArea) return frac;
+  const scale = Math.sqrt(minArea / area);
+  let widthFraction = Math.min(1, frac.widthFraction * scale),
+    depthFraction = Math.min(1, frac.depthFraction * scale);
+  if (widthFraction === 1) depthFraction = Math.min(1, minArea);
+  else if (depthFraction === 1) widthFraction = Math.min(1, minArea);
+  return { widthFraction, depthFraction };
+}
+
 export interface BoxStepOutput {
   readonly current: BoxFractions;
   readonly lo: Vec3;

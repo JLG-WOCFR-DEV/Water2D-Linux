@@ -584,8 +584,9 @@ export function LiquidWorkshop({
     runtime?.setView?.(next);
   };
   const applyBoxSpec = (next: Required<BoxBoundsSpec>) => {
-    setBox(next);
     runtime?.setBox?.(next);
+    // A closed box stops where its water fills it: the sliders show where the walls really go.
+    setBox(runtime?.canResizeBox ? runtime.box() : next);
   };
   const applyGraphicsSpec = (patch: GraphicsSpec) => {
     if (patch.waterLook !== undefined) waterLookEdited.current = true;

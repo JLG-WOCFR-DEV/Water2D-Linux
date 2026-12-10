@@ -48,6 +48,7 @@ import { matterConfig, seedMatter, SALT_DIFFUSIVITY } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
 import {
   clampBoxFractions,
+  fitBoxToWater,
   DEFAULT_BOX_FRACTIONS,
   stepResizableBox,
   type BoxFractions,
@@ -1014,10 +1015,16 @@ export class ApicSim3d {
     return this.liveFields;
   }
   setBox(spec: Partial<BoxFractions>): void {
-    this.boxTarget = clampBoxFractions({
+    const requested = clampBoxFractions({
       widthFraction: spec.widthFraction ?? this.boxTarget.widthFraction,
       depthFraction: spec.depthFraction ?? this.boxTarget.depthFraction,
     });
+    this.boxTarget = fitBoxToWater(
+      this.layout,
+      requested,
+      this.activeCount / PARTICLES_PER_CELL,
+      this.materials.openTop,
+    );
   }
   box(): BoxFractions {
     return this.boxTarget;
@@ -1920,6 +1927,7 @@ export class ApicSim3d {
     if (!logged.ok) return logged;
     if (open) this.leaveBand();
     this.materials.setOpenTop(open);
+    if (!open) this.setBox(this.boxTarget); // closed again: the box may no longer be smaller than its water
     return success(undefined);
   }
   get overflowOpen(): boolean {

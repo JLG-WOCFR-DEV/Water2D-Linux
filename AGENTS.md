@@ -47,6 +47,8 @@
   grand-splash à 264 k sur la GTX 1070 (32 avant), non mesuré sur le M4. Menu Vue, « Boîte réglable » : largeur (paroi
   droite en piston, 0,85 m/s au plus) et profondeur de 42 à 100 %, sur les bacs rectangulaires sans bocal, obstacle fixe
   ni bonde, façon fluid-simulation-tsl. Couche accordée par l'utilisateur malgré la règle d'O1. À juger par l'utilisateur.
+  Depuis le 10 décembre au soir l'eau ne se tasse plus contre une paroi déplacée (elle s'entassait dans la maille
+  restée pleine) et une boîte fermée s'arrête où son eau la remplit à 90 % ([journal d'O1](docs/refonte-2026-10/journal/O1.md)).
 - **Stabilité Haute, pression, sonde, aquarium ouvert** (10 décembre) : à 262 k, FLIP 0,7/0,5 ne se calmait jamais
   (cycle entretenu par la correction de densité, vorticité hors de cause) ; Haute passe à FLIP 0,2/0,15, revenu au
   repos en une minute, niveau tenu (`apicCheck?scenario=decay`, GTX 1070). Vue → Pression lit la pression du solveur
@@ -58,7 +60,8 @@
   un réservoir percé de trois trous de 2,4 × 3,6 cm, recyclé par une bonde et trois becs. Les jets sortent à 0,88, 0,67
   et 0,40 m/s, environ 55 % de √(2gh) dans le bon ordre, le jet du milieu porte le plus loin. Un instantané de
   particules (`sim.snapshot()`) est dépaqueté à 20 flottants par particule, pas 16. Non mesuré sur le M4, cadence non
-  passée au tableau d'O2. À juger par l'utilisateur.
+  passée au tableau d'O2. À juger par l'utilisateur. Un versement à moins de 10° de la verticale (robinet, becs) n'est
+  pas un jet éclairé : éclairés, les becs faisaient une tache blanche (10 décembre au soir).
 - **Banc Lobovský** (10 décembre, [journal](docs/refonte-2026-10/journal/lobovsky.md)) : rupture de barrage contre un
   mur, pression aux capteurs de Lobovský et al. 2014 (`apicCheck?scenario=lobovsky`), banc seulement ; solveur
   inchangé. Front et palier justes ; pics d'impact à 45–78 % des médianes : les parois freinent l'eau (no-slip sur une
