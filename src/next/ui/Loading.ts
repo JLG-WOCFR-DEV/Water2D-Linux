@@ -6,13 +6,20 @@ import { loadingCopy } from './copy';
 import { ui } from './state';
 import './loading.css';
 
+/** What the loading screen reads: the runtime, or a stand-in with no status while the engine's code is on its way. */
+export type LoadingSource = Pick<LiquidRuntimeHandle, 'onProgress' | 'subscribe'> & {
+  status(): LiquidStatus | null;
+};
+
 export interface LoadingProps {
-  readonly source: Pick<LiquidRuntimeHandle, 'onProgress' | 'subscribe' | 'status'>;
+  readonly source: LoadingSource;
   /** false when navigator.gpu is absent: renders the GPU-unavailable state directly. */
   readonly gpuAvailable: boolean;
   readonly onRetry: () => void;
   readonly backHref: string;
   readonly posterUrl?: string | null;
+  /** O3: the engine's code could not be fetched; shown as a fault, whose retry fetches it again. */
+  readonly fault?: boolean;
 }
 
 const GPU_ABSENT = new Set([
@@ -63,7 +70,7 @@ export function loadingView(
 }
 
 export function attachLoadingSource(
-  source: Pick<LiquidRuntimeHandle, 'onProgress' | 'subscribe' | 'status'>,
+  source: LoadingSource,
   onChange: (status: LiquidStatus | null, progress: LoadProgress | null) => void,
 ): () => void {
   const detachProgress = source.onProgress((progress) => onChange(source.status(), progress));
@@ -80,11 +87,14 @@ function localized(copy: I18n): string {
 
 export function Loading(props: LoadingProps): VNode | null {
   const [state, setState] = useState(() => ({
-    status: props.source.status() as LiquidStatus | null,
+    status: props.source.status(),
     progress: null as LoadProgress | null,
     previous: null as LoadingView | null,
   }));
-  const view = loadingView(state.status, state.progress, state.previous, props.gpuAvailable);
+  const view: LoadingView =
+    props.fault && props.gpuAvailable
+      ? { kind: 'fault' }
+      : loadingView(state.status, state.progress, state.previous, props.gpuAvailable);
 
   useEffect(
     () =>

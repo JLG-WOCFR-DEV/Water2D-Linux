@@ -15,11 +15,15 @@ import {
 import { liquidWorkshopCopy } from './copy';
 import { WorkshopBanner } from './ExperiencesDrawer';
 import { productBaseScene } from '../liquid/productTank';
+import { loadRuntime } from '../liquid/loadRuntime';
 import type { ExperienceTool } from '../content/schema';
 import { BALL_PRESET_DEPTH_METRES, WORKSHOP_PRESETS, withWaterDepth, type WorkshopPreset } from './forces';
 import './tokens.css';
 import './components.css';
 import './pages.css';
+
+/** O3: the engine's chunk is fetched at the same time as the workshop's, not once the workshop has mounted. */
+const preloadEngine = () => void loadRuntime().catch(() => {});
 
 function PlayExperienceRoute({ id }: { readonly id: string }) {
   const definition = useMemo(() => loadExperiences().find((experience) => experience.id === id), [id]);
@@ -32,6 +36,7 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
   useEffect(() => {
     if (runtime !== 'apic') return;
     let mounted = true;
+    preloadEngine();
     void import('./LiquidWorkshop').then((module) => {
       if (mounted) setLiquidWorkshop(() => module.LiquidWorkshop);
     });
@@ -92,6 +97,7 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
   >(null);
   useEffect(() => {
     let mounted = true;
+    preloadEngine();
     void import('./LiquidWorkshop').then((module) => {
       if (mounted) setLiquidWorkshop(() => module.LiquidWorkshop);
     });

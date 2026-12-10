@@ -17,7 +17,8 @@ import {
   type ShakeSpec,
   type ViewSpec,
 } from '../liquid/api';
-import { LiquidRuntime } from '../liquid/runtime';
+import type { LiquidRuntime } from '../liquid/runtime';
+import { loadRuntime } from '../liquid/loadRuntime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { SolidDef } from '../content/schema';
@@ -35,7 +36,7 @@ import {
   type CalloutPose,
 } from './callout';
 import { BubbleSound } from './bubbleSound';
-import { Loading } from './Loading';
+import { Loading, type LoadingSource } from './Loading';
 import { TimeBar } from './TimeBar';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
 import { Dialog } from './overlays';
@@ -60,7 +61,7 @@ import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
 import { MenuCloseButton, closeOtherMenus } from './menuClose';
-import { ChallengeCard } from './ChallengeCard';
+import type { ChallengeCard as ChallengeCardPart } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
 import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphicsPrefs';
@@ -76,11 +77,37 @@ import { applyView, EXPERIENCE_VIEWS } from '../play/views';
 import { freeArea } from '../render/core/scene/framing';
 import { bubbleFor } from './bubbles';
 import { openingFor } from '../play/openings';
-import { MoonHandle } from './MoonHandle';
-import { ProbeHandle, probeStart } from './ProbeHandle';
-import { RegionMark } from './RegionMark';
+import type { MoonHandle as MoonHandlePart } from './MoonHandle';
+import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
+import { probeStart } from './probe';
+import type { RegionMark as RegionMarkPart } from './RegionMark';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
+
+/** O3: what the loading screen reads while the engine's chunk is on its way: nothing yet, stage « adapter » at 0 %. */
+const ENGINE_PENDING: LoadingSource = {
+  status: () => null,
+  subscribe: () => () => {},
+  onProgress: () => () => {},
+};
+
+/**
+ * O3: parts that only some visits show (the challenge card and its region in Défi mode, the Moon of the tides, the
+ * pressure probe), fetched when they first appear.
+ */
+type PropsOf<C> = C extends (props: infer P) => unknown ? P : never;
+const ChallengeCard = deferred<PropsOf<typeof ChallengeCardPart>>(() =>
+  import('./ChallengeCard').then((module) => module.ChallengeCard),
+);
+const RegionMark = deferred<PropsOf<typeof RegionMarkPart>>(() =>
+  import('./RegionMark').then((module) => module.RegionMark),
+);
+const MoonHandle = deferred<PropsOf<typeof MoonHandlePart>>(() =>
+  import('./MoonHandle').then((module) => module.MoonHandle),
+);
+const ProbeHandle = deferred<PropsOf<typeof ProbeHandlePart>>(() =>
+  import('./ProbeHandle').then((module) => module.ProbeHandle),
+);
 
 /** A4: the object inspector is not in the first image; fetched once the water is on screen. */
 const BodyInspector = deferred<BodyInspectorProps>(() =>
@@ -533,6 +560,8 @@ export function LiquidWorkshop({
   const pourId = status?.pour?.activeEmitterId ?? null;
   const pourEmpty = (status?.pour?.remainingParticles ?? 1) <= 0;
   const [retry, setRetry] = useState(0);
+  /** O3: the engine's chunk could not be fetched; the loading screen offers a retry. */
+  const [engineFailed, setEngineFailed] = useState(false);
   const [gesture, setGesture] = useState<PointerTool | null>(null);
   // P15 first launch: three gestures, each done by doing it; the single hint stays for the other routes.
   const [tourActive, setTourActive] = useState(() => tour && !readTourDone());
@@ -727,10 +756,29 @@ export function LiquidWorkshop({
   }, [pending, selectedId, status?.bodies]);
 
   useEffect(() => {
+    let mounted = true,
+      release: (() => void) | null = null;
+    setEngineFailed(false);
+    // O3: the engine is a chunk of its own (loadRuntime); the dock and the loading screen are up while it arrives.
+    loadRuntime().then(
+      (Runtime) => {
+        if (mounted) release = startRuntime(Runtime);
+      },
+      () => {
+        if (mounted) setEngineFailed(true);
+      },
+    );
+    return () => {
+      mounted = false;
+      release?.();
+    };
+  }, [scene, retry]);
+
+  function startRuntime(Runtime: typeof LiquidRuntime): () => void {
     const element = canvas.current!;
     let mounted = true;
     // A readable share link lists every object of the tank: the experience then starts without its own (B1).
-    const instance = new LiquidRuntime({
+    const instance = new Runtime({
       canvas: element,
       scene: sharedOnPage() ? { ...scene, bodies: [] } : scene,
       minimumTier: minimumTierFor(authoredScene.id),
@@ -776,7 +824,7 @@ export function LiquidWorkshop({
       pinch.current = null;
       if (runtimeRef.current === instance) runtimeRef.current = null;
     };
-  }, [scene, retry]);
+  }
 
   // A3: the message bubble sits just above the dock, however many rows the dock wraps onto (two or three on a phone).
   useEffect(() => {
@@ -2355,16 +2403,24 @@ export function LiquidWorkshop({
       onReload: restart,
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
-    tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
-    probeOn && h(ProbeHandle, { runtime, ready, tank: scene.tank.bounds, reading: status?.probe ?? null }),
+    tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),
+    probeOn &&
+      h(ProbeHandle, {
+        active: true,
+        runtime,
+        ready,
+        tank: scene.tank.bounds,
+        reading: status?.probe ?? null,
+      }),
     markedRegion &&
       challengeOpen &&
-      h(RegionMark, { runtime, ready, region: markedRegion, levelMetres: markedLevel }),
+      h(RegionMark, { active: true, runtime, ready, region: markedRegion, levelMetres: markedLevel }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.
     challenges.length > 0 &&
       challengeOpen &&
       !tourActive &&
       h(ChallengeCard, {
+        active: true,
         runtime,
         status,
         challenges,
@@ -2405,10 +2461,11 @@ export function LiquidWorkshop({
             canLift,
           }),
       ),
-    runtime &&
-      status?.phase !== 'ready' &&
+    status?.phase !== 'ready' &&
       h(Loading, {
-        source: runtime,
+        key: runtime ? 'runtime' : 'engine',
+        source: runtime ?? ENGINE_PENDING,
+        fault: engineFailed,
         gpuAvailable: !!navigator.gpu,
         posterUrl: thumbnailFor(authoredScene.id),
         onRetry: () => setRetry((value) => value + 1),

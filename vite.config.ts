@@ -58,7 +58,14 @@ export default defineConfig({
       checks: { pluginTimings: false },
       output: {
         // A4: the WGSL text of the solver and the renderer is its own chunk, fetched in parallel with the workshop code.
-        codeSplitting: { groups: [{ name: 'shaders', test: /\.wgsl(\?raw)?$/ }] },
+        // O3: the code shared by the page, the workshop, its engine (liquid/loadRuntime.ts) and its deferred parts is
+        // one chunk, not a dozen of a few kilobytes each.
+        codeSplitting: {
+          groups: [
+            { name: 'shaders', test: /\.wgsl(\?raw)?$/, priority: 1 },
+            { name: 'common', minShareCount: 2 },
+          ],
+        },
       },
     },
   },

@@ -4,7 +4,8 @@ import type { GraphicsSpec, LiquidRuntimeHandle, LiquidTier, RuntimeStats, Water
 import { Switch } from './primitives';
 import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
-import { SimulationSettings } from './SimulationSettings';
+import { deferred } from './deferred';
+import type { SimulationSettingsProps } from './SimulationSettings';
 import {
   hasOverrides,
   readExpertMode,
@@ -12,6 +13,10 @@ import {
   saveExpertMode,
 } from '../liquid/simulationPrefs';
 
+/** O3: the solver's settings exist only in expert mode; fetched when the panel first shows them. */
+const SimulationSettings = deferred<SimulationSettingsProps>(() =>
+  import('./SimulationSettings').then((module) => module.SimulationSettings),
+);
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
 const TIER_OPTIONS: readonly {
@@ -298,7 +303,7 @@ export function PerformanceHud({
             onChange: toggleExpert,
           }),
         ),
-        expert && h(SimulationSettings, { runtime, ready, onReload }),
+        expert && h(SimulationSettings, { active: true, runtime, ready, onReload }),
         h(MenuCloseButton, { onClose: () => setOpen(false) }),
       ),
   );
