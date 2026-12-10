@@ -1374,6 +1374,10 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
     let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, ior, F.glass.z);
     entry.colour = pane.reflectance * environmentRadiance(pane.reflection);
     entry.weight = 1.0 - pane.reflectance;
+    // O3: the level marks are enamel on the glass, in front of whatever the pane lets through.
+    let mark = levelMarkCoverage(point, flat);
+    entry.colour = mix(entry.colour, vec3f(0.018, 0.022, 0.026), mark);
+    entry.weight *= 1.0 - mark;
     entry.origin = pane.origin; entry.direction = pane.direction; entry.inWater = water; entry.traced = pane.reflectance < 1.0;
     return entry;
   }

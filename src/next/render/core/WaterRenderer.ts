@@ -57,6 +57,15 @@ const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 export const MAX_OBSTACLES = 8;
 /** M1: object slots whose look the frame carries (two vec4 each, liquid/solidLooks.ts packBodyLooks). */
 const LOOK_SLOTS = 8;
+/** O3: level-mark scales drawn at once (water/00-bindings.wgsl `levelScales`). */
+export const MAX_LEVEL_SCALES = 4;
+/** O3: graduations fired onto the glass, one tick per step from the floor, numbered every `majorEvery` steps (cm). */
+export interface LevelMarksSpec {
+  readonly stepMetres: number;
+  readonly majorEvery: number;
+  /** Where the ticks stand along the pane (tank frame, x), and on which side of them the numbers go. */
+  readonly scales: readonly { readonly xMetres: number; readonly labelSide: 'left' | 'right' }[];
+}
 /** Submersible coloured LEDs and neon tubes inside the tank (water/00-bindings.wgsl). */
 export const MAX_WATER_LIGHTS = 6;
 const FRAME_FLOATS =
@@ -67,7 +76,8 @@ const FRAME_FLOATS =
   9 * 4 +
   (1 + 3 * MAX_WATER_LIGHTS) * 4 +
   4 +
-  4;
+  4 +
+  3 * 4; // O3: level marks and their scales
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -273,6 +283,8 @@ export class WaterRenderer {
   };
   /** Glass-free diorama view (water volume stands cleanly without aquarium panes or frame). */
   diorama = false;
+  /** O3: level marks on the front and back panes (03-geometry.wgsl `levelMarkCoverage`); null hides them. */
+  levelMarks: LevelMarksSpec | null = null;
   /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
   vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases' = 'water';
   private vizClockSeconds = 0;
@@ -1062,6 +1074,12 @@ export class WaterRenderer {
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
     // Lot 1: solver pressure volume, cells per axis; w = 1 when bound (its origin and cell size are F.particle's).
     data.set(this.pressure ? [...this.pressure.dims, 1] : [1, 1, 1, 0], viewAt + 4);
+    const marks = this.levelMarks,
+      scales = marks?.scales.slice(0, MAX_LEVEL_SCALES) ?? [];
+    data.set(marks ? [marks.stepMetres, marks.majorEvery, scales.length, 1] : [0.01, 5, 0, 0], viewAt + 8);
+    scales.forEach((scale, i) =>
+      data.set([scale.xMetres, scale.labelSide === 'left' ? -1 : 1], viewAt + 12 + 2 * i),
+    );
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {

@@ -1,0 +1,96 @@
+<meta charset="utf-8">
+<title>Water APIC 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a lab you can play in
+   IDEA the aquarium itself: water, glass, oak table, LED light at night
+   PICTURE the night LED pool, full bleed, title in its dark top-left sky
+   COLOUR deep water #0f4c63, pale water #e6f4f8, oak #b98552 accent, LED cyan #5fe3e0 on the night band
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: picture band, three facts in columns, requirements line, filter bar, grid. phone: band, facts stacked, chips wrap, one column */
+:root{color-scheme:light dark;--bg:light-dark(#f2f8fa,#071a22);--ink:light-dark(#0c2430,#e3f1f6);--mute:light-dark(#46606b,#9fb9c3);--card:light-dark(#ffffff,#0e2a36);--edge:light-dark(#cfe2e9,#1d4252);--chip:light-dark(#e3eef2,#12313d);--water:#0f4c63;--oak:#b98552}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px),calc((100% - 1120px) / 2));padding-right:max(5vw,16px,env(safe-area-inset-right,0px),calc((100% - 1120px) / 2))}
+.hero{position:relative;min-height:clamp(420px,70vh,700px);display:flex;align-items:flex-start;color:#fff;background:#05080c url("hero.jpg") 58% 15%/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,10,.72) 0%,rgba(3,6,10,0) 48%)}
+.hero>div{position:relative;z-index:1;max-width:640px}
+h1{font-size:clamp(40px,6vw,68px);line-height:1.02;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.hero p{font-size:19px;margin:0 0 20px;max-width:40ch;color:#e3f1f6}
+.go{display:inline-flex;align-items:center;gap:10px;background:#e6f4f8;color:#0c2430;font-weight:800;padding:14px 22px;border-radius:999px;text-decoration:none;font-size:17px}
+.go:hover,.go:focus-visible{background:#fff;outline:3px solid #5fe3e0;outline-offset:2px}
+.tech{background:#071a22;color:#e3f1f6}
+.tech h2{margin:0 0 4px;color:#fff}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:24px 36px;padding-top:16px}
+.fact b{display:block;font-size:clamp(30px,3.6vw,42px);line-height:1.05;font-weight:800;letter-spacing:-.02em;color:#5fe3e0;white-space:nowrap}
+.fact h3{margin:6px 0 4px;font-size:18px}
+.fact p{margin:0;color:#b4cbd3;font-size:15px}
+h2{font-size:26px;letter-spacing:-.01em;margin:0 0 14px;font-weight:800}
+.filters{background:var(--bg);border-bottom:1px solid var(--edge);padding-block:12px;display:grid;gap:8px}
+@media (min-width:760px){.filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:2}}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row>span{font-size:14px;color:var(--mute);margin-right:4px;min-width:5.5em}
+.chip{font:600 14px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--edge);border-radius:999px;padding:7px 13px;min-height:36px;cursor:pointer}
+.chip:hover{border-color:var(--oak)}
+.chip[aria-pressed=true]{background:var(--water);border-color:var(--water);color:#fff}
+.search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search input{font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:8px 12px;width:min(100%,22em)}
+.count{font-size:14px;color:var(--mute)}
+.reset{font:600 14px Figtree,system-ui,sans-serif;background:none;border:0;color:var(--water);text-decoration:underline;cursor:pointer;padding:8px 4px}
+:root[data-theme=dark] .reset{color:#5fe3e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .reset{color:#5fe3e0}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--edge);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink)}
+.card:hover,.card:focus-visible{border-color:var(--oak);outline:none}
+.card img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block;background:#0f4c63}
+.card .t{font-weight:700;padding:10px 14px 2px}.card .s{font-size:14px;color:var(--mute);padding:0 14px 14px}
+.empty{color:var(--mute)}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--edge)}
+</style>
+<header class="band hero"><div>
+<h1>Water — APIC 3D</h1>
+<p>Une simulation d’eau en 3D. Jouez avec la physique et la gravité !</p>
+<a class="go" href="app/index.html">Ouvrir l’atelier</a>
+</div></header>
+<section class="band tech" aria-labelledby="tech-h">
+<h2 id="tech-h">Comment c’est fait</h2>
+<div class="facts">
+<div class="fact"><b>65 536</b><h3>particules, méthode APIC</h3><p>À chaque pas, les particules confient leur vitesse à une grille 3D qui calcule la pression, puis la reprennent corrigée : l’eau reste incompressible. APIC (Affine Particle-In-Cell) garde les tourbillons que les méthodes plus anciennes effacent.</p></div>
+<div class="fact"><b>0 polygone</b><h3>pour l’eau, le bac et la table</h3><p>Rien n’est maillé : chaque pixel lance un rayon dans l’eau et calcule réfraction, reflets, absorption et caustiques. Seul le robinet chromé est un modèle 3D.</p></div>
+<div class="fact"><b>WebGPU</b><h3>tout sur la carte graphique</h3><p>Simulation et image tournent dans le navigateur, sans serveur ni installation. Le calcul est déterministe : revenir en arrière rejoue exactement les mêmes pas.</p></div>
+</div></section>
+<section class="band" style="padding-bottom:0"><h2 id="list-h" style="margin:0">Les {{COUNT}} expériences</h2></section>
+<div class="band filters" role="search" aria-label="Filtrer les expériences">
+<div class="row"><span>Thème</span><button type="button" class="chip" data-g="T1" aria-pressed="false">Premiers gestes</button><button type="button" class="chip" data-g="T2" aria-pressed="false">Gravité et lumière</button><button type="button" class="chip" data-g="T3" aria-pressed="false">Mélanges</button><button type="button" class="chip" data-g="T4" aria-pressed="false">Classiques de physique</button><button type="button" class="chip" data-g="T5" aria-pressed="false">Résonances et orbites</button><button type="button" class="chip" data-g="T6" aria-pressed="false">Grandes scènes</button></div>
+<div class="row"><span>Geste</span><button type="button" class="chip" data-f="gravity" aria-pressed="false">Gravité</button><button type="button" class="chip" data-f="pour" aria-pressed="false">Verser et mélanger</button><button type="button" class="chip" data-f="objects" aria-pressed="false">Objets</button><button type="button" class="chip" data-f="waves" aria-pressed="false">Vagues et forces</button><button type="button" class="chip" data-f="light" aria-pressed="false">Lumière</button></div>
+<div class="search"><input id="q" type="search" placeholder="Chercher : miel, canard, marée…" aria-label="Chercher une expérience"><span class="count" id="count" aria-live="polite">{{COUNT}} expériences</span><button type="button" class="reset" id="reset" hidden>Tout afficher</button></div>
+</div>
+<section class="band" aria-labelledby="list-h"><div class="grid" id="grid">{{CARDS}}</div><p class="empty" id="empty" hidden>Aucune expérience ne correspond. Retirez un filtre.</p></section>
+<footer class="band">Version de démonstration du {{DATE}}. Les valeurs physiques (densités, viscosités) viennent de sources citées dans l’app.</footer>
+<script>
+{
+  const cards = [...document.querySelectorAll('#grid .card')];
+  const chips = [...document.querySelectorAll('.chip')];
+  const q = document.getElementById('q'), count = document.getElementById('count'), reset = document.getElementById('reset'), empty = document.getElementById('empty');
+  const on = (k) => chips.filter((c) => c.dataset[k] && c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset[k]);
+  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const apply = () => {
+    const g = on('g'), f = on('f'), t = norm(q.value.trim());
+    let shown = 0;
+    for (const c of cards) {
+      const fam = c.dataset.f.split(' ');
+      const ok = (!g.length || g.includes(c.dataset.g)) && (!f.length || f.some((x) => fam.includes(x))) && (!t || norm(c.dataset.t).includes(t));
+      c.hidden = !ok; if (ok) shown++;
+    }
+    count.textContent = shown + (shown > 1 ? ' expériences' : ' expérience');
+    empty.hidden = shown > 0;
+    reset.hidden = !(g.length || f.length || t);
+  };
+  chips.forEach((c) => c.addEventListener('click', () => { c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); apply(); }));
+  q.addEventListener('input', apply);
+  reset.addEventListener('click', () => { chips.forEach((c) => c.setAttribute('aria-pressed', 'false')); q.value = ''; apply(); });
+}
+</script>

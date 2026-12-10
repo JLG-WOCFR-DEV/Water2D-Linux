@@ -12,7 +12,13 @@ import {
   type V3,
 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
-import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
+import {
+  MAX_JETS,
+  WaterRenderer,
+  tankToRoom,
+  type LevelMarksSpec,
+  type WaterLook,
+} from '../render/core/WaterRenderer';
 import { fetchTapVertices, tapPlacement } from '../render/core/tap/Tap';
 import {
   browserStorage,
@@ -103,6 +109,19 @@ import {
 import { APIC_RUNTIME_CAPABILITIES } from './apicCapabilities';
 export { APIC_RUNTIME_CAPABILITIES };
 const BODY_POLL_MS = 120;
+/** O3: the scene's own scales, else one 3 cm inside each end of the tank, numbered towards the middle. */
+export function levelMarksFor(scene: SceneDoc4): LevelMarksSpec {
+  if (scene.world.levelMarks) return scene.world.levelMarks;
+  const { min, max } = scene.tank.bounds;
+  return {
+    stepMetres: 0.01,
+    majorEvery: 5,
+    scales: [
+      { xMetres: min[0] + 0.03, labelSide: 'right' },
+      { xMetres: max[0] - 0.03, labelSide: 'left' },
+    ],
+  };
+}
 /** Water refractive index of the renderer (water/*.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
 /**
@@ -195,7 +214,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
   private activeTier: LiquidTier = 'default';
-  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false };
+  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false, levelMarks: false };
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
     splashes: true,
@@ -482,6 +501,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       applyLight(renderer, this.lightSpec);
       renderer.diorama = this.viewSpec.diorama || renderer.deskFloor; // the desk scene has no tank to draw
       renderer.vizMode = this.viewSpec.viz;
+      if (this.options.scene.world.levelMarks) this.viewSpec = { ...this.viewSpec, levelMarks: true };
+      renderer.levelMarks = this.viewSpec.levelMarks ? levelMarksFor(this.options.scene) : null;
       this.graphicsSpec = {
         caustics: renderer.caustics,
         splashes: renderer.splashes,
@@ -511,6 +532,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       await device.queue.onSubmittedWorkDone();
       if (this.disposed || this.status().phase === 'fault') return;
       this.setProgress({ stage: 'ready', fraction: 1 });
+      // O3: water left alone settles after a while (apic/calm.ts); `?calm=0` keeps it live, for comparison.
+      created.value.setCalm(new URLSearchParams(location.search).get('calm') !== '0');
       const rewind = created.value.enableRewind();
       this.publish({
         phase: 'ready',
@@ -1295,16 +1318,23 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const diorama = view.diorama ?? this.viewSpec.diorama;
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
     const noclip = view.noclip ?? this.viewSpec.noclip;
-    this.viewSpec = { diorama, viz, noclip };
+    const levelMarks = (view.levelMarks ?? this.viewSpec.levelMarks) && this.canShowLevelMarks;
+    this.viewSpec = { diorama, viz, noclip, levelMarks };
     if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
     this.camera.setNoclip(noclip);
     if (this.renderer) {
       this.renderer.diorama = diorama || this.renderer.deskFloor;
       this.renderer.vizMode = viz;
+      this.renderer.levelMarks = levelMarks ? levelMarksFor(this.options.scene) : null;
     }
   }
   view(): Required<ViewSpec> {
     return this.viewSpec;
+  }
+  /** O3: graduations need flat front and back panes: not the bowl, nor the desk, whose aquarium is made of colliders. */
+  get canShowLevelMarks(): boolean {
+    const world = this.options.scene.world;
+    return world.tankShape !== 'sphere' && world.surface !== 'desk';
   }
   get canResizeBox(): boolean {
     const s = this.options.scene;

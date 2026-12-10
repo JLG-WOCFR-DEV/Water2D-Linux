@@ -17,12 +17,22 @@ export interface SceneWorld {
   readonly overflow?: boolean;
   /** Bocal rond: the water lives in the sphere inscribed in the (cubic) tank bounds, closed; omitted: the box itself. */
   readonly tankShape?: 'sphere';
+  /** O3: graduations on the front and back panes, shown at load (View menu); omitted: hidden until asked for. */
+  readonly levelMarks?: LevelMarks;
   /** Desk: the world's floor is the table and no tank is drawn around the world; the aquarium is made of colliders. */
   readonly surface?: 'desk';
   /** Colliders drawn as glass walls (the desk aquarium) instead of opaque blocks. */
   readonly glassColliderIds?: readonly string[];
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
+}
+
+/** O3: one tick per step from the tank floor, numbered in centimetres every `majorEvery` steps, on up to four scales. */
+export interface LevelMarks {
+  readonly stepMetres: number;
+  readonly majorEvery: number;
+  /** Where each scale's ticks stand along the pane (tank frame, x) and on which side its numbers go. */
+  readonly scales: readonly { readonly xMetres: number; readonly labelSide: 'left' | 'right' }[];
 }
 
 /** Persistent prescribed external force, independent of the gesture or display frame rate. */

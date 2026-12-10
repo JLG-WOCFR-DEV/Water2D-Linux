@@ -398,6 +398,20 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         exteriorColliderIds: list(id),
         ...(Object.hasOwn(record(value, path), 'overflow') ? { overflow: boolean } : {}),
         ...(Object.hasOwn(record(value, path), 'tankShape') ? { tankShape: literal('sphere') } : {}),
+        ...(Object.hasOwn(record(value, path), 'levelMarks')
+          ? {
+              levelMarks: (marks: unknown, p: string) => {
+                const checked = shape(marks, p, {
+                  stepMetres: bounded(0.002, 0.1),
+                  majorEvery: bounded(1, 20),
+                  scales: list((scale, q) => {
+                    shape(scale, q, { xMetres: bounded(-10, 10), labelSide: literal('left', 'right') });
+                  }, 4),
+                });
+                if (!Number.isInteger(checked.majorEvery)) fail(`${p}.majorEvery`, 'expected an integer');
+              },
+            }
+          : {}),
         ...(Object.hasOwn(record(value, path), 'surface') ? { surface: literal('desk') } : {}),
         ...(Object.hasOwn(record(value, path), 'glassColliderIds') ? { glassColliderIds: list(id) } : {}),
       });

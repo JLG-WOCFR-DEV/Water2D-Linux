@@ -552,7 +552,16 @@ export function LiquidWorkshop({
       : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
-  const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water', noclip: false });
+  const [view, setView] = useState<Required<ViewSpec>>({
+    diorama: false,
+    viz: 'water',
+    noclip: false,
+    levelMarks: scene.world.levelMarks !== undefined,
+  });
+  // O3: each scene opens with its own choice of graduations (Vases communicants, Torricelli: shown).
+  useEffect(() => {
+    setView((prev) => ({ ...prev, levelMarks: scene.world.levelMarks !== undefined }));
+  }, [scene.id]);
   const [box, setBox] = useState<Required<BoxBoundsSpec>>({ widthFraction: 1, depthFraction: 1 });
   const [graphics, setGraphics] = useState<Required<GraphicsSpec>>(() => {
     const saved = readGraphicsPreference();
@@ -2190,6 +2199,7 @@ export function LiquidWorkshop({
         h(ViewMenu, {
           view,
           box,
+          canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
           canResizeBox: runtime?.canResizeBox ?? false,
           canOpenTop:
             scene.world.tankTopBoundary === 'open' && (status?.capabilities ?? []).includes('overflow'),

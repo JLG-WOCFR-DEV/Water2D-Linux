@@ -33,7 +33,7 @@ describe('communicating vessels', () => {
     }
   });
 
-  it('starts the two branches 10.5 cm apart, joined by a 1.6 cm hole, and settles them at 10.8 cm', () => {
+  it('starts the two branches 10.5 cm apart, joined by a 3.2 x 1.6 cm hole, and settles them at 10.8 cm', () => {
     expect(VASES_LEVELS.left - VASES_LEVELS.right).toBeCloseTo(0.1046, 3);
     expect(VASES_LEVELS.rest).toBeCloseTo(0.1077, 3);
     expect(VASES_LEVELS.hole).toBeCloseTo(0.016, 9);

@@ -72,14 +72,28 @@ export const torricelliScene = {
   id: 'jets-torricelli',
   title: 'Jets de Torricelli',
   tank: { bounds: tank, wallThicknessMetres: 0.005 },
-  world: { ...damBreakScene.world, bounds: tank, tankTopBoundary: 'closed' },
+  // O3: a scale on the reservoir beside the drilled wall: the depth of each hole under the surface reads off it.
+  world: {
+    ...damBreakScene.world,
+    bounds: tank,
+    tankTopBoundary: 'closed',
+    levelMarks: {
+      stepMetres: 0.01,
+      majorEvery: 5,
+      scales: [{ xMetres: wallMin - 0.012, labelSide: 'left' }],
+    },
+  },
   cameras: [{ ...damBreakScene.cameras[0], position: [0.05, 0.2, 0.7] }],
   colliders: [
     box('paroi-arriere', [wallMin, 0, -half.z], [wallMax, WALL_TOP_CELLS * DX, -holeWidth / 2]),
     box('paroi-avant', [wallMin, 0, holeWidth / 2], [wallMax, WALL_TOP_CELLS * DX, half.z]),
     ...column,
   ],
-  emitters: [spout('bec-1', -half.x + 0.025), spout('bec-2', -half.x + reservoir / 2), spout('bec-3', wallMin - 0.025)],
+  emitters: [
+    spout('bec-1', -half.x + 0.025),
+    spout('bec-2', -half.x + reservoir / 2),
+    spout('bec-3', wallMin - 0.025),
+  ],
   drains: [
     {
       id: 'bonde',

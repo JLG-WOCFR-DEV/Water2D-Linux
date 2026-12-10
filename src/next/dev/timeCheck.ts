@@ -67,6 +67,52 @@ export async function fullParticleHash(device: GPUDevice, sim: ApicSim3d): Promi
     staging.destroy();
   }
 }
+/**
+ * O3 (apic/calm.ts): water calming after its last action replays bit for bit after a rewind, whatever the batch sizes.
+ * Last action at tick 397 (a pour stopped); the calm starts 12 s later (tick 1837) and is full 8 s after (tick 2797).
+ * The rewind lands at tick 2237, mid-ramp, and the replay runs in batches of 10 then 7 instead of 13 and 11.
+ */
+export async function calmRewindCheck(device: GPUDevice, tier: ApicTier) {
+  const sim = await make(device, productBaseScene(), tier);
+  try {
+    sim.setCalm(true);
+    take(sim.enableRewind());
+    take(sim.impulse([0, 0.1, 0], 0.12, [0.7, 0.2, 0]));
+    await advance(device, sim, 300);
+    const tap = take(
+      sim.pour({ materialId: 'eau-salee', positionMetres: [-0.1, 0.3, 0], rateLitresPerSecond: 0.05 }),
+    );
+    await advance(device, sim, 97);
+    take(sim.stopPour(tap));
+    await advance(device, sim, 2200, 13);
+    const rampAmount = sim.calmAmount;
+    await advance(device, sim, 600, 11);
+    const calmAmount = sim.calmAmount;
+    const before = {
+      ...(await fingerprints(await sim.snapshot())),
+      fullParticleBuffer: await fullParticleHash(device, sim),
+    };
+    take(sim.rewind(8));
+    const targetTick = sim.completedTicks;
+    await advance(device, sim, 960, 7);
+    const after = {
+      ...(await fingerprints(await sim.snapshot())),
+      fullParticleBuffer: await fullParticleHash(device, sim),
+    };
+    const equal = JSON.stringify(before) === JSON.stringify(after);
+    return {
+      passed: equal && targetTick === 2237 && rampAmount > 0 && rampAmount < 1 && calmAmount === 1,
+      equal,
+      targetTick,
+      rampAmount,
+      calmAmount,
+      before,
+      after,
+    };
+  } finally {
+    sim.dispose();
+  }
+}
 export async function rewindCheck(device: GPUDevice, tier: ApicTier) {
   const sim = await make(device, productBaseScene(), tier);
   try {

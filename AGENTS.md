@@ -10,7 +10,12 @@
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
-- **À faire maintenant : O1** ([journal](docs/refonte-2026-10/journal/O1.md)). Verdict de l'utilisateur attendu sur la
+- **En cours : O3** ([journal](docs/refonte-2026-10/journal/O3.md), 10 décembre). En ligne = l'artefact claude.ai
+  « Water APIC 3D » (décision de l'utilisateur), construit par `node scripts/build-artifact.mjs` et publié par l'outil
+  Artifact. L'eau laissée seule se calme (`apic/calm.ts` : 12 s sans action, puis FLIP effacé et vitesses amorties en
+  8 s ; déterministe au retour arrière ; produit seulement, `?calm=0` le coupe, les bancs `apicCheck` le laissent
+  coupé). Graduations sur les vitres (`world.levelMarks`, menu Vue). Reste : appareils réels, paquet scindé, README.
+- **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la
   [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html), une page qui remplace celles du 1er et du
   10 novembre : l'image, HydroFX, les expériences et couches arrivées depuis le 11 novembre, l'interface ; captures à
   instant simulé fixe et clips (`scripts/review-bench.mjs`). Ensuite : retirer, retoucher, refaire les vignettes.
@@ -56,7 +61,7 @@
   glisser, pression interpolée à côté de ρgh (834 contre 835 Pa à 8,5 cm dans le bac au repos). Vue → « Aquarium
   ouvert » : l'eau qui passe le bord sort du bac et est comptée. Non mesuré sur le M4. À juger par l'utilisateur.
 - **Vases communicants, Jets de Torricelli** (10 décembre) : 39ᵉ et 40ᵉ expériences (T6, 65 k). Deux branches reliées
-  par un trou de 1,6 cm se mettent de niveau en une quinzaine de secondes (sonde : 437 contre 436 Pa à même profondeur) ;
+  par un trou de 3,2 × 1,6 cm se mettent de niveau en une dizaine de secondes (1,6 cm carré : une minute, O3) ;
   un réservoir percé de trois trous de 2,4 × 3,6 cm, recyclé par une bonde et trois becs. Les jets sortent à 0,88, 0,67
   et 0,40 m/s, environ 55 % de √(2gh) dans le bon ordre, le jet du milieu porte le plus loin. Un instantané de
   particules (`sim.snapshot()`) est dépaqueté à 20 flottants par particule, pas 16. Non mesuré sur le M4, cadence non

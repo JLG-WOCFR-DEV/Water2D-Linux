@@ -68,6 +68,8 @@ export interface ViewMenuProps {
   readonly view: Required<ViewSpec>;
   readonly box?: Required<BoxBoundsSpec>;
   readonly canResizeBox?: boolean;
+  /** O3: flat front and back panes to put graduations on. */
+  readonly canShowLevelMarks?: boolean;
   readonly canOpenTop?: boolean;
   readonly overflowOpen?: boolean;
   readonly disabled: boolean;
@@ -82,6 +84,7 @@ export function ViewMenu({
   view,
   box,
   canResizeBox = false,
+  canShowLevelMarks = false,
   canOpenTop = false,
   overflowOpen = false,
   disabled,
@@ -161,6 +164,21 @@ export function ViewMenu({
             checked: overflowOpen,
             disabled,
             onChange: onOverflowChange,
+          }),
+        ),
+      canShowLevelMarks &&
+        h(
+          'div',
+          { class: 'liquid-view-row' },
+          h(Switch, {
+            label: say('Graduations', 'Level marks'),
+            help: say(
+              'Un trait par centimètre sur la vitre, numéroté tous les 5 cm depuis le fond.',
+              'A tick per centimetre on the glass, numbered every 5 cm from the floor.',
+            ),
+            checked: view.levelMarks,
+            disabled,
+            onChange: (checked) => onChange({ ...view, levelMarks: checked }),
           }),
         ),
       h(

@@ -137,6 +137,8 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
         await loadBakedBodies(),
       ),
     );
+    // O3: the workshop calms water left alone (apic/calm.ts); the campaign measures the product, `calm=0` aside.
+    sim.setCalm(params.get('calm') !== '0');
     // A1 `opening`: the unmodified scene and the experience's opening alone (the free workshop shows the challenges of
     // « Le bac au repos », so its opening is checked on them); it must give no star.
     const opening = mode === 'opening' ? (OPENINGS[id === 'calme' ? 'atelier' : id] ?? []) : [];

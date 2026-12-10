@@ -38,3 +38,56 @@ fn dielectricFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
   let r0 = pow((n1 - n2) / (n1 + n2), 2.0);
   return r0 + (1.0 - r0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
 }
+
+// O3 level marks: dark enamel ticks fired onto the front and back panes, as on a measuring jug, one per stepMetres
+// (F.levelMarks.x) from the floor, longer every n-th (F.levelMarks.y) and numbered there in centimetres. Each scale
+// stands at an x of the tank frame (F.levelScales). Coverage in [0, 1] at a point of the outer glass whose outward
+// normal is n; the ticks keep at least about a pixel's width at any distance.
+fn levelMarkCoverage(p: vec3f, n: vec3f) -> f32 {
+  if (F.levelMarks.w < 0.5 || abs(n.z) < 0.5 || diorama() || bowl()) { return 0.0; }
+  let h = p.y - F.tankMin.y;
+  let stepM = F.levelMarks.x;
+  let k = round(h / stepM);
+  if (k < 1.0 || k * stepM > F.tankMax.y - F.tankMin.y - 0.002) { return 0.0; }
+  let px = max(distance(p, F.eye.xyz) * 2.0 * F.invProj[1][1] * F.viewport.w, 1e-5);
+  let v = h - k * stepM;
+  let major = (u32(k) % u32(max(F.levelMarks.y, 1.0))) == 0u;
+  let halfLength = select(0.003, 0.0065, major);
+  let line = max(0.00035, 0.5 * px);
+  let facing = sign(n.z); // seen from behind, the scale reads the right way round as well
+  var coverage = 0.0;
+  for (var i = 0u; i < u32(F.levelMarks.z); i++) {
+    let scale = F.levelScales[i / 2u];
+    let odd = (i & 1u) == 1u;
+    let u = facing * (p.x - select(scale.x, scale.z, odd));
+    let tick = (1.0 - smoothstep(line, line + px, abs(v))) * (1.0 - smoothstep(halfLength, halfLength + px, abs(u)));
+    coverage = max(coverage, tick);
+    if (major) {
+      let side = facing * select(scale.y, scale.w, odd);
+      coverage = max(coverage, levelLabel(u, v, side, halfLength, u32(round(k * stepM * 100.0))));
+    }
+  }
+  return coverage;
+}
+// A number of centimetres in a 3 x 5 pixel font, beside a tick (u along the pane, v up from the tick, metres).
+fn levelLabel(u: f32, v: f32, side: f32, halfLength: f32, value: u32) -> f32 {
+  let glyphs = array<u32, 10>(0x7B6Fu, 0x2C97u, 0x73E7u, 0x73CFu, 0x5BC9u, 0x79CFu, 0x79EFu, 0x7249u, 0x7BEFu, 0x7BCFu);
+  let pixel = 0.0013;
+  let gap = 0.0022;
+  var digits = 1u;
+  if (value >= 10u) { digits = 2u; }
+  if (value >= 100u) { digits = 3u; }
+  let width = (4.0 * f32(digits) - 1.0) * pixel;
+  var lx = u - (halfLength + gap);
+  if (side < 0.0) { lx = u + halfLength + gap + width; }
+  let ly = 2.5 * pixel - v;
+  if (lx < 0.0 || lx >= width || ly < 0.0 || ly >= 5.0 * pixel) { return 0.0; }
+  let d = u32(lx / (4.0 * pixel));
+  let cx = lx - f32(d) * 4.0 * pixel;
+  if (cx >= 3.0 * pixel) { return 0.0; }
+  var digit = value;
+  for (var j = d + 1u; j < digits; j++) { digit = digit / 10u; }
+  digit = digit % 10u;
+  let bit = 14u - (u32(ly / pixel) * 3u + u32(cx / pixel));
+  return f32((glyphs[digit] >> bit) & 1u);
+}

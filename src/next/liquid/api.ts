@@ -242,6 +242,8 @@ export interface ViewSpec {
   readonly viz?: PhysicsVizMode;
   /** No clip: the camera crosses the glass and the water; zooming in past its nearest distance flies on. */
   readonly noclip?: boolean;
+  /** O3: graduations on the glass, every centimetre from the floor (the scene's own scales, else one at each end). */
+  readonly levelMarks?: boolean;
 }
 export interface BoxBoundsSpec {
   /** Right-wall piston width fraction in [0.42, 1.0]; left wall stays fixed. */

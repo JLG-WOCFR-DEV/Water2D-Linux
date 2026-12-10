@@ -53,6 +53,7 @@ import {
   stepResizableBox,
   type BoxFractions,
 } from './resizableBox';
+import { calmFactors, LIVE, type CalmFactors } from './calm';
 import {
   DEFAULT_TIER,
   PARTICLES_PER_CELL,
@@ -76,7 +77,10 @@ export type { DyeVolumeView } from './MatterTransport';
  */
 export const QUANTUM_SECONDS = 1 / 120;
 export { PARTICLE_STRIDE_BYTES } from './particleLayout';
-const PARAM_BYTES = 9 * 16;
+const PARAM_BYTES = 10 * 16;
+/** O3: quanta whose calm factors one batch can upload (calm.ts); the emission batch has the same bound. */
+const MAX_CALM_QUANTA = 8192;
+const CALM_OFFSET_BYTES = 9 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
 const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
 const MATTER_ENTRIES = ['applyImpulses', 'g2p'];
@@ -245,6 +249,8 @@ type ControlState = {
   impulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[];
   waveMaker: WaveMakerState | null;
   band?: { active: boolean; disabled: boolean };
+  /** O3: tick of the last action on the water (calm.ts); absent in older snapshots. */
+  lastActivityTick?: number;
 };
 type RewindState = {
   control: ControlState;
@@ -304,6 +310,12 @@ export class ApicSim3d {
   private liveTank: Aabb;
   private readonly waveMakerBuffer: GPUBuffer;
   private readonly waveMakerUpload: GPUBuffer;
+  /** O3 (calm.ts): per-quantum calm factors of a batch, copied into the params before each quantum. */
+  private readonly calmUpload: GPUBuffer;
+  private lastActivityTick = 0;
+  /** Off by default: the validation benches measure free decay; the product runtime turns it on (runtime.ts). */
+  private calmEnabled = false;
+  private calmNow: CalmFactors = LIVE;
   private pendingDeltaOmega = 0;
   private readonly bodyBuffer: GPUBuffer;
   private readonly bodyForceBuffer: GPUBuffer;
@@ -571,6 +583,11 @@ export class ApicSim3d {
     this.waveMakerUpload = device.createBuffer({
       label: 'apic piston substeps',
       size: MAX_MOTION_SUBSTEPS * WAVE_MAKER_BYTES,
+      usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+    });
+    this.calmUpload = device.createBuffer({
+      label: 'apic calm per quantum',
+      size: MAX_CALM_QUANTA * 16,
       usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
     });
     this.bodyBuffer = device.createBuffer({
@@ -1015,6 +1032,7 @@ export class ApicSim3d {
     return this.liveFields;
   }
   setBox(spec: Partial<BoxFractions>): void {
+    this.lastActivityTick = this.ticks; // moving a wall is an action on the water (calm.ts)
     const requested = clampBoxFractions({
       widthFraction: spec.widthFraction ?? this.boxTarget.widthFraction,
       depthFraction: spec.depthFraction ?? this.boxTarget.depthFraction,
@@ -1076,6 +1094,7 @@ export class ApicSim3d {
       );
       f.set(this.shapes ? [this.shapes.n, this.shapes.count, this.shapes.extent, 1] : [1, 1, 1, 0], 28);
       f.set(this.liveWallVel, 32);
+      f.set([1, 1, 0, 0], 36); // O3: live water; a calming batch copies its own factors in before each quantum
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -2109,6 +2128,44 @@ export class ApicSim3d {
       if (this.ticks - latest.tick >= this.history.plan.intervalTicks) this.captureCheckpoint(encoder);
     }
   }
+  /**
+   * O3 (calm.ts): the calm of each quantum of a batch. A quantum where something drives the water (a pour or pump, the
+   * tank shaking or spinning, the piston moving, a held object, a wall on its way) counts as an action; the factors
+   * follow from the ticks since the last one. Evaluated per quantum, so batch sizes never change the result.
+   */
+  private calmSchedule(quanta: number, emissions: readonly number[], boxMoving: boolean): CalmFactors[] {
+    const held = this.bodySpecs.some((body) => body?.held === true);
+    const out: CalmFactors[] = [];
+    for (let q = 0; q < quanta; q++) {
+      const tick = this.ticks + q,
+        piston = this.waveMakerClock.at(tick);
+      const driven =
+        held ||
+        boxMoving ||
+        (emissions[q] ?? 0) > 0 ||
+        this.motion.omega !== 0 ||
+        this.motion.active(tick) ||
+        (q === 0 && this.pendingDeltaOmega !== 0) ||
+        (piston !== null &&
+          (piston.mode !== 'pulse' || piston.phase === 'advancing' || piston.phase === 'returning'));
+      if (driven) this.lastActivityTick = tick;
+      out.push(
+        this.calmEnabled
+          ? calmFactors(tick - this.lastActivityTick, this.quantumSeconds, this.dtSubstep)
+          : LIVE,
+      );
+    }
+    return out;
+  }
+  /** O3: lets water left alone settle (the product) or keeps it live forever (default, as validation benches need). */
+  setCalm(enabled: boolean): void {
+    this.calmEnabled = enabled;
+  }
+  /** O3: how calm the water is at the last simulated quantum, 0 (live) to 1 (fully calmed). */
+  get calmAmount(): number {
+    return this.calmNow.amount;
+  }
+
   private encodeBatch(encoder: GPUCommandEncoder, quanta: number): void {
     if (this.disposed) throw new Error('ApicSim3d disposed');
     if (quanta === 0) return; // no completed time: keep queued impulses and the pending change of frame
@@ -2166,6 +2223,9 @@ export class ApicSim3d {
       );
       this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
     }
+    const boxMoving =
+      this.boxCurrent.widthFraction !== this.boxTarget.widthFraction ||
+      this.boxCurrent.depthFraction !== this.boxTarget.depthFraction;
     const boxStep = stepResizableBox(
       this.layout,
       this.boxCurrent,
@@ -2178,6 +2238,15 @@ export class ApicSim3d {
     this.liveWallVel = boxStep.wallVel;
     this.liveTank = boxStep.tankBounds;
     this.writeParams(impulses.length);
+    const calm = this.calmSchedule(quanta, emissions, boxMoving);
+    const calming = calm.some((factors) => factors.amount > 0);
+    if (calming) {
+      if (quanta > MAX_CALM_QUANTA) throw new Error('Calm batch exceeds 8192 quanta');
+      const data = new Float32Array(quanta * 4);
+      calm.forEach((factors, q) => data.set([factors.keep, factors.flipScale, factors.amount, 0], q * 4));
+      this.device.queue.writeBuffer(this.calmUpload, 0, data);
+    }
+    this.calmNow = calm[quanta - 1];
     if (this.fixedNear && !this.fixedNearReady) {
       const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
         d = this.layout.dims;
@@ -2201,6 +2270,9 @@ export class ApicSim3d {
         if (this.matter.salinity) this.matter.gather(encoder);
       }
       const motionActive = this.motion.active(this.ticks) || (q === 0 && this.pendingDeltaOmega !== 0);
+      if (calming)
+        for (const params of this.params)
+          encoder.copyBufferToBuffer(this.calmUpload, q * 16, params, CALM_OFFSET_BYTES, 16);
       for (let s = 0; s < this.tier.substepsPerQuantum; s++) {
         if (this.materials.physics) this.materials.gather(encoder);
         if (s > 0 && this.matter.salinity) this.matter.gather(encoder);
@@ -2308,7 +2380,9 @@ export class ApicSim3d {
           this.surfaceTension.encode(encoder);
         }
         // Not in a tank set spinning or salted after loading either (the scene-level opt-out in `create` covers the rest).
-        if (this.motion.omega === 0 && !this.matter.salinity) this.vorticity?.encode(dispatch);
+        // Nor in calming water: confinement feeds the very eddies the calm is there to let die (calm.ts).
+        if (this.motion.omega === 0 && !this.matter.salinity && calm[q].amount === 0)
+          this.vorticity?.encode(dispatch);
         if (this.materials.physics) {
           run('cells', 'cells', cellGroups); // viscosity needs the liquid mask; faces just reset it
           shared.pass?.end();
@@ -3212,6 +3286,7 @@ export class ApicSim3d {
       impulses: this.pendingImpulses,
       waveMaker: this.waveMakerClock.save(),
       ...(this.band ? { band: this.band.state() } : {}),
+      lastActivityTick: this.lastActivityTick,
     });
   }
   private restoreControls(control: ControlState): void {
@@ -3229,6 +3304,7 @@ export class ApicSim3d {
     this.device.queue.writeBuffer(this.gravityFieldBuffer, 0, fields);
     this.band?.restore(control.band);
     this.pendingImpulses = structuredClone(control.impulses);
+    this.lastActivityTick = control.lastActivityTick ?? this.ticks;
     this.writeParams(0);
   }
   private rewindSources(): GPUBuffer[] {
@@ -3322,6 +3398,7 @@ export class ApicSim3d {
     h.journal.prune(h.points[0].sequence);
   }
   private record(command: PhysicsCommand): Result<void> {
+    this.lastActivityTick = this.ticks; // every physical command is an action on the water, replayed or not (calm.ts)
     const h = this.history;
     if (!h || this.replaying) return success(undefined);
     if (!h.journal.canAppend(command, this.ticks < h.head ? this.ticks : Infinity))
@@ -3336,6 +3413,7 @@ export class ApicSim3d {
     return h.journal.append(this.ticks, command);
   }
   private applyCommand(command: PhysicsCommand): void {
+    this.lastActivityTick = this.ticks; // replayed object commands do not pass through `record` (calm.ts)
     let result: Result<unknown> = success(undefined);
     switch (command.kind) {
       case 'body':

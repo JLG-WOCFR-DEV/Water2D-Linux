@@ -14,6 +14,7 @@ struct Params {
   flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
   shapes: vec4f,   // baked shape field: cells per axis, shape count, extent (radius units), loaded (1/0)
   wallVel: vec4f,  // resizable box wall speeds (cells/s): hi.x, lo.z, hi.z, active (1/0)
+  calm: vec4f,     // O3 (calm.ts): velocity kept per substep, FLIP scale, calm amount, unused; (1, 1, 0, 0) live
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
 struct Body {
@@ -966,7 +967,7 @@ fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
 }
 fn g2pParticle(index: u32) {
   var p = loadParticle(index);
-  let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
+  let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz)))) * P.calm.y;
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var slipLo = vec3i(0); var slipHi = vec3i(0);
@@ -1020,6 +1021,9 @@ fn g2pParticle(index: u32) {
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
     if (total > 1e-6) { v[a] = sum / total + flip * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
+  // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
+  v *= P.calm.x;
+  rows[0] *= P.calm.x; rows[1] *= P.calm.x; rows[2] *= P.calm.x;
   // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
   let speed = length(v);
   if (speed > P.solver.y) { v *= P.solver.y / speed; }

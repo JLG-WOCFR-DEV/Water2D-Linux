@@ -36,8 +36,7 @@ it('leaves rotating tanks and salt water unconfined, where the shear is the meas
     'if ((scene.tankMotion?.rotationRadiansPerSecond ?? 0) !== 0 || matterConfig(scene).salinity)',
   );
   expect(solver).toContain('tier = { ...tier, vorticityConfinement: 0 };');
-  // Nor a tank set spinning, or salted, after it was loaded.
-  expect(solver).toContain(
-    'if (this.motion.omega === 0 && !this.matter.salinity) this.vorticity?.encode(dispatch);',
-  );
+  // Nor a tank set spinning, or salted, after it was loaded; nor calming water (O3, calm.ts).
+  expect(solver).toContain('if (this.motion.omega === 0 && !this.matter.salinity && calm[q].amount === 0)');
+  expect(solver).toContain('this.vorticity?.encode(dispatch);');
 });

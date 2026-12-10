@@ -63,6 +63,8 @@ struct Frame {
   waterLights: array<vec4f, 18>, // up to 6 submersible LEDs/neons x 3 vec4f (pos+kind, axis+size, colour+intensity)
   viewFlags: vec4f,              // x: diorama (1 = glass-free water), y: vizMode (0 water, 1 pressure, 2 velocity, 3 forces, 4 vorticity), z: vizOpacity, w: simTime (s)
   pressureDims: vec4f,           // Lot 1: solver pressure volume, cells per axis (origin, cell size: F.particle); w = 1 when bound
+  levelMarks: vec4f,             // O3 level marks on the front and back panes: step (m), major every n steps, scale count, shown (1/0)
+  levelScales: array<vec4f, 2>,  // per scale: x of its ticks (tank frame, m), label side (+1 towards +x, -1 towards -x); two per vec4
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

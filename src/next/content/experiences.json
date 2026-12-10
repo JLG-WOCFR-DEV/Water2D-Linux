@@ -1489,8 +1489,8 @@
       ],
       "science": {
         "text": {
-          "fr": "Une cloison coupe le bac en deux branches, reliées par un trou carré de 1,6 cm au pied de la cloison. La branche de gauche part de 16 cm d’eau, celle de droite de 5,5 cm. Au fond, la pression vaut ρgh : elle est plus forte sous la colonne la plus haute et pousse l’eau par le trou jusqu’à ce que les deux surfaces soient à la même hauteur, 10,8 cm. Avec la sonde de pression du menu Vue, la même profondeur donne la même pression dans les deux branches.",
-          "en": "A partition cuts the tank into two branches, joined by a 1.6 cm square hole at its foot. The left branch starts with 16 cm of water, the right with 5.5 cm. At the bottom the pressure is ρgh: it is higher under the taller column and pushes water through the hole until both surfaces stand at the same height, 10.8 cm. With the pressure probe of the View menu, the same depth reads the same pressure in both branches."
+          "fr": "Une cloison coupe le bac en deux branches, reliées par un trou de 3,2 cm de large et 1,6 cm de haut au pied de la cloison. La branche de gauche part de 16 cm d’eau, celle de droite de 5,5 cm. Au fond, la pression vaut ρgh : elle est plus forte sous la colonne la plus haute et pousse l’eau par le trou jusqu’à ce que les deux surfaces soient à la même hauteur, 10,8 cm. Avec la sonde de pression du menu Vue, la même profondeur donne la même pression dans les deux branches.",
+          "en": "A partition cuts the tank into two branches, joined by a hole 3.2 cm wide and 1.6 cm high at its foot. The left branch starts with 16 cm of water, the right with 5.5 cm. At the bottom the pressure is ρgh: it is higher under the taller column and pushes water through the hole until both surfaces stand at the same height, 10.8 cm. With the pressure probe of the View menu, the same depth reads the same pressure in both branches."
         },
         "sources": [
           {
