@@ -41,6 +41,11 @@
   pointillé. Défi « Le canard dans le coin » (objet dans une zone, tout ou rien ; sans l'outil saisir), qualifié sur le
   M4 ; 37 puis 31 i/s sur le M4, exception décidée (O2, 9 décembre). Menu Vue :
   « Traverser les vitres (no clip) », le zoom avance à travers le verre jusque dans l'eau. À juger par l'utilisateur.
+- **Qualité haute à 1/60 s et boîte réglable** (10 décembre) : `TIERS.high` avance d'un quantum de 1/60 s (deux
+  sous-pas de 1/120 s) ; robinets, batteur, rotation et retour arrière gardent le même temps physique. 54 i/s sur
+  grand-splash à 264 k sur la GTX 1070 (32 avant), non mesuré sur le M4. Menu Vue, « Boîte réglable » : largeur (paroi
+  droite en piston, 0,85 m/s au plus) et profondeur de 42 à 100 %, sur les bacs rectangulaires sans bocal, obstacle fixe
+  ni bonde, façon fluid-simulation-tsl. Couche accordée par l'utilisateur malgré la règle d'O1. À juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent

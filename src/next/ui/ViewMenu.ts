@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ForceArrow, LiquidRuntimeHandle, PhysicsVizMode, ViewSpec } from '../liquid/api';
+import type { BoxBoundsSpec, ForceArrow, LiquidRuntimeHandle, PhysicsVizMode, ViewSpec } from '../liquid/api';
 import { Icon, Switch } from './primitives';
 import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
@@ -66,14 +66,26 @@ const VIZ_MODES: readonly {
 
 export interface ViewMenuProps {
   readonly view: Required<ViewSpec>;
+  readonly box?: Required<BoxBoundsSpec>;
+  readonly canResizeBox?: boolean;
   readonly disabled: boolean;
   readonly onChange: (next: Required<ViewSpec>) => void;
+  readonly onBoxChange?: (next: Required<BoxBoundsSpec>) => void;
 }
 
-export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
+export function ViewMenu({
+  view,
+  box,
+  canResizeBox = false,
+  disabled,
+  onChange,
+  onBoxChange,
+}: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  const active = view.diorama || view.noclip || view.viz !== 'water';
+  const boxResized =
+    canResizeBox && box !== undefined && (box.widthFraction < 0.995 || box.depthFraction < 0.995);
+  const active = view.diorama || view.noclip || view.viz !== 'water' || boxResized;
 
   useEffect(() => {
     if (!open) return;
@@ -139,6 +151,71 @@ export function ViewMenu({ view, disabled, onChange }: ViewMenuProps) {
           onChange: (checked) => onChange({ ...view, noclip: checked }),
         }),
       ),
+      canResizeBox &&
+        box &&
+        onBoxChange &&
+        h(
+          'div',
+          { class: 'liquid-box-controls' },
+          h('div', { class: 'liquid-view-section-title' }, say('Boîte réglable', 'Resizable box')),
+          h(
+            'label',
+            { class: 'liquid-box-slider' },
+            h(
+              'span',
+              null,
+              say('Largeur (piston)', 'Box width (piston)'),
+              h('strong', null, `${Math.round(box.widthFraction * 100)} %`),
+            ),
+            h('input', {
+              type: 'range',
+              min: 42,
+              max: 100,
+              step: 1,
+              value: Math.round(box.widthFraction * 100),
+              disabled,
+              'aria-label': say('Largeur du bac (piston)', 'Box width (piston)'),
+              onInput: (event: Event) => {
+                const value = Number((event.currentTarget as HTMLInputElement).value) / 100;
+                onBoxChange({ ...box, widthFraction: value });
+              },
+            }),
+          ),
+          h(
+            'label',
+            { class: 'liquid-box-slider' },
+            h(
+              'span',
+              null,
+              say('Profondeur', 'Box depth'),
+              h('strong', null, `${Math.round(box.depthFraction * 100)} %`),
+            ),
+            h('input', {
+              type: 'range',
+              min: 42,
+              max: 100,
+              step: 1,
+              value: Math.round(box.depthFraction * 100),
+              disabled,
+              'aria-label': say('Profondeur du bac', 'Box depth'),
+              onInput: (event: Event) => {
+                const value = Number((event.currentTarget as HTMLInputElement).value) / 100;
+                onBoxChange({ ...box, depthFraction: value });
+              },
+            }),
+          ),
+          boxResized &&
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'liquid-box-reset',
+                disabled,
+                onClick: () => onBoxChange({ widthFraction: 1, depthFraction: 1 }),
+              },
+              say('Taille d’origine', 'Reset box size'),
+            ),
+        ),
       h('div', { class: 'liquid-view-section-title' }, say('Champs physiques', 'Physics fields')),
       h(
         'div',

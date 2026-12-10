@@ -26,6 +26,7 @@ export type WaveMakerState =
 /** Prescribed motion in tank coordinates, evaluated from simulated ticks alone. */
 export class WaveMakerClock {
   private state: WaveMakerState | null = null;
+  constructor(readonly quantumSeconds = SIM_QUANTUM_SECONDS) {}
   get active(): boolean {
     return this.state !== null;
   }
@@ -45,7 +46,7 @@ export class WaveMakerClock {
         ...this.state,
         returnTick:
           this.state.returnTick ??
-          Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / SIM_QUANTUM_SECONDS),
+          Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / this.quantumSeconds),
       };
     } else this.state = spec === null ? null : { spec: structuredClone(spec), epochTick: tick };
     return checked;
@@ -83,7 +84,7 @@ export class WaveMakerClock {
       const duration = returning ? LIQUID_LIMITS.waveMaker.returnSeconds : spec.durationSeconds;
       const u = Math.max(
         0,
-        Math.min(1, ((tick - (returning ? returnTick : epochTick)) * SIM_QUANTUM_SECONDS) / duration),
+        Math.min(1, ((tick - (returning ? returnTick : epochTick)) * this.quantumSeconds) / duration),
       );
       const phase = returning ? (u === 1 ? 'parked' : 'returning') : u === 1 ? 'held' : 'advancing';
       const distance = (spec.strokeMetres * (1 - Math.cos(Math.PI * u))) / 2;
@@ -102,7 +103,7 @@ export class WaveMakerClock {
     }
     const { spec, epochTick } = this.state,
       omega = 2 * Math.PI * spec.frequencyHz;
-    const phase = omega * (tick - epochTick) * SIM_QUANTUM_SECONDS;
+    const phase = omega * (tick - epochTick) * this.quantumSeconds;
     return {
       ...spec,
       positionMetres: spec.amplitudeMetres * (1 - Math.cos(phase)),
@@ -128,7 +129,7 @@ export function encodeWaveMaker(
     p1 = clock.at(end)!.positionMetres;
   return new Float32Array([
     layout.lo[0] + (p0 + p1) / (2 * dx),
-    (p1 - p0) / ((SIM_QUANTUM_SECONDS / substeps) * dx),
+    (p1 - p0) / ((clock.quantumSeconds / substeps) * dx),
     layout.lo[0] + p1 / dx,
     layout.lo[0] + p0 / dx,
   ]);

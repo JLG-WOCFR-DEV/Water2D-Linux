@@ -13,6 +13,7 @@ struct Params {
   solver: vec4f,   // SOR omega, max speed cells/s, interior FLIP ratio, surface FLIP ratio
   flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
   shapes: vec4f,   // baked shape field: cells per axis, shape count, extent (radius units), loaded (1/0)
+  wallVel: vec4f,  // resizable box wall speeds (cells/s): hi.x, lo.z, hi.z, active (1/0)
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
 struct Body {
@@ -649,10 +650,17 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   var weight = vec3f(1.0);
   var solid = vec3f(0.0);
   for (var a = 0; a < 3; a++) {
-    if (cellSolid(n) || cellSolid(n - axisCell(a))) {
+    let curSolid = cellSolid(n);
+    let prevSolid = cellSolid(n - axisCell(a));
+    if (curSolid || prevSolid) {
       bits |= 1u << u32(a); weight[a] = 0.0;
       // The stationary left tank wall is hidden behind the prescribed piston. Other walls retain zero speed.
-      if (USE_WAVE_MAKER && a == 0 && f32(n.x) <= W.x && !cellSolid(n)) { solid[a] = W.y; v[a] = W.y; }
+      if (USE_WAVE_MAKER && a == 0 && f32(n.x) <= W.x && !curSolid) { solid[a] = W.y; v[a] = W.y; }
+      if (P.wallVel.w > 0.5) {
+        if (a == 0 && curSolid && !prevSolid) { solid[0] = P.wallVel.x; v[0] = P.wallVel.x; }
+        if (a == 2 && !curSolid && prevSolid) { solid[2] = P.wallVel.y; v[2] = P.wallVel.y; }
+        if (a == 2 && curSolid && !prevSolid) { solid[2] = P.wallVel.z; v[2] = P.wallVel.z; }
+      }
       continue;
     }
     let centre = vec3f(n) + 0.5 - 0.5 * axisUnit(a);
@@ -1010,6 +1018,11 @@ fn g2pParticle(index: u32) {
     }
   }
   if (USE_WAVE_MAKER && x.x < W.z + 0.001) { v.x = max(v.x, W.y); }
+  if (P.wallVel.w > 0.5) {
+    if (x.x > P.hi.x - 0.001) { v.x = min(v.x, P.wallVel.x); }
+    if (x.z < P.lo.z + 0.001) { v.z = max(v.z, P.wallVel.y); }
+    if (x.z > P.hi.z - 0.001) { v.z = min(v.z, P.wallVel.z); }
+  }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   var bounded = clampInside(x);
@@ -1301,6 +1314,11 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
         var wall = select(P.lo[a], P.hi[a], side == 1);
         var wallSpeed = 0.0;
         if (USE_WAVE_MAKER && a == 0 && side == 0) { wall = W.z; wallSpeed = W.y; }
+        if (P.wallVel.w > 0.5) {
+          if (a == 0 && side == 1) { wallSpeed = P.wallVel.x; }
+          if (a == 2 && side == 0) { wallSpeed = P.wallVel.y; }
+          if (a == 2 && side == 1) { wallSpeed = P.wallVel.z; }
+        }
         let sign = select(1.0, -1.0, side == 1); // inward normal component
         if (!uniformGate(alive && !(sign * (x[a] - wall) > SHAPE_BOUND * r), lane)) { continue; }
         let hit = deepestPastWall(lane, i, q, x[a], a, sign, wall, r);

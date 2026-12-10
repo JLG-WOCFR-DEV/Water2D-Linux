@@ -5,6 +5,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
 import {
   DEFAULT_LIGHT,
   LIQUID_LIMITS,
+  type BoxBoundsSpec,
   type DyePigment,
   type GraphicsSpec,
   type LightSpec,
@@ -551,6 +552,7 @@ export function LiquidWorkshop({
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
   const [view, setView] = useState<Required<ViewSpec>>({ diorama: false, viz: 'water', noclip: false });
+  const [box, setBox] = useState<Required<BoxBoundsSpec>>({ widthFraction: 1, depthFraction: 1 });
   const [graphics, setGraphics] = useState<Required<GraphicsSpec>>(() => {
     const saved = readGraphicsPreference();
     return {
@@ -574,6 +576,10 @@ export function LiquidWorkshop({
   const applyViewSpec = (next: Required<ViewSpec>) => {
     setView(next);
     runtime?.setView?.(next);
+  };
+  const applyBoxSpec = (next: Required<BoxBoundsSpec>) => {
+    setBox(next);
+    runtime?.setBox?.(next);
   };
   const applyGraphicsSpec = (patch: GraphicsSpec) => {
     if (patch.waterLook !== undefined) waterLookEdited.current = true;
@@ -1166,6 +1172,7 @@ export function LiquidWorkshop({
   };
   const restart = () => {
     activeDose.current = null;
+    setBox({ widthFraction: 1, depthFraction: 1 });
     setSelectedId(null);
     setPending(null);
     setRetry((value) => value + 1);
@@ -2148,7 +2155,14 @@ export function LiquidWorkshop({
             onTogglePhaseViz: () =>
               applyViewSpec({ ...view, viz: view.viz === 'phases' ? 'water' : 'phases' }),
           }),
-        h(ViewMenu, { view, disabled: !ready, onChange: applyViewSpec }),
+        h(ViewMenu, {
+          view,
+          box,
+          canResizeBox: runtime?.canResizeBox ?? false,
+          disabled: !ready,
+          onChange: applyViewSpec,
+          onBoxChange: applyBoxSpec,
+        }),
         overflowedMl !== null &&
           h(
             'span',

@@ -48,6 +48,8 @@ export interface ApicTier {
    * force eps h (N x w) acts at least one cell under the free surface (VorticityConfinement.ts).
    */
   readonly vorticityConfinement?: number;
+  /** Fixed simulation quantum in seconds; defaults to 1/120 s. High tier uses 1/60 s to halve GPU work at 262 k. */
+  readonly quantumSeconds?: number;
 }
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
 // Phase 1 (journal/P1.md), M4/Metal 2026-10-17: block-tiled P2G is bit-identical to the scatter kernel; MGPCG (at most 4
@@ -77,7 +79,7 @@ export const DEFAULT_TIER: ApicTier = {
 export const TIERS = Object.freeze({
   low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),
   default: Object.freeze({ ...DEFAULT_TIER }),
-  high: Object.freeze({ ...DEFAULT_TIER, targetParticles: 262_144 }),
+  high: Object.freeze({ ...DEFAULT_TIER, targetParticles: 262_144, quantumSeconds: 1 / 60 }),
 });
 
 export interface ApicLayout {

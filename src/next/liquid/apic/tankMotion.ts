@@ -18,8 +18,8 @@ export function checkRotation(omega: number): Result<number> {
     ? success(omega)
     : refusal('invalid-input', 'Rotation must be within ±2π rad/s');
 }
-export const tickSeconds = (ticks: number, substep = 0, substeps = 1) =>
-  (ticks + substep / substeps) * SIM_QUANTUM_SECONDS;
+export const tickSeconds = (ticks: number, substep = 0, substeps = 1, quantumSeconds = SIM_QUANTUM_SECONDS) =>
+  (ticks + substep / substeps) * quantumSeconds;
 interface Kinematics {
   position: number;
   velocity: number;
@@ -81,6 +81,7 @@ const stationary = (): Segment => ({
 
 /** All epochs are simulated ticks. Pause, display cadence and wall clocks cannot advance the tank. */
 export class TankMotionClock {
+  constructor(readonly quantumSeconds = SIM_QUANTUM_SECONDS) {}
   private state: TankMotionState = {
     segments: [stationary(), stationary(), stationary()],
     omega: 0,
@@ -99,13 +100,13 @@ export class TankMotionClock {
   setShake(shake: ShakeSpec | null, ticks: number): Result<void> {
     const checked = checkShake(shake);
     if (!checked.ok) return checked;
-    const time = tickSeconds(ticks),
+    const time = tickSeconds(ticks, 0, 1, this.quantumSeconds),
       activeAxis = shake?.axis === 'x' ? 0 : shake?.axis === 'y' ? 1 : -1;
     this.state.segments = this.state.segments.map((segment, axis) => {
       const old = evaluate(segment, time),
         amplitude = axis === activeAxis ? shake!.amplitudeMetres : 0;
       const frequency = amplitude ? shake!.frequencyHz : 0,
-        duration = amplitude ? SHAKE_RAMP_SECONDS : SIM_QUANTUM_SECONDS;
+        duration = amplitude ? SHAKE_RAMP_SECONDS : this.quantumSeconds;
       // Stop at the next quantum, with continuous position/velocity/acceleration. Freeze at the braking endpoint.
       const base = amplitude ? old.position : old.position + (old.velocity * duration) / 2;
       const start = wave(amplitude, frequency, 0);
@@ -129,13 +130,13 @@ export class TankMotionClock {
     const checked = checkRotation(omega);
     if (!checked.ok) return checked;
     this.state.angle = this.at(ticks).angleRadians;
-    this.state.rotationEpoch = tickSeconds(ticks);
+    this.state.rotationEpoch = tickSeconds(ticks, 0, 1, this.quantumSeconds);
     this.state.omega = omega;
     return success(undefined);
   }
   kinematics(ticks: number, substep = 0, substeps = 1): { offset: Vec3; velocity: Vec3; acceleration: Vec3 } {
     const values = this.state.segments.map((segment) =>
-      evaluate(segment, tickSeconds(ticks, substep, substeps)),
+      evaluate(segment, tickSeconds(ticks, substep, substeps, this.quantumSeconds)),
     );
     return {
       offset: values.map((v) => v.position) as unknown as Vec3,
@@ -144,19 +145,20 @@ export class TankMotionClock {
     };
   }
   active(ticks: number): boolean {
+    const t = tickSeconds(ticks, 0, 1, this.quantumSeconds);
     return (
       this.omega !== 0 ||
       this.state.segments.some(
-        (s) =>
-          s.amplitude !== 0 ||
-          (tickSeconds(ticks) + 1e-12 < s.epoch + s.duration && s.correction.some((v) => v !== 0)),
+        (s) => s.amplitude !== 0 || (t + 1e-12 < s.epoch + s.duration && s.correction.some((v) => v !== 0)),
       )
     );
   }
   at(ticks: number): TankMotion {
     return {
       offsetMetres: this.kinematics(ticks).offset,
-      angleRadians: this.state.angle + this.omega * (tickSeconds(ticks) - this.state.rotationEpoch),
+      angleRadians:
+        this.state.angle +
+        this.omega * (tickSeconds(ticks, 0, 1, this.quantumSeconds) - this.state.rotationEpoch),
     };
   }
 }
@@ -188,7 +190,7 @@ export function encodeTankMotion(
   substeps: number,
   deltaOmega = 0,
 ): Float32Array {
-  const dt = SIM_QUANTUM_SECONDS / substeps,
+  const dt = clock.quantumSeconds / substeps,
     dx = layout.dxMetres;
   // Exact integral of -x'' over the substep, including the one-quantum stop. No force sampling alias at 20 Hz.
   const v0 = clock.kinematics(ticks, substep, substeps).velocity,

@@ -28,8 +28,13 @@ export function viscosityRelaxation(alpha: number): number {
   return alpha < 1 / 8 ? 1 : 0.5;
 }
 /** Quantisation is tied to the emitter's start tick. The error is always less than one particle volume. */
-export function emittedParticles(rate: number, elapsedTicks: number, dx: number): number {
-  return Math.floor((rate * elapsedTicks) / (120 * particleLitres(dx)) + 1e-9);
+export function emittedParticles(
+  rate: number,
+  elapsedTicks: number,
+  dx: number,
+  quantumSeconds = 1 / 120,
+): number {
+  return Math.floor((rate * elapsedTicks * quantumSeconds) / particleLitres(dx) + 1e-9);
 }
 export const crossedRim = (y: number, rim: number, margin: number): boolean => y > rim + margin;
 
@@ -85,6 +90,7 @@ export class PourClock {
     readonly dx: number,
     public highWater: number,
     readonly recirculating = false,
+    readonly quantumSeconds = 1 / 120,
   ) {}
   start(request: PourRequest, tick: number, tank: ApicLayout['tank']): Result<string> {
     const valid = checkPour(request);
@@ -139,7 +145,12 @@ export class PourClock {
     if (this.recirculating) {
       let rank = 0;
       for (const emitter of this.emitters) {
-        const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
+        const desired = emittedParticles(
+          emitter.rateLitresPerSecond,
+          tick + 1 - emitter.startTick,
+          this.dx,
+          this.quantumSeconds,
+        );
         const count = Math.min(PUMP_TICK_LIMIT, Math.max(0, desired - emitter.emitted));
         emitter.emitted = desired; // a starved or capped tick is not made up later
         result.push({ first: rank, count, emitter });
@@ -148,7 +159,12 @@ export class PourClock {
       return result;
     }
     for (const emitter of this.emitters) {
-      const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
+      const desired = emittedParticles(
+        emitter.rateLitresPerSecond,
+        tick + 1 - emitter.startTick,
+        this.dx,
+        this.quantumSeconds,
+      );
       const first = this.highWater,
         count = Math.min(this.capacity - first, Math.max(0, desired - emitter.emitted));
       this.highWater += count;

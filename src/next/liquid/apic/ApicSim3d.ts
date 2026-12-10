@@ -19,7 +19,7 @@ import {
   type FixedBox,
 } from './fixedObstacles';
 import multigridShader from './pressureMg.wgsl?raw';
-import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
+import { refusal, success, type Aabb, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
 import { encodeGravityFields, fieldCenterUpdate, GRAVITY_FIELDS_BYTES } from './gravityFields';
 import { encodeWaveMaker, WaveMakerClock, WAVE_MAKER_BYTES, type WaveMakerState } from './waveMaker';
@@ -47,6 +47,12 @@ import { MatterTransport, type DyeVolumeView } from './MatterTransport';
 import { matterConfig, seedMatter, SALT_DIFFUSIVITY } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
 import {
+  clampBoxFractions,
+  DEFAULT_BOX_FRACTIONS,
+  stepResizableBox,
+  type BoxFractions,
+} from './resizableBox';
+import {
   DEFAULT_TIER,
   PARTICLES_PER_CELL,
   apicLayout,
@@ -68,7 +74,7 @@ export type { DyeVolumeView } from './MatterTransport';
  */
 export const QUANTUM_SECONDS = 1 / 120;
 export { PARTICLE_STRIDE_BYTES } from './particleLayout';
-const PARAM_BYTES = 8 * 16;
+const PARAM_BYTES = 9 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
 const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
 const MATTER_ENTRIES = ['applyImpulses', 'g2p'];
@@ -286,8 +292,14 @@ export class ApicSim3d {
   private readonly gravityFieldBuffer: GPUBuffer;
   private readonly motionBuffer: GPUBuffer;
   private readonly motionUpload: GPUBuffer;
-  private readonly motion = new TankMotionClock();
-  private readonly waveMakerClock = new WaveMakerClock();
+  private readonly motion: TankMotionClock;
+  private readonly waveMakerClock: WaveMakerClock;
+  private boxTarget: BoxFractions = DEFAULT_BOX_FRACTIONS;
+  private boxCurrent: BoxFractions = DEFAULT_BOX_FRACTIONS;
+  private liveLo: Vec3;
+  private liveHi: Vec3;
+  private liveWallVel: readonly [number, number, number, number] = [0, 0, 0, 0];
+  private liveTank: Aabb;
   private readonly waveMakerBuffer: GPUBuffer;
   private readonly waveMakerUpload: GPUBuffer;
   private pendingDeltaOmega = 0;
@@ -448,6 +460,11 @@ export class ApicSim3d {
         layout.dims.map((v) => v + 1),
       );
     }
+    this.motion = new TankMotionClock(this.quantumSeconds);
+    this.waveMakerClock = new WaveMakerClock(this.quantumSeconds);
+    this.liveLo = [...layout.lo] as Vec3;
+    this.liveHi = [...layout.hi] as Vec3;
+    this.liveTank = layout.tank;
     this.materials = new MaterialSystem(
       device,
       layout,
@@ -456,6 +473,7 @@ export class ApicSim3d {
       tier.targetParticles,
       this.dtSubstep,
       this.faceNodes * 16,
+      this.quantumSeconds,
     );
     const initial = new Float32Array(((seed.length / 3) * SNAPSHOT_PARTICLE_STRIDE_BYTES) / 4);
     for (let i = 0; i < seed.length / 3; i++)
@@ -759,8 +777,9 @@ export class ApicSim3d {
       return refusal('unsupported', 'Fixed colliders cannot have trajectories');
     if (boxes.value.length && tier.narrowBand)
       return refusal('unsupported', 'Fixed colliders are not supported by the research narrow band');
+    const quantumSeconds = tier.quantumSeconds ?? QUANTUM_SECONDS;
     if (
-      (Math.max(matterConfig(scene).dyeDiffusivity, SALT_DIFFUSIVITY) * QUANTUM_SECONDS) /
+      (Math.max(matterConfig(scene).dyeDiffusivity, SALT_DIFFUSIVITY) * quantumSeconds) /
         layout.value.dxMetres ** 2 >
       1 / 6
     ) {
@@ -802,6 +821,7 @@ export class ApicSim3d {
             scene.fluidMaterials[0].densityKgPerM3,
             layout.value.dxMetres,
             scene.fluidMaterials[0].surfaceTensionNewtonsPerMetre,
+            quantumSeconds,
           ),
         ),
       };
@@ -924,8 +944,11 @@ export class ApicSim3d {
     return success(sim);
   }
 
+  get quantumSeconds(): number {
+    return this.tier.quantumSeconds ?? QUANTUM_SECONDS;
+  }
   get dtSubstep(): number {
-    return QUANTUM_SECONDS / this.tier.substepsPerQuantum;
+    return this.quantumSeconds / this.tier.substepsPerQuantum;
   }
   get completedTicks(): number {
     return this.ticks;
@@ -971,7 +994,7 @@ export class ApicSim3d {
       const reading = await this.objectives.read(structuredClone(checked.value), () => ({
         count: this.count,
         tick: this.ticks,
-        simSeconds: this.ticks * QUANTUM_SECONDS,
+        simSeconds: this.ticks * this.quantumSeconds,
       }));
       return this.disposed
         ? refusal('disposed', 'Simulation disposed')
@@ -989,9 +1012,23 @@ export class ApicSim3d {
     // Presentation uses only active field centres/ranges; keep the accepted SI descriptors in the command state.
     return this.liveFields;
   }
+  setBox(spec: Partial<BoxFractions>): void {
+    this.boxTarget = clampBoxFractions({
+      widthFraction: spec.widthFraction ?? this.boxTarget.widthFraction,
+      depthFraction: spec.depthFraction ?? this.boxTarget.depthFraction,
+    });
+  }
+  box(): BoxFractions {
+    return this.boxTarget;
+  }
+  liveTankBounds(): Aabb {
+    return this.liveTank;
+  }
 
   private writeParams(impulseCount: number): void {
-    const { dims, lo, hi, dxMetres } = this.layout;
+    const { dims, dxMetres } = this.layout;
+    const lo = this.liveLo,
+      hi = this.liveHi;
     for (const colour of [0, 1, 2]) {
       const data = new ArrayBuffer(PARAM_BYTES),
         u = new Uint32Array(data),
@@ -1030,6 +1067,7 @@ export class ApicSim3d {
         24,
       );
       f.set(this.shapes ? [this.shapes.n, this.shapes.count, this.shapes.extent, 1] : [1, 1, 1, 0], 28);
+      f.set(this.liveWallVel, 32);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -2094,6 +2132,17 @@ export class ApicSim3d {
       );
       this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
     }
+    const boxStep = stepResizableBox(
+      this.layout,
+      this.boxCurrent,
+      this.boxTarget,
+      quanta * this.quantumSeconds,
+    );
+    this.boxCurrent = boxStep.current;
+    this.liveLo = boxStep.lo;
+    this.liveHi = boxStep.hi;
+    this.liveWallVel = boxStep.wallVel;
+    this.liveTank = boxStep.tankBounds;
     this.writeParams(impulses.length);
     if (this.fixedNear && !this.fixedNearReady) {
       const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
@@ -3184,10 +3233,10 @@ export class ApicSim3d {
   rewindInfo() {
     const h = this.history;
     return {
-      availableSeconds: h ? Math.min(REWIND_TICKS, this.ticks - h.points[0].tick) * QUANTUM_SECONDS : 0,
+      availableSeconds: h ? Math.min(REWIND_TICKS, this.ticks - h.points[0].tick) * this.quantumSeconds : 0,
       gpuBytes: h ? (h.plan.bytes / h.plan.slots) * h.points.length : 0,
       gpuMaxBytes: h?.plan.bytes ?? 0,
-      snapshotIntervalSeconds: (h?.plan.intervalTicks ?? 0) * QUANTUM_SECONDS,
+      snapshotIntervalSeconds: (h?.plan.intervalTicks ?? 0) * this.quantumSeconds,
       journalBytes: h?.journal.bytes ?? 0,
     };
   }
@@ -3337,7 +3386,7 @@ export class ApicSim3d {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 10)
       return refusal('invalid-input', 'Rewind must be within 0–10 seconds');
     if (!this.history) return refusal('budget', 'Rewind storage is unavailable');
-    const target = this.ticks - Math.round(seconds / QUANTUM_SECONDS),
+    const target = this.ticks - Math.round(seconds / this.quantumSeconds),
       h = this.history,
       point = checkpointBefore(h.points, target);
     if (!point) return refusal('invalid-input', 'Requested time precedes available rewind history');

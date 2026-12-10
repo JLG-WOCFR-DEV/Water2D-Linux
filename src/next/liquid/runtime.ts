@@ -54,6 +54,7 @@ import {
   type WaveMakerPulseSpec,
   type LightSpec,
   type ViewSpec,
+  type BoxBoundsSpec,
   type PhysicsVizMode,
   type ForceArrow,
   type GraphicsSpec,
@@ -640,7 +641,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.fields = sim.gravityFields();
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
-    renderer.stepSeconds = quanta * QUANTUM_SECONDS; // splashes follow simulated time: frozen in pause, slowed by the rate
+    renderer.stepSeconds = quanta * sim.quantumSeconds; // splashes follow simulated time: frozen in pause, slowed by the rate
     renderer.gravityFields = this.fields;
     renderer.fieldWorld = this.options.scene.world.bounds;
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
@@ -648,6 +649,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
+    renderer.boxBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
     const materials = sim.bodyMaterials(),
@@ -770,13 +772,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (this.dynamicScale) this.setRenderScale(this.dynamicScale.sample(elapsed * 1000));
     let quanta = this.pendingSteps;
     this.pendingSteps = 0;
+    const quantum = this.sim.quantumSeconds;
     if (!this.timeControl.paused) {
       this.debt = Math.min(
         this.debt + elapsed * this.timeControl.rate,
         MAX_QUANTA_PER_FRAME * QUANTUM_SECONDS,
       );
-      const fromDebt = Math.floor(this.debt / QUANTUM_SECONDS + 1e-9);
-      this.debt -= fromDebt * QUANTUM_SECONDS;
+      const fromDebt = Math.floor(this.debt / quantum + 1e-9);
+      this.debt -= fromDebt * quantum;
       quanta += fromDebt;
     }
     this.renderFrame(quanta);
@@ -785,7 +788,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.publish({
         ...(pace ? { pace } : {}),
         tick: this.sim.completedTicks,
-        simSeconds: this.sim.completedTicks * QUANTUM_SECONDS,
+        simSeconds: this.sim.completedTicks * quantum,
         pour: this.sim.pourState(),
       });
     if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
@@ -803,7 +806,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private samplePace(nowMs: number) {
     return this.pace?.sample({
       nowMs,
-      simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS,
+      simSeconds: this.sim!.completedTicks * this.sim!.quantumSeconds,
       paused: this.timeControl.paused,
       rate: this.timeControl.rate,
       visible: this.options.canvas.ownerDocument.visibilityState === 'visible',
@@ -1172,6 +1175,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   view(): Required<ViewSpec> {
     return this.viewSpec;
+  }
+  get canResizeBox(): boolean {
+    const s = this.options.scene;
+    return (
+      s.world.tankShape !== 'sphere' && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled)
+    );
+  }
+  setBox(spec: BoxBoundsSpec): void {
+    if (!this.canResizeBox || !this.sim) return;
+    this.sim.setBox(spec);
+  }
+  box(): Required<BoxBoundsSpec> {
+    return this.sim ? this.sim.box() : { widthFraction: 1, depthFraction: 1 };
   }
   graphics(): Required<GraphicsSpec> {
     return this.graphicsSpec;
@@ -1858,7 +1874,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.publish({
       ...(this.pace ? { pace: this.pace.status() } : {}),
       tick: this.sim!.completedTicks,
-      simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS,
+      simSeconds: this.sim!.completedTicks * this.sim!.quantumSeconds,
       pour: this.sim!.pourState(),
     });
     void this.pollBodies(performance.now());

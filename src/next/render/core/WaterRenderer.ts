@@ -290,6 +290,8 @@ export class WaterRenderer {
   nozzles: readonly NozzleView[] = [];
   /** P10: the wave-maker piston (wet face offset from tank.min.x, plate thickness towards the wall), or none. */
   waveMaker: { positionMetres: number; thicknessMetres: number } | null = null;
+  /** Optional live resized interior bounds (smaller than the scene's allocation tank) for the resizable glass box. */
+  boxBounds: Aabb | null = null;
   /** P18: the scene's fixed boxes (tank frame): centre, half extents, orientation xyzw local → tank. */
   obstacles: readonly {
     centreMetres: V3;
@@ -891,14 +893,15 @@ export class WaterRenderer {
     data.set(proj, 16);
     data.set(invert(view), 32);
     data.set(invert(proj), 48);
+    const drawnTank = this.boxBounds ?? tank;
     const rows: number[][] = [
       [...eye, this.environment.loaded ? 1 : 0],
       [width, height, 1 / width, 1 / height],
       [...particles.originMetres, particles.dxMetres],
       [...volume.min, volume.voxel],
       [...volume.dims, LOOK.iso],
-      [...tank.min, glassMetres],
-      [...tank.max, bodySlots],
+      [...drawnTank.min, glassMetres],
+      [...drawnTank.max, bodySlots],
       [...look.absorb, particles.count],
       [...look.scatter],
       [

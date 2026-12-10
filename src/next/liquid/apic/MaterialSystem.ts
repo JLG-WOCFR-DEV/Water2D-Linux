@@ -76,10 +76,17 @@ export class MaterialSystem {
     tierCount: number,
     dt: number,
     faceBytes: number,
+    private readonly quantumSeconds = 1 / 120,
   ) {
     this.capacity = particleCapacity(seed.length / 3, tierCount);
     const drains = scene.drains.filter((drain) => drain.enabled).slice(0, MAX_DRAINS);
-    this.clock = new PourClock(this.capacity, layout.dxMetres, seed.length / 3, drains.length > 0);
+    this.clock = new PourClock(
+      this.capacity,
+      layout.dxMetres,
+      seed.length / 3,
+      drains.length > 0,
+      quantumSeconds,
+    );
     this.activePopulation = seed.length / 3;
     this.canOpenTop = scene.world.tankTopBoundary === 'open';
     this.openTop = this.authoredOpenTop = this.canOpenTop && scene.world.overflow === true;
@@ -348,7 +355,7 @@ export class MaterialSystem {
           kind: 'pour',
           tick: tick + q + 1,
           positionMetres: [...emitter.positionMetres],
-          rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120,
+          rateLitresPerSecond: (count * particleLitres(this.layout.dxMetres)) / this.quantumSeconds,
         });
       }
     }
@@ -386,7 +393,7 @@ export class MaterialSystem {
             kind: 'pour',
             tick: tick + q + 1,
             positionMetres: [...emitter.positionMetres],
-            rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120,
+            rateLitresPerSecond: (count * particleLitres(this.layout.dxMetres)) / this.quantumSeconds,
           });
       });
     }

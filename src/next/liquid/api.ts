@@ -233,6 +233,12 @@ export interface ViewSpec {
   /** No clip: the camera crosses the glass and the water; zooming in past its nearest distance flies on. */
   readonly noclip?: boolean;
 }
+export interface BoxBoundsSpec {
+  /** Right-wall piston width fraction in [0.42, 1.0]; left wall stays fixed. */
+  readonly widthFraction?: number;
+  /** Front/back symmetric depth fraction in [0.42, 1.0]. */
+  readonly depthFraction?: number;
+}
 export interface GraphicsSpec {
   readonly caustics?: boolean;
   readonly splashes?: boolean;
@@ -377,6 +383,10 @@ export interface LiquidRuntimeHandle {
   setView?(view: ViewSpec): void;
   /** Current diorama & physics field view flags. */
   view?(): Required<ViewSpec>;
+  /** Live resizable glass tank box (right-wall piston width & symmetric depth). */
+  setBox?(spec: BoxBoundsSpec): void;
+  box?(): Required<BoxBoundsSpec>;
+  readonly canResizeBox?: boolean;
   /** Projected 2D force/velocity arrows for the physics Forces overlay. */
   forceVectors?(): readonly ForceArrow[];
   /** Live graphics & render-scale settings. */
@@ -557,11 +567,7 @@ export function checkLight(light: LightSpec): Result<LightSpec> {
   ) {
     return refusal('invalid-input', 'Invalid spot position, target, cone or intensity');
   }
-  if (
-    light.ambiance !== undefined &&
-    light.ambiance !== 'day' &&
-    light.ambiance !== 'night'
-  ) {
+  if (light.ambiance !== undefined && light.ambiance !== 'day' && light.ambiance !== 'night') {
     return refusal('invalid-input', 'Invalid room ambiance');
   }
   if (light.waterLights !== undefined) {
