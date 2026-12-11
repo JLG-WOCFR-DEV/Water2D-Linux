@@ -26,6 +26,25 @@ describe('O3: calm water drawn flat, foam that fades as water does', () => {
     expect(density).toContain('levelled(vec3f(column.x, myPos.y, column.y), densityVal)');
     expect(density).toContain('if (calm <= 0.0) { return raw; }');
   });
+  it('draws calm water at its volume: particle counts per column, area-weighted over the basin, trapped water left out', () => {
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
+    // Solver, display only: what the particles fill beyond the open room under the top cell stands over its open area.
+    expect(solver).toContain('out = vec2f(P.lo.w + (f32(top) + (water - room) / area) * P.hi.w, area);');
+    expect(solver).toContain('let floor = max(P.lo.y, 0.0);');
+    expect(sim).toContain("if (calm[q].amount > 0) run('massLevel', 'massLevel', ...columns);");
+    expect(sim).toContain("format: 'rg32float',");
+    // Renderer: blocks of 4 x 4 columns, one basin (half a cell), outliers beyond a cell and a half left out.
+    expect(density).toContain('const CALM_BLOCK_WINDOW = 8;');
+    expect(density).toContain('abs(mass.x - h) > CALM_MASS_OUTLIER * R.surface.z');
+    expect(density).toContain('abs(block.z / block.w - median) > 0.5 * R.surface.z');
+    expect(density).toContain(
+      'calmLevels[index] = select(median, sum / max(weight, 1e-6), weight >= CALM_MASS_WEIGHT);',
+    );
+    expect(renderer).toContain("compute('calmMassBlocks'),");
+    expect(renderer).toContain('[64, { buffer: blocks }],');
+  });
   it('draws foam lives from the measured exponential decay, fresh and sea water', () => {
     expect(FOAM_DECAY_FRESH_SECONDS).toBe(2.5);
     expect(FOAM_DECAY_SEA_SECONDS).toBe(3.9);

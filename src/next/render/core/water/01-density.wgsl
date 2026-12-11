@@ -267,10 +267,46 @@ fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32) -> Ob
 // near the top reads lower, and calm water showed centimetre-wide dents (journal/O3.md). Near the solver's level the
 // density is replaced, in proportion to the calm, by a ramp through the iso-level at that height. Dry columns (and those
 // under an object) keep the splatted field, as does everything deeper or higher.
-// The level is the median of the solver's wet columns over 7 x 7 around each one (calmLevels): the columns along a pane
-// read 3.5 mm low (the level set has no particles beyond the glass) and those cut by an obstacle wander by centimetres.
+// The median of the solver's wet columns over 7 x 7 around each one finds the basin (the columns along a pane read
+// 3.5 mm low, those cut by an obstacle wander by centimetres). The level set is flat once the water has calmed, but stood 1 to 4 mm off the water's volume, quantised to the cell,
+// and a boulder raised it by 6.8 or 10.8 mm instead of 8.9 (journal/O3.md). Each column's particle count at rest density
+// (massLevels, apic3d.wgsl massLevel: level, open area) holds the right volume but scatters by ±3 to 5 mm as the packing
+// does, and water kept off the panes swells the columns in the middle: the drawn level is the mean of those levels,
+// weighted by area, over 17 x 17 blocks of 4 x 4 columns, among the blocks whose mean level set lies within half a cell
+// of this column's median: one basin, not the next one over a partition. Where those weigh less than 12 columns (a
+// narrow basin, or no levels) the median stands alone. One column in two left the mean 0.3 mm off.
 const CALM_WINDOW = 3;
+const CALM_BLOCK = 4;
+const CALM_BLOCK_WINDOW = 8;
+const CALM_MASS_WEIGHT = 12.0;
+// Particles trapped against a fixed box (beside the partition of the communicating vessels: 13 to 40 cm of water in a
+// column of 10) are no water anyone sees: a column whose volume level stands more than a cell and a half from its level
+// set is left out. Water over a boulder stands within one.
+const CALM_MASS_OUTLIER = 1.5;
 @group(0) @binding(58) var<storage, read_write> calmLevels: array<f32>;
+@group(0) @binding(63) var<storage, read> massLevels: array<vec2f>;
+// Per block: area-weighted sum of the volume levels, their weight, sum of the level set, columns.
+@group(0) @binding(64) var<storage, read_write> calmBlocks: array<vec4f>;
+fn calmBlockDims() -> vec2i { return (vec2i(R.surfaceDims.xy) + CALM_BLOCK - 1) / CALM_BLOCK; }
+@compute @workgroup_size(8, 8)
+fn calmMassBlocks(@builtin(global_invocation_id) id: vec3u) {
+  let blocks = calmBlockDims();
+  let b = vec2i(id.xy);
+  if (any(b >= blocks)) { return; }
+  let dims = vec2i(R.surfaceDims.xy);
+  let stride = u32(R.surface.w);
+  let massStride = ((u32(dims.x) * 8u + 255u) / 256u) * 32u; // rows copied at 256-byte pitch, 8 bytes a column
+  var sums = vec4f(0.0);
+  for (var k = 0; k < CALM_BLOCK; k++) { for (var i = 0; i < CALM_BLOCK; i++) {
+    let o = b * CALM_BLOCK + vec2i(i, k);
+    if (any(o >= dims)) { continue; }
+    let h = surfaceHeights[u32(o.x) + u32(o.y) * stride];
+    let mass = massLevels[u32(o.x) + u32(o.y) * massStride];
+    if (h < 0.0 || mass.x < 0.0 || abs(mass.x - h) > CALM_MASS_OUTLIER * R.surface.z) { continue; }
+    sums += vec4f(mass.x * mass.y, mass.y, h, 1.0);
+  }}
+  calmBlocks[u32(b.x) + u32(b.y) * u32(blocks.x)] = sums;
+}
 @compute @workgroup_size(8, 8)
 fn calmLevelColumns(@builtin(global_invocation_id) id: vec3u) {
   let dims = vec2i(R.surfaceDims.xy);
@@ -291,7 +327,20 @@ fn calmLevelColumns(@builtin(global_invocation_id) id: vec3u) {
     values[j] = h;
     n++;
   }}
-  calmLevels[index] = select(values[n / 2], 0.5 * (values[n / 2 - 1] + values[n / 2]), n % 2 == 0);
+  let median = select(values[n / 2], 0.5 * (values[n / 2 - 1] + values[n / 2]), n % 2 == 0);
+  let blocks = calmBlockDims();
+  let home = c / CALM_BLOCK;
+  var sum = 0.0;
+  var weight = 0.0;
+  for (var z = max(home.y - CALM_BLOCK_WINDOW, 0); z <= min(home.y + CALM_BLOCK_WINDOW, blocks.y - 1); z++) {
+    for (var x = max(home.x - CALM_BLOCK_WINDOW, 0); x <= min(home.x + CALM_BLOCK_WINDOW, blocks.x - 1); x++) {
+      let block = calmBlocks[u32(x) + u32(z) * u32(blocks.x)];
+      if (block.w < 1.0 || abs(block.z / block.w - median) > 0.5 * R.surface.z) { continue; }
+      sum += block.x;
+      weight += block.y;
+    }
+  }
+  calmLevels[index] = select(median, sum / max(weight, 1e-6), weight >= CALM_MASS_WEIGHT);
 }
 // The median level over a tank point, bilinear over wet columns; −1 where all are dry.
 fn calmLevelAt(xz: vec2f) -> f32 {

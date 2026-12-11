@@ -424,6 +424,7 @@ export class WaterRenderer {
       rippleStore: GPUComputePipeline;
       rippleGradients: GPUComputePipeline;
       calmLevels: GPUComputePipeline;
+      calmBlocks: GPUComputePipeline;
       caustics: GPURenderPipeline;
     },
     private readonly environment: Environment,
@@ -793,6 +794,7 @@ export class WaterRenderer {
       rippleStore,
       rippleGradients,
       calmLevels,
+      calmBlocks,
       caustics,
       environment,
       table,
@@ -827,6 +829,7 @@ export class WaterRenderer {
       compute('rippleBodyStore'),
       compute('rippleGradients'),
       compute('calmLevelColumns'),
+      compute('calmMassBlocks'),
       causticPipeline,
       loadEnvironment(device),
       loadTable(device),
@@ -875,6 +878,7 @@ export class WaterRenderer {
         rippleStore,
         rippleGradients,
         calmLevels,
+        calmBlocks,
         caustics,
       },
       environment,
@@ -1240,10 +1244,51 @@ export class WaterRenderer {
       this.calmLevelBuffer = this.device.createBuffer({
         label: 'calm water levels',
         size: Math.max(16, floats * 4),
-        usage: GPUBufferUsage.STORAGE,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, // COPY_SRC: read by the O3 level benches
       });
     }
     return this.calmLevelBuffer;
+  }
+  private calmMassBuffer: GPUBuffer | null = null;
+  private calmBlockBuffer: GPUBuffer | null = null;
+  /** O3: per 4 x 4 columns, the area-weighted sums of the volume levels and the level set (01-density.wgsl). */
+  private ensureCalmBlocks(dims: readonly [number, number]): GPUBuffer {
+    const size = Math.max(16, Math.ceil(dims[0] / 4) * Math.ceil(dims[1] / 4) * 16);
+    if (!this.calmBlockBuffer || this.calmBlockBuffer.size !== size) {
+      this.calmBlockBuffer?.destroy();
+      this.calmBlockBuffer = this.device.createBuffer({
+        label: 'calm water level blocks',
+        size,
+        usage: GPUBufferUsage.STORAGE,
+      });
+    }
+    return this.calmBlockBuffer;
+  }
+  /** O3: the solver's column levels at rest density and their weights (`SurfaceHeightView.massTexture`). */
+  private copyMassLevels(
+    encoder: GPUCommandEncoder,
+    surface: SurfaceHeightView | null,
+    levels: NonNullable<WaterRenderer['rippleSurface']>,
+  ): GPUBuffer {
+    const bytesPerRow = Math.ceil((levels.dims[0] * 8) / 256) * 256,
+      size = bytesPerRow * levels.dims[1];
+    if (!this.calmMassBuffer || this.calmMassBuffer.size !== size) {
+      this.calmMassBuffer?.destroy();
+      this.calmMassBuffer = this.device.createBuffer({
+        label: 'calm water column mass levels',
+        size,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      });
+    }
+    // Without the levels every column weighs nothing: the level set's median then stands alone.
+    if (surface?.massTexture)
+      encoder.copyTextureToBuffer(
+        { texture: surface.massTexture },
+        { buffer: this.calmMassBuffer, bytesPerRow },
+        [...levels.dims],
+      );
+    else encoder.clearBuffer(this.calmMassBuffer);
+    return this.calmMassBuffer;
   }
   /** R1: the solver's column heights copied to a buffer each frame (r32float textures are not filterable, nor bound here). */
   private copySurface(
@@ -1345,7 +1390,8 @@ export class WaterRenderer {
     }
     // R1: ripples follow simulated time like the splashes; off where the column heights do not describe the surface.
     const ripple = this.ensureRipple(tank),
-      levels = this.copySurface(encoder, surface);
+      levels = this.copySurface(encoder, surface),
+      massLevels = this.calmLevel > 0 ? this.copyMassLevels(encoder, surface, levels) : null;
     const ripplesOn =
       this.ripples &&
       surface !== null &&
@@ -1416,7 +1462,19 @@ export class WaterRenderer {
     compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
     // O3: the median level of calm water (01-density.wgsl), only while some of it is drawn flat.
     const calmLevels = this.ensureCalmLevels(levels.strideFloats * levels.dims[1]);
-    if (this.calmLevel > 0) {
+    if (massLevels) {
+      const blocks = this.ensureCalmBlocks(levels.dims);
+      compute.setPipeline(this.pipelines.calmBlocks);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.calmBlocks, [
+          [31, { buffer: levels.buffer }],
+          [33, { buffer: this.rippleUniform }],
+          [63, { buffer: massLevels }],
+          [64, { buffer: blocks }],
+        ]),
+      );
+      compute.dispatchWorkgroups(Math.ceil(levels.dims[0] / 32), Math.ceil(levels.dims[1] / 32));
       compute.setPipeline(this.pipelines.calmLevels);
       compute.setBindGroup(
         0,
@@ -1424,6 +1482,7 @@ export class WaterRenderer {
           [31, { buffer: levels.buffer }],
           [33, { buffer: this.rippleUniform }],
           [58, { buffer: calmLevels }],
+          [64, { buffer: blocks }],
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(levels.dims[0] / 8), Math.ceil(levels.dims[1] / 8));
@@ -2440,6 +2499,8 @@ export class WaterRenderer {
     this.ripple = null;
     this.rippleSurface?.buffer.destroy();
     this.calmLevelBuffer?.destroy();
+    this.calmMassBuffer?.destroy();
+    this.calmBlockBuffer?.destroy();
     this.rippleSurface = null;
     this.rippleDrops.destroy();
     this.rippleBodies.destroy();

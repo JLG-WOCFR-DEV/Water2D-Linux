@@ -29,7 +29,9 @@
   `redistance`, `applyShift` après `g2p` avec contact et garde-fou de tranche solide, et sous-relaxation S4 en présence
   d'objets ; reste à qualifier sur le M4. Dans une eau jamais remuée (« Le bac au repos ») le rocher ne la montait que de
   +5,7 mm (Standard) et +2,5 à 3 mm (Haute) : l'eau calmée lit désormais sa densité au nombre de particules par maille
-  et corrige la dérive moyenne de son cœur (+6,8 et +10,8 mm, 8,9 attendus ; eau vivante identique au bit près). Section
+  et corrige la dérive moyenne de son cœur ; elle est dessinée au niveau de son volume (particules par colonne, moyenne
+  du bassin, calcul d'affichage seul) : +9,6 à 9,8 mm en Standard et Haute, +8,9 en Ultra, 8,9 attendus, sans saut quand
+  le calme s'installe (eau vivante identique au bit près). Section
   « Gros rocher » dans la revue O1 ; plus de bulle claire sous un objet posé au fond (11 décembre). Reste : appareils
   réels, README.
 - **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la

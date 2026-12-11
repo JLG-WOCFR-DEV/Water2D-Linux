@@ -175,6 +175,7 @@ const WAVE_ENTRIES = [
   'integrateBodies',
 ];
 const FIXED_ENTRIES = [
+  'massLevel',
   'p2g',
   'p2gTiled',
   'densityMean',
@@ -339,6 +340,8 @@ export class ApicSim3d {
   private readonly bodyBuffer: GPUBuffer;
   private readonly bodyForceBuffer: GPUBuffer;
   private readonly surfaceTexture: GPUTexture;
+  /** O3, display only: each column's water level at rest density and its open area (apic3d.wgsl massLevel). */
+  private readonly massLevelTexture: GPUTexture;
   private readonly bodyForceLast: GPUBuffer;
   private readonly pressureExt: [GPUBuffer, GPUBuffer];
   private readonly bodySurfaceForce: GPUBuffer;
@@ -625,6 +628,16 @@ export class ApicSim3d {
       label: 'apic surface height SI',
       size: [layout.dims[0], layout.dims[2]],
       format: 'r32float',
+      usage:
+        GPUTextureUsage.STORAGE_BINDING |
+        GPUTextureUsage.TEXTURE_BINDING |
+        GPUTextureUsage.COPY_SRC |
+        GPUTextureUsage.COPY_DST,
+    });
+    this.massLevelTexture = device.createTexture({
+      label: 'apic column mass level SI',
+      size: [layout.dims[0], layout.dims[2]],
+      format: 'rg32float',
       usage:
         GPUTextureUsage.STORAGE_BINDING |
         GPUTextureUsage.TEXTURE_BINDING |
@@ -1197,6 +1210,7 @@ export class ApicSim3d {
       'integrateBodies',
       'g2p',
       'surfaceHeight',
+      'massLevel',
     ]) {
       computePipeline(entryPoint, {
         label: `apic ${entryPoint}`,
@@ -1531,6 +1545,16 @@ export class ApicSim3d {
     };
     bind('densityMean', 'densityMean', densityCells);
     bind('densityRhs', 'densityRhs', { ...densityCells, 6: b.densityRhs });
+    bind('massLevel', 'massLevel', {
+      0: P,
+      3: b.cellCount,
+      7: b.cellType,
+      10: this.bodyBuffer,
+      23: this.poseBuffer,
+      24: this.shapeField.createView(),
+      25: this.shapeSampler,
+      50: this.massLevelTexture.createView(),
+    });
     bind('densityShift', 'densityShift', {
       0: P,
       5: b.densityPressure,
@@ -2540,13 +2564,12 @@ export class ApicSim3d {
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         if (correct) run('applyShift', 'applyShift', particleGroups);
         // Height depends only on phi and cell types; later material gathers/overflow do not modify either.
-        if (s === steps - 1)
-          run(
-            'surfaceHeight',
-            'surfaceHeight',
-            Math.ceil(this.layout.dims[0] / 8),
-            Math.ceil(this.layout.dims[2] / 8),
-          );
+        if (s === steps - 1) {
+          const columns = [Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8)] as const;
+          run('surfaceHeight', 'surfaceHeight', ...columns);
+          // O3: display only, read while calm water is drawn flat; after this quantum's last p2g counts.
+          if (calm[q].amount > 0) run('massLevel', 'massLevel', ...columns);
+        }
         shared.pass?.end();
         this.materials.removeOverflow(encoder);
       }
@@ -3307,6 +3330,7 @@ export class ApicSim3d {
   surfaceView(): SurfaceHeightView {
     return {
       texture: this.surfaceTexture,
+      massTexture: this.massLevelTexture,
       dims: [this.layout.dims[0], this.layout.dims[2]],
       originMetres: this.layout.originMetres,
       dxMetres: this.layout.dxMetres,
@@ -3319,6 +3343,12 @@ export class ApicSim3d {
       { texture: this.surfaceTexture },
       new Float32Array(nx * nz).fill(-1),
       { bytesPerRow: nx * 4 },
+      [nx, nz],
+    );
+    this.device.queue.writeTexture(
+      { texture: this.massLevelTexture },
+      new Float32Array(nx * nz * 2).map((_, i) => (i % 2 === 0 ? -1 : 0)),
+      { bytesPerRow: nx * 8 },
       [nx, nz],
     );
   }
@@ -3359,6 +3389,8 @@ export class ApicSim3d {
       Math.ceil(this.layout.dims[0] / 8),
       Math.ceil(this.layout.dims[2] / 8),
     );
+    if (!this.band?.active)
+      run('massLevel', 'massLevel', Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8));
     pass.end();
     this.updateBandDisplay(encoder);
     this.device.queue.submit([encoder.finish()]);
@@ -3805,6 +3837,7 @@ export class ApicSim3d {
     for (const buffer of [...this.mgOwned, ...Object.values(this.mgPacked), this.mgTail.uniform])
       buffer.destroy();
     this.surfaceTexture.destroy();
+    this.massLevelTexture.destroy();
     this.matter.dispose();
     this.materials.dispose();
     this.geometryWeights.destroy();

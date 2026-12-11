@@ -7,6 +7,11 @@ import type { Vec3 } from '../../contracts/common';
  */
 export interface SurfaceHeightView {
   readonly texture: GPUTexture;
+  /**
+   * O3, rg32float: each column's water level at rest density from its particle count (−1 where unknown) and the open
+   * area of its top cell (weight); read for calm water only.
+   */
+  readonly massTexture?: GPUTexture;
   readonly dims: readonly [number, number];
   readonly originMetres: Vec3;
   readonly dxMetres: number;

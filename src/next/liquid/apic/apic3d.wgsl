@@ -389,6 +389,57 @@ fn surfaceHeight(@builtin(global_invocation_id) id: vec3u) {
   textureStore(surfaceOut, vec2i(id.xy), vec4f(height));
 }
 
+// O3, display only: the level each column's water would reach at rest density, and the open area of the column at that
+// level (metres, cell fraction; level −1 where unknown). The solver's surface sits on its level set, quantised to the
+// cell and about a quarter cell above the particles: calm water drawn at it stood 1 to 4 mm off its volume, and a boulder
+// raised it by 6.8 or 10.8 mm instead of 8.9 (journal/O3.md). The particles hold the right volume: what a column's
+// particles fill beyond the open part of every cell under its top liquid cell (walls, fixed boxes and the length of the
+// centre line inside a body closed) stands in the top cell, over its open area. The body's length comes from its
+// distance field sampled every half cell from the floor: a planar estimate of each cell's fill counted half a cell in every cell along
+// a body's flank, +2 to 5 mm over a boulder. Columns whose top cell a body cuts (a floating object) are left out.
+@group(0) @binding(50) var massLevelOut: texture_storage_2d<rg32float, write>;
+fn cellOpenFraction(c: vec3i) -> f32 {
+  let inside = max(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.0));
+  var open = inside.x * inside.y * inside.z;
+  if (USE_FIXED_OBSTACLES) { open *= 1.0 - clamp(0.5 - nearestFixed(vec3f(c) + 0.5).y, 0.0, 1.0); }
+  return open;
+}
+@compute @workgroup_size(8, 8)
+fn massLevel(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x || id.y >= P.dims.z) { return; }
+  var top = -1;
+  for (var y = i32(P.dims.y) - 2; y >= 0; y--) {
+    let c = vec3i(i32(id.x), y, i32(id.y));
+    if (cellType[cellIndex(c)] == 1u && cellType[cellIndex(c + vec3i(0, 1, 0))] == 0u) { top = y; break; }
+  }
+  var out = vec2f(-1.0, 0.0);
+  let surface = vec3i(i32(id.x), top, i32(id.y));
+  let area = select(0.0, cellOpenFraction(surface), top >= 0);
+  if (area >= 0.25 && !bandEnabled() && bodyFillAt(vec3f(surface) + 0.5) <= 0.0) {
+    var water = 0.0;
+    var room = 0.0; // open volume under the top cell (cells)
+    for (var y = 0; y < i32(P.dims.y); y++) {
+      let c = vec3i(i32(id.x), y, i32(id.y));
+      water += f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z;
+      if (y < top) { room += cellOpenFraction(c); }
+    }
+    // From the floor up: under it the walls already closed the cells.
+    let line = vec2f(f32(id.x) + 0.5, f32(id.y) + 0.5);
+    let floor = max(P.lo.y, 0.0);
+    let steps = i32(ceil(2.0 * (f32(top) - floor)));
+    let step = (f32(top) - floor) / f32(max(steps, 1));
+    var below = nearestBody(vec3f(line.x, floor, line.y)).y;
+    for (var j = 1; j <= steps; j++) {
+      let above = nearestBody(vec3f(line.x, floor + step * f32(j), line.y)).y;
+      if (below < 0.0 && above < 0.0) { room -= step; }
+      else if (below < 0.0 || above < 0.0) { room -= step * -min(below, above) / (abs(below) + abs(above)); }
+      below = above;
+    }
+    out = vec2f(P.lo.w + (f32(top) + (water - room) / area) * P.hi.w, area);
+  }
+  textureStore(massLevelOut, vec2i(id.xy), vec4f(out, 0.0, 0.0));
+}
+
 // Commands: smooth velocity kicks around a centre (stir, splash), applied once per quantum before transfer.
 @compute @workgroup_size(WG)
 fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
