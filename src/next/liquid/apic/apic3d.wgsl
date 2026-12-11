@@ -849,12 +849,26 @@ fn bodyFillAt(x: vec3f) -> f32 {
   let hit = nearestBody(x);
   return select(0.0, clamp(0.5 - hit.y, 0.0, 1.0), hit.x >= 0.0);
 }
+// Fraction of cell n under the free surface, from phi at its centre (cells, planar estimate). Zhu-Bridson puts the
+// zero level about a quarter cell above the particles, so the fraction errs high and the density low: the surface
+// is never squeezed by it. Walls and bodies count as water here (their own estimates close them).
+fn liquidFillAt(n: vec3i) -> f32 {
+  if (!insideCells(n)) { return 1.0; }
+  let index = cellIndex(n);
+  if (cellType[index] >= 2u) { return 1.0; }
+  return clamp(0.5 - phi[index], 0.0, 1.0);
+}
 // The six face kernels of cell c (quadratic B-spline integrated over each cell: 1/48, 23/48, 23/48, 1/48 along the
-// face normal, 1/6, 2/3, 1/6 across), weighted by the part of each cell outside the bodies: 6 away from any body.
-fn openKernelWeight(c: vec3i) -> f32 {
+// face normal, 1/6, 2/3, 1/6 across), weighted by the part of each cell outside the bodies (bodies) and under the
+// free surface (surface): 6 in the bulk away from any body.
+fn openKernelWeight(c: vec3i, bodies: bool, surface: bool) -> f32 {
   var fill: array<f32, 125>;
   for (var k = 0; k < 5; k++) { for (var j = 0; j < 5; j++) { for (var i = 0; i < 5; i++) {
-    fill[i + 5 * (j + 5 * k)] = bodyFillAt(vec3f(c + vec3i(i - 2, j - 2, k - 2)) + 0.5);
+    let n = c + vec3i(i - 2, j - 2, k - 2);
+    var closed = 0.0;
+    if (bodies) { closed = bodyFillAt(vec3f(n) + 0.5); }
+    if (surface) { closed = 1.0 - (1.0 - closed) * liquidFillAt(n); }
+    fill[i + 5 * (j + 5 * k)] = closed;
   }}}
   let along = array<f32, 4>(1.0 / 48.0, 23.0 / 48.0, 23.0 / 48.0, 1.0 / 48.0);
   let across = array<f32, 3>(1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0);
@@ -871,20 +885,21 @@ fn openKernelWeight(c: vec3i) -> f32 {
   }}
   return open;
 }
-@compute @workgroup_size(WG)
-fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
-  if (cellType[id.x] != 1u) { rhs[id.x] = 0.0; return; }
-  if (bandEnabled() && phi[id.x] < -1.5) {
-    let point = vec3f(cellOf(id.x)) + 0.5; var core = true;
+struct CellDensity { error: f32, bulk: bool, valid: bool }
+// Density error of fluid cell `index` (rho/rho0 - 1 from the six face kernels) and whether it is bulk; not valid where
+// the correction leaves the cell alone (air, solid, narrow-band core, beside a fixed box when it is not corrected).
+fn cellDensity(index: u32) -> CellDensity {
+  if (cellType[index] != 1u) { return CellDensity(0.0, false, false); }
+  if (bandEnabled() && phi[index] < -1.5) {
+    let point = vec3f(cellOf(index)) + 0.5; var core = true;
     for (var i = 0u; i < P.flags.z; i++) {
       let body = bodies[i]; if (body.velocity.w < 0.5) { continue; }
       let bound = select(1.0, 1.8, body.props.w >= 1.0);
       if (length(point - body.posRadius.xyz) - bound * body.posRadius.w <= 4.0) { core = false; }
     }
-    if (core) { rhs[id.x] = 0.0; return; }
+    if (core) { return CellDensity(0.0, false, false); }
   }
-  let c = cellOf(id.x);
+  let c = cellOf(index);
   var sum = 0.0;
   var open = 6.0; // rest weight of the six face kernels outside any body, in units of the rest density
   for (var a = 0; a < 3; a++) { sum += faceWeightSum(c, a) + faceWeightSum(c + axisCell(a), a); }
@@ -892,29 +907,104 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   // surface (the redistanced phi of S3), from the walls and from a body.
   let centre = vec3f(c) + 0.5;
   var bulk = cellPhi(c) < -2.0 && all(centre - P.lo.xyz > vec3f(2.0)) && all(P.hi.xyz - centre > vec3f(2.0));
-  if (USE_WAVE_MAKER && centre.x - W.x <= 2.0) { bulk = false; }
+  var whole = true; // no piston, glass, fixed box or body cuts the cell: its particle count is its density
+  if (USE_WAVE_MAKER && centre.x - W.x <= 2.0) { bulk = false; whole = false; }
   if (FIXED_CAVITY) {
+    whole = false;
     // Bocal rond: the glass is the only wall and the water is always against it. Left uncorrected there, it piled up
     // in the cells along the glass (43 939 particles in one cell after four leans); with the excess alone removed,
     // it swelled. The ghost transfer mirrors the weights across the glass, so the sum is whole there: both signs.
     bulk = cellPhi(c) < -2.0;
   } else {
     if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) {
-      if (!CORRECT_DENSITY_AT_FIXED) { rhs[id.x]=0.0; return; }
+      if (!CORRECT_DENSITY_AT_FIXED) { return CellDensity(0.0, false, false); }
       bulk = false; // excess only: the kernel sum misses the particles the box excludes
+      whole = false;
     }
     // O3: beside a body the six kernels reach into it, where no particle can be, so the sum reads low there. The sum
     // is compared with the rest weight of the kernels' open part, both ways while enough of it is open.
     let body = nearestBody(centre);
     if (body.x >= 0.0 && body.y < 2.5) {
-      open = openKernelWeight(c);
+      whole = false;
+      open = openKernelWeight(c, true, false);
       if (open < 3.0) { bulk = false; }
     }
   }
+  let kernel = sum / (max(open, 0.5) * P.sim.z) - 1.0;
+  // O3: calming water (calm.ts) freezes into layers one cell thick that the kernels cannot see. In a far column after a
+  // boulder, 1.26, 0.24 and 1.53 x rest from the third cell under the surface up all read within the dead band (along
+  // the normal a face kernel weighs its two cells 23/48 each, so a one-cell alternation cancels), and the top cell
+  // stayed packed under the face above it: the level rose 3 mm where the boulder's volume asks 9. Live, FLIP's noise
+  // stirs such layers away. Calming, a cell that no piston, glass, fixed box or body cuts reads its particle count (the
+  // seeded rest count is the face rest weight, P.sim.z, times the part of the cell inside the tank: the walls need not
+  // fall on cell faces, High has 54.7 cells across 0.6 m, and the cut cells drew the water against the walls).
+  let inside = max(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.0));
+  let rest = P.sim.z * inside.x * inside.y * inside.z;
+  if (whole && P.calm.z > 0.0 && rest >= 0.5 * P.sim.z) {
+    let particles = f32(atomicLoad(&cellCount[index]));
+    // At least a cell under the surface, both ways.
+    if (cellPhi(c) < -1.0) { return CellDensity(particles / rest - 1.0, true, true); }
+    // At the surface, excess only. Read by count alone there, the noise of one particle pumped water up into a sparse
+    // layer (+30 mm); read against all six kernels, a top cell packed to 1.4 x rest under an empty one read about 1,
+    // as half of them reach into the air. So the kernels are weighed by the part of each cell under the surface, and
+    // more particles than the cell holds at rest, beyond one of noise, is an excess whatever phi says (it puts the
+    // surface up to 0.4 cell above the particles, which still hid that pack).
+    let wet = openKernelWeight(c, false, true);
+    let packed = (particles - 1.0) / rest - 1.0;
+    return CellDensity(max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed), false, true);
+  }
+  return CellDensity(kernel, bulk, true);
+}
+
+// O3: the dead band hides a drift common to the whole bulk. Water left at rest from the seeded lattice, then stirred
+// (a boulder dropped in it), packed by 1.5 % everywhere, inside the band: nothing undid it and the level rose 3 mm where
+// the boulder's volume asks 9. densityMean sums the bulk error of this quantum (a workgroup reduction, then fixed-point
+// atomics, so the order of the additions never changes the result); densityRhs corrects that mean on top of the dead
+// band, which then only filters the cell-to-cell noise around it. Nothing is carried from one quantum to the next.
+// Calming water only (densityMean is dispatched then, and densityRhs reads no drift while P.calm.z is 0): live water
+// and the benches keep their bits.
+@group(0) @binding(49) var<storage, read_write> densityMeanAcc: array<atomic<i32>, 2>; // sum of error x 256, bulk cells
+const DENSITY_DRIFT_TOLERANCE = 0.003; // mean bulk error left alone
+const DENSITY_MEAN_SCALE = 256.0;
+var<workgroup> meanError: array<f32, WG>;
+var<workgroup> meanCells: array<u32, WG>;
+@compute @workgroup_size(WG)
+fn densityMean(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+  var error = 0.0;
+  var cells = 0u;
+  if (id.x < P.dims.x * P.dims.y * P.dims.z) {
+    let cell = cellDensity(id.x);
+    if (cell.valid && cell.bulk) { error = clamp(cell.error, -0.2, 0.2); cells = 1u; }
+  }
+  meanError[lane] = error;
+  meanCells[lane] = cells;
+  workgroupBarrier();
+  if (lane == 0u) {
+    var sum = 0.0;
+    var count = 0u;
+    for (var i = 0u; i < WG; i++) { sum += meanError[i]; count += meanCells[i]; }
+    if (count > 0u) {
+      atomicAdd(&densityMeanAcc[0], i32(round(sum * DENSITY_MEAN_SCALE)));
+      atomicAdd(&densityMeanAcc[1], i32(count));
+    }
+  }
+}
+fn bulkDrift() -> f32 {
+  let cells = atomicLoad(&densityMeanAcc[1]);
+  if (cells < 64) { return 0.0; }
+  let mean = f32(atomicLoad(&densityMeanAcc[0])) / DENSITY_MEAN_SCALE / f32(cells);
+  return select(0.0, mean, abs(mean) > DENSITY_DRIFT_TOLERANCE);
+}
+@compute @workgroup_size(WG)
+fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let cell = cellDensity(id.x);
+  if (!cell.valid) { rhs[id.x] = 0.0; return; }
   let gain = select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u);
-  let error = sum / (max(open, 0.5) * P.sim.z) - 1.0;
-  let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error);
-  rhs[id.x] = -gain * clamp(excess, select(0.0, -DENSITY_MAX_ERROR, bulk), DENSITY_MAX_ERROR);
+  let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
+  let error = cell.error - drift;
+  let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
+  rhs[id.x] = -gain * clamp(excess, select(0.0, -DENSITY_MAX_ERROR, cell.bulk), DENSITY_MAX_ERROR);
 }
 @compute @workgroup_size(WG)
 fn densityShift(@builtin(global_invocation_id) id: vec3u) {

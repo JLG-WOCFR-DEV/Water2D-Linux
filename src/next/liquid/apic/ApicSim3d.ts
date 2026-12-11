@@ -164,8 +164,25 @@ const UNIT_MG_ENTRIES = [
   'mg.cgApply',
   'mg.cgApplyPQ',
 ];
-const WAVE_ENTRIES = ['p2g', 'p2gTiled', 'faces', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
-const FIXED_ENTRIES = ['p2g', 'p2gTiled', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
+const WAVE_ENTRIES = [
+  'p2g',
+  'p2gTiled',
+  'faces',
+  'densityMean',
+  'densityRhs',
+  'applyShift',
+  'g2p',
+  'integrateBodies',
+];
+const FIXED_ENTRIES = [
+  'p2g',
+  'p2gTiled',
+  'densityMean',
+  'densityRhs',
+  'applyShift',
+  'g2p',
+  'integrateBodies',
+];
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
@@ -290,6 +307,7 @@ export class ApicSim3d {
     | 'phiSum'
     | 'densityPressure'
     | 'densityRhs'
+    | 'densityMean'
     | 'faceShift',
     GPUBuffer
   >;
@@ -535,6 +553,7 @@ export class ApicSim3d {
       phiSum: make('phi sums', this.cells * 16),
       densityPressure: make('density pressure', this.cells * 4),
       densityRhs: make('density rhs', this.cells * 4),
+      densityMean: make('density mean', 8),
       faceShift: make('face shift', this.faceNodes * 16),
     };
     this.surfaceTension = scene.surfaceTension
@@ -1163,6 +1182,7 @@ export class ApicSim3d {
       'levelSet',
       'redistanceInit',
       'redistance',
+      'densityMean',
       'densityRhs',
       'densityShift',
       'applyShift',
@@ -1494,10 +1514,9 @@ export class ApicSim3d {
     bind('redistanceInit', 'redistanceInit', { 0: P, 7: b.cellType, 8: b.phiNext, 30: b.phi });
     bind('redistance', 'redistanceAB', { 0: P, 7: b.cellType, 8: b.phi, 30: b.phiNext });
     bind('redistance', 'redistanceBA', { 0: P, 7: b.cellType, 8: b.phiNext, 30: b.phi });
-    bind('densityRhs', 'densityRhs', {
+    const densityCells = {
       0: P,
       2: b.faceAcc,
-      6: b.densityRhs,
       7: b.cellType,
       8: b.phi,
       10: this.bodyBuffer,
@@ -1505,7 +1524,13 @@ export class ApicSim3d {
       23: this.poseBuffer,
       24: this.shapeField.createView(),
       25: this.shapeSampler,
-    });
+      // O3: the mean error of the bulk, summed by densityMean and corrected by densityRhs in the same quantum.
+      49: b.densityMean,
+      // O3: calming water reads its density from the particle count of each cell (apic3d.wgsl cellDensity).
+      3: b.cellCount,
+    };
+    bind('densityMean', 'densityMean', densityCells);
+    bind('densityRhs', 'densityRhs', { ...densityCells, 6: b.densityRhs });
     bind('densityShift', 'densityShift', {
       0: P,
       5: b.densityPressure,
@@ -1517,7 +1542,14 @@ export class ApicSim3d {
     const B = this.bodyBuffer,
       BF = this.bodyForceBuffer;
     const shape = { 23: this.poseBuffer, 24: this.shapeField.createView(), 25: this.shapeSampler };
-    bind('applyShift', 'applyShift', { 0: P, 1: this.particles, 3: b.cellCount, 10: B, 31: b.faceShift, ...shape });
+    bind('applyShift', 'applyShift', {
+      0: P,
+      1: this.particles,
+      3: b.cellCount,
+      10: B,
+      31: b.faceShift,
+      ...shape,
+    });
     const cut = { 27: this.faceWeight, 28: this.faceSolid };
     bind('faces', 'faces', {
       0: P,
@@ -2342,7 +2374,10 @@ export class ApicSim3d {
         encoder.clearBuffer(this.buffers.cellCount);
         encoder.clearBuffer(this.buffers.phiSum);
         const correct = density && s === this.tier.substepsPerQuantum - 1; // once per quantum, on its last substep
-        if (correct) encoder.clearBuffer(this.buffers.densityPressure); // cold start: nothing to carry in snapshots
+        if (correct) {
+          encoder.clearBuffer(this.buffers.densityPressure); // cold start: nothing to carry in snapshots
+          encoder.clearBuffer(this.buffers.densityMean);
+        }
         if (tiled) encoder.clearBuffer(this.sortBuffers.blockCount);
         const shared: { pass: GPUComputePassEncoder | null } = { pass: null };
         const dispatch = (
@@ -2479,6 +2514,7 @@ export class ApicSim3d {
           if (!this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         }
         if (correct) {
+          if (calm[q].amount > 0) run('densityMean', 'densityMean', cellGroups); // calming water only
           run('densityRhs', 'densityRhs', cellGroups);
           this.encodePcg(run, cellGroups, '.density');
           run('densityShift', 'densityShift', faceGroups);

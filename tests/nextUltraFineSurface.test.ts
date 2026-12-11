@@ -91,11 +91,41 @@ describe('O3: a large heavy object raises the water by its volume', () => {
   });
   it('compares the kernel sum beside a body with the rest weight of its open part, both ways', () => {
     const wgsl = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
-    const rhs = wgsl.slice(wgsl.indexOf('fn densityRhs'), wgsl.indexOf('fn densityShift'));
-    expect(wgsl).toContain('fn openKernelWeight(c: vec3i) -> f32');
-    expect(rhs).toContain('open = openKernelWeight(c);');
+    const rhs = wgsl.slice(wgsl.indexOf('fn cellDensity'), wgsl.indexOf('fn densityShift'));
+    expect(wgsl).toContain('fn openKernelWeight(c: vec3i, bodies: bool, surface: bool) -> f32');
+    // Beside a body alone the closed part is the body's fill itself, bit for bit as before the surface weights.
+    expect(wgsl).toContain('if (bodies) { closed = bodyFillAt(vec3f(n) + 0.5); }');
+    expect(rhs).toContain('open = openKernelWeight(c, true, false);');
     expect(rhs).toContain('if (open < 3.0) { bulk = false; }');
-    expect(rhs).toContain('sum / (max(open, 0.5) * P.sim.z) - 1.0');
+    expect(rhs).toContain('let kernel = sum / (max(open, 0.5) * P.sim.z) - 1.0;');
+  });
+  it('reads calming water by particle count, corrects its bulk drift, and leaves live water as it was', () => {
+    const wgsl = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    const cell = wgsl.slice(wgsl.indexOf('fn cellDensity'), wgsl.indexOf('fn densityShift'));
+    // Count only where nothing cuts the cell, scaled by the part inside the tank; both ways under the surface.
+    expect(cell).toContain('let rest = P.sim.z * inside.x * inside.y * inside.z;');
+    expect(cell).toContain('if (whole && P.calm.z > 0.0 && rest >= 0.5 * P.sim.z) {');
+    expect(cell).toContain(
+      'if (cellPhi(c) < -1.0) { return CellDensity(particles / rest - 1.0, true, true); }',
+    );
+    // At the surface: excess only, from the wet part of the kernels or the count beyond one particle of noise.
+    expect(cell).toContain('let packed = (particles - 1.0) / rest - 1.0;');
+    expect(cell).toContain(
+      'return CellDensity(max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed), false, true);',
+    );
+    expect(cell).toContain('return CellDensity(kernel, bulk, true);');
+    for (const cut of [
+      'FIXED_CAVITY) {\n    whole = false;',
+      'bulk = false; whole = false; }',
+      '      whole = false;\n      open',
+    ])
+      expect(cell).toContain(cut);
+    // The drift of the bulk is read only while calming, and summed then only.
+    expect(cell).toContain('let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);');
+    expect(sim).toContain("if (calm[q].amount > 0) run('densityMean', 'densityMean', cellGroups);");
+    expect(sim).toContain('encoder.clearBuffer(this.buffers.densityMean);');
+    expect(sim).toMatch(/const densityCells = \{[^}]*3: b\.cellCount,/s);
   });
   it('excludes bodies from the free-surface level set and shifts particles after G2P with body contact', () => {
     const wgsl = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');

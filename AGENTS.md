@@ -27,8 +27,9 @@
   après − avant mêlent ~8 mm de volume réel et ~8 mm de reprise du tassement initial contre les parois). Eurêka passe sur
   la GTX 1070 (+7,3 % à 10 s, +7,7 % à 7 s, +5,9 % à 13 s ; +22,9 % avant) après exclusion des objets dans `levelSet`/
   `redistance`, `applyShift` après `g2p` avec contact et garde-fou de tranche solide, et sous-relaxation S4 en présence
-  d'objets ; reste à qualifier sur le M4. Mais dans une eau jamais remuée (« Le bac au repos ») le rocher ne la monte que de
-  +5,7 mm (Standard) et +2,5 à 3 mm (Haute), contre 9,4 dans « Lâcher une balle » : à corriger dans le solveur. Section
+  d'objets ; reste à qualifier sur le M4. Dans une eau jamais remuée (« Le bac au repos ») le rocher ne la montait que de
+  +5,7 mm (Standard) et +2,5 à 3 mm (Haute) : l'eau calmée lit désormais sa densité au nombre de particules par maille
+  et corrige la dérive moyenne de son cœur (+6,8 et +10,8 mm, 8,9 attendus ; eau vivante identique au bit près). Section
   « Gros rocher » dans la revue O1 ; plus de bulle claire sous un objet posé au fond (11 décembre). Reste : appareils
   réels, README.
 - **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la
