@@ -45,7 +45,7 @@
   <p class="muted">10 décembre 2026, branche <code>o1/revue-decembre</code> à <code>e4027f7e</code>. Cette page remplace les revues du
   <a href="2026-11-01.html">1er novembre</a> (l'image) et du <a href="2026-11-10.html">10 novembre</a> (la première impression),
   restées sans verdict, et y ajoute tout ce qui est arrivé depuis : HydroFX (embruns, brume, objets mouillés), bocal, canard sous le
-  jet, boîte réglable, vue Pression, vases et Torricelli, onglets Libre | Défi.</p>
+  jet, boîte réglable, vue Pression, vases et Torricelli, onglets Libre | Défi, et depuis le 11 décembre le gros rocher.</p>
   <p class="muted">Captures refaites le 10 décembre sur la <b>GTX 1070</b> (Vulkan, Chromium sans fenêtre), pas sur le M4 : même
   rendu, à la précision près. Chaque image est figée au même instant simulé, avec puis sans l'interrupteur de rendu de l'effet : même
   image, même physique, seul l'effet change. Les clips sont pris image par image au ralenti puis remis en temps réel (30 i/s de
@@ -294,6 +294,34 @@
     <div class="pair">
       <figure><img src="2026-12-10/torricelli--actuel.jpg" alt="Jets de Torricelli à 6 s"><figcaption><b>À 6 s</b></figcaption></figure>
       <figure><video src="2026-12-10/torricelli-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 1 à 9 s</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="ROCHER" data-title="Gros rocher">
+    <h3>Gros rocher (11 décembre)</h3>
+    <p>Menu Ajouter, « Gros rocher » : un granite de 8 cm de rayon (2,1 L), à la taille de la cuve (au plus un cinquième de sa
+    plus petite largeur). Posé dans « Le bac au repos », graduations allumées (menu Vue) : son volume devrait faire monter l'eau
+    de 8,9 mm. Il est lâché à 21 s ; captures à 20 s (avant) et 50 s (après), même caméra.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/boulder-default--20s--actuel.jpg" alt="Bac au repos avant le rocher, qualité Standard"><figcaption><b>Standard, avant</b> (20 s) : 185,2 mm</figcaption></figure>
+      <figure><img src="2026-12-10/boulder-default--50s--actuel.jpg" alt="Bac au repos avec le rocher, qualité Standard"><figcaption><b>Standard, après</b> (50 s) : 190,9 mm, +5,7 mm</figcaption></figure>
+      <figure><img src="2026-12-10/boulder-default--graduations.jpg" alt="Gros plan des graduations avant et après"><figcaption><b>Graduations, avant | après</b> (Standard), une marque par centimètre</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-12-10/boulder-high--20s--actuel.jpg" alt="Bac au repos avant le rocher, qualité Haute"><figcaption><b>Haute, avant</b> (20 s) : 183,3 mm</figcaption></figure>
+      <figure><img src="2026-12-10/boulder-high--50s--actuel.jpg" alt="Bac au repos avec le rocher, qualité Haute"><figcaption><b>Haute, après</b> (50 s) : 185,8 mm, +2,5 mm</figcaption></figure>
+      <figure><video src="2026-12-10/boulder-clip.mp4" controls muted loop playsinline preload="metadata"></video><figcaption><b>Clip, 20 à 30 s</b> (Standard), le rocher tombe à 21 s</figcaption></figure>
+    </div>
+    <p class="note">L'eau monte, mais moins que le volume du rocher dans ce bac : +5,7 mm en Standard, +2,5 à +3 mm en Haute, pour
+    8,9 attendus, et le niveau redescend d'un millimètre dans la minute qui suit (niveau médian des colonnes du solveur). Dans
+    « Lâcher une balle », où la balle a déjà remué l'eau, le même rocher la monte de 9,4 mm en Haute. Dans une eau parfaitement au
+    repos, le solveur absorbe une partie du volume en tassant l'eau ; resserrer la tolérance de la correction de densité (5 % → 1 %)
+    n'en rattrape qu'un millimètre. À corriger dans le solveur, après votre verdict.</p>
+    <p>Dessous, la bulle claire que vous aviez vue entre le rocher et le carrelage est corrigée (11 décembre) : le rendu prenait cet
+    interstice pour de l'air, faute de particules et parce que l'eau « au-dessus » se lisait dans la pierre.</p>
+    <div class="pair">
+      <figure><img src="2026-12-10/boulder-base--avant.jpg" alt="Base du rocher avec une poche d'air dessinée"><figcaption><b>Avant</b> : poche claire sous la pierre</figcaption></figure>
+      <figure><img src="2026-12-10/boulder-base--actuel.jpg" alt="Base du rocher sans poche d'air"><figcaption><b>Après</b> (35 s)</figcaption></figure>
     </div>
   </section>
 

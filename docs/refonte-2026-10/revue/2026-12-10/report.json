@@ -490,6 +490,109 @@
         }
       ],
       "errors": []
+    },
+    {
+      "id": "boulder-default",
+      "route": "calme",
+      "view": {
+        "yaw": 0.25,
+        "pitch": 0.08,
+        "distance": 0.95,
+        "target": [
+          0,
+          0.16,
+          0
+        ]
+      },
+      "captures": [
+        {
+          "at": 20,
+          "frozenAt": 20.008333333333333,
+          "particles": 66034,
+          "levelMetres": 0.1852182000875473,
+          "variant": {},
+          "file": "boulder-default--20s--actuel.jpg"
+        },
+        {
+          "at": 50,
+          "frozenAt": 50.00833333333333,
+          "particles": 66034,
+          "levelMetres": 0.19095061719417572,
+          "variant": {},
+          "file": "boulder-default--50s--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "boulder-high",
+      "route": "calme",
+      "view": {
+        "yaw": 0.25,
+        "pitch": 0.08,
+        "distance": 0.95,
+        "target": [
+          0,
+          0.16,
+          0
+        ]
+      },
+      "captures": [
+        {
+          "at": 20,
+          "frozenAt": 20.016666666666666,
+          "particles": 263564,
+          "levelMetres": 0.18330907821655273,
+          "variant": {},
+          "file": "boulder-high--20s--actuel.jpg"
+        },
+        {
+          "at": 50,
+          "frozenAt": 50,
+          "particles": 263564,
+          "levelMetres": 0.18581664562225342,
+          "variant": {},
+          "file": "boulder-high--50s--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "boulder-base",
+      "route": "calme",
+      "view": {
+        "yaw": 0.25,
+        "pitch": 0.12,
+        "distance": 0.32,
+        "target": [
+          0.05,
+          0.04,
+          0
+        ]
+      },
+      "captures": [
+        {
+          "at": 35,
+          "frozenAt": 35.025,
+          "particles": 66034,
+          "levelMetres": 0.19085215032100677,
+          "variant": {},
+          "file": "boulder-base--actuel.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "boulder-clip",
+      "route": "calme",
+      "clip": {
+        "file": "boulder-clip.mp4",
+        "fromSim": 20.0125,
+        "toSim": 29.983333333333334,
+        "frames": 479
+      },
+      "errors": []
     }
-  ]
+  ],
+  "boulderAddedAt": "2026-12-11T01:49:07.818Z"
 }

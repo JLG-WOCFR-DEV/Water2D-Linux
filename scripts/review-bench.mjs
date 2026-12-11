@@ -33,6 +33,16 @@ const tilt = (degrees) => {
 };
 const SPLASH_VIEW = { yaw: 0.6, pitch: 0.28, distance: 0.62, target: [0, 0.2, 0] };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2 };
+/** Low side view of the resting tank's front glass, where the graduations read against the water line. */
+const BOULDER_VIEW = { yaw: 0.25, pitch: 0.08, distance: 0.95, target: [0, 0.16, 0] };
+const BOULDER = {
+  shape: 'sphere',
+  sizeMetres: 0.08,
+  densityKgPerM3: 2700,
+  materialId: 'granite',
+  label: { fr: 'Gros rocher', en: 'Boulder' },
+  positionMetres: [0.05, 0.3, 0],
+};
 
 /**
  * `at`: simulated seconds, one capture time or several (the scene runs on between them); `actions`: [seconds, action];
@@ -248,6 +258,39 @@ const SHOTS = [
   { id: 'vases-clip', route: 'vases-communicants', framed: true, clip: { from: 0, to: 16 } },
   { id: 'torricelli', route: 'jets-torricelli', framed: true, at: 6, variants: [{}] },
   { id: 'torricelli-clip', route: 'jets-torricelli', framed: true, clip: { from: 1, to: 9 } },
+  // O3: the « Gros rocher » of the Add menu (granite, 8 cm, 2.1 L) dropped in the resting tank, graduations on. The level
+  // settles during the first seconds (initial packing): « before » is taken at 20 s, the boulder dropped at 21 s.
+  ...['default', 'high'].map((tier) => ({
+    id: `boulder-${tier}`,
+    route: 'calme',
+    query: `tier=${tier}`,
+    at: [20, 50],
+    view: BOULDER_VIEW,
+    actions: [
+      [0.2, call('setView', { levelMarks: true })],
+      [21, call('addBody', BOULDER)],
+    ],
+    variants: [{}],
+  })),
+  // Close on its base, where it rests on the floor: no air may show between the stone and the tiles.
+  {
+    id: 'boulder-base',
+    route: 'calme',
+    at: 35,
+    view: { yaw: 0.25, pitch: 0.12, distance: 0.32, target: [0.05, 0.04, 0] },
+    actions: [[21, call('addBody', BOULDER)]],
+    variants: [{}],
+  },
+  {
+    id: 'boulder-clip',
+    route: 'calme',
+    view: BOULDER_VIEW,
+    clip: { from: 20, to: 30 },
+    actions: [
+      [0.2, call('setView', { levelMarks: true })],
+      [21, call('addBody', BOULDER)],
+    ],
+  },
   // Interface: the « Libre | Défi » tabs (11 November), desktop and phone.
   { id: 'ui-libre', route: 'canard-jet', framed: true, at: 3, ui: true, variants: [{}] },
   { id: 'ui-defi', route: 'canard-jet', framed: true, query: 'mode=defi', at: 3, ui: true, variants: [{}] },
@@ -403,9 +446,13 @@ async function shoot(browser, shot) {
     await runActionsUntil(at);
     await until(at);
     const frozenAt = await pause(true),
-      { probe, particles } = await page.evaluate(() => {
-        const status = globalThis.__water2dDev.runtime.status();
-        return { probe: status.probe ?? null, particles: status.particles };
+      { probe, particles, levelMetres } = await page.evaluate(() => {
+        const { runtime } = globalThis.__water2dDev,
+          status = runtime.status(),
+          heights = [...(runtime.surfaceSnapshot?.heights ?? [])].filter((h) => h >= 0).sort((a, b) => a - b);
+        // Median height of the solver's wet columns: the water level the graduations read.
+        const levelMetres = heights.length ? heights[heights.length >> 1] : null;
+        return { probe: status.probe ?? null, particles: status.particles, levelMetres };
       });
     if (shot.view)
       await page.evaluate((view) => Object.assign(globalThis.__water2dDev.runtime.camera, view), shot.view);
@@ -421,7 +468,7 @@ async function shoot(browser, shot) {
         quality: 86,
         ...(box && { clip: box }),
       });
-      captures.push({ at, frozenAt, particles, variant, file, ...(probe && { probe }) });
+      captures.push({ at, frozenAt, particles, levelMetres, variant, file, ...(probe && { probe }) });
     }
     // Back to the first variant and the scene's own camera before the scene runs on.
     await page.evaluate(

@@ -67,8 +67,14 @@ describe('O3: the fine surface (two density voxels per solver cell)', () => {
     expect(renderer).toContain('if (this.surfaceDetail > 1) {');
   });
   it('fills the gap between the particles and an object under water only', () => {
-    expect(density).toContain('let above = binomialTaps(vec3i(id) + vec3i(0, 2 * stride, 0), stride, true);');
+    expect(density).toContain('var probe = vec3i(id) + vec3i(0, 2 * stride, 0);');
+    expect(density).toContain('let above = binomialTaps(probe, stride, true);');
     expect(density).toContain('if (skipBodies && insideBody(tapPos)) { continue; }');
+  });
+  it('fills the gap under a body resting on the floor: the under-water test looks past the body', () => {
+    expect(density).toMatch(/step < 32 && insideBody\([^)]*\(vec3f\(probe\) \+ 0\.5\)/);
+    expect(density).toContain('underBody = near * min(underBody, 1.0);');
+    expect(density).toContain('var density = max(sum / (4096.0 * rest), underBody);');
   });
 });
 

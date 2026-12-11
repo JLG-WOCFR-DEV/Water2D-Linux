@@ -166,19 +166,32 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
     let fine = blurIn[voxelIndex(vec3i(id))];
     var taps = BlurTaps(fine.x, fine.yzw);
     let near = bodyNearness(myPos);
+    var underBody = 0.0;
     if (near > 0.0) {
       // Only under water (two cells up still reads water): at the waterline of a floating duck the spread taps and those
       // left out inside it raised the water against its side and left dark flecks on the surface around it.
-      let above = binomialTaps(vec3i(id) + vec3i(0, 2 * stride, 0), stride, true);
-      if (above.sum / (4096.0 * rest) > F.volumeDims.w) {
+      // Under a body resting on the floor two cells up is inside it, every tap was left out and the gap between its
+      // underside and the tiles drew as an air pocket: the test looks past the body, from the first voxel above it.
+      var probe = vec3i(id) + vec3i(0, 2 * stride, 0);
+      for (var step = 0; step < 32 && insideBody(F.volumeMin.xyz + (vec3f(probe) + 0.5) * F.volumeMin.w); step++) {
+        probe.y += stride;
+      }
+      let above = binomialTaps(probe, stride, true);
+      underBody = above.sum / (4096.0 * rest);
+      if (underBody > F.volumeDims.w) {
         let coarse = binomialTaps(vec3i(id), stride, true);
         taps = BlurTaps(mix(taps.sum, coarse.sum, near), mix(taps.momentum, coarse.momentum, near));
+        // The thin gap under a resting body holds no particle at all (its cells are solid for the solver): left empty,
+        // it drew a dull slab under the stone. Beside a body and under water, the voxel reads at least the water above.
+        underBody = near * min(underBody, 1.0);
+      } else {
+        underBody = 0.0;
       }
     }
     let sum = taps.sum;
     let momentum = taps.momentum;
     let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
-    var density = sum / (4096.0 * rest);
+    var density = max(sum / (4096.0 * rest), underBody);
     if (stride > 1) {
       let bulk = coarseDensity(vec3i(id), rest);
       if (bulk >= F.volumeDims.w && coarseDensity(vec3i(id) + vec3i(0, 2 * stride, 0), rest) >= F.volumeDims.w) {
