@@ -454,6 +454,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         densityKgPerM3: request.densityKgPerM3,
         held: false,
         ...(request.materialId ? { materialId: request.materialId } : {}),
+        ...(request.label ? { label: request.label } : {}),
       });
       positions.set(id, [...(request.positionMetres ?? [0, 0.18, 0])]);
       publish({});

@@ -91,4 +91,16 @@ describe('O3: a large heavy object raises the water by its volume', () => {
     expect(rhs).toContain('if (open < 3.0) { bulk = false; }');
     expect(rhs).toContain('sum / (max(open, 0.5) * P.sim.z) - 1.0');
   });
+  it('excludes bodies from the free-surface level set and shifts particles after G2P with body contact', () => {
+    const wgsl = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    const ls = wgsl.slice(wgsl.indexOf('fn levelSet'), wgsl.indexOf('fn crossingDistance'));
+    const shift = wgsl.slice(wgsl.indexOf('fn applyShift'), wgsl.indexOf('fn diagnoseDivergence'));
+    expect(ls).toContain('let insideBody = body.x >= 0.0 && body.y < 0.0;');
+    expect(ls).toContain('cellType[id.x] = select(0u, 3u, insideBody);');
+    expect(wgsl).toContain('if (!insideCells(nb) || cellType[cellIndex(nb)] == 3u) { continue; }');
+    expect(shift).toContain('let distance = bodyDistance(i, shifted);');
+    expect(shift).toContain('if (count > P.sim.z)');
+    expect(sim.indexOf("run('applyShift', 'applyShift'")).toBeGreaterThan(sim.indexOf("run('g2p', 'g2p'"));
+  });
 });

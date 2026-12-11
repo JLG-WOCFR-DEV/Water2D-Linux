@@ -1029,6 +1029,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         held: body.held,
         kind: BODY_KINDS[body.visual] ?? 'ball',
         ...(body.materialId ? { materialId: body.materialId } : {}),
+        ...(body.label ? { label: body.label } : {}),
       }));
       if (this.selection && !bodies.some((body) => body.id === this.selection)) {
         this.selection = null;
@@ -1981,6 +1982,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         ? Math.max(0, BODY_KINDS.indexOf(request.drawnAs))
         : visualForMaterial(request.materialId),
       ...(request.materialId ? { materialId: request.materialId } : {}),
+      ...(request.label ? { label: request.label } : {}),
     });
     if (!added.ok) return added;
     void this.pollBodies(performance.now());

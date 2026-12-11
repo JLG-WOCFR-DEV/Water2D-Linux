@@ -182,6 +182,8 @@ export interface BodySpec {
   readonly visual?: number;
   /** Catalogue or scene material: how the object is drawn (M1). Kept with the spec, so time travel restores it. */
   readonly materialId?: string;
+  /** Optional localized display name carried with the spec across rewinds. */
+  readonly label?: Readonly<Record<'fr' | 'en', string>>;
 }
 export interface BodyState {
   readonly slot: number;
@@ -194,6 +196,7 @@ export interface BodyState {
   /** Drawn shape id (props.w), echoed for the interface. */
   readonly visual: number;
   readonly materialId?: string;
+  readonly label?: Readonly<Record<'fr' | 'en', string>>;
 }
 export interface BodyBufferView {
   readonly buffer: GPUBuffer;
@@ -1476,10 +1479,21 @@ export class ApicSim3d {
         2: b.faceAcc,
         41: this.fixedUniform,
       });
-    bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
-    bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
-    bind('redistance', 'redistanceAB', { 0: P, 8: b.phi, 30: b.phiNext });
-    bind('redistance', 'redistanceBA', { 0: P, 8: b.phiNext, 30: b.phi });
+    bind('levelSet', 'levelSet', {
+      0: P,
+      3: b.cellCount,
+      7: b.cellType,
+      10: this.bodyBuffer,
+      23: this.poseBuffer,
+      24: this.shapeField.createView(),
+      25: this.shapeSampler,
+      29: b.phiSum,
+      30: b.phiNext,
+      39: b.densityRhs,
+    });
+    bind('redistanceInit', 'redistanceInit', { 0: P, 7: b.cellType, 8: b.phiNext, 30: b.phi });
+    bind('redistance', 'redistanceAB', { 0: P, 7: b.cellType, 8: b.phi, 30: b.phiNext });
+    bind('redistance', 'redistanceBA', { 0: P, 7: b.cellType, 8: b.phiNext, 30: b.phi });
     bind('densityRhs', 'densityRhs', {
       0: P,
       2: b.faceAcc,
@@ -1500,10 +1514,10 @@ export class ApicSim3d {
       27: this.faceWeight,
       31: b.faceShift,
     });
-    bind('applyShift', 'applyShift', { 0: P, 1: this.particles, 31: b.faceShift });
     const B = this.bodyBuffer,
       BF = this.bodyForceBuffer;
     const shape = { 23: this.poseBuffer, 24: this.shapeField.createView(), 25: this.shapeSampler };
+    bind('applyShift', 'applyShift', { 0: P, 1: this.particles, 3: b.cellCount, 10: B, 31: b.faceShift, ...shape });
     const cut = { 27: this.faceWeight, 28: this.faceSolid };
     bind('faces', 'faces', {
       0: P,
@@ -2468,7 +2482,6 @@ export class ApicSim3d {
           run('densityRhs', 'densityRhs', cellGroups);
           this.encodePcg(run, cellGroups, '.density');
           run('densityShift', 'densityShift', faceGroups);
-          run('applyShift', 'applyShift', particleGroups);
         }
         // O2: block order needs this substep's binning (tiled transfer, no narrow band); with a reserve only the
         // active particles are binned (9 December: the overflow scene lost 4x on G2P as its water mixed).
@@ -2489,6 +2502,7 @@ export class ApicSim3d {
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
+        if (correct) run('applyShift', 'applyShift', particleGroups);
         // Height depends only on phi and cell types; later material gathers/overflow do not modify either.
         if (s === steps - 1)
           run(
@@ -2941,6 +2955,7 @@ export class ApicSim3d {
         held: data[o + 10] > 0.5,
         visual: Math.round(data[o + 11]),
         ...(spec.materialId ? { materialId: spec.materialId } : {}),
+        ...(spec.label ? { label: spec.label } : {}),
       });
     }
     return out;

@@ -77,6 +77,8 @@ export interface BodyInfo {
   readonly kind?: BodyKind;
   /** Catalogue or scene material it is painted with (M1); omitted when it has none. */
   readonly materialId?: string;
+  /** Optional localized display name overriding the generic shape name (e.g. "Gros rocher" instead of "Galet"). */
+  readonly label?: Readonly<Record<'fr' | 'en', string>>;
 }
 /** Drawn shapes, in the order of bodies/visuals.ts BODY_VISUAL. */
 export const BODY_KINDS = ['ball', 'duck', 'cube', 'pebble', 'cylinder'] as const;
@@ -157,6 +159,8 @@ export interface AddBodyRequest {
   /** Overrides the shape the material would pick (a granite ball rather than a pebble). */
   readonly drawnAs?: BodyKind;
   readonly colourLinear?: Vec3;
+  /** Optional localized display name for the inspector and object list. */
+  readonly label?: Readonly<Record<'fr' | 'en', string>>;
 }
 /** A body's density, or its catalogue material (solids.json: density, colour and look together). */
 export interface BodyPatch {

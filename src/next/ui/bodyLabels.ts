@@ -17,8 +17,9 @@ export function selectionView(
   return selectedId !== null && pending ? 'pending' : 'empty';
 }
 
-/** « Canard 1 », « Cube 2 »… : the kind and the position in the tank's list. */
-export function bodyName(body: Pick<BodyInfo, 'kind'>, index: number, locale: Locale): string {
+/** « Canard 1 », « Cube 2 »… : the kind (or custom tray label) and the position in the tank's list. */
+export function bodyName(body: Pick<BodyInfo, 'kind' | 'label'>, index: number, locale: Locale): string {
+  if (body.label) return `${localized(body.label, locale)} ${index + 1}`;
   const names = {
     ball: inspectorCopy.ballNumber,
     duck: inspectorCopy.duckNumber,

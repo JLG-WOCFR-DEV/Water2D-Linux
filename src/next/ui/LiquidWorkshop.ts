@@ -1225,6 +1225,7 @@ export function LiquidWorkshop({
       densityKgPerM3: object.densityKgPerM3,
       materialId: object.materialId ?? undefined,
       ...(object.drawnAs ? { drawnAs: object.drawnAs } : {}),
+      ...(object.id === 'boulder' ? { label: object.label } : {}),
       colourLinear: object.colourLinear,
       positionMetres: at ?? dropPoint(tank, size, count),
     });

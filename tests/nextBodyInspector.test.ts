@@ -59,6 +59,14 @@ it('labels the object list with exact material matches, localized custom density
   expect(bodyListLabel({ ...body('granite', 2700), kind: 'pebble' }, 5, 1000, 'en', solids)).toBe(
     'Pebble 6 · Granite · Sinks',
   );
+  const boulder: BodyInfo = {
+    ...body('boulder', 2700, 5.8, 0.08),
+    kind: 'pebble',
+    materialId: 'granite',
+    label: { fr: 'Gros rocher', en: 'Boulder' },
+  };
+  expect(bodyListLabel(boulder, 1, 1000, 'fr', solids)).toBe('Gros rocher 2 · Granit · Coule');
+  expect(bodyListLabel(boulder, 1, 1000, 'en', solids)).toBe('Boulder 2 · Granite · Sinks');
 });
 
 it('names aluminium as aluminium although granite shares its density (B5)', () => {

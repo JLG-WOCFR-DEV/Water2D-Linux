@@ -584,17 +584,23 @@ fn cellOf(i: u32) -> vec3i { return vec3i(i32(i % P.dims.x), i32((i / P.dims.x) 
 @compute @workgroup_size(WG)
 fn levelSet(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let centre = vec3f(cellOf(id.x)) + 0.5;
+  var body = vec2f(-1.0, 1e9);
+  if (P.flags.z > 0u) { body = nearestBody(centre); }
+  let insideBody = body.x >= 0.0 && body.y < 0.0;
+  cellType[id.x] = select(0u, 3u, insideBody);
   let w = dec(atomicLoad(&phiSum[id.x * 4u]));
   var value = PHI_FAR;
   if (w > 1e-4) {
     let mean = vec3f(dec(atomicLoad(&phiSum[id.x * 4u + 1u])), dec(atomicLoad(&phiSum[id.x * 4u + 2u])), dec(atomicLoad(&phiSum[id.x * 4u + 3u]))) / w;
     value = min(length(mean) - P.sim.w, PHI_FAR);
   }
-  // A cell holding at least half the rest density is liquid whatever its mean: particles packed far from the centre
-  // would otherwise make an air cell inside the water, a zero-pressure sink that draws in ever more particles (S4).
-  if (f32(atomicLoad(&cellCount[id.x])) >= 0.5 * P.sim.z) { value = min(value, -0.05); }
+  // A cell holding at least half the rest density of its open part is liquid whatever its mean: particles packed far
+  // from the centre (or beside a body, where no particles sit inside the solid) would otherwise make a false air cell.
+  let openFrac = select(1.0, clamp(0.5 + body.y, 0.0, 1.0), body.x >= 0.0 && body.y >= 0.0 && body.y < 0.5);
+  let liquidThreshold = max(2.0, 0.5 * openFrac * P.sim.z);
+  if (!insideBody && f32(atomicLoad(&cellCount[id.x])) >= liquidThreshold) { value = min(value, -0.05); }
   if (bandEnabled()) {
-    let centre = vec3f(cellOf(id.x)) + 0.5;
     value = min(value, bandAdvectedPhi[id.x] + 1.0);
     // Extend the liquid through the solid tank. Walls are pressure boundaries, never a free surface band.
     if (any(centre < P.lo.xyz) || any(centre > P.hi.xyz)) { value = bandAdvectedPhi[id.x]; }
@@ -610,7 +616,7 @@ fn crossingDistance(c: vec3i, value: f32) -> f32 {
     var theta = 2.0;
     for (var s = -1; s <= 1; s += 2) {
       let nb = c + s * axisCell(a);
-      if (!insideCells(nb)) { continue; }
+      if (!insideCells(nb) || cellType[cellIndex(nb)] == 3u) { continue; }
       let other = phi[cellIndex(nb)];
       if ((other < 0.0) != (value < 0.0)) { theta = min(theta, value / (value - other)); }
     }
@@ -622,6 +628,7 @@ fn crossingDistance(c: vec3i, value: f32) -> f32 {
 fn redistanceInit(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let value = phi[id.x];
+  if (cellType[id.x] == 3u) { phiOut[id.x] = value; return; }
   let sign = select(1.0, -1.0, value < 0.0);
   let d = crossingDistance(cellOf(id.x), value);
   phiOut[id.x] = sign * select(PHI_FAR, d, d >= 0.0);
@@ -629,12 +636,13 @@ fn redistanceInit(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(WG)
 fn redistance(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
-  let c = cellOf(id.x);
   let value = phi[id.x];
+  if (cellType[id.x] == 3u) { phiOut[id.x] = value; return; }
+  let c = cellOf(id.x);
   var near = vec3f(PHI_FAR);
   for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
     let nb = c + s * axisCell(a);
-    if (!insideCells(nb)) { continue; }
+    if (!insideCells(nb) || cellType[cellIndex(nb)] == 3u) { continue; }
     let other = phi[cellIndex(nb)];
     if ((other < 0.0) != (value < 0.0)) { phiOut[id.x] = value; return; } // interface: fixed
     near[a] = min(near[a], abs(other));
@@ -827,7 +835,10 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
 @group(0) @binding(31) var<storage, read_write> faceShift: array<vec4f>; // displacement of each face (x, y, z), cells
 const DENSITY_MAX_ERROR = 0.5;  // density error corrected in one application (once per quantum), at most
 const DENSITY_TOLERANCE = 0.05; // dead band around the rest density
-const MAX_SHIFT = 0.25;         // cells per application, per face
+// Under-relaxation rate (1/s, scaled by dtSubstep) when rigid bodies are present: 0.20 at 1/120 s (prevents S4 <-> FLIP
+// creep and bursts in fine tanks like Eureka), 0.40 at 1/60 s (keeps High/Ultra volume recovery at the same rate).
+const DENSITY_GAIN_RATE = 48.0;
+const DENSITY_SHIFT_RATE = 18.0; // max shift per application (cells): 0.075 at 1/120 s, 0.15 at 1/60 s
 
 fn faceWeightSum(n: vec3i, a: i32) -> f32 {
   if (!insideFace(n)) { return 0.0; }
@@ -900,9 +911,10 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
       if (open < 3.0) { bulk = false; }
     }
   }
+  let gain = select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u);
   let error = sum / (max(open, 0.5) * P.sim.z) - 1.0;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error);
-  rhs[id.x] = -clamp(excess, select(0.0, -DENSITY_MAX_ERROR, bulk), DENSITY_MAX_ERROR);
+  rhs[id.x] = -gain * clamp(excess, select(0.0, -DENSITY_MAX_ERROR, bulk), DENSITY_MAX_ERROR);
 }
 @compute @workgroup_size(WG)
 fn densityShift(@builtin(global_invocation_id) id: vec3u) {
@@ -920,7 +932,8 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
     var qLo = pressure[cellIndex(lo)];
     if (tHi != 1u) { qHi = qLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
     if (tLo != 1u) { qLo = qHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
-    shift[a] = clamp(-(qHi - qLo), -MAX_SHIFT, MAX_SHIFT);
+    let maxShift = select(0.25, clamp(DENSITY_SHIFT_RATE * P.sim.x, 0.05, 0.16), P.flags.z > 0u);
+    shift[a] = clamp(-(qHi - qLo), -maxShift, maxShift);
   }
   faceShift[id.x] = vec4f(shift, 0.0);
 }
@@ -941,7 +954,29 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
       delta[a] += w.x * w.y * w.z * faceShift[faceIndex(n)][a];
     }
   }
-  p.pos = vec4f(clampInside(p.pos.xyz + delta), p.pos.w);
+  var shifted = p.pos.xyz + delta;
+  if (P.flags.z > 0u) {
+    // A cell whose centre lies inside a body is solid (cellType == 3) for pressure and densityShift, so particles in
+    // its open outer sliver (bodyDistance > 0) would otherwise sit out of reach of S4 and pile up to hundreds per cell.
+    let c = vec3i(floor(shifted));
+    if (insideCells(c)) {
+      let cellBody = nearestBody(vec3f(c) + 0.5);
+      if (cellBody.x >= 0.0 && cellBody.y < 0.0) {
+        let count = f32(atomicLoad(&cellCount[cellIndex(c)]));
+        if (count > P.sim.z) {
+          let push = min(0.02, 0.005 * (count / P.sim.z - 1.0));
+          shifted += bodyNormal(u32(cellBody.x), shifted) * push;
+        }
+      }
+    }
+    for (var i = 0u; i < P.flags.z; i++) {
+      let b = bodies[i];
+      if (b.velocity.w < 0.5 || length(shifted - b.posRadius.xyz) > SHAPE_BOUND * b.posRadius.w) { continue; }
+      let distance = bodyDistance(i, shifted);
+      if (distance < 0.0) { shifted += bodyNormal(i, shifted) * (0.001 - distance); }
+    }
+  }
+  p.pos = vec4f(clampInside(shifted), p.pos.w);
   if(USE_FIXED_OBSTACLES) { p.pos=vec4f(fixedContact(p.pos.xyz-delta,p.pos.xyz,0.0).position,p.pos.w); }
   storeParticle(id.x, p);
 }

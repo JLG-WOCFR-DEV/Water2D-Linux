@@ -22,9 +22,12 @@
   contour noir (un solide contre la vitre est mouillé d'après l'eau à côté ; densité tassée contre un obstacle ramenée au
   repos sous la surface). Eau moins épaisse : qualité Ultra (524 k, 36 i/s sur grand-splash, GTX 1070) et option
   « Surface fine » (deux voxels de densité par maille ; vides entre particules comblés sous la surface), flou de densité
-  séparable. Gros rocher (menu Ajouter, 2,1 L) : l'eau monte de son volume, correction de densité comparée à la partie
-  des noyaux hors de l'objet (Haute 9,2 mm pour 8,9 ; Standard trop, 14,9) ; Eurêka échoue sur la GTX 1070 (+23 %,
-  +10,5 % avant), à qualifier sur le M4. Reste : appareils réels, README.
+  séparable. Gros rocher (menu Ajouter, 2,1 L, affiché « Gros rocher » dans le panneau) : l'eau monte de son volume,
+  correction de densité comparée à la partie des noyaux hors de l'objet (Haute 8,3 mm pour 8,9 ; en Standard, les ~16 mm
+  après − avant mêlent ~8 mm de volume réel et ~8 mm de reprise du tassement initial contre les parois). Eurêka passe sur
+  la GTX 1070 (+7,3 % à 10 s, +7,7 % à 7 s, +5,9 % à 13 s ; +22,9 % avant) après exclusion des objets dans `levelSet`/
+  `redistance`, `applyShift` après `g2p` avec contact et garde-fou de tranche solide, et sous-relaxation S4 en présence
+  d'objets ; reste à qualifier sur le M4. Reste : appareils réels, README.
 - **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la
   [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html), une page qui remplace celles du 1er et du
   10 novembre : l'image, HydroFX, les expériences et couches arrivées depuis le 11 novembre, l'interface ; captures à
