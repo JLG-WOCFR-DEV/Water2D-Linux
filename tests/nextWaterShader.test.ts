@@ -25,3 +25,52 @@ describe('O2 water shader sections', () => {
     expect(waterShaderLocation(0)).toBeNull();
   });
 });
+
+/** Bindings a fragment entry point reaches through its calls: what an automatic layout keeps. */
+function reachedBindings(source: string, entry: string): Set<number> {
+  const bodies = new Map<string, string>();
+  for (const match of source.matchAll(/\bfn\s+(\w+)\s*\(/g)) {
+    let i = source.indexOf('{', match.index);
+    const start = i;
+    for (let depth = 0; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}' && --depth === 0) break;
+    }
+    bodies.set(match[1], source.slice(start, i + 1));
+  }
+  const globals = new Map(
+    [...source.matchAll(/@binding\((\d+)\)\s*var(?:<[^>]*>)?\s+(\w+)/g)].map((m) => [m[2], Number(m[1])]),
+  );
+  const seen = new Set<string>(),
+    queue = [entry],
+    bindings = new Set<number>();
+  while (queue.length) {
+    const name = queue.pop()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    for (const word of bodies.get(name)?.match(/\b\w+\b/g) ?? []) {
+      if (bodies.has(word)) queue.push(word);
+      if (globals.has(word)) bindings.add(globals.get(word)!);
+    }
+  }
+  return bindings;
+}
+
+describe('water composite bind groups', () => {
+  it('gives each composite pipeline only bindings its shader reaches (several liquids stopped from 10 to 12 December)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
+    const block = renderer.slice(renderer.indexOf('const composite = (pipeline'), renderer.indexOf('pass.drawIndirect'));
+    const common = [...block.slice(0, block.indexOf('...((oil')).matchAll(/^\s*\[(\d+),/gm)].map((m) => Number(m[1]));
+    expect(common.length).toBeGreaterThan(20);
+    const plain = reachedBindings(WATER_SHADER, 'compositeFs'),
+      oil = reachedBindings(WATER_SHADER, 'oilCompositeFs');
+    for (const binding of common) {
+      expect(plain.has(binding), `compositeFs reaches binding ${binding}`).toBe(true);
+      expect(oil.has(binding), `oilCompositeFs reaches binding ${binding}`).toBe(true);
+    }
+    // The pressure view only in the plain pipeline, the oil columns only in the oil one.
+    expect([plain.has(57), oil.has(57)]).toEqual([true, false]);
+    expect([plain.has(24), oil.has(24)]).toEqual([false, true]);
+  });
+});

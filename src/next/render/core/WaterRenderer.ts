@@ -1838,13 +1838,16 @@ export class WaterRenderer {
             [20, tapTargets.colour.createView()],
             [21, tapTargets.depth.createView()],
             [22, this.materials?.view ?? this.noDye.createView()],
-            [57, this.pressure?.view ?? this.noDye.createView()],
             [25, { buffer: this.jetPaths }],
             [27, rippleIn(ripple.current)],
             [33, { buffer: this.rippleUniform }],
             [34, causticMap.createView()],
             [38, ripple.slopes.createView()],
-            ...(oil ? ([[24, this.oilColumns!.createView()]] as [number, GPUBindingResource][]) : []),
+            // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several
+            // liquids stopped at their first frame from 10 to 12 December), and the plain one has no oil columns.
+            ...((oil
+              ? [[24, this.oilColumns!.createView()]]
+              : [[57, this.pressure?.view ?? this.noDye.createView()]]) as [number, GPUBindingResource][]),
           ]),
         );
         if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0);
