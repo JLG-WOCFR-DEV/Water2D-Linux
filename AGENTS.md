@@ -32,7 +32,11 @@
   et corrige la dérive moyenne de son cœur ; elle est dessinée au niveau de son volume (particules par colonne, moyenne
   du bassin, calcul d'affichage seul) : +9,6 à 9,8 mm en Standard et Haute, +8,9 en Ultra, 8,9 attendus, sans saut quand
   le calme s'installe (eau vivante identique au bit près). Section
-  « Gros rocher » dans la revue O1 ; plus de bulle claire sous un objet posé au fond (11 décembre). Reste : appareils
+  « Gros rocher » dans la revue O1 ; plus de bulle claire sous un objet posé au fond (11 décembre). [Étude de
+  convergence](docs/refonte-2026-10/journal/convergence-2026-12.md) (12 décembre) : en Haute et Ultra, l'eau
+  s'entassait contre les boîtes fixes (vases : 46 mm d'eau sur 108) ; une scène à boîtes fixes y prend désormais
+  7 et 8 sous-pas (`fixedBoxSubsteps`, aussi courts en mailles qu'en Standard), coût ×1,4 à ×3 ; la pompe plafonne
+  encore en particules, pas en litres (correction 2 à faire). Reste : appareils
   réels, README.
 - **O1** ([journal](docs/refonte-2026-10/journal/O1.md)) : l'utilisateur est passé à O3 ; verdict attendu sur la
   [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html), une page qui remplace celles du 1er et du

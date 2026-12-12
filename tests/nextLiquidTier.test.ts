@@ -95,3 +95,10 @@ it('handles invalid overrides and malformed limits conservatively and without mu
   expect(nativeFake).toEqual({ isFallbackAdapter: false });
   expect(largeFake.maxStorageBufferBindingSize).toBe(268435456);
 });
+it('steps a scene with fixed boxes no longer, in cells crossed, than Standard (1/240 s)', async () => {
+  const { fixedBoxSubsteps } = await import('../src/next/liquid/apic/ApicSim3d');
+  const steps = (name: keyof typeof TIERS) =>
+    fixedBoxSubsteps(TIERS[name], TIERS[name].quantumSeconds ?? 1 / 120);
+  expect([steps('low'), steps('default'), steps('high'), steps('ultra')]).toEqual([2, 2, 7, 8]);
+  expect(fixedBoxSubsteps({ ...TIERS.high, substepsPerQuantum: 12 }, 1 / 60)).toBe(12);
+});

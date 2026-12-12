@@ -189,6 +189,15 @@ export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
 export const BODY_SURFACE_SAMPLES = SHAPE_SAMPLES;
 const BODY_RESTITUTION = 0.25;
+/**
+ * Substeps per quantum in a scene with fixed boxes (journal/convergence-2026-12.md): never longer, in cells crossed,
+ * than Standard's 1/240 s. The cell shrinks as the cube root of the particle budget.
+ */
+export function fixedBoxSubsteps(tier: ApicTier, quantumSeconds: number): number {
+  const reference = DEFAULT_TIER.substepsPerQuantum / QUANTUM_SECONDS;
+  const cells = Math.cbrt(tier.targetParticles / DEFAULT_TIER.targetParticles);
+  return Math.max(tier.substepsPerQuantum, Math.ceil(quantumSeconds * reference * cells - 1e-6));
+}
 
 export interface BodySpec {
   readonly centerMetres: Vec3;
@@ -864,6 +873,13 @@ export class ApicSim3d {
     // reads their large smooth shear as eddies to sharpen (journal/hydrofx-lots-1-3.md).
     if ((scene.tankMotion?.rotationRadiansPerSecond ?? 0) !== 0 || matterConfig(scene).salinity)
       tier = { ...tier, vorticityConfinement: 0 };
+    // Convergence study (12 December, journal/convergence-2026-12.md): against a fixed box, a particle crossing more cells
+    // per substep than at Standard piles up on the face: at High (1/60 s in two substeps) 48 to 97 % of the water of the
+    // vessels, the bowl, the fountain, the overflowing aquarium and Torricelli stood in cells over twice the rest
+    // density, and the vessels kept 46 mm of their 108. Scenes without a fixed box keep the tier's substeps (four would
+    // cost them 1.9 times as much); every Standard scene keeps its two.
+    const boxSubsteps = boxes.value.length ? fixedBoxSubsteps(tier, quantumSeconds) : tier.substepsPerQuantum;
+    if (boxSubsteps !== tier.substepsPerQuantum) tier = { ...tier, substepsPerQuantum: boxSubsteps };
     // Refine physical substeps only in scenes explicitly using capillarity; QUANTUM_SECONDS never changes.
     if (scene.surfaceTension)
       tier = {
