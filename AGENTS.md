@@ -7,6 +7,8 @@
 
 ## Current execution
 
+- **Prochain cycle proposé pour Claude et Neon (12 décembre)** — [roadmap et ordre des livraisons](ROADMAP.md), [plan détaillé et critères par chantier](docs/refonte-2026-10/plan-amelioration-2026-12.md). Le premier lot moteur concerne le débit des pompes, le premier lot produit va de l’accueil au premier geste.
+
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).

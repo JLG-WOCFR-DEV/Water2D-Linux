@@ -1,5 +1,24 @@
 # Water2D — feuille de route
 
+## Cycle proposé le 12 décembre 2026 · Claude et Neon
+
+**Objectif de la prochaine version** — Une personne ouvre un bac, provoque une vague, comprend ce qu’elle voit et retrouve son expérience. Quand elle passe de Standard à Haute, les litres, les secondes et le résultat du geste gardent le même sens. La première livraison candidate porte sur le débit des fontaines. Le premier essai utilisateur porte sur la première minute dans l’atelier.
+
+Point de départ : `modernisation/2026-12` à `3ffc32b5`, artefact annoncé en version 26. Le catalogue contient 40 expériences et 24 définitions de défi. Le bilan à 23 défis précède celui du canard sous le jet. Les mesures récentes sur GTX 1070 et les qualifications historiques sur M4 portent sur des builds différents. Voir le [plan d’amélioration et les fiches d’exécution](docs/refonte-2026-10/plan-amelioration-2026-12.md).
+
+| Priorité et horizon indicatif | Neon | Claude | Résultat pour passer à la suite |
+| --- | --- | --- | --- |
+| **1 · Première semaine** | Reproduire Torricelli, corriger la pompe, vérifier les becs multiples et le rejeu (fiche 1). Rendre le diagnostic des boîtes reproductible (2). | Vérifier le paquet v26 et ses chemins (9), préparer le parcours de première minute (5), recueillir les décisions O1 sur la revue existante (4). | Débits demandés et obtenus aux trois qualités, état des scènes restantes, premier parcours testé, décisions visuelles consignées ou encore en attente. |
+| **2 · Semaines 2–3** | Localiser le tassement de l’aquarium, mesurer l’intérêt de raccourcir le calcul de l’Île (2). Compléter la séquence de rupture de barrage (3). | Corriger les deux obstacles les plus fréquents du parcours (5), mesurer le démarrage (7), éprouver liens et reprise (8). Préparer les comparaisons de vague avec Neon. | Une séquence impact–retombée consultable et chiffrée, une première minute rejouable, des chiffres de coût par appareil disponible. |
+| **3 · Semaines 3–4** | Repasser les références M4 avec accès matériel, vérifier les défis touchés et les pertes de périphérique (6–8). | Appliquer les verdicts O1, qualifier tactile et clavier, éprouver un parcours de trois expériences et préparer le README de la version candidate (4–6, 9). | Une candidate locale avec résultats par appareil, limites connues, page de revue et procédure de retour à la version précédente. |
+| **4 · Cycle suivant, sur résultats** | Une seule piste de recherche parmi contact, densité par pression et surface fine (2, 4, 10). | Une seule extension de contenu choisie après les essais, avec son défi et sa mesure (6, 10). | Un prototype comparable à la candidate et une décision explicite de l’intégrer ou de le ranger. |
+
+Ces horizons supposent deux personnes et une campagne GPU à la fois sur un même appareil. Ils servent à ordonner le travail. La disponibilité du M4, des téléphones et des lecteurs de la revue détermine la date de qualification. Si le temps manque, livrer d’abord **pompe + parcours d’ouverture + vérification du paquet**. Chaque résultat peut être relu et intégré séparément. La publication sur l’artefact fait l’objet d’une demande explicite pour la version concernée.
+
+**Comment reprendre O1–O6.** O1 garde la décision sur l’image. O2 reste la référence de cadence avec ses exceptions. O3 se poursuit avec le contrôle de l’artefact, du README et des appareils réels. O4 reprend les premiers gestes et les cadrages déjà livrés en novembre. O5 part de l’option Surface fine existante. O6 commence par mieux relier les expériences du catalogue. Les agents peuvent démarrer les mesures et la correction de débit pendant l’attente du verdict O1.
+
+## Historique des cycles précédents
+
 **Suite au 1er novembre 2026** : roadmap O1–O6 du [bilan du 31 octobre](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée),
 O1 (faire juger et ranger) attend le verdict sur la [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html) ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le 10 novembre. Ce fichier garde l'historique des phases jusqu'à R5.
 
