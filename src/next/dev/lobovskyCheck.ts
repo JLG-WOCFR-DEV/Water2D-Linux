@@ -1,6 +1,6 @@
 import { LOBOVSKY, lobovskyScene } from '../content/scenes/flowScenes';
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
-import { APIC_LIMITS, PARTICLES_PER_CELL, type ApicTier } from '../liquid/apic/layout';
+import { APIC_LIMITS, PARTICLES_PER_CELL, type ApicLayout, type ApicTier } from '../liquid/apic/layout';
 import { SNAPSHOT_PARTICLE_STRIDE_BYTES } from '../liquid/apic/particleLayout';
 import { percentile } from '../liquid/spike/scenes';
 import { take } from './timeCheck';
@@ -67,6 +67,80 @@ function crossing(times: number[], values: (number | null)[], level: number): nu
   return null;
 }
 const mean = (values: number[]) => (values.length ? values.reduce((s, v) => s + v, 0) / values.length : null);
+const median = (values: number[]) => {
+  if (!values.length) return NaN;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+/**
+ * Connected surge front along the bed from the reservoir (m), ignoring isolated spray droplets ahead of the bulk.
+ * Takes the transverse median over interior z cells and the lowest two interior bed rows, stopping at the first dry
+ * crossing (`phi >= 0`) from the left wall.
+ */
+export function connectedFrontFromPhi(phi: Float32Array, layout: ApicLayout): number {
+  const [nx, ny, nz] = layout.dims;
+  const dx = layout.dxMetres;
+  const xStart = Math.ceil(layout.lo[0]);
+  const xEnd = Math.min(nx - 1, Math.floor(layout.hi[0]) - 1);
+  const y0 = Math.ceil(layout.lo[1]);
+  const y1 = Math.min(ny - 1, y0 + 1);
+  const z0 = Math.ceil(layout.lo[2]);
+  const z1 = Math.min(nz - 1, Math.floor(layout.hi[2]) - 1);
+  let lastX = layout.originMetres[0] + (xStart + 0.5) * dx;
+  let lastPhi = -1;
+  for (let i = xStart; i <= xEnd; i++) {
+    const vals: number[] = [];
+    for (let k = z0; k <= z1; k++) {
+      const a = phi[i + nx * (y0 + ny * k)];
+      const b = phi[i + nx * (y1 + ny * k)];
+      vals.push(Math.min(a, b));
+    }
+    const v = median(vals);
+    const xM = layout.originMetres[0] + (i + 0.5) * dx;
+    if (i > xStart && v >= 0 && lastPhi < 0) {
+      return lastX + ((xM - lastX) * -lastPhi) / (v - lastPhi);
+    }
+    if (i === xStart && v >= 0) return layout.tank.min[0];
+    lastX = xM;
+    lastPhi = v;
+  }
+  return layout.tank.max[0];
+}
+
+/**
+ * Connected water runup height along the far impact wall (m), stopping at the first dry cell (`phi >= 0`) above the
+ * bed so isolated drops splashed to the ceiling never skew the maximum runup.
+ */
+export function connectedWallRunupFromPhi(phi: Float32Array, layout: ApicLayout): number {
+  const [nx, ny, nz] = layout.dims;
+  const dx = layout.dxMetres;
+  const wallCell = Math.min(nx - 1, Math.max(0, Math.round(layout.hi[0]) - 1));
+  const yStart = Math.ceil(layout.lo[1]);
+  const yEnd = Math.min(ny - 1, Math.floor(layout.hi[1]) - 1);
+  const z0 = Math.ceil(layout.lo[2]);
+  const z1 = Math.min(nz - 1, Math.floor(layout.hi[2]) - 1);
+  let lastY = layout.tank.min[1];
+  let lastPhi = 1;
+  for (let j = yStart; j <= yEnd; j++) {
+    const vals: number[] = [];
+    for (let k = z0; k <= z1; k++) vals.push(phi[wallCell + nx * (j + ny * k)]);
+    const v = median(vals);
+    const yM = layout.originMetres[1] + (j + 0.5) * dx;
+    if (j === yStart) {
+      if (v >= 0) return 0;
+      lastY = yM;
+      lastPhi = v;
+      continue;
+    }
+    if (v >= 0 && lastPhi < 0) {
+      return lastY + ((yM - lastY) * -lastPhi) / (v - lastPhi);
+    }
+    lastY = yM;
+    lastPhi = v;
+  }
+  return lastPhi < 0 ? layout.tank.max[1] : 0;
+}
 
 export async function lobovskyCheck(device: GPUDevice, requestedTier: ApicTier) {
   const scene = lobovskyScene(),
@@ -103,22 +177,32 @@ export async function lobovskyCheck(device: GPUDevice, requestedTier: ApicTier) 
   });
   const times: number[] = [],
     pressures: (number | null)[][] = LOBOVSKY_SENSORS.map(() => []),
-    front: { tStar: number; xM: number }[] = [];
+    front: { tStar: number; xM: number; connectedXM: number }[] = [],
+    wallRunup: { tStar: number; heightM: number; heightOverH: number }[] = [];
   let nonFinite = 0,
     q = 0;
-  const readFront = async () => {
-    const p = new Float32Array((await sim.snapshot()).particles),
+  const readFrontAndWall = async () => {
+    const [snap, cellPhi] = await Promise.all([sim.snapshot(), sim.readCellPhi()]);
+    const p = new Float32Array(snap.particles),
       stride = SNAPSHOT_PARTICLE_STRIDE_BYTES / 4,
       xs = new Float32Array(sim.count);
     for (let i = 0; i < sim.count; i++) xs[i] = origin[0] + p[i * stride] * dx;
-    front.push({ tStar: tStar(q * quantum), xM: percentile(xs, 0.999) });
+    const t = tStar(q * quantum);
+    front.push({ tStar: t, xM: percentile(xs, 0.999), connectedXM: connectedFrontFromPhi(cellPhi, sim.layout) });
+    const heightM = connectedWallRunupFromPhi(cellPhi, sim.layout);
+    wallRunup.push({ tStar: t, heightM, heightOverH: heightM / H });
+  };
+  const readWallRunup = async () => {
+    const cellPhi = await sim.readCellPhi();
+    const heightM = connectedWallRunupFromPhi(cellPhi, sim.layout);
+    wallRunup.push({ tStar: tStar(q * quantum), heightM, heightOverH: heightM / H });
   };
   try {
-    await readFront();
+    await readFrontAndWall();
     while (q < quanta) {
-      // Front every 3 quanta until it reaches the wall, then pressure only, in batches of 30 quanta.
+      // Front every 3 quanta until it reaches the wall, then wall pressure + connected runup every 15 quanta.
       const frontPhase = !front.length || front[front.length - 1].xM < LOBOVSKY.lengthM - 2 * dx,
-        batch = Math.min(frontPhase ? 3 : 30, quanta - q),
+        batch = Math.min(frontPhase ? 3 : 15, quanta - q),
         staging = device.createBuffer({
           label: 'lobovsky wall pressure',
           size: slabBytes * batch,
@@ -156,7 +240,8 @@ export async function lobovskyCheck(device: GPUDevice, requestedTier: ApicTier) 
         });
       }
       q += batch;
-      if (frontPhase) await readFront();
+      if (frontPhase) await readFrontAndWall();
+      else await readWallRunup();
     }
     const sensors = LOBOVSKY_SENSORS.map((sensor, s) => {
       const series = pressures[s],
@@ -211,6 +296,35 @@ export async function lobovskyCheck(device: GPUDevice, requestedTier: ApicTier) 
               return slope / H; // x/H per t*, that is v / sqrt(g H)
             })()
           : null;
+    const maxRunup = wallRunup.reduce<(typeof wallRunup)[number] | null>(
+      (best, row) => (row.heightM > (best?.heightM ?? 0) ? row : best),
+      null,
+    );
+    const s1 = sensors[0];
+    const events = {
+      samplingQuantumSeconds: quantum,
+      arrival:
+        impactTStar === null
+          ? null
+          : {
+              tStar: impactTStar,
+              sensor: '1' as const,
+              note: '3 mm sensor lies below one cell at Standard/High; release is instantaneous (no 0.39 t* gate lift)',
+            },
+      maxRunup:
+        maxRunup && maxRunup.heightM > 0
+          ? { tStar: maxRunup.tStar, heightM: maxRunup.heightM, heightOverH: maxRunup.heightOverH }
+          : null,
+      secondaryImpact:
+        s1 && s1.breakerRise !== null && s1.breakerRise > 1.05
+          ? {
+              tStar: s1.breakerMaxTStar,
+              sensor: '1' as const,
+              peakPStar: s1.breakerMax,
+              riseOverPlateau: s1.breakerRise,
+            }
+          : null,
+    };
     const massConserved = sim.count === initialCount;
     return {
       passed: massConserved && nonFinite === 0 && impactTStar !== null && wallOffGridCells < 1e-3,
@@ -224,6 +338,7 @@ export async function lobovskyCheck(device: GPUDevice, requestedTier: ApicTier) 
       substepsPerQuantum: tier.substepsPerQuantum,
       wallOffGridCells,
       rhoGHPa: rhoGH,
+      events,
       impact: {
         tStar: impactTStar,
         // The bulk of the wave, not a thin precursor tongue on the bed: sensor 2 (15 mm) reaches P* = 1.
@@ -248,6 +363,7 @@ export async function lobovskyCheck(device: GPUDevice, requestedTier: ApicTier) 
       protocol:
         'Lobovsky et al. 2014 H=300mm; wall column of cells, bilinear (y,z) over liquid cells, f16 export; peak = max per quantum over t*<=7.5, impactPeak over t*<=4; onset P*>=.25; impact = sensor 1 onset before t*=4; breakerRise = mean P* 5.8-6.6 / 3.5-5.5; no time shift',
       front,
+      wallRunup,
       samples: times.map((t, i) => ({ tStar: t, p: pressures.map((series) => series[i]) })),
     };
   } finally {

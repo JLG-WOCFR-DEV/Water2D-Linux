@@ -1,4 +1,4 @@
-import { ApicSim3d } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { fixedBoxes, fixedDistance } from '../liquid/apic/fixedObstacles';
 import { SNAPSHOT_PARTICLE_STRIDE_BYTES } from '../liquid/apic/particleLayout';
@@ -9,6 +9,7 @@ import {
   plageShoreline,
   plageRunupReference,
   plageNonbreakingLimit,
+  plageSwashSummary,
   PLAGE_RUNUP_TOLERANCE,
 } from './plageMetrics';
 
@@ -19,6 +20,9 @@ import {
  */
 export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = false) {
   const { depthMetres: depth, toeXMetres: toe, slope, gaugeXMetres: gaugeX } = PLAGE_PROFILE;
+  const quantum = tier.quantumSeconds ?? QUANTUM_SECONDS;
+  const settleTicks = Math.round(2 / quantum);
+  const observationTicks = Math.round(4 / quantum);
   const pulses = breaking
     ? [PLAGE_PULSES.strong]
     : [0.045, 0.0525, 0.06].map((strokeMetres) => ({ strokeMetres, durationSeconds: 0.8 }));
@@ -26,7 +30,7 @@ export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = f
   for (const pulse of pulses) {
     const sim = take(await ApicSim3d.create(device, plageScene, tier));
     try {
-      await advance(device, sim, 240);
+      await advance(device, sim, settleTicks);
       const initialPhi = await sim.readCellPhi(),
         initialShore = plageShoreline(initialPhi, sim.layout);
       const restGauge = midFlumeHeight(initialPhi, sim, gaugeX),
@@ -45,12 +49,12 @@ export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = f
         maxMccowan = 0,
         firstMccowan: number | null = null;
       take(sim.pulseWaveMaker(pulse));
-      for (let tick = 1; tick <= 336; tick++) {
+      for (let tick = 1; tick <= observationTicks; tick++) {
         await advance(device, sim, 1);
         const phi = await sim.readCellPhi(),
           shore = plageShoreline(phi, sim.layout),
           gauge = midFlumeHeight(phi, sim, gaugeX),
-          seconds = tick / 120;
+          seconds = tick * quantum;
         if (seconds <= 1.2) maxH = Math.max(maxH, gauge - restGauge);
         const higher = shore.y > maxY;
         maxY = Math.max(maxY, shore.y);
@@ -93,9 +97,11 @@ export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = f
         RoverD = (maxY - depth) / depth;
       const reference = breaking ? null : plageRunupReference(HoverD),
         error = reference === null ? null : RoverD / reference - 1;
+      const swash = plageSwashSummary(samples, initialShore.y, dx);
       const row = {
         ...pulse,
         dxMetres: dx,
+        quantumSeconds: quantum,
         count,
         restGauge,
         initialShore,
@@ -104,6 +110,7 @@ export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = f
         reference,
         error,
         shorelineRiseOverD: (maxY - initialShore.y) / depth,
+        swash,
         nonBreaking: HoverD < plageNonbreakingLimit,
         maxMccowan,
         firstMccowan,
@@ -117,7 +124,7 @@ export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = f
           !bounded &&
           !penetrations &&
           !nonFinite &&
-          samples.length === 336 &&
+          samples.length === observationTicks &&
           (breaking ||
             (HoverD > 0 &&
               HoverD < plageNonbreakingLimit &&
@@ -134,8 +141,9 @@ export async function plageCheck(device: GPUDevice, tier: ApicTier, breaking = f
     passed: results.every((row) => row.passed),
     qualitativeOnly: breaking,
     protocol: {
-      settleTicks: 240,
-      observationTicks: 336,
+      settleTicks,
+      observationTicks,
+      quantumSeconds: quantum,
       gaugeXMetres: gaugeX,
       incidentWindowSeconds: 1.2,
       shorelineProbeCells: 0.25,

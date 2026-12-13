@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plageShoreline } from '../src/next/dev/plageMetrics';
+import { plageShoreline, plageSwashSummary } from '../src/next/dev/plageMetrics';
 import { apicLayout, DEFAULT_TIER, type ApicLayout } from '../src/next/liquid/apic/layout';
 import { plageScene, PLAGE_PROFILE } from '../src/next/content/scenes/plageScene';
 
@@ -62,5 +62,20 @@ describe('P18 connected shoreline measurement', () => {
         grid,
       ).bounded,
     ).toBe(true);
+  });
+  it('summarises rise, retreat duration, residual toe offset and film uncertainty', () => {
+    const samples = [
+      { seconds: 0.5, shore: { x: 1.15, y: 0.076, bounded: false } },
+      { seconds: 1.8, shore: { x: 1.35, y: 0.126, bounded: false } },
+      { seconds: 2.6, shore: { x: 1.24, y: 0.098, bounded: false } },
+      { seconds: 3.1, shore: { x: 1.19, y: 0.086, bounded: false } },
+      { seconds: 3.8, shore: { x: 1.16, y: 0.078, bounded: false } },
+    ];
+    const swash = plageSwashSummary(samples, 0.076, 0.0073);
+    expect(swash.peakSeconds).toBe(1.8);
+    expect(swash.riseOverInitialMetres).toBeCloseTo(0.05, 6);
+    expect(swash.retreatSeconds).toBeCloseTo(1.3, 6);
+    expect(swash.residualToeOffsetMetres).toBeCloseTo(0.002, 6);
+    expect(swash.filmUncertaintyMetres).toBe(0.0073);
   });
 });

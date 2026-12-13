@@ -61,3 +61,60 @@ export const PLAGE_RUNUP_TOLERANCE = 0.4; // Numerical acceptance fixed before t
 export const plageRunupReference = (heightOverDepth: number) =>
   2.831 * Math.sqrt(1 / PLAGE_PROFILE.slope) * heightOverDepth ** 1.25;
 export const plageNonbreakingLimit = 0.8183 * PLAGE_PROFILE.slope ** (10 / 9);
+
+export interface PlageSwashSample {
+  readonly seconds: number;
+  readonly shore: { readonly x: number; readonly y: number; readonly bounded: boolean };
+}
+
+/**
+ * Rise and retreat summary of the connected beach shoreline (lot 3). Explicitly reports the O(dx) uncertainty on the
+ * resolved water film and flags when retreat has not yet completed within the observation window (`retreatSeconds: null`).
+ */
+export function plageSwashSummary(
+  samples: readonly PlageSwashSample[],
+  initialShoreY: number,
+  dxMetres: number,
+) {
+  if (!samples.length) {
+    return {
+      peakSeconds: null,
+      peakShoreX: null,
+      peakShoreY: null,
+      riseOverInitialMetres: 0,
+      minPostPeakSeconds: null,
+      minPostPeakShoreY: null,
+      retreatSeconds: null,
+      residualToeOffsetMetres: 0,
+      filmUncertaintyMetres: dxMetres,
+    };
+  }
+  let peakIndex = 0;
+  for (let i = 1; i < samples.length; i++) {
+    if (samples[i].shore.y > samples[peakIndex].shore.y) peakIndex = i;
+  }
+  const peak = samples[peakIndex];
+  const rise = peak.shore.y - initialShoreY;
+  const retreatTarget = initialShoreY + 0.25 * Math.max(rise, 0);
+  let minPostIndex = peakIndex;
+  let retreatSeconds: number | null = null;
+  for (let i = peakIndex + 1; i < samples.length; i++) {
+    if (samples[i].shore.y < samples[minPostIndex].shore.y) minPostIndex = i;
+    if (retreatSeconds === null && rise > 0 && samples[i].shore.y <= retreatTarget) {
+      retreatSeconds = samples[i].seconds - peak.seconds;
+    }
+  }
+  const minPost = samples[minPostIndex];
+  const last = samples[samples.length - 1];
+  return {
+    peakSeconds: peak.seconds,
+    peakShoreX: peak.shore.x,
+    peakShoreY: peak.shore.y,
+    riseOverInitialMetres: rise,
+    minPostPeakSeconds: minPostIndex > peakIndex ? minPost.seconds : null,
+    minPostPeakShoreY: minPostIndex > peakIndex ? minPost.shore.y : null,
+    retreatSeconds,
+    residualToeOffsetMetres: last.shore.y - initialShoreY,
+    filmUncertaintyMetres: dxMetres,
+  };
+}
