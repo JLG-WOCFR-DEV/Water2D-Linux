@@ -596,3 +596,71 @@
 .ui-dialog.play-drawer-glass::backdrop {
   background: rgb(0 0 0 / 14%);
 }
+/* Fiche 6: guided journey card on the catalogue page. */
+.play-journey-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  padding: 20px 22px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-shadow);
+}
+.play-journey-copy {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.play-journey-copy h3 {
+  font-size: 18px;
+}
+.play-journey-copy .play-summary {
+  min-height: 0;
+}
+.play-journey-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.play-journey-step-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  color: var(--ui-text);
+  background: var(--ui-wash);
+  font-size: 13px;
+  text-decoration: none;
+}
+.play-journey-step-link:hover {
+  border-color: var(--ui-accent);
+}
+.play-journey-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  color: var(--ui-bg);
+  font-size: 11px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .play-journey-card {
+    padding: 16px;
+  }
+  .play-journey-step-link {
+    min-height: 44px;
+  }
+}

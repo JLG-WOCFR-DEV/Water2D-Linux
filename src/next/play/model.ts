@@ -5,6 +5,7 @@ import { runtimeFor } from '../liquid/capabilities';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
 import type { SceneDoc4 } from '../scene-v2/types';
+import { journeyRouteOf } from './journeys';
 
 export type PlayRoute =
   | { readonly kind: 'home' }
@@ -80,6 +81,14 @@ export function byTranche(
 
 /** A2: the browser tab's title for a route (the experience's name first, so tabs and history tell them apart). */
 export function pageTitle(hash: string, locale: 'fr' | 'en', workshop: string): string {
+  const journey = journeyRouteOf(hash);
+  if (journey) {
+    const step = journey.journey.steps[journey.stepIndex];
+    const definition = loadExperiences().find((item) => item.id === step.experienceId);
+    const label = locale === 'en' ? 'Step' : 'Étape';
+    const expName = definition ? definition.title[locale] : journey.journey.title[locale];
+    return `${label} ${journey.stepIndex + 1}/${journey.journey.steps.length} · ${expName} · Water2D`;
+  }
   const route = routeOf(hash);
   if (route.kind === 'experience') {
     const definition = loadExperiences().find((item) => item.id === route.id);

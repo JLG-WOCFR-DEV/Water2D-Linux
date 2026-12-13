@@ -692,6 +692,127 @@
   margin: 0 4px 2px;
   height: 6px;
 }
+/* Fiche 6: guided journey card inside the workshop (below the FPS chip on desktop, folded under the banner on phones). */
+.liquid-journey {
+  position: absolute;
+  z-index: 2;
+  top: 112px;
+  left: 16px;
+  display: grid;
+  gap: 8px;
+  width: min(312px, calc(100vw - 32px));
+  padding: 12px 14px 14px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
+  box-shadow: var(--ui-shadow);
+}
+.liquid-journey-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.liquid-journey-kicker,
+.liquid-journey-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.liquid-journey h2 {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.liquid-journey-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--ui-muted);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
+.liquid-journey-fold .ui-icon {
+  transform: rotate(180deg);
+}
+.liquid-journey-prompts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.liquid-journey-prompts dt {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.liquid-journey-prompts dt:first-child {
+  margin-top: 0;
+}
+.liquid-journey-prompts dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.liquid-journey-measure {
+  justify-self: start;
+}
+.liquid-journey-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.liquid-journey-nav .ui-button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.liquid-journey-folded {
+  padding: 4px 8px;
+}
+.liquid-journey-unfold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ui-text);
+  text-align: left;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
+.liquid-journey-unfold h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .liquid-journey {
+    top: 76px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+  .liquid-journey-nav .ui-button {
+    min-height: 44px;
+  }
+}
 /* P15 first launch: the hint card with three dots, the current one wide, the done ones filled. */
 .liquid-tour-count {
   display: flex;

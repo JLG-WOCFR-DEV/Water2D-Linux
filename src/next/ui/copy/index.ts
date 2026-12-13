@@ -96,6 +96,19 @@ export const playCopy = {
   toolLayers: { fr: 'Couches', en: 'Layers' },
   toolSound: { fr: 'Son', en: 'Sound' },
   toolForces: { fr: 'Forces', en: 'Forces' },
+  journeySection: { fr: 'Parcours guidé', en: 'Guided journey' },
+  journeyStart: { fr: 'Commencer le parcours', en: 'Start journey' },
+  journeyStepOf: { fr: 'Étape {step}/{total}', en: 'Step {step}/{total}' },
+  journeyPredict: { fr: 'Prédire', en: 'Predict' },
+  journeyTry: { fr: 'Essayer', en: 'Try' },
+  journeyObserve: { fr: 'Observer', en: 'Observe' },
+  journeyPrev: { fr: 'Précédent', en: 'Previous' },
+  journeyNext: { fr: 'Étape suivante', en: 'Next step' },
+  journeyFinish: { fr: 'Terminer en Libre', en: 'Finish in Free play' },
+  journeyExitFree: { fr: 'Passer en Libre', en: 'Switch to Free play' },
+  journeyMeasure: { fr: 'Afficher la mesure (Défi)', en: 'Show measurement (Challenge)' },
+  journeyFold: { fr: 'Replier le guide', en: 'Collapse guide' },
+  journeyNav: { fr: 'Navigation du parcours', en: 'Journey navigation' },
 } as const satisfies Record<string, I18n>;
 
 /** Atelier APIC des expériences jouables (V2-14b). */

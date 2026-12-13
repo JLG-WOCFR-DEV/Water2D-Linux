@@ -6,6 +6,7 @@ import { say } from '../ui/state';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import type { ExperienceDef, ExperienceTool } from '../content/schema';
 import { byTranche, experienceState, loadExperiences, orderedSections } from './model';
+import { GUIDED_JOURNEYS, journeyStepHref } from './journeys';
 import { thumbnailFor } from './thumbnails';
 import './play.css';
 
@@ -154,7 +155,9 @@ function ExperienceGrid({
 
 /** Catalogue intent-first: playable experiments lead, planned work stays legible without false affordances. */
 export function PlayHome({ focusId = null }: { readonly focusId?: string | null }) {
-  const [sections] = useState(() => orderedSections(loadExperiences(), PREVIEW_CAPABILITIES));
+  const [experiences] = useState(() => loadExperiences());
+  const [sections] = useState(() => orderedSections(experiences, PREVIEW_CAPABILITIES));
+  const titleById = new Map(experiences.map((item) => [item.id, item.title]));
   return h(
     'main',
     { id: 'main', tabIndex: -1, class: 'play-home' },
@@ -164,6 +167,49 @@ export function PlayHome({ focusId = null }: { readonly focusId?: string | null 
       h('h1', null, text(playCopy.homeTitle)),
       h('p', null, text(playCopy.homeSubtitle)),
     ),
+    GUIDED_JOURNEYS.length > 0 &&
+      h(
+        'section',
+        { class: 'play-section play-journeys', 'aria-labelledby': 'play-journeys' },
+        h('h2', { id: 'play-journeys' }, text(playCopy.journeySection)),
+        GUIDED_JOURNEYS.map((journey) =>
+          h(
+            'article',
+            { key: journey.id, class: 'play-journey-card' },
+            h(
+              'div',
+              { class: 'play-journey-copy' },
+              h('h3', null, text(journey.title)),
+              h('p', { class: 'play-summary' }, text(journey.summary)),
+              h(
+                'ol',
+                { class: 'play-journey-steps' },
+                journey.steps.map((step, index) => {
+                  const stepTitle = titleById.get(step.experienceId);
+                  return h(
+                    'li',
+                    { key: step.experienceId },
+                    h(
+                      'a',
+                      { class: 'play-journey-step-link', href: journeyStepHref(journey.id, index) },
+                      h('span', { class: 'play-journey-step-num' }, String(index + 1)),
+                      h('span', null, stepTitle ? text(stepTitle) : step.experienceId),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            h(
+              'a',
+              {
+                class: 'ui-button ui-primary play-action',
+                href: journeyStepHref(journey.id, 0),
+              },
+              text(playCopy.journeyStart),
+            ),
+          ),
+        ),
+      ),
     // A2: one section per tranche, so that 33 experiences read as six short families.
     byTranche(sections.playable).map((group) =>
       h(

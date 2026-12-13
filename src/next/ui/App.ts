@@ -12,6 +12,7 @@ import {
   pageTitle,
   routeOf,
 } from '../play/model';
+import { journeyRouteOf, type JourneyRoute } from '../play/journeys';
 import { liquidWorkshopCopy } from './copy';
 import { WorkshopBanner } from './ExperiencesDrawer';
 import { productBaseScene } from '../liquid/productTank';
@@ -25,7 +26,13 @@ import './pages.css';
 /** O3: the engine's chunk is fetched at the same time as the workshop's, not once the workshop has mounted. */
 const preloadEngine = () => void loadRuntime().catch(() => {});
 
-function PlayExperienceRoute({ id }: { readonly id: string }) {
+function PlayExperienceRoute({
+  id,
+  journey = null,
+}: {
+  readonly id: string;
+  readonly journey?: JourneyRoute | null;
+}) {
   const definition = useMemo(() => loadExperiences().find((experience) => experience.id === id), [id]);
   const scene = useMemo(() => (definition ? experienceScene(definition) : null), [definition]);
   const runtime = definition ? experienceRuntime(definition) : null;
@@ -67,11 +74,12 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
     }),
     runtime === 'apic' && scene && LiquidWorkshop
       ? h(LiquidWorkshop, {
-          key: definition.id,
+          key: journey ? `${definition.id}:${journey.journey.id}:${journey.stepIndex}` : definition.id,
           scene,
           title: definition.title,
           tools: definition.tools,
           openingKey: definition.id,
+          journey,
         })
       : h(
           'main',
@@ -155,9 +163,14 @@ function App() {
     return () => window.removeEventListener('hashchange', change);
   }, []);
   const playRoute = routeOf(route);
+  const journeyRoute = journeyRouteOf(route);
   useEffect(() => {
     if (playRoute.kind === 'experience') setReturnFocusId(playRoute.id);
-    if (playRoute.kind === 'home' && route.startsWith('#/play/') && route !== '#/play/') {
+    if (journeyRoute) setReturnFocusId(journeyRoute.journey.steps[journeyRoute.stepIndex].experienceId);
+    if (
+      (playRoute.kind === 'home' && route.startsWith('#/play/') && route !== '#/play/') ||
+      (!journeyRoute && route.startsWith('#/parcours'))
+    ) {
       notify(
         say(
           'Expérience introuvable — retour au catalogue.',
@@ -196,9 +209,14 @@ function App() {
       ? h(Styleguide, null)
       : freeRoute(route)
         ? h(FreeWorkshopRoute, { preset: presetRoute(route) })
-        : playRoute.kind === 'experience'
-          ? h(PlayExperienceRoute, { id: playRoute.id })
-          : h(PlayHome, { focusId: returnFocusId }),
+        : journeyRoute
+          ? h(PlayExperienceRoute, {
+              id: journeyRoute.journey.steps[journeyRoute.stepIndex].experienceId,
+              journey: journeyRoute,
+            })
+          : playRoute.kind === 'experience'
+            ? h(PlayExperienceRoute, { id: playRoute.id })
+            : h(PlayHome, { focusId: returnFocusId }),
     h(Toast, null),
   );
 }

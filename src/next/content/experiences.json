@@ -16,6 +16,8 @@
       "scene": "calme",
       "tools": [
         "stir",
+        "ball",
+        "grab",
         "orbit"
       ],
       "requires": [],

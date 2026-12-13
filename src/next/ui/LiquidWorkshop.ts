@@ -69,6 +69,8 @@ import { readTierPreference } from '../liquid/tier';
 import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
 import { minimumTierFor } from '../play/quality';
 import { thumbnailFor } from '../play/thumbnails';
+import type { JourneyRoute } from '../play/journeys';
+import { JourneyCard } from './JourneyCard';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
 import { decodeShare, SHARE_PARAM, sharedBodyRequests, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
@@ -121,7 +123,7 @@ export const GRAVITY_PRESETS = [
   { id: 'inverted', gravity: [0, 9.81, 0] as const, copy: 'inverted' },
 ] as const;
 /** A1: panels that may run across the canvas; the free area between them is where the tank is framed. */
-const FRAMING_OVERLAYS = '.play-experience-banner, .liquid-challenge, .liquid-workshop-dock';
+const FRAMING_OVERLAYS = '.play-experience-banner, .liquid-challenge, .liquid-journey, .liquid-workshop-dock';
 
 /**
  * P17 Courant de densité: the floor tilted towards the far end, as Codex's measured course does it (gₓ = 3 then
@@ -482,6 +484,8 @@ export interface LiquidWorkshopProps {
   readonly tour?: boolean;
   /** A1: which opening plays (`openings.ts`): the experience's id, or `atelier` for the free workshop. */
   readonly openingKey?: string;
+  /** Fiche 6: active guided journey route, when entered via `#/parcours/<id>/<step>`. */
+  readonly journey?: JourneyRoute | null;
 }
 
 const text = (copy: I18n) => say(copy.fr, copy.en);
@@ -505,6 +509,7 @@ export function LiquidWorkshop({
   preset = null,
   tour = false,
   openingKey,
+  journey = null,
 }: LiquidWorkshopProps) {
   // P6 layers: the authored order is "heavy on top" when the scene stacks two liquids that way; the toggle restarts.
   const authoredHeavyOnTop = useMemo(
@@ -581,16 +586,19 @@ export function LiquidWorkshop({
       : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
+  const journeyInitialView = journey?.journey.steps[journey.stepIndex]?.initialView;
+  const defaultLevelMarks = scene.world.levelMarks !== undefined || !!journeyInitialView?.levelMarks;
   const [view, setView] = useState<Required<ViewSpec>>({
     diorama: false,
     viz: 'water',
     noclip: false,
-    levelMarks: scene.world.levelMarks !== undefined,
+    levelMarks: defaultLevelMarks,
   });
-  // O3: each scene opens with its own choice of graduations (Vases communicants, Torricelli: shown).
+  // O3: each scene opens with its own choice of graduations (Vases communicants, Torricelli, or a guided step).
   useEffect(() => {
-    setView((prev) => ({ ...prev, levelMarks: scene.world.levelMarks !== undefined }));
-  }, [scene.id]);
+    setView((prev) => ({ ...prev, levelMarks: defaultLevelMarks }));
+  }, [scene.id, defaultLevelMarks]);
+  const [journeyFolded, setJourneyFolded] = useState<boolean | null>(null);
   const [box, setBox] = useState<Required<BoxBoundsSpec>>({ widthFraction: 1, depthFraction: 1 });
   const [graphics, setGraphics] = useState<Required<GraphicsSpec>>(() => {
     const saved = readGraphicsPreference();
@@ -612,6 +620,10 @@ export function LiquidWorkshop({
   const [pourDoseMl, setPourDoseMl] = useState(200);
   const [tapFraction, setTapFraction] = useState(0.5);
   const [tapShown, setTapShown] = useState(false);
+  useEffect(() => {
+    if (runtime && status?.phase === 'ready' && journeyInitialView?.levelMarks)
+      runtime.setView?.({ levelMarks: true });
+  }, [runtime, status?.phase, journeyInitialView?.levelMarks]);
   // Lot 2: the pressure probe (View menu); a new runtime (quality change, reload) gets it back once ready.
   const [probeOn, setProbeOn] = useState(false);
   useEffect(() => {
@@ -1506,19 +1518,25 @@ export function LiquidWorkshop({
     };
   }, [runtime, ready, challengeOpen, challengeFolded, tourActive]);
 
-  // On a narrow screen the challenge card spans the width under the banner: the FPS chip goes under the card, folded
-  // or not, instead of on its title (O1, 10 December).
+  // On a narrow screen the challenge or journey card spans the width under the banner: the FPS chip goes under it,
+  // folded or not, instead of on its title (O1, 10 December; fiche 6).
   useEffect(() => {
-    const hud = canvas.current?.closest('main')?.querySelector<HTMLElement>('.liquid-perf-hud'),
-      card = hud?.parentElement?.querySelector<HTMLElement>('.liquid-challenge');
-    if (!hud || !card) return;
+    const hud = canvas.current?.closest('main')?.querySelector<HTMLElement>('.liquid-perf-hud');
+    const cards = [
+      ...(hud?.parentElement?.querySelectorAll<HTMLElement>('.liquid-challenge, .liquid-journey') ?? []),
+    ];
+    if (!hud || !cards.length) return;
     const place = () => {
       hud.style.removeProperty('top');
-      if (card.offsetLeft < hud.offsetLeft + hud.offsetWidth)
-        hud.style.top = `${card.offsetTop + card.offsetHeight + 6}px`;
+      let maxBottom = 0;
+      for (const card of cards) {
+        if (card.offsetLeft < hud.offsetLeft + hud.offsetWidth && card.offsetTop < 100)
+          maxBottom = Math.max(maxBottom, card.offsetTop + card.offsetHeight);
+      }
+      if (maxBottom > 0) hud.style.top = `${maxBottom + 6}px`;
     };
     const sizes = new ResizeObserver(place);
-    sizes.observe(card);
+    for (const card of cards) sizes.observe(card);
     window.addEventListener('resize', place);
     place();
     return () => {
@@ -1526,7 +1544,7 @@ export function LiquidWorkshop({
       window.removeEventListener('resize', place);
       hud.style.removeProperty('top');
     };
-  }, [ready, narrow, challengeOpen, challengeFolded, tourActive]);
+  }, [ready, narrow, challengeOpen, challengeFolded, journey, journeyFolded, tourActive]);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -2473,6 +2491,14 @@ export function LiquidWorkshop({
         challenges,
         folded: narrow && challengeFolded,
         onFold: narrow ? setChallengeFolded : undefined,
+      }),
+    journey &&
+      !tourActive &&
+      h(JourneyCard, {
+        route: journey,
+        folded: journeyFolded ?? narrow,
+        onFold: setJourneyFolded,
+        hasChallenge: challenges.length > 0,
       }),
     drag &&
       h(

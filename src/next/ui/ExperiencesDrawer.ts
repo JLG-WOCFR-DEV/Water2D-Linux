@@ -2,6 +2,7 @@ import { Fragment, h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { byTranche, loadExperiences, orderedSections } from '../play/model';
+import { GUIDED_JOURNEYS, journeyStepHref } from '../play/journeys';
 import { thumbnailFor } from '../play/thumbnails';
 import { loadChallenges } from '../play/challenges';
 import { readTierPreference, saveTierPreference, TIER_STORAGE_KEY, type LiquidTier } from '../liquid/tier';
@@ -111,9 +112,11 @@ export function WorkshopBanner({
   readonly sceneId?: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const experiences = useMemo(() => loadExperiences(), []);
+  const titleById = useMemo(() => new Map(experiences.map((item) => [item.id, item.title])), [experiences]);
   const groups = useMemo(
-    () => byTranche(orderedSections(loadExperiences(), PREVIEW_CAPABILITIES).playable),
-    [],
+    () => byTranche(orderedSections(experiences, PREVIEW_CAPABILITIES).playable),
+    [experiences],
   );
   const go = (hash: string) => {
     setOpen(false);
@@ -171,6 +174,41 @@ export function WorkshopBanner({
           ),
         ),
       ),
+      GUIDED_JOURNEYS.length > 0 &&
+        h(
+          Fragment,
+          null,
+          h('h3', { class: 'play-drawer-heading', id: 'drawer-journeys' }, text(playCopy.journeySection)),
+          h(
+            'ul',
+            { class: 'play-drawer-list play-drawer-journeys', 'aria-labelledby': 'drawer-journeys' },
+            GUIDED_JOURNEYS.map((journey) =>
+              h(
+                'li',
+                { key: journey.id },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    onClick: () => go(journeyStepHref(journey.id, 0)),
+                  },
+                  thumbnail(journey.steps[0].experienceId),
+                  h('strong', null, text(journey.title)),
+                  h(
+                    'span',
+                    null,
+                    journey.steps
+                      .map((step) => {
+                        const stepTitle = titleById.get(step.experienceId);
+                        return stepTitle ? text(stepTitle) : step.experienceId;
+                      })
+                      .join(' → '),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       // A2: the experiments in their six groups, a heading each, instead of 33 rows in a row.
       groups.map((group) =>
         h(
