@@ -231,9 +231,22 @@ fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> Gl
   else if (rel.y >= rel.z) { faceLocal = vec3f(0.0, sign(local.y), 0.0); }
   let n = quatRotate(q, faceLocal);
   let f = dielectricFresnel(abs(dot(direction, n)), select(1.0, WATER_IOR, inWater), 1.5);
-  let thickness = max(span.y, 0.0);
-  let tint = exp(-vec3f(7.0, 1.8, 4.5) * thickness);
-  return GlassPass(p + direction * (thickness + 1e-4), environmentRadiance(reflect(direction, n)) * f, tint * (1.0 - f));
+  // Merge overlapping/touching glass walls (the 90-degree corners of the desk aquarium) into one continuous glass exit
+  // so a ray never stalls inside an adjacent overlapping pane.
+  var exitT = max(span.y, 0.0);
+  let nObs = min(u32(F.obstacleCount.x), MAX_OBSTACLES);
+  for (var step = 0; step < 2; step++) {
+    for (var k = 0u; k < nObs; k++) {
+      if (!obstacleGlass(k)) { continue; }
+      let qk = F.obstacles[3u * k + 2u];
+      let hk = F.obstacles[3u * k + 1u].xyz;
+      let sk = boxHit(obstacleLocal(k, p), quatRotate(quatConj(qk), direction), -hk, hk);
+      if (sk.y > max(sk.x, 0.0) && sk.x <= exitT + 1.5e-3 && sk.y > exitT) { exitT = sk.y; }
+    }
+  }
+  let thickness = max(exitT, 0.0);
+  let tint = exp(-vec3f(7.0, 1.8, 4.5) * min(thickness, 0.06));
+  return GlassPass(p + direction * (thickness + 2e-4), environmentRadiance(reflect(direction, n)) * f, tint * (1.0 - f));
 }
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray). A
 // transparent object lets most of the light through (its focusing is not drawn).

@@ -1,5 +1,6 @@
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
+import { emittedParticles, particleLitres } from '../liquid/apic/materials';
 import { fontaineScene } from '../content/scenes/fontaineScene';
 import { loadBakedBodies } from '../render/core/bodies/visuals';
 import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
@@ -52,15 +53,22 @@ export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
   const sim = await make(),
     twin = await make();
   try {
+    const quantum = sim.tier.quantumSeconds ?? QUANTUM_SECONDS;
+    const ticksFor = (seconds: number) => Math.round(seconds / quantum);
     const initial = await census(sim),
       asked = () => sim.readPump();
-    await advance(device, sim, 600);
-    await advance(device, twin, 600, 7);
+    const rateLps = fontaineScene.emitters.reduce((sum, e) => {
+      if (!e.enabled || !(e.massKgPerSecond > 0)) return sum;
+      const mat = fontaineScene.fluidMaterials.find((m) => m.id === e.fluidMaterialId);
+      return sum + (e.massKgPerSecond / (mat?.densityKgPerM3 ?? 998.2)) * 1000;
+    }, 0);
+    await advance(device, sim, ticksFor(5));
+    await advance(device, twin, ticksFor(5), 7);
     const deterministic =
       JSON.stringify(await fingerprints(await sim.snapshot())) ===
       JSON.stringify(await fingerprints(await twin.snapshot()));
     take(sim.enableRewind());
-    await advance(device, sim, 1800);
+    await advance(device, sim, ticksFor(15));
     const at20 = await census(sim),
       pump20 = await asked();
     const before = {
@@ -76,9 +84,8 @@ export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
       full: await fullParticleHash(device, sim),
     };
     const rewindExact =
-      JSON.stringify(before) === JSON.stringify(after) &&
-      rewoundTo === tick - Math.round(5 / QUANTUM_SECONDS);
-    await advance(device, sim, 2400);
+      JSON.stringify(before) === JSON.stringify(after) && rewoundTo === tick - ticksFor(5);
+    await advance(device, sim, ticksFor(20));
     const at40 = await census(sim),
       pump40 = await asked();
     const drift = (key: 'pool' | 'lower' | 'upper') =>
@@ -95,8 +102,17 @@ export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
         c.counts.insideBox === 0 &&
         c.particles === initial.particles,
     );
+    const demandedAt20 = emittedParticles(rateLps, ticksFor(20), sim.layout.dxMetres, quantum);
+    const litresPerParticle = particleLitres(sim.layout.dxMetres);
+    const flowAt20 = {
+      demandedParticles: demandedAt20,
+      demandedLitresPerSecond: (demandedAt20 * litresPerParticle) / 20,
+      askedLitresPerSecond: ((pump20?.asked ?? 0) * litresPerParticle) / 20,
+      pumpedLitresPerSecond: ((pump20?.pumped ?? 0) * litresPerParticle) / 20,
+      availableLastTick: pump20?.available ?? 0,
+    };
     // The rewind replays five seconds: the diagnostic counters (not part of the state) count them twice.
-    const starved = pump20!.pumped !== pump20!.asked;
+    const starved = pump20!.pumped !== pump20!.asked || pump20!.asked < demandedAt20;
     const steady =
       (['pool', 'lower', 'upper'] as const).every((key) => Math.abs(drift(key)) < 0.15) &&
       fill.upper < 2 &&
@@ -109,6 +125,7 @@ export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
       starved,
       steady,
       dxMetres: sim.layout.dxMetres,
+      quantumSeconds: quantum,
       particles: initial.particles,
       flipRatio: sim.tier.flipRatio,
       initialLitres: initial.litres,
@@ -116,6 +133,7 @@ export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
       at40: at40.litres,
       drift: { pool: drift('pool'), lower: drift('lower'), upper: drift('upper') },
       fillOfCavity: fill,
+      flowAt20,
       pumpAt20: pump20,
       pumpAt40IncludingReplay: pump40,
       rewoundTo,

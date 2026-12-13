@@ -33,11 +33,12 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(WATER_SHADER).toContain('if (kind == 2.0 && (rho < 0.45 || insideObstacle(p, 0.0) >= 0))');
   });
 
-  it('resolves coplanar fixed-box seams to the exposed ray-facing normal and fills submerged floating-body bellies', () => {
+  it('resolves coplanar fixed-box seams to the exposed ray-facing normal, merges glass corners, and fills submerged floating-body bellies', () => {
     const bodies = readFileSync('src/next/render/core/water/04-bodies.wgsl', 'utf8');
     const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
     expect(bodies).toContain('fn obstacleSignedDist(i: u32, p: vec3f) -> f32');
     expect(bodies).toContain('insideObstacle(p + cand * 0.0006, -0.0001) < 0');
+    expect(bodies).toContain('if (sk.y > max(sk.x, 0.0) && sk.x <= exitT + 1.5e-3 && sk.y > exitT)');
     expect(density).toContain('fn bodyIndexAt(p: vec3f) -> i32');
     expect(density).toContain('if (wetSides > 0u && wetSides * 2u >= validSides)');
   });
