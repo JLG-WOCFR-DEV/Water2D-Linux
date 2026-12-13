@@ -13,8 +13,10 @@ export function MenuCloseButton({ onClose }: { readonly onClose?: () => void }) 
       type: 'button',
       class: 'liquid-menu-close',
       onClick: (event: MouseEvent) => {
+        const details = (event.currentTarget as HTMLElement).closest('details');
         if (onClose) onClose();
-        else (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
+        else details?.removeAttribute('open');
+        details?.querySelector<HTMLElement>('summary')?.focus();
       },
     },
     h(Icon, { name: 'close' }),

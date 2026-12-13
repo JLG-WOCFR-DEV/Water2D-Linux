@@ -196,6 +196,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private current: LiquidStatus;
   private timeControl: TimeControl = { paused: false, rate: 1, rewindAvailableSeconds: 0 };
   private disposed = false;
+  private started = false;
   private frameHandle = 0;
   private last = 0;
   private debt = 0;
@@ -362,6 +363,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   /** Loads in the five announced stages; resolves when the first frame is on screen or the runtime faulted. */
   async start(): Promise<void> {
+    if (this.started || this.disposed) return;
+    this.started = true;
     let compilation: CompileTracker | null = null;
     try {
       this.setProgress({ stage: 'adapter', fraction: 0 });
@@ -2124,6 +2127,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.cleanupAccent?.();
     this.surfaceReadback?.destroy();
     this.surfaceSnapshot = null;
+    if (this.probe) {
+      if (!this.probe.busy) this.probe.staging.destroy();
+      this.probe = null;
+    }
     this.cleanupVisibility?.();
     if (import.meta.env.DEV) DEVELOPMENT_THROTTLES.get(this)?.dispose();
     this.sim?.dispose();

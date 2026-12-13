@@ -612,11 +612,12 @@ export function LiquidWorkshop({
   const [pourDoseMl, setPourDoseMl] = useState(200);
   const [tapFraction, setTapFraction] = useState(0.5);
   const [tapShown, setTapShown] = useState(false);
-  // Lot 2: the pressure probe (View menu); a new runtime (quality change, reload) gets it back where it was.
+  // Lot 2: the pressure probe (View menu); a new runtime (quality change, reload) gets it back once ready.
   const [probeOn, setProbeOn] = useState(false);
   useEffect(() => {
-    if (runtime && probeOn && !runtime.pressureProbe) runtime.setPressureProbe(probeStart(scene.tank.bounds));
-  }, [runtime, probeOn]);
+    if (runtime && status?.phase === 'ready' && probeOn && !runtime.pressureProbe)
+      runtime.setPressureProbe(probeStart(scene.tank.bounds));
+  }, [runtime, status?.phase, probeOn, scene.tank.bounds]);
   const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
     setView(next);
@@ -682,6 +683,7 @@ export function LiquidWorkshop({
   const [hintSeen, setHintSeen] = useState(readHintSeen);
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
+  const suppressFocusOpen = useRef<string | null>(null);
   const [mobile, setMobile] = useState(false);
   const objectLayer = useRef<HTMLDivElement>(null);
   const callout = useRef<HTMLElement>(null);
@@ -757,6 +759,17 @@ export function LiquidWorkshop({
     return () => window.clearTimeout(timer);
   }, [pending, selectedId, status?.bodies]);
 
+  // Fiche 5: when a rewind removes the selected object, close the inspector without stealing focus from the time bar.
+  useEffect(() => {
+    if (!selectedId || !ready || selectionPending) return;
+    if (status?.bodies.some((body) => body.id === selectedId)) return;
+    const focusInCallout =
+      document.activeElement instanceof Node && (callout.current?.contains(document.activeElement) ?? false);
+    setSelectedId(null);
+    setSelectionAnnouncement('');
+    if (focusInCallout) queueMicrotask(() => canvas.current?.focus());
+  }, [selectedId, ready, selectionPending, status?.bodies]);
+
   useEffect(() => {
     let mounted = true,
       release: (() => void) | null = null;
@@ -802,6 +815,7 @@ export function LiquidWorkshop({
     setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
     setLight(defaultLightForScene());
     setUnderwater(false);
+    activeDose.current = null;
     setSelectedId(null);
     setPending(null);
     setSelectionAnnouncement('');
@@ -1203,15 +1217,32 @@ export function LiquidWorkshop({
     reminded.current = runtime;
     notify(text(liquidWorkshopCopy.teaStopHint));
   }, [runtime, spin, status?.simSeconds]);
-  const selectBody = (id: string | null) => {
+  const selectBody = (id: string | null, options?: { readonly returnToObject?: boolean }) => {
+    const previous = selectedRef.current;
     setSelectedId(id);
     const bodies = runtimeRef.current?.status().bodies ?? [],
       index = bodies.findIndex((body) => body.id === id);
     setPending(id !== null && index === -1 ? { id, expiresAt: performance.now() + 1000 } : null);
     if (id === null || index === -1) setSelectionAnnouncement('');
-    if (id !== null && id !== selectedRef.current && index !== -1)
+    if (id !== null && id !== previous && index !== -1)
       setSelectionAnnouncement(text(inspectorCopy.selected).replace('{number}', String(index + 1)));
-    if (id === null) queueMicrotask(() => canvas.current?.focus());
+    if (id === null) {
+      if (options?.returnToObject && previous && bodies.some((body) => body.id === previous)) {
+        suppressFocusOpen.current = previous;
+        queueMicrotask(() => {
+          const button = objectLayer.current?.querySelector<HTMLButtonElement>(
+            `button[data-body="${CSS.escape(previous)}"]`,
+          );
+          if (button) button.focus();
+          else {
+            suppressFocusOpen.current = null;
+            canvas.current?.focus();
+          }
+        });
+      } else {
+        queueMicrotask(() => canvas.current?.focus());
+      }
+    }
   };
   const addObject = (object: TrayObject, at?: [number, number, number], select = true) => {
     const instance = runtimeRef.current;
@@ -1538,8 +1569,15 @@ export function LiquidWorkshop({
         if (instance.status().bodies.length >= LIQUID_LIMITS.maxBodies)
           notify(text(inspectorCopy.limitReached));
         else addObject(TRAY_OBJECTS[0]);
-      } else if (shortcut === 'deselect') selectBody(null);
-      else if (shortcut === 'remove-body') {
+      } else if (shortcut === 'deselect') {
+        const openMenu = document.querySelector<HTMLDetailsElement>('details.liquid-menu[open]');
+        if (openMenu) {
+          openMenu.removeAttribute('open');
+          openMenu.querySelector<HTMLElement>('summary')?.focus();
+        } else if (selectedRef.current) {
+          selectBody(null, { returnToObject: true });
+        }
+      } else if (shortcut === 'remove-body') {
         if (!selectedRef.current) return;
         const removed = instance.removeBody(selectedRef.current);
         if (removed.ok) {
@@ -1924,11 +1962,15 @@ export function LiquidWorkshop({
               SOLIDS,
             ),
             onFocus: () => {
+              if (suppressFocusOpen.current === body.id) {
+                suppressFocusOpen.current = null;
+                return;
+              }
               if (selectedRef.current !== body.id) selectBody(body.id);
             },
             onClick: () => {
               selectBody(body.id);
-              queueMicrotask(() =>
+              requestAnimationFrame(() =>
                 callout.current?.querySelector<HTMLElement>('select, button:not(.ui-icon-button)')?.focus(),
               );
             },
@@ -1951,7 +1993,7 @@ export function LiquidWorkshop({
             if (event.key !== 'Escape') return;
             event.preventDefault();
             event.stopPropagation();
-            selectBody(null);
+            selectBody(null, { returnToObject: true });
           },
         },
         h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
@@ -1961,7 +2003,7 @@ export function LiquidWorkshop({
           selectedId,
           onSelect: selectBody,
           pending: selectionPending,
-          onClose: () => selectBody(null),
+          onClose: () => selectBody(null, { returnToObject: true }),
           headingId: 'liquid-callout-title',
           canLift,
         }),

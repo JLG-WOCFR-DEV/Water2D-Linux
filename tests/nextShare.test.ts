@@ -130,6 +130,30 @@ describe('P14 share links', () => {
     expect(duck.colourLinear).toEqual(TRAY_OBJECTS.find((object) => object.id === 'duck')!.colourLinear);
     for (const request of [glass, plain, duck]) expect(checkBodyRequest(request).ok).toBe(true);
   });
+  it('restores the boulder label on shared links while leaving regular pebbles unnamed', () => {
+    const boulder = TRAY_OBJECTS.find((object) => object.id === 'boulder')!;
+    const pebble = TRAY_OBJECTS.find((object) => object.id === 'pebble')!;
+    const [boulderReq, pebbleReq] = sharedBodyRequests([
+      {
+        kind: 'pebble',
+        position: [0, 0.12, 0],
+        sizeMetres: boulder.sizeMetres,
+        densityKgPerM3: boulder.densityKgPerM3,
+        materialId: boulder.materialId!,
+      },
+      {
+        kind: 'pebble',
+        position: [0.05, 0.12, 0],
+        sizeMetres: pebble.sizeMetres,
+        densityKgPerM3: pebble.densityKgPerM3,
+        materialId: pebble.materialId!,
+      },
+    ]);
+    expect(boulderReq.label).toEqual(boulder.label);
+    expect(pebbleReq.label).toBeUndefined();
+    expect(checkBodyRequest(boulderReq).ok).toBe(true);
+    expect(checkBodyRequest(pebbleReq).ok).toBe(true);
+  });
   it('lists the tank completely: the duck scene shared as is gives one duck, an emptied tank gives none (B1)', () => {
     const duck = TRAY_OBJECTS.find((object) => object.id === 'duck')!;
     const one: SharedObject = {

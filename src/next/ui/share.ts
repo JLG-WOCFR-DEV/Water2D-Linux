@@ -267,16 +267,25 @@ function colourOf(materialId: string | undefined): Vec3 | undefined {
     ? srgbToLinear(solid.colorSrgb)
     : TRAY_OBJECTS.find((object) => object.materialId === materialId)?.colourLinear;
 }
+/** The tray's boulder shares `kind: 'pebble'` with the smaller pebble (3 cm); its larger radius restores its name. */
+const BOULDER_TRAY = TRAY_OBJECTS.find((object) => object.id === 'boulder');
+const BOULDER_MIN_RADIUS_METRES = 0.05;
+
 /** The commands that recreate the shared objects, each whole in one `addBody` (drawn shape, size, density, material). */
 export function sharedBodyRequests(objects: readonly SharedObject[]): AddBodyRequest[] {
   return objects.map((object) => {
     const colourLinear = colourOf(object.materialId);
+    const label =
+      BOULDER_TRAY && object.kind === 'pebble' && object.sizeMetres >= BOULDER_MIN_RADIUS_METRES
+        ? BOULDER_TRAY.label
+        : undefined;
     return {
       shape: 'sphere',
       sizeMetres: object.sizeMetres,
       densityKgPerM3: object.densityKgPerM3,
       positionMetres: object.position,
       drawnAs: object.kind,
+      ...(label ? { label } : {}),
       ...(object.materialId ? { materialId: object.materialId } : {}),
       ...(colourLinear ? { colourLinear } : {}),
     };

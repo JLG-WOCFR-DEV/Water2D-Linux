@@ -75,6 +75,7 @@ export function PerformanceHud({
   onReload,
 }: PerformanceHudProps) {
   const host = useRef<HTMLDivElement>(null);
+  const chip = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [stats, setStats] = useState<RuntimeStats | null>(null);
   const [expert, setExpert] = useState(() => readExpertMode());
@@ -93,10 +94,15 @@ export function PerformanceHud({
     return () => window.clearInterval(timer);
   }, [runtime, ready]);
 
+  const closePanel = () => {
+    setOpen(false);
+    queueMicrotask(() => chip.current?.focus());
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') closePanel();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -107,6 +113,8 @@ export function PerformanceHud({
   const fps = stats ? Math.round(stats.fps) : 0;
   const health = fps >= 50 ? 'good' : fps >= 30 ? 'warn' : 'low';
   const activeTier = stats?.tier ?? 'default';
+  const fpsText = ready && stats ? `${fps} FPS` : '— FPS';
+  const metaText = ready && stats ? `${stats.frameMs.toFixed(1)} ms · ${formatParticles(stats.particles)}` : '';
 
   return h(
     'div',
@@ -114,10 +122,10 @@ export function PerformanceHud({
     h(
       'button',
       {
+        ref: chip,
         type: 'button',
         class: 'liquid-perf-chip',
         'aria-expanded': open,
-        'aria-label': say('Performances et options graphiques', 'Performance and graphics settings'),
         title: say(
           'Compteur FPS et réglages graphiques / particules',
           'FPS counter & graphics / particle settings',
@@ -125,15 +133,14 @@ export function PerformanceHud({
         onClick: () => setOpen((v) => !v),
       },
       h('span', { class: `liquid-perf-dot liquid-perf-dot-${ready ? health : 'idle'}`, 'aria-hidden': true }),
-      h('span', { class: 'liquid-perf-fps' }, ready && stats ? `${fps} FPS` : '— FPS'),
-      expert && h('span', { class: 'liquid-perf-expert' }, say('Expert', 'Expert')),
-      ready &&
-        stats &&
-        h(
-          'span',
-          { class: 'liquid-perf-meta' },
-          `${stats.frameMs.toFixed(1)} ms · ${formatParticles(stats.particles)}`,
-        ),
+      h('span', { class: 'liquid-perf-fps' }, fpsText),
+      expert && h('span', { class: 'liquid-perf-expert' }, ` ${say('Expert', 'Expert')}`),
+      metaText && h('span', { class: 'liquid-perf-meta' }, ` ${metaText}`),
+      h(
+        'span',
+        { class: 'ui-sr-only' },
+        ` — ${say('Performances et options graphiques', 'Performance and graphics settings')}`,
+      ),
     ),
     open &&
       h(
@@ -311,7 +318,7 @@ export function PerformanceHud({
           }),
         ),
         expert && h(SimulationSettings, { active: true, runtime, ready, onReload }),
-        h(MenuCloseButton, { onClose: () => setOpen(false) }),
+        h(MenuCloseButton, { onClose: closePanel }),
       ),
   );
 }

@@ -248,7 +248,7 @@ export function TimeBar({
             class: 'time-bar-rate',
             disabled: !display.ready,
             title: text('speed'),
-            'aria-label': `${text('speed')} : ${rateAccessibleName(display.rate, locale)}`,
+            'aria-label': `${rateLabel(display.rate)} — ${text('speed')} : ${rateAccessibleName(display.rate, locale)}`,
             onClick: nextRate,
           },
           h('span', { 'aria-hidden': true }, rateLabel(display.rate)),

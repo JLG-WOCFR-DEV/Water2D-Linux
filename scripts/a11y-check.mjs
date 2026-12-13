@@ -26,7 +26,8 @@ const screens = [
   { name: 'calme-defi', url: '/?mode=defi#/play/calme', hint: true }, // the « Défi » tab: the card is there
   { name: 'calme-libre', url: '/?mode=libre#/play/calme', hint: true },
   { name: 'forces-ouvert', url: '/#/atelier', hint: true, open: '.liquid-forces-menu' },
-  { name: 'partager-ouvert', url: '/#/play/vagues', hint: true, open: '.liquid-share-menu' },
+  { name: 'vue-ouvert', url: '/#/play/vagues', hint: true, open: '.liquid-view-menu' },
+  { name: 'fluides-ouvert', url: '/#/atelier', hint: true, open: '.liquid-fluids-menu' },
   { name: 'tiroir', url: '/#/play/eureka', hint: true, drawer: true },
   { name: 'sombre', url: '/?theme=dark#/play/fontaines-croisees', hint: true, open: '.liquid-forces-menu' },
   { name: 'telephone', url: '/#/play/satellite', hint: true, phone: true },

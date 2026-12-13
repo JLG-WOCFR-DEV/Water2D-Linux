@@ -128,3 +128,10 @@ it('ignores expected device destruction after disposal', async () => {
   await Promise.resolve();
   expect(runtime.status()).toBe(status);
 });
+it('ignores duplicate start() calls so a runtime never starts two loops', async () => {
+  const requestAdapter = vi.fn(async () => null);
+  const runtime = fixture({ requestAdapter });
+  await Promise.all([runtime.start(), runtime.start()]);
+  expect(requestAdapter).toHaveBeenCalledOnce();
+  expect(runtime.status()).toMatchObject({ phase: 'fault', errorCode: 'adapter-unavailable' });
+});

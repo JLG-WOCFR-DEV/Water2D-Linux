@@ -106,6 +106,7 @@ export function ViewMenu({
       if (event.key === 'Escape' && details.current) {
         details.current.open = false;
         setOpen(false);
+        details.current.querySelector<HTMLElement>('summary')?.focus();
       }
     };
     window.addEventListener('keydown', onKeyDown);

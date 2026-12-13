@@ -134,6 +134,14 @@ export function ProbeHandle({
           `${(reading.depthMetres * 100).toFixed(1)} cm deep · ρgh = ${pascals(reading.hydrostaticPa)}`,
         )
       : null;
+  const hint = say(
+    'Glissez la sonde dans l’eau. Flèches : 1 cm ; Page haut/bas : profondeur de champ.',
+    'Drag the probe through the water. Arrows: 1 cm; Page Up/Down: towards or away from you.',
+  );
+  const accessibleName = say(
+    `Sonde de pression : ${detail ? `${text} (${detail})` : text}`,
+    `Pressure probe: ${detail ? `${text} (${detail})` : text}`,
+  );
   return [
     h(
       'div',
@@ -147,16 +155,15 @@ export function ProbeHandle({
       type: 'button',
       class: 'liquid-probe-handle',
       disabled: !ready,
-      'aria-label': say('Sonde de pression', 'Pressure probe'),
-      title: say(
-        'Glissez la sonde dans l’eau. Flèches : 1 cm ; Page haut/bas : profondeur de champ.',
-        'Drag the probe through the water. Arrows: 1 cm; Page Up/Down: towards or away from you.',
-      ),
+      'aria-label': accessibleName,
+      'aria-describedby': 'liquid-probe-help',
+      title: hint,
       onPointerDown: (event: PointerEvent) => pointer(event, 'start'),
       onPointerMove: (event: PointerEvent) => pointer(event, 'move'),
       onPointerUp: (event: PointerEvent) => pointer(event, 'end'),
       onPointerCancel: (event: PointerEvent) => pointer(event, 'end'),
       onKeyDown: key,
     }),
+    h('span', { key: 'help', class: 'ui-sr-only', id: 'liquid-probe-help' }, hint),
   ];
 }

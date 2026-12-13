@@ -139,6 +139,7 @@ export function FluidsMenu({
       if (event.key === 'Escape' && details.current) {
         details.current.open = false;
         setOpen(false);
+        details.current.querySelector<HTMLElement>('summary')?.focus();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -317,6 +318,8 @@ export function FluidsMenu({
                 type: 'button',
                 class: 'liquid-dye-swatch',
                 'data-selected': pigment === d.id ? 'true' : undefined,
+                'aria-label': say(d.fr, d.en),
+                'aria-pressed': pigment === d.id,
                 title: say(d.fr, d.en),
                 style: `background:${d.color}`,
                 disabled,

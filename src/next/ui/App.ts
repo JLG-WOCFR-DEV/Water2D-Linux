@@ -2,7 +2,7 @@ import { h, render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Styleguide } from './Styleguide';
 import { Toast } from './overlays';
-import { initializeUi, say, ui } from './state';
+import { initializeUi, notify, say, ui } from './state';
 import { PlayHome } from '../play/PlayHome';
 import {
   experienceRuntime,
@@ -45,8 +45,15 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
     };
   }, [runtime]);
   useEffect(() => {
+    if (!definition)
+      notify(
+        say(
+          'Expérience introuvable — retour au catalogue.',
+          'Experience not found — back to the catalogue.',
+        ),
+      );
     if (soon) location.hash = '#/play';
-  }, [soon]);
+  }, [definition, soon]);
   if (soon) {
     return h(PlayHome, { focusId: id });
   }
@@ -60,6 +67,7 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
     }),
     runtime === 'apic' && scene && LiquidWorkshop
       ? h(LiquidWorkshop, {
+          key: definition.id,
           scene,
           title: definition.title,
           tools: definition.tools,
@@ -149,6 +157,15 @@ function App() {
   const playRoute = routeOf(route);
   useEffect(() => {
     if (playRoute.kind === 'experience') setReturnFocusId(playRoute.id);
+    if (playRoute.kind === 'home' && route.startsWith('#/play/') && route !== '#/play/') {
+      notify(
+        say(
+          'Expérience introuvable — retour au catalogue.',
+          'Experience not found — back to the catalogue.',
+        ),
+      );
+      location.hash = '#/play';
+    }
   }, [route]);
   // A2: the tab says where one is (« Vague solitaire · Water2D »), not the same word on every page.
   useEffect(() => {
