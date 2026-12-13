@@ -175,10 +175,16 @@ fn insideCells(c: vec3i) -> bool { return all(c >= vec3i(0)) && all(vec3u(c) < P
 fn fdims() -> vec3u { return P.dims.xyz + 1u; }
 fn faceIndex(n: vec3i) -> u32 { let d = fdims(); return u32(n.x) + d.x * (u32(n.y) + d.y * u32(n.z)); }
 fn insideFace(n: vec3i) -> bool { return all(n >= vec3i(0)) && all(vec3u(n) < fdims()); }
+// Under downward gravity in a rectangular tank, cells above P.hi.y stay atmospheric air (p = 0) instead of a closed
+// Neumann ceiling: splashes reaching the rim fall back instead of sticking under negative suction pressure. Inverted
+// gravity, zero-g, point fields and the spherical bowl keep their solid ceiling.
+fn openCeiling() -> bool {
+  return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && P.gravity.y < -0.5);
+}
 fn cellSolid(c: vec3i) -> bool {
   if (!insideCells(c)) { return true; }
   let x = vec3f(c) + 0.5;
-  if (USE_OPEN_TOP) { return any(x < P.lo.xyz) || x.x > P.hi.x || x.z > P.hi.z || c.y >= i32(P.dims.y) - 1; }
+  if (openCeiling()) { return any(x < P.lo.xyz) || x.x > P.hi.x || x.z > P.hi.z || c.y >= i32(P.dims.y) - 1; }
   return any(x < P.lo.xyz) || any(x > P.hi.xyz);
 }
 fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
@@ -343,7 +349,7 @@ fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
     // Mirror images at the tank walls as well, including the fixed image at their intersection.
     var lo=P.lo.xyz; if(USE_WAVE_MAKER) { lo.x=W.x; }
     for(var a=0;a<3;a++) { for(var side=0;side<2;side++) {
-      if(USE_OPEN_TOP && a==1 && side==1) { continue; }
+      if(openCeiling() && a==1 && side==1) { continue; }
       let wall=select(lo[a],P.hi[a],side==1);
       if(abs(p[a]-wall)>=PHI_SUPPORT) { continue; }
       var image=p; image[a]=2.0*wall-p[a]; sum+=phiTerms(c,image);
@@ -358,7 +364,7 @@ fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
   if (USE_WAVE_MAKER) { lo.x = W.x; }
   let nearLo = p - lo < support;
   var nearHi = P.hi.xyz - p < support;
-  if (USE_OPEN_TOP) { nearHi.y = false; }
+  if (openCeiling()) { nearHi.y = false; }
   let mirrored = select(2.0 * P.hi.xyz - p, 2.0 * lo - p, nearLo);
   let near = nearLo | nearHi;
   if (!any(near)) { return phiTerms(c, p); }
@@ -1186,7 +1192,7 @@ fn g2pParticle(index: u32) {
     // https://mfix.netl.doe.gov/doc/vvuq-manual/main/html/mms/mms-05.html
     slipLo = vec3i(ceil(P.lo.xyz - 0.5)); slipLo.x = i32(ceil(W.x - 0.5));
     slipHi = vec3i(floor(P.hi.xyz - 0.5));
-    if (USE_OPEN_TOP) { slipHi.y = i32(P.dims.y) - 2; }
+    if (openCeiling()) { slipHi.y = i32(P.dims.y) - 2; }
   }
   for (var a = 0; a < 3; a++) {
     let shift = 0.5 * axisUnit(a);
@@ -1264,6 +1270,7 @@ fn g2pParticle(index: u32) {
     if (x.z < lo.z + 0.001) { v.z = max(v.z, P.wallVel.y); }
     if (x.z > hi.z - 0.001) { v.z = min(v.z, P.wallVel.z); }
   }
+  if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   var bounded = clampInside(x);

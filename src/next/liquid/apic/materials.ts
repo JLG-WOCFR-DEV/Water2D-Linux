@@ -74,8 +74,12 @@ export function jetDescriptor(id: string, request: PourRequest, active = true): 
     active,
   };
 }
-/** Most particles one emitter may ask of the drains in a tick (0.5 L/s at the finest grid stays far below). */
-export const PUMP_TICK_LIMIT = 256;
+/** Maximum flow rate one recirculating emitter may ask of the drains in a single tick (litres/s, independent of grid resolution). */
+export const PUMP_MAX_RATE_LPS = LIQUID_LIMITS.pour.rateLitresPerSecond.max;
+/** Per-tick particle cap for one recirculating emitter, scaled to its physical flow limit and bounded by scene capacity. */
+export function pumpTickLimit(dx: number, quantumSeconds: number, capacity: number): number {
+  return Math.min(capacity, Math.max(1, Math.ceil((PUMP_MAX_RATE_LPS * quantumSeconds) / particleLitres(dx))));
+}
 /** Four tick-quantised emitters, allocated in start order in one monotone shared reservoir.
  * Fontaine: in a `recirculating` scene (one with drains) they are fed by the drains instead (`pump.wgsl`): `first` is
  * then a rank among the particles found in the drains at that tick, and the reservoir is never touched. */
@@ -151,7 +155,8 @@ export class PourClock {
           this.dx,
           this.quantumSeconds,
         );
-        const count = Math.min(PUMP_TICK_LIMIT, Math.max(0, desired - emitter.emitted));
+        const limit = pumpTickLimit(this.dx, this.quantumSeconds, this.capacity);
+        const count = Math.min(limit, Math.max(0, desired - emitter.emitted));
         emitter.emitted = desired; // a starved or capped tick is not made up later
         result.push({ first: rank, count, emitter });
         rank += count;

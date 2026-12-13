@@ -345,9 +345,22 @@ export class MaterialSystem {
         const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0],
           speed = Math.hypot(...velocity),
           radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
+        let spreadSeconds = this.quantumSeconds;
+        for (let a = 0; a < 3; a++) {
+          if (velocity[a] > 1e-6)
+            spreadSeconds = Math.min(
+              spreadSeconds,
+              Math.max(0, (this.layout.tank.max[a] - 0.005 - emitter.positionMetres[a]) / velocity[a]),
+            );
+          else if (velocity[a] < -1e-6)
+            spreadSeconds = Math.min(
+              spreadSeconds,
+              Math.max(0, (emitter.positionMetres[a] - (this.layout.tank.min[a] + 0.005)) / -velocity[a]),
+            );
+        }
         u.set([first, count, materialCode(emitter.materialId), emitter.velocityMPerSecond ? 1 : 0], offset);
         f.set(
-          [...p, radius / this.layout.dxMetres, ...velocity.map((v) => v / this.layout.dxMetres), 0],
+          [...p, radius / this.layout.dxMetres, ...velocity.map((v) => v / this.layout.dxMetres), spreadSeconds],
           offset + 4,
         );
         this.preparedEmissions[q].push({ offset: offset * 4, count, directed: !!emitter.velocityMPerSecond });
@@ -383,9 +396,22 @@ export class MaterialSystem {
         const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0],
           speed = Math.hypot(...velocity),
           radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
+        let spreadSeconds = this.quantumSeconds;
+        for (let a = 0; a < 3; a++) {
+          if (velocity[a] > 1e-6)
+            spreadSeconds = Math.min(
+              spreadSeconds,
+              Math.max(0, (this.layout.tank.max[a] - 0.005 - emitter.positionMetres[a]) / velocity[a]),
+            );
+          else if (velocity[a] < -1e-6)
+            spreadSeconds = Math.min(
+              spreadSeconds,
+              Math.max(0, (emitter.positionMetres[a] - (this.layout.tank.min[a] + 0.005)) / -velocity[a]),
+            );
+        }
         u.set([first, count, emitter.velocityMPerSecond ? 1 : 0, 0], offset);
         f.set(
-          [...p, radius / this.layout.dxMetres, ...velocity.map((v) => v / this.layout.dxMetres), 0],
+          [...p, radius / this.layout.dxMetres, ...velocity.map((v) => v / this.layout.dxMetres), spreadSeconds],
           offset + 4,
         );
         if (count)

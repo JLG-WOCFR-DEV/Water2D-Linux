@@ -45,9 +45,9 @@ const REFERENCE_DX = 0.0174; // m, cell of the 44 cm tank at 65 k, where the rat
 const BUBBLE_AIR = 0.15; // s²/m²
 const ENTRAINMENT_ONSET = 0.8; // m/s, impact speed below which a plunging jet drags no air down
 const MAX_BUBBLES_PER_ENTRY = 8u;
-// Entrained bubbles are millimetric, 0.35 to 4 mm in radius, half of them under 0.48 mm; a bubble's radius follows its
-// ring slot. MEAN_BUBBLE_VOLUME is the mean volume of that distribution.
-fn bubbleRadius(slot: u32) -> f32 { let h = hash1(slot * 31u); return 0.00035 * pow(4.0 / 0.35, h * h * h); }
+// Entrained bubbles are millimetric, 0.35 to 2.2 mm in radius, most of them under 0.5 mm; a bubble's radius follows its
+// ring slot. MEAN_BUBBLE_VOLUME is kept fixed so impact entrainment counts stay calibrated.
+fn bubbleRadius(slot: u32) -> f32 { let h = hash1(slot * 31u); return 0.00035 * pow(2.2 / 0.35, h * h * h); }
 const MEAN_BUBBLE_VOLUME = 1.38e-8; // m³
 // Terminal rise speed in still water (m/s) under gravity g: Stokes drag for the fine ones, the 0.23 m/s plateau of
 // millimetre bubbles in tap water (Clift, Grace & Weber 1978, "Bubbles, Drops, and Particles", ch. 7), joined harmonically.
@@ -56,11 +56,10 @@ fn bubbleRise(radius: f32, g: f32) -> f32 {
   let plateau = 0.23 * sqrt(g / 9.81);
   return 1.0 / (1.0 / max(stokes, 1e-6) + 1.0 / max(plateau, 1e-6));
 }
-// Lot 2, mist (kind 4): fast spray tears into a fine haze that the air brakes at once and that drifts and thins out
-// over one to two seconds. Rate per second per particle at full speed, and the speeds over which it rises (visual choices).
-const MIST_RATE = 6.0;
-const MIST_SPEED = vec2f(0.8, 1.8); // m/s
-const MIST_LIFE = 2.0; // s, at most
+// Lot 2, mist (kind 4): only fast breaking spray tears into a brief fine haze inside the tank that thins out quickly.
+const MIST_RATE = 2.5;
+const MIST_SPEED = vec2f(1.8, 3.2); // m/s
+const MIST_LIFE = 0.65; // s, at most
 // O3 (10 December), foam measured: a whitecap's foam fades exponentially, with a decay time of about 2.5 s in fresh water
 // and 3.9 s in salt water (Monahan & Zietlow 1969, laboratory, as cited by Wu 2000; 1.4 to 4.8 s at sea, Callaghan et al.
 // 2012); a lone bubble at the surface lasts 2.2 s on average on tap water and 3.9 s on sea water. Each fleck of foam
@@ -166,6 +165,13 @@ fn crestPotential(p: vec3f, v: vec3f, rho: f32) -> f32 {
   return smoothstep(CREST_SHARP.x, CREST_SHARP.y, spread) * smoothstep(CREST_SPEED.x, CREST_SPEED.y, speed) * smoothstep(0.5, 0.8, outward);
 }
 
+// True only on an open water-air interface inside the tank (never underwater against a glass pane or fixed obstacle).
+fn freeSurfaceAir(p: vec3f, n: vec3f) -> bool {
+  let outPt = p + n * 1.5 * F.volumeMin.w;
+  if (any(outPt.xz < F.tankMin.xz) || any(outPt.xz > F.tankMax.xz) || outPt.y < F.tankMin.y) { return false; }
+  if (insideObstacle(outPt, 0.0) >= 0) { return false; }
+  return density(outPt) < 0.45;
+}
 // Spray flies ballistically in air, foam rides the surface flow, bubbles rise through the water; each kind becomes the
 // next when the medium changes (spray landing turns to foam, a bubble rising into the surface layer bursts).
 @compute @workgroup_size(64)
@@ -179,10 +185,12 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let rho = density(p);
   let up = upAxis(p);
   var kind = d.vel.w;
+  // Bubbles cannot survive in empty air or inside solid obstacles (a receding wave or plunging splash drops rho).
+  if (kind == 2.0 && (rho < 0.45 || insideObstacle(p, 0.0) >= 0)) { d.pos.w = 0.0; }
   // A bubble rising into the surface layer bursts (one just dragged under, still going down, is not surfacing). In clean
   // water its film is soon gone: it leaves a fleck of foam for one to two seconds, so that a plume does not pile up a
   // raft at the impact; a jet drags some of these flecks back under, which keeps its plume fed in a shallow pool.
-  if (kind == 2.0 && rho < 0.8 && dot(v, up) > 0.0) {
+  if (kind == 2.0 && rho < 0.68 && dot(v, up) > 0.0 && freeSurfaceAir(p, waterNormal(p))) {
     let slot = atomicAdd(&popCount, 1u);
     if (slot < POP_CAPACITY) { pops[slot] = vec4f(p, bubbleRadius(id.x)); }
     kind = 1.0; d.pos.w = foamLife(hash1(id.x * 19u + u32(F.diffuse.y)));
@@ -206,6 +214,10 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
       lostFoam = true;
     } else {
       let n = waterNormal(p);
+      if (!freeSurfaceAir(p, n)) {
+        if (rho > 0.72) { kind = 2.0; d.pos.w = min(d.pos.w, 1.2); }
+        else { lostFoam = true; }
+      }
       let flow = fluidVelocity(p);
       v = mix(v, flow - n * dot(flow, n), 1.0 - exp(-9.0 * dt));
     }
@@ -237,11 +249,14 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
       p += nAfter * corr;
     }
   }
-  // A bubble keeps its whole radius inside the glass; the others, two millimetres.
-  let margin = select(0.002, max(0.002, bubbleRadius(id.x)), kind == 2.0);
+  // A bubble keeps its whole radius inside the glass; mist dissipates before reaching the panes so puffs never poke out.
+  let margin = select(select(0.002, max(0.002, bubbleRadius(id.x)), kind == 2.0), 0.012, kind == 4.0);
   let lo = F.tankMin.xyz + margin;
-  let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - margin;
-  if (any(p < lo) || any(p > hi)) { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
+  let hi = vec3f(F.tankMax.x, select(F.tankMax.y + 0.3, F.tankMax.y, kind == 4.0), F.tankMax.z) - margin;
+  if (any(p < lo) || any(p > hi)) {
+    if (kind == 4.0) { d.pos.w = 0.0; }
+    else { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
+  }
   // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
   let decay = select(select(1.0, select(1.0, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
@@ -345,8 +360,8 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
   let kind = d.vel.w;
   // A foam disc lying in the surface covers less of the screen than a camera-facing patch did; keep it tight to waves.
   var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
-  // Mist spreads as it ages: a centimetre-wide puff when torn off, three times that when it fades.
-  if (kind == 4.0) { size = (0.01 + 0.02 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(i * 31u)); }
+  // Mist spreads gently as it ages (3 to 8 mm radius), small enough to stay inside the glass.
+  if (kind == 4.0) { size = (0.003 + 0.005 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(i * 31u)); }
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;
@@ -388,10 +403,11 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
 // it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping patches fill
 // each other's holes, so that foam piled up reads white and a thin sheet as lace.
 fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
-  // Per-fragment water-surface adhesion: fade out any part of the tangent disc overhanging into air off a curved wave.
+  // Per-fragment water-surface adhesion: fade out any part of the tangent disc overhanging into air off a curved wave,
+  // and reject foam plastered underwater against glass panes or fixed obstacles.
   let fragRho = density(in.world);
   let glued = smoothstep(0.18, 0.44, fragRho) * (1.0 - smoothstep(0.92, 1.12, fragRho));
-  if (glued <= 0.002) { return vec4f(0.0); }
+  if (glued <= 0.002 || !freeSurfaceAir(in.world, in.normal)) { return vec4f(0.0); }
   // Multi-scale cellular lace: fine micro-bubbles + larger organic foam webs, broken up softly at the edges.
   let cells = vec2f(in.uv.x * max(in.stretch, 1.0), in.uv.y) * (in.style.w / 0.00135) + in.foam.x;
   let age = smoothstep(0.15, 2.0, in.foam.y / foamDecaySeconds()); // fresh foam (life left) is dense, old foam lace

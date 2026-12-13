@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PourClock, PUMP_TICK_LIMIT, emittedParticles } from '../src/next/liquid/apic/materials';
+import { PourClock, PUMP_MAX_RATE_LPS, pumpTickLimit, emittedParticles } from '../src/next/liquid/apic/materials';
 import { fixedBoxes, MAX_FIXED_BOXES } from '../src/next/liquid/apic/fixedObstacles';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
 import { fontaineScene } from '../src/next/content/scenes/fontaineScene';
@@ -36,10 +36,21 @@ describe('Fontaine: recirculating emitters', () => {
     expect(clock.save()).toEqual(saved);
   });
 
-  it('start even with a full reservoir, and cap what one tick may ask', () => {
-    const clock = new PourClock(100, 0.001, 100, true);
-    expect(clock.start({ ...tap, rateLitresPerSecond: 0.5 }, 0, tank).ok).toBe(true);
-    expect(clock.nextAll(0)[0].count).toBe(PUMP_TICK_LIMIT);
+  it('start even with a full reservoir, scale the tick cap to litres/s, and never exceed capacity', () => {
+    const tiny = new PourClock(100, 0.001, 100, true);
+    expect(tiny.start({ ...tap, rateLitresPerSecond: 0.5 }, 0, tank).ok).toBe(true);
+    const tinyCount = tiny.nextAll(0)[0].count;
+    expect(tinyCount).toBe(pumpTickLimit(0.001, 1 / 120, 100));
+    expect(tinyCount).toBe(100);
+    // High & Ultra Torricelli at 1/60 s ask ~1233 and ~2465 particles per tick for 0.4991 L/s: never starved at 256.
+    const high = new PourClock(262_144, 0.00378, 262_144, true, 1 / 60);
+    expect(high.start({ ...tap, rateLitresPerSecond: 0.4991 }, 0, tank).ok).toBe(true);
+    const highTick = high.nextAll(0)[0].count;
+    expect(highTick).toBeGreaterThan(1200);
+    expect(highTick).toBeLessThanOrEqual(pumpTickLimit(0.00378, 1 / 60, 262_144));
+    // Jumping multiple ticks still caps one tick at PUMP_MAX_RATE_LPS.
+    expect(high.nextAll(10)[0].count).toBe(pumpTickLimit(0.00378, 1 / 60, 262_144));
+    expect(PUMP_MAX_RATE_LPS).toBe(0.5);
     expect(new PourClock(100, 0.01, 100).start(tap, 0, tank)).toMatchObject({ code: 'budget' }); // without drains: as before
   });
 });

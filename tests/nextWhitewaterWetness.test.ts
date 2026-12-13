@@ -26,7 +26,7 @@ it('does not move the whitewater ring when splashes are off (Lot 2)', () => {
 });
 
 it('tears fast spray into mist and draws eddy bubbles under the surface (Lot 2)', () => {
-  expect(WATER_SHADER).toContain('const MIST_RATE = 6.0;');
+  expect(WATER_SHADER).toContain('const MIST_RATE = 2.5;');
   expect(WATER_SHADER).toContain('vec4f(v * 0.3, 4.0)'); // kind 4: mist
   expect(WATER_SHADER).toContain('if (kind == 4.0) {');
   expect(WATER_SHADER).toContain('smoothstep(EDDY_CURL.x, EDDY_CURL.y, flowCurl(p))');

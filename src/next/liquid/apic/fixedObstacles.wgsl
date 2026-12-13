@@ -142,7 +142,7 @@ fn fixedGridSample(point: vec3f) -> FixedGridSample {
       let offset=vec3i(i32(k&1u),i32((k>>1u)&1u),i32(k>>2u)); var node=base+offset;
       if(USE_WAVE_MAKER) {
         var lo=vec3i(ceil(P.lo.xyz-0.5));lo.x=i32(ceil(W.x-0.5));
-        var hi=vec3i(floor(P.hi.xyz-0.5)); if(USE_OPEN_TOP) { hi.y=i32(P.dims.y)-2; }
+        var hi=vec3i(floor(P.hi.xyz-0.5)); if(openCeiling()) { hi.y=i32(P.dims.y)-2; }
         lo[a]=0;hi[a]=i32(P.dims[a]); node=clamp(node,lo,hi);
       }
       if(!insideFace(node)) { continue; }

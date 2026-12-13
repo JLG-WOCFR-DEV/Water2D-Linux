@@ -1,0 +1,51 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { torricelliScene } from '../src/next/content/scenes/torricelliScene';
+import { WATER_SHADER } from '../src/next/render/core/water';
+
+describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating belly)', () => {
+  it('opens the solver ceiling to atmospheric air under downward gravity while keeping solid lids for inverted/zero-g/cavity', () => {
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
+    expect(solver).toContain(
+      'return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && P.gravity.y < -0.5);',
+    );
+    expect(solver).toContain(
+      'if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
+    );
+    expect(fixed).toContain('if(openCeiling()) { hi.y=i32(P.dims.y)-2; }');
+  });
+
+  it('spreads pumped and poured particles along the quantum travel segment to prevent discrete stream pulses', () => {
+    const pump = readFileSync('src/next/liquid/apic/pump.wgsl', 'utf8');
+    const materials = readFileSync('src/next/liquid/apic/materials.wgsl', 'utf8');
+    const system = readFileSync('src/next/liquid/apic/MaterialSystem.ts', 'utf8');
+    expect(pump).toContain('let axial = item.velocity.xyz * (item.velocity.w * pumpHash(seed + 2u));');
+    expect(materials).toContain('let axial = E.velocity.xyz * (E.velocity.w * hash(i * 2u + 2u));');
+    expect(system).toContain('let spreadSeconds = this.quantumSeconds;');
+  });
+
+  it('keeps mist inside the tank, keeps foam off underwater glass/obstacles, and thresholds fine bubble clouds', () => {
+    expect(WATER_SHADER).toContain('fn freeSurfaceAir(p: vec3f, n: vec3f) -> bool');
+    expect(WATER_SHADER).toContain('if (glued <= 0.002 || !freeSurfaceAir(in.world, in.normal))');
+    expect(WATER_SHADER).toContain('const CLOUD_ONSET = 0.09;');
+    expect(WATER_SHADER).toContain('const CLOUD_MAX_ALPHA = 0.55;');
+    expect(WATER_SHADER).toContain('if (kind == 2.0 && (rho < 0.45 || insideObstacle(p, 0.0) >= 0))');
+  });
+
+  it('resolves coplanar fixed-box seams to the exposed ray-facing normal and fills submerged floating-body bellies', () => {
+    const bodies = readFileSync('src/next/render/core/water/04-bodies.wgsl', 'utf8');
+    const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
+    expect(bodies).toContain('fn obstacleSignedDist(i: u32, p: vec3f) -> f32');
+    expect(bodies).toContain('insideObstacle(p + cand * 0.0006, -0.0001) < 0');
+    expect(density).toContain('fn bodyIndexAt(p: vec3f) -> i32');
+    expect(density).toContain('if (wetSides > 0u && wetSides * 2u >= validSides)');
+  });
+
+  it('pours Torricelli spouts from the upper rim at realistic speed', () => {
+    for (const spout of torricelliScene.emitters) {
+      expect(spout.bounds.min[1]).toBeGreaterThanOrEqual(0.23);
+      expect(spout.velocityMPerSecond[1]).toBeLessThanOrEqual(-1.5);
+    }
+  });
+});

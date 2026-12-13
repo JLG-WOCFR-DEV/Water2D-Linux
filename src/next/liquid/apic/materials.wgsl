@@ -35,7 +35,8 @@ fn emit(@builtin(global_invocation_id) id: vec3u) {
     let u = normalize(cross(direction, reference)); let v = cross(direction, u);
     offset = radius * (cos(angle) * u + sin(angle) * v);
   }
-  storeParticle(i, Particle(vec4f(E.position.xyz + offset, 1.0),
+  let axial = E.velocity.xyz * (E.velocity.w * hash(i * 2u + 2u));
+  storeParticle(i, Particle(vec4f(E.position.xyz + offset + axial, 1.0),
     vec4f(E.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u))));
   particleMatter[i] = vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u));
   codes[i] = E.range.z;

@@ -159,22 +159,47 @@ fn obstacleHit(origin: vec3f, direction: vec3f) -> f32 {
   }
   return best;
 }
+fn obstacleSignedDist(i: u32, p: vec3f) -> f32 {
+  let d = abs(obstacleLocal(i, p)) - F.obstacles[3u * i + 1u].xyz;
+  return max(d.x, max(d.y, d.z));
+}
 fn insideObstacle(p: vec3f, margin: f32) -> i32 {
+  var best = -1;
+  var bestDist = 1e9;
   for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
-    if (all(abs(obstacleLocal(i, p)) <= F.obstacles[3u * i + 1u].xyz + margin)) { return i32(i); }
+    let sd = obstacleSignedDist(i, p);
+    if (sd <= margin) {
+      let score = abs(sd);
+      if (score < bestDist) { bestDist = score; best = i32(i); }
+    }
   }
-  return -1;
+  return best;
 }
 fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   let half = F.obstacles[3u * i + 1u].xyz;
+  let rot = F.obstacles[3u * i + 2u];
   let q = obstacleLocal(i, p);
   let slack = half - abs(q);
   var n: vec3f;
   if (min(slack.x, min(slack.y, slack.z)) > 0.6 * F.volumeMin.w) { n = faceNormal(p, F.tankMin.xyz, F.tankMax.xyz); } // the cut at the glass
   else {
-    var local = vec3f(0.0, 0.0, sign(q.z));
-    if (slack.x <= min(slack.y, slack.z)) { local = vec3f(sign(q.x), 0.0, 0.0); } else if (slack.y <= slack.z) { local = vec3f(0.0, sign(q.y), 0.0); }
-    n = quatRotate(F.obstacles[3u * i + 2u], local);
+    // Among overlapping/touching boxes (basin walls meeting their floor slab), pick the exposed face facing the ray so
+    // coplanar seams never flip onto a neighbour's occluded top face.
+    let err = abs(slack);
+    let axes = array<vec3f, 3>(vec3f(sign(q.x), 0.0, 0.0), vec3f(0.0, sign(q.y), 0.0), vec3f(0.0, 0.0, sign(q.z)));
+    var bestExposed = 1e9;
+    var bestAny = 1e9;
+    var exposedN = vec3f(0.0, 1.0, 0.0);
+    var fallbackN = vec3f(0.0, 1.0, 0.0);
+    for (var a = 0; a < 3; a++) {
+      let cand = quatRotate(rot, axes[a]);
+      if (err[a] < bestAny) { bestAny = err[a]; fallbackN = cand; }
+      if (dot(cand, direction) < 0.0 && insideObstacle(p + cand * 0.0006, -0.0001) < 0 && err[a] < bestExposed) {
+        bestExposed = err[a];
+        exposedN = cand;
+      }
+    }
+    n = select(fallbackN, exposedN, bestExposed < 1e8);
   }
   if (dot(n, direction) > 0.0) { n = -n; }
   // Sand: warm grains, darker once wet (below the water it was drawn through).

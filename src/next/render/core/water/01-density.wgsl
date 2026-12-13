@@ -62,16 +62,17 @@ fn binomialTaps(centre: vec3i, spacing: i32, skipBodies: bool) -> BlurTaps {
   let scale = select(0.0, 4096.0 / weight, weight > 0.5);
   return BlurTaps(out.sum * scale, out.momentum * scale);
 }
-fn insideBody(p: vec3f) -> bool {
+fn bodyIndexAt(p: vec3f) -> i32 {
   for (var b = 0u; b < u32(F.tankMax.w); b++) {
     let body = bodies[b];
     if (body.velocity.w < 0.5) { continue; }
     let r = bodyRadius(body);
     if (distance(p, bodyCentre(body)) > SHAPE_BOUND * r) { continue; }
-    if (shapeDistance(bodyVisual(body), bodyLocal(b, p)) < 0.0) { return true; }
+    if (shapeDistance(bodyVisual(body), bodyLocal(b, p)) < 0.0) { return i32(b); }
   }
-  return false;
+  return -1;
 }
+fn insideBody(p: vec3f) -> bool { return bodyIndexAt(p) >= 0; }
 // The 5x5x5 binomial is separable: x, y then z through two float buffers (blurX, blurY, blurZ). 15 reads per voxel
 // instead of 125, which the finer surface (eight times the voxels) needs. foldedVoxel clamps each axis on its own.
 // With the finer surface, the half-size voxels hold about one particle each: in flowing water the blurred field dipped
@@ -178,6 +179,38 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
       }
       let above = binomialTaps(probe, stride, true);
       underBody = above.sum / (4096.0 * rest);
+      // Floating body (duck, boat): walking straight up exits into air above its top, leaving a mirror air pocket under
+      // its submerged belly. If a body sits directly above this voxel and the water surrounding that body at the voxel's
+      // height is submerged, fill the solver gap under its hull without touching the waterline outside it.
+      if (underBody <= F.volumeDims.w) {
+        var owner = bodyIndexAt(myPos);
+        if (owner < 0) { owner = bodyIndexAt(myPos + vec3f(0.0, F.particle.w, 0.0)); }
+        if (owner < 0) { owner = bodyIndexAt(myPos + vec3f(0.0, 2.0 * F.particle.w, 0.0)); }
+        if (owner >= 0) {
+          let body = bodies[u32(owner)];
+          let centre = bodyCentre(body);
+          let reach = bodyRadius(body) * select(SHAPE_BOUND, 1.0, bodyVisual(body) == 0u) + F.particle.w;
+          let probeY = myPos.y;
+          let dirs = array<vec2f, 4>(vec2f(1.0, 0.0), vec2f(-1.0, 0.0), vec2f(0.0, 1.0), vec2f(0.0, -1.0));
+          var sideSum = 0.0;
+          var wetSides = 0u;
+          var validSides = 0u;
+          for (var s = 0; s < 4; s++) {
+            let sidePos = vec3f(centre.x + dirs[s].x * reach, probeY, centre.z + dirs[s].y * reach);
+            if (any(sidePos.xz < F.tankMin.xz) || any(sidePos.xz > F.tankMax.xz) || sidePos.y < F.tankMin.y || sidePos.y > F.tankMax.y) { continue; }
+            validSides += 1u;
+            let sideVoxel = foldedVoxel(vec3i(floor((sidePos - F.volumeMin.xyz) / F.volumeMin.w)));
+            let sideRho = blurIn[voxelIndex(sideVoxel)].x / (4096.0 * rest);
+            if (sideRho > F.volumeDims.w) {
+              sideSum += sideRho;
+              wetSides += 1u;
+            }
+          }
+          if (wetSides > 0u && wetSides * 2u >= validSides) {
+            underBody = sideSum / f32(wetSides);
+          }
+        }
+      }
       if (underBody > F.volumeDims.w) {
         let coarse = binomialTaps(vec3i(id), stride, true);
         taps = BlurTaps(mix(taps.sum, coarse.sum, near), mix(taps.momentum, coarse.momentum, near));

@@ -54,8 +54,10 @@ fn pump(@builtin(global_invocation_id) id: vec3u) {
         let u = normalize(cross(direction, reference)); let v = cross(direction, u);
         offset = radius * (cos(angle) * u + sin(angle) * v);
       }
+      // Spread along this quantum's travel segment so fast nozzles at 1/60 s form a continuous stream instead of pulses.
+      let axial = item.velocity.xyz * (item.velocity.w * pumpHash(seed + 2u));
       let old = particles[i].pos;
-      storeParticle(i, Particle(vec4f(item.position.xyz + offset, old.w), vec4f(item.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)));
+      storeParticle(i, Particle(vec4f(item.position.xyz + offset + axial, old.w), vec4f(item.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)));
       break;
     }
     rank++;

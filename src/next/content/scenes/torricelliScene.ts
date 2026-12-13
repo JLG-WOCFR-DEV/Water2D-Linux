@@ -59,10 +59,10 @@ const column = [0, ...HOLE_CELLS.map((c) => c + holeHeight / DX)].map((start, i)
 });
 const spout = (id: string, x: number) => ({
   id,
-  bounds: { min: [x - 0.001, 0.218, -0.001], max: [x + 0.001, 0.22, 0.001] },
+  bounds: { min: [x - 0.001, 0.23, -0.001], max: [x + 0.001, 0.232, 0.001] },
   fluidMaterialId: 'eau',
   massKgPerSecond: 0.4991,
-  velocityMPerSecond: [0, -0.6, 0],
+  velocityMPerSecond: [0, -1.8, 0],
   dyeConcentration: 0,
   colorLinear: [0, 0, 0, 0],
   enabled: true,
