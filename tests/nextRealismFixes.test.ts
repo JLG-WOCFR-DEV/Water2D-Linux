@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { sceneById } from '../src/next/content/scenes';
 import { torricelliScene } from '../src/next/content/scenes/torricelliScene';
+import { needsFixedBoxSubsteps } from '../src/next/liquid/apic/ApicSim3d';
+import { fixedGeometry } from '../src/next/liquid/apic/fixedObstacles';
+import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
 import { WATER_SHADER } from '../src/next/render/core/water';
 
 describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating belly)', () => {
@@ -48,5 +52,32 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
       expect(spout.bounds.min[1]).toBeGreaterThanOrEqual(0.23);
       expect(spout.velocityMPerSecond[1]).toBeLessThanOrEqual(-1.5);
     }
+  });
+
+  it('corrects excess density on all fixed-box scenes via exact open cell volume and reserves short substeps for enclosed/pinching geometries', () => {
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    expect(solver).toContain('let openVol = textureLoad(fixedCuts, c, 0).w * boxInside.x * boxInside.y * boxInside.z;');
+    expect(solver).toContain('let restFixed = max(P.sim.z * openVol, 2.0);');
+    expect(sim).toContain('CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null),');
+    expect(sim).toContain("entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs'");
+
+    const needs = (id: string) => {
+      const scene = sceneById(id)!;
+      const layout = apicLayout(scene, TIERS.high);
+      if (!layout.ok) throw new Error(layout.detail);
+      const boxes = fixedGeometry(scene, layout.value, false);
+      if (!boxes.ok) throw new Error(boxes.detail);
+      return needsFixedBoxSubsteps(scene, boxes.value);
+    };
+    // Open terrain keeps the tier's substeps (3x faster at High/Ultra).
+    expect(needs('ile')).toBe(false);
+    expect(needs('plage')).toBe(false);
+    // Cavities, jets/overflows and split-level vessels keep the short CFL substep.
+    expect(needs('bocal-rond')).toBe(true);
+    expect(needs('debordement')).toBe(true);
+    expect(needs('vases-communicants')).toBe(true);
+    expect(needs('fontaine-vasques')).toBe(true);
+    expect(needs('jets-torricelli')).toBe(true);
   });
 });

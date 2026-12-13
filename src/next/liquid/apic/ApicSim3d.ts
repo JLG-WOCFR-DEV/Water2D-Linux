@@ -198,6 +198,19 @@ export function fixedBoxSubsteps(tier: ApicTier, quantumSeconds: number): number
   const cells = Math.cbrt(tier.targetParticles / DEFAULT_TIER.targetParticles);
   return Math.max(tier.substepsPerQuantum, Math.ceil(quantumSeconds * reference * cells - 1e-6));
 }
+/**
+ * Only fixed-box scenes with a spherical cavity, active emitters/drains, or split hydrostatic levels
+ * (`bocal-rond`, `fontaine-vasques`, `jets-torricelli`, `debordement`, `vases-communicants`) sustain the high-speed
+ * wall pinching that needs the short CFL substep at High/Ultra. Open terrain (`ile`, `plage`) keeps the tier's
+ * substeps (3× faster with identical level and compaction under rest, wave and body impact).
+ */
+export function needsFixedBoxSubsteps(scene: SceneDoc4, boxes: readonly FixedBox[]): boolean {
+  if (!boxes.length) return false;
+  if (boxes.some((b) => b.cavity)) return true;
+  if (scene.drains.some((d) => d.enabled) || scene.emitters.some((e) => e.enabled && e.massKgPerSecond > 0))
+    return true;
+  return (scene.initialFluidRegions?.length ?? 0) > 1;
+}
 
 export interface BodySpec {
   readonly centerMetres: Vec3;
@@ -878,7 +891,9 @@ export class ApicSim3d {
     // vessels, the bowl, the fountain, the overflowing aquarium and Torricelli stood in cells over twice the rest
     // density, and the vessels kept 46 mm of their 108. Scenes without a fixed box keep the tier's substeps (four would
     // cost them 1.9 times as much); every Standard scene keeps its two.
-    const boxSubsteps = boxes.value.length ? fixedBoxSubsteps(tier, quantumSeconds) : tier.substepsPerQuantum;
+    const boxSubsteps = needsFixedBoxSubsteps(scene, boxes.value)
+      ? fixedBoxSubsteps(tier, quantumSeconds)
+      : tier.substepsPerQuantum;
     if (boxSubsteps !== tier.substepsPerQuantum) tier = { ...tier, substepsPerQuantum: boxSubsteps };
     // Refine physical substeps only in scenes explicitly using capillarity; QUANTUM_SECONDS never changes.
     if (scene.surfaceTension)
@@ -1158,7 +1173,7 @@ export class ApicSim3d {
       const constants = {
         ...descriptor.compute.constants,
         USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
-        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null && this.materials.recirculating),
+        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null),
         FIXED_CAVITY: Number(this.fixedGeometry.some((box) => box.cavity === true)),
       };
       // The grid ghosts serve every g2p but the piston's, whose ghost sampling clamps to the moving paddle.
@@ -1452,7 +1467,9 @@ export class ApicSim3d {
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
-          ...(entry === 'faces' ? { 42: (this.fixedTexture ?? this.shapeField).createView() } : {}),
+          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs'
+            ? { 42: (this.fixedTexture ?? this.shapeField).createView() }
+            : {}),
           ...(entry === 'g2p'
             ? {
                 43: (this.fixedNear ?? this.shapeField).createView(),

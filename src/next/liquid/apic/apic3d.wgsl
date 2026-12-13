@@ -975,8 +975,15 @@ fn cellDensity(index: u32) -> CellDensity {
   } else {
     if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) {
       if (!CORRECT_DENSITY_AT_FIXED) { return CellDensity(0.0, false, false); }
-      bulk = false; // excess only: the kernel sum misses the particles the box excludes
-      whole = false;
+      // Use exact particle count over exact open cell volume (`fixedCuts.w`) instead of `fixedGhostP2g` face weights:
+      // at sharp rotated corners (Île) ghost reflections from adjacent faces overlap and create false excess at rest,
+      // while cut-cell slivers under-read in face sums. Excess only (bulk = false), with a 1-particle jitter margin.
+      let boxInside = max(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.0));
+      let openVol = textureLoad(fixedCuts, c, 0).w * boxInside.x * boxInside.y * boxInside.z;
+      if (openVol < 0.05) { return CellDensity(0.0, false, false); }
+      let count = f32(atomicLoad(&cellCount[index]));
+      let restFixed = max(P.sim.z * openVol, 2.0);
+      return CellDensity(max((count - 2.0) / restFixed - 1.0, 0.0), false, true);
     }
     // O3: beside a body the six kernels reach into it, where no particle can be, so the sum reads low there. The sum
     // is compared with the rest weight of the kernels' open part, both ways while enough of it is open.
