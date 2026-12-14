@@ -630,6 +630,7 @@ export class ApicSim3d {
           scene.fluidMaterials[0].surfaceTensionNewtonsPerMetre,
           this.liquidDensity,
           this.dtSubstep,
+          tier.surfaceTensionNormalSmoothing === true,
         )
       : null;
     this.vorticity = tier.vorticityConfinement
@@ -3928,6 +3929,12 @@ export class ApicSim3d {
     } finally {
       for (const buf of all) buf.destroy();
     }
+  }
+
+  /** N3.2 diagnostic: reads back the CSF curvature field (cells^-1), or null when surfaceTension is off. */
+  async readCurvature(): Promise<Float32Array | null> {
+    if (this.disposed || !this.surfaceTension) return null;
+    return this.surfaceTension.readCurvature();
   }
 
   /** Canonical 80-byte CPU records, reconstructed without float arithmetic from the two f32 buffers.

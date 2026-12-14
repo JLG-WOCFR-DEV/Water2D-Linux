@@ -18,6 +18,23 @@ fn normal(@builtin(global_invocation_id) id: vec3u) {
   let g = 0.5 * vec3f(distance(c + axis(0u)) - distance(c - axis(0u)), distance(c + axis(1u)) - distance(c - axis(1u)), distance(c + axis(2u)) - distance(c - axis(2u)));
   normals[id.x] = vec4f(g / max(length(g), 1e-10), 0.0);
 }
+@group(0) @binding(6) var<storage, read_write> smoothedNormals: array<vec4f>;
+// N3.2 bench option: smooth normals only in interface neighbour cells (|phi| <= 2.5 cells), then renormalize.
+@compute @workgroup_size(64)
+fn smoothNormal(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let n0 = normals[id.x].xyz;
+  if (abs(phi[id.x]) > 2.5) {
+    smoothedNormals[id.x] = vec4f(n0, 0.0);
+    return;
+  }
+  let c = coord(id.x);
+  var acc = 6.0 * n0;
+  for (var a = 0u; a < 3u; a++) {
+    acc += normals[index(c + axis(a))].xyz + normals[index(c - axis(a))].xyz;
+  }
+  smoothedNormals[id.x] = vec4f(acc / max(length(acc), 1e-10), 0.0);
+}
 @compute @workgroup_size(64)
 fn curve(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }

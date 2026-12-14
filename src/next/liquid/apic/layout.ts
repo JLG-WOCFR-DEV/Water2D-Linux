@@ -46,6 +46,8 @@ export interface ApicTier {
   readonly densityResidualThreshold?: number;
   /** N2c bench switch: apply residual S4 every N quanta (`tick % N === 0`, default 1). */
   readonly densityResidualCadence?: number;
+  /** N3.2 bench switch: smooth CSF normals on interface neighbours (|phi| <= 2.5) before curvature divergence. */
+  readonly surfaceTensionNormalSmoothing?: boolean;
   /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */
   readonly multigridPostSweeps?: number;
   /** Merge pointwise CG updates with their fixed-tree reductions. No changes to reduction order. */
