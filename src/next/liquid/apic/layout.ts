@@ -6,6 +6,9 @@ export const PARTICLES_PER_CELL = 8;
 export const GUARD_CELLS = 3;
 export const APIC_LIMITS = { minParticles: 1024, maxParticles: 524_288, maxCellsPerAxis: 256 } as const;
 
+/** N2 bench switch: baseline S4 shift, pressure-only divergence target, or hybrid pressure + residual S4. */
+export type DensityMode = 'baseline' | 'pressure' | 'residual';
+
 export interface ApicTier {
   /** Requested particle budget; the seed fills the scene's fluid at PARTICLES_PER_CELL per cell. */
   readonly targetParticles: number;
@@ -35,6 +38,14 @@ export interface ApicTier {
   readonly multigridTailCells?: number;
   /** S4 implicit density projection after the pressure solve (MGPCG only): packed particles are moved apart. */
   readonly densityCorrection?: boolean;
+  /** N2 bench switch (defaults to 'baseline' = product S4). */
+  readonly densityMode?: DensityMode;
+  /** N2 bench switch: divergence rate in s^-1 carried by the pressure solve when densityMode is 'pressure' or 'residual'. */
+  readonly pressureDensityRate?: number;
+  /** N2c bench switch: extra dead-band threshold (after DENSITY_TOLERANCE) before residual S4 acts in 'residual' mode. */
+  readonly densityResidualThreshold?: number;
+  /** N2c bench switch: apply residual S4 every N quanta (`tick % N === 0`, default 1). */
+  readonly densityResidualCadence?: number;
   /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */
   readonly multigridPostSweeps?: number;
   /** Merge pointwise CG updates with their fixed-tree reductions. No changes to reduction order. */

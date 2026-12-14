@@ -1082,6 +1082,32 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
   rhs[id.x] = -gain * clamp(excess, select(0.0, -DENSITY_MAX_ERROR, cell.bulk), DENSITY_MAX_ERROR);
 }
+// N2 (guide-neon-v27.md): density error carried by the pressure solve (same sign convention as lobovsky-experiments).
+// densityTarget holds -e (negative in over-compressed cells, positive in allowed bulk voids); adding
+// rate * densityTarget / dt to rhs makes compressed cells expand through the projected velocity field.
+@group(0) @binding(37) var<storage, read> densityTarget: array<f32>;
+override PRESSURE_DENSITY_RATE: f32 = 0.0;
+override DENSITY_RESIDUAL_THRESHOLD: f32 = 0.0;
+@compute @workgroup_size(WG)
+fn addDensityDivergence(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z || cellType[id.x] != 1u) { return; }
+  rhs[id.x] += PRESSURE_DENSITY_RATE * densityTarget[id.x] / P.sim.x;
+}
+// N2c: residual S4 displacement RHS on the last substep after continuous pressure treatment at PRESSURE_DENSITY_RATE.
+@compute @workgroup_size(WG)
+fn densityResidualRhs(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let cell = cellDensity(id.x);
+  if (!cell.valid) { rhs[id.x] = 0.0; return; }
+  let gain = select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u);
+  let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
+  let error = cell.error - drift;
+  let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
+  let e = clamp(excess, select(0.0, -DENSITY_MAX_ERROR, cell.bulk), DENSITY_MAX_ERROR);
+  let ePred = e * max(0.0, 1.0 - PRESSURE_DENSITY_RATE * P.sim.x);
+  let residual = sign(ePred) * max(0.0, abs(ePred) - DENSITY_RESIDUAL_THRESHOLD);
+  rhs[id.x] = -gain * residual;
+}
 @compute @workgroup_size(WG)
 fn densityShift(@builtin(global_invocation_id) id: vec3u) {
   let d = fdims();

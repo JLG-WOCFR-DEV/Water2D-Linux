@@ -9,7 +9,8 @@ import {
   QUANTUM_SECONDS,
   SHAPE_MASS_OFFSET,
 } from '../liquid/apic/ApicSim3d';
-import { DEFAULT_TIER, PARTICLES_PER_CELL, TIERS, type ApicTier } from '../liquid/apic/layout';
+import { PARTICLES_PER_CELL, TIERS, type ApicTier } from '../liquid/apic/layout';
+import { resolveBenchTier, type BenchTierResolution } from './benchTier';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
@@ -65,63 +66,11 @@ const log = (line: string) => {
   const element = document.getElementById('log');
   if (element) element.textContent += line + '\n';
 };
+function measurementTierInfo(count: number): BenchTierResolution {
+  return resolveBenchTier(new URLSearchParams(location.search), count);
+}
 function measurementTier(count: number): ApicTier {
-  const params = new URLSearchParams(location.search),
-    model = params.get('forceModel') ?? DEFAULT_TIER.bodyForceModel ?? 'faces';
-  if (model !== 'faces' && model !== 'surface') throw new Error('Invalid forceModel');
-  const pressureSweeps = Number(params.get('sweeps') ?? DEFAULT_TIER.pressureSweeps);
-  const phiRadiusCells = params.has('phi') ? Number(params.get('phi')) : DEFAULT_TIER.phiRadiusCells;
-  const flipRatio = Number(params.get('flip') ?? DEFAULT_TIER.flipRatio ?? 0);
-  const surfaceFlipRatio = Number(params.get('surfaceFlip') ?? DEFAULT_TIER.surfaceFlipRatio ?? flipRatio);
-  const transfer = params.get('p2g') ?? DEFAULT_TIER.transfer ?? 'scatter';
-  const pressureSolver = params.get('solver') ?? DEFAULT_TIER.pressureSolver ?? 'sor';
-  const multigridCycles = Number(params.get('cycles') ?? DEFAULT_TIER.multigridCycles ?? 2);
-  const pcgTolerance = Number(params.get('tol') ?? DEFAULT_TIER.pcgTolerance ?? 1e-3);
-  const multigridCoarsening = params.get('coarsening') ?? DEFAULT_TIER.multigridCoarsening ?? 'air';
-  if (multigridCoarsening !== 'air' && multigridCoarsening !== 'fraction')
-    throw new Error('Invalid coarsening');
-  if (
-    (pressureSolver !== 'sor' && pressureSolver !== 'multigrid' && pressureSolver !== 'mgpcg') ||
-    !Number.isSafeInteger(multigridCycles) ||
-    multigridCycles <= 0 ||
-    !(pcgTolerance > 0)
-  )
-    throw new Error('Invalid pressure solver');
-  if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
-  if (
-    !Number.isSafeInteger(pressureSweeps) ||
-    pressureSweeps <= 0 ||
-    (phiRadiusCells !== undefined && !(phiRadiusCells > 0)) ||
-    ![flipRatio, surfaceFlipRatio].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)
-  )
-    throw new Error('Invalid measurement tier');
-  return {
-    ...DEFAULT_TIER,
-    targetParticles: count,
-    bodyForceModel: model,
-    pressureSweeps,
-    phiRadiusCells,
-    flipRatio,
-    surfaceFlipRatio,
-    transfer,
-    pressureSolver,
-    multigridCycles,
-    pcgTolerance,
-    multigridCoarsening,
-    multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
-    multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
-    densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
-    fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg,
-    narrowBand: params.get('band') === '1',
-    vorticityConfinement: params.has('vorticity')
-      ? Number(params.get('vorticity'))
-      : DEFAULT_TIER.vorticityConfinement,
-    unitFineWeights: params.has('unitWeights')
-      ? params.get('unitWeights') !== '0'
-      : DEFAULT_TIER.unitFineWeights,
-    ...(params.has('quantum') ? { quantumSeconds: 1 / Number(params.get('quantum')) } : {}),
-    ...(params.has('substeps') ? { substepsPerQuantum: Number(params.get('substeps')) } : {}),
-  };
+  return measurementTierInfo(count).tier;
 }
 
 /**
@@ -231,12 +180,12 @@ async function decay(device: GPUDevice, count: number) {
   const sceneId = params.get('scene'),
     scene = sceneId ? sceneById(sceneId) : productBaseScene();
   if (!scene) throw new Error(`Unknown scene ${sceneId}`);
-  const tier = measurementTier(count),
+  const { profile, tier, overrides } = measurementTierInfo(count),
     created = await ApicSim3d.create(device, scene, tier, sceneId ? await loadBakedBodies() : null);
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value,
     rho = scene.fluidMaterials[0].densityKgPerM3,
-    perSecond = Math.round(1 / (tier.quantumSeconds ?? 1 / 120)),
+    perSecond = Math.round(1 / sim.quantumSeconds),
     seconds = Number(params.get('seconds') ?? 30),
     series: { t: number; keJ: number; p99: number; level: number; nonFinite: number }[] = [];
   try {
@@ -254,7 +203,17 @@ async function decay(device: GPUDevice, count: number) {
         nonFinite: v.nonFiniteValues,
       });
     }
-    return { particles: sim.count, dx: sim.layout.dxMetres, quantum: 1 / perSecond, tier, series };
+    return {
+      profile,
+      overrides,
+      stirSeed: seed,
+      particles: sim.count,
+      dx: sim.layout.dxMetres,
+      quantum: sim.quantumSeconds,
+      substepsPerQuantum: tier.substepsPerQuantum,
+      tier,
+      series,
+    };
   } finally {
     sim.dispose();
   }
@@ -909,11 +868,18 @@ async function densityField(device: GPUDevice, count: number) {
 }
 /** S4: repeated kicks for 20 s, then 6 s of rest: lost free-surface level and packing of the particles. */
 async function compaction(device: GPUDevice, count: number) {
+  const { profile, tier, overrides } = measurementTierInfo(count);
   const scene = productBaseScene(),
-    created = await ApicSim3d.create(device, scene, measurementTier(count));
+    created = await ApicSim3d.create(device, scene, tier);
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value,
     depthM = 0.18,
+    quantumSeconds = sim.quantumSeconds,
+    perSecond = Math.round(1 / quantumSeconds),
+    settleQuanta = 2 * perSecond,
+    kickQuanta = perSecond,
+    agitatedQuanta = 20 * kickQuanta,
+    restQuanta = 6 * perSecond,
     k = Number(new URLSearchParams(location.search).get('kick') ?? 0.9);
   const kicks = [
     [k, 0, 0],
@@ -922,7 +888,7 @@ async function compaction(device: GPUDevice, count: number) {
     [0, 0.8 * k, -0.5 * k],
   ];
   try {
-    await advance(device, sim, 240);
+    await advance(device, sim, settleQuanta);
     const initialLevel = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0).meanM,
       initial = bulkDensity(sim, (await sim.snapshot()).particles);
     const t0 = performance.now();
@@ -932,15 +898,25 @@ async function compaction(device: GPUDevice, count: number) {
         0.09,
         kicks[second % kicks.length] as [number, number, number],
       );
-      await advance(device, sim, 120);
+      await advance(device, sim, kickQuanta);
     }
-    const agitatedMsPerQuantum = (performance.now() - t0) / 2400,
+    const agitatedElapsedMs = performance.now() - t0,
+      agitatedMsPerQuantum = agitatedElapsedMs / agitatedQuanta,
+      agitatedMsPerSimSecond = agitatedElapsedMs / 20,
       agitated = bulkDensity(sim, (await sim.snapshot()).particles);
-    await advance(device, sim, 720);
+    await advance(device, sim, restQuanta);
     const state = await sim.snapshot(),
       finalLevel = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0).meanM;
     return {
+      profile,
+      overrides,
+      tier,
       particles: sim.count,
+      dxMetres: sim.layout.dxMetres,
+      quantumSeconds,
+      substepsPerQuantum: tier.substepsPerQuantum,
+      agitatedQuanta,
+      kickMPerSecond: k,
       initialLevelM: initialLevel,
       finalLevelM: finalLevel,
       levelLossRelative: (initialLevel - finalLevel) / depthM,
@@ -949,6 +925,7 @@ async function compaction(device: GPUDevice, count: number) {
       final: bulkDensity(sim, state.particles),
       p99SpeedMs: stats(sim, state.particles).p99Speed,
       agitatedMsPerQuantum,
+      agitatedMsPerSimSecond,
       nonFinite: [...new Float32Array(state.particles)].filter((value) => !Number.isFinite(value)).length,
     };
   } finally {
@@ -1254,8 +1231,9 @@ async function throughput(device: GPUDevice, count: number) {
   const sceneId = params.get('scene'),
     scene = sceneId ? sceneById(sceneId) : productBaseScene();
   if (!scene) throw new Error(`Unknown scene ${sceneId}`);
+  const { profile, tier, overrides } = measurementTierInfo(count);
   const baked = sceneId ? await loadBakedBodies() : null;
-  const created = await ApicSim3d.create(device, scene, measurementTier(count), baked);
+  const created = await ApicSim3d.create(device, scene, tier, baked);
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value;
   try {
@@ -1290,10 +1268,17 @@ async function throughput(device: GPUDevice, count: number) {
       offset += part.byteLength;
     }
     return {
+      profile,
+      overrides,
+      tier,
       scene: sceneId ?? 'product-base',
       particles: sim.count,
+      dxMetres: sim.layout.dxMetres,
+      quantumSeconds: sim.quantumSeconds,
+      substepsPerQuantum: tier.substepsPerQuantum,
       dims: sim.layout.dims,
       msPerQuantum: sorted[2],
+      msPerSimSecond: sorted[2] / sim.quantumSeconds,
       msPerQuantumMin: sorted[0],
       encodeMsPerQuantum: encoding.reduce((sum, value) => sum + value, 0) / encoding.length,
       stateSha256: await digestBytes(bytes),
@@ -1985,12 +1970,16 @@ async function main() {
   const params = new URLSearchParams(location.search);
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('WebGPU adapter unavailable');
-  const selectedTier = chooseTier(adapter.info, adapter.limits, params.get('tier'));
+  const rawProfile = params.get('profile');
+  const selectedTier = chooseTier(adapter.info, adapter.limits, rawProfile ?? params.get('tier'));
   const counts = (params.get('counts') ?? String(TIERS[selectedTier].targetParticles)).split(',').map(Number),
     restSeconds = Number(params.get('rest') ?? 10);
+  const tierInfo = measurementTierInfo(counts[0]);
   log(
     JSON.stringify({
       selectedTier,
+      profile: tierInfo.profile,
+      overrides: tierInfo.overrides,
       counts,
       adapterFallback: adapter.info.isFallbackAdapter,
       maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
@@ -2207,12 +2196,26 @@ async function main() {
   if (params.get('scenario') === 'decay') {
     const rows = [];
     for (const count of counts) rows.push(await decay(device, count));
-    return { status: errors.length ? 'fail' : 'done', decay: rows, errors };
+    return {
+      status: errors.length ? 'fail' : 'done',
+      adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
+      profile: tierInfo.profile,
+      overrides: tierInfo.overrides,
+      decay: rows,
+      errors,
+    };
   }
   if (params.get('scenario') === 'throughput') {
     const rows = [];
     for (const count of counts) rows.push(await throughput(device, count));
-    return { status: errors.length ? 'fail' : 'done', throughput: rows, errors };
+    return {
+      status: errors.length ? 'fail' : 'done',
+      adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
+      profile: tierInfo.profile,
+      overrides: tierInfo.overrides,
+      throughput: rows,
+      errors,
+    };
   }
   if (params.get('scenario') === 'profile') {
     const profiles = [];
@@ -2281,6 +2284,9 @@ async function main() {
   if (params.get('scenario') === 'compaction') {
     return {
       status: errors.length ? 'fail' : 'done',
+      adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
+      profile: tierInfo.profile,
+      overrides: tierInfo.overrides,
       compaction: await compaction(device, counts[0]),
       errors,
     };

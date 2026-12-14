@@ -171,6 +171,7 @@ const WAVE_ENTRIES = [
   'classifySurface',
   'densityMean',
   'densityRhs',
+  'densityResidualRhs',
   'applyShift',
   'g2p',
   'integrateBodies',
@@ -181,6 +182,7 @@ const FIXED_ENTRIES = [
   'p2gTiled',
   'densityMean',
   'densityRhs',
+  'densityResidualRhs',
   'applyShift',
   'g2p',
   'integrateBodies',
@@ -853,6 +855,30 @@ export class ApicSim3d {
       return refusal('unsupported', 'Fixed colliders cannot have trajectories');
     if (boxes.value.length && tier.narrowBand)
       return refusal('unsupported', 'Fixed colliders are not supported by the research narrow band');
+    const densityMode = tier.densityMode ?? 'baseline';
+    if (densityMode !== 'baseline' && densityMode !== 'pressure' && densityMode !== 'residual')
+      return refusal('invalid-input', `Unknown densityMode: ${String(densityMode)}`);
+    if (densityMode !== 'baseline') {
+      const rate = tier.pressureDensityRate ?? 0;
+      if (!Number.isFinite(rate) || rate < 0)
+        return refusal('invalid-input', 'pressureDensityRate must be a finite non-negative rate in s^-1');
+      if (tier.pressureSolver !== 'mgpcg')
+        return refusal('unsupported', `densityMode '${densityMode}' requires the mgpcg pressure solver`);
+      if (tier.narrowBand)
+        return refusal('unsupported', `densityMode '${densityMode}' is not supported with narrowBand`);
+      if (scene.fluidMaterials.length > 1)
+        return refusal('unsupported', `densityMode '${densityMode}' is currently single-fluid only`);
+      if (scene.bodies.length > 0)
+        return refusal('unsupported', `densityMode '${densityMode}' is not enabled with rigid bodies yet`);
+      if (densityMode === 'residual') {
+        const threshold = tier.densityResidualThreshold ?? 0;
+        const cadence = tier.densityResidualCadence ?? 1;
+        if (!Number.isFinite(threshold) || threshold < 0)
+          return refusal('invalid-input', 'densityResidualThreshold must be finite and >= 0');
+        if (!Number.isSafeInteger(cadence) || cadence < 1)
+          return refusal('invalid-input', 'densityResidualCadence must be a positive integer');
+      }
+    }
     const quantumSeconds = tier.quantumSeconds ?? QUANTUM_SECONDS;
     if (
       (Math.max(matterConfig(scene).dyeDiffusivity, SALT_DIFFUSIVITY) * quantumSeconds) /
@@ -1181,7 +1207,14 @@ export class ApicSim3d {
       const ghosts: Record<string, number> =
         descriptor.compute.entryPoint === 'g2p'
           ? { FIXED_GHOST_GRID: Number(this.fixedUniform !== null && !name.includes('.wave')) }
-          : {};
+          : descriptor.compute.entryPoint === 'addDensityDivergence'
+            ? { PRESSURE_DENSITY_RATE: this.tier.pressureDensityRate ?? 0 }
+            : descriptor.compute.entryPoint === 'densityResidualRhs'
+              ? {
+                  PRESSURE_DENSITY_RATE: this.tier.pressureDensityRate ?? 0,
+                  DENSITY_RESIDUAL_THRESHOLD: this.tier.densityResidualThreshold ?? 0,
+                }
+              : {};
       if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(name, { ...constants, ...ghosts });
       request(name, {
         ...descriptor,
@@ -1229,6 +1262,8 @@ export class ApicSim3d {
       'redistance',
       'densityMean',
       'densityRhs',
+      ...((this.tier.densityMode ?? 'baseline') !== 'baseline' ? ['addDensityDivergence'] : []),
+      ...(this.tier.densityMode === 'residual' ? ['densityResidualRhs'] : []),
       'densityShift',
       'applyShift',
       'faces',
@@ -1469,7 +1504,7 @@ export class ApicSim3d {
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
-          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs' || entry === 'classifySurface'
+          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs' || entry === 'densityResidualRhs' || entry === 'classifySurface'
             ? { 42: (this.fixedTexture ?? this.shapeField).createView() }
             : {}),
           ...(entry === 'g2p'
@@ -1581,6 +1616,17 @@ export class ApicSim3d {
     };
     bind('densityMean', 'densityMean', densityCells);
     bind('densityRhs', 'densityRhs', { ...densityCells, 6: b.densityRhs });
+    if ((this.tier.densityMode ?? 'baseline') !== 'baseline') {
+      bind('addDensityDivergence', 'addDensityDivergence', {
+        0: P,
+        6: b.rhs,
+        7: b.cellType,
+        37: b.densityRhs,
+      });
+    }
+    if (this.tier.densityMode === 'residual') {
+      bind('densityResidualRhs', 'densityResidualRhs', { ...densityCells, 6: b.densityRhs });
+    }
     bind('massLevel', 'massLevel', {
       0: P,
       3: b.cellCount,
@@ -2263,7 +2309,8 @@ export class ApicSim3d {
   }
   /** O3: lets water left alone settle (the product) or keeps it live forever (default, as validation benches need). */
   setCalm(enabled: boolean): void {
-    this.tuning = { ...this.tuning, calm: { ...this.tuning.calm, enabled } };
+    const effective = enabled && (this.tier.densityMode ?? 'baseline') === 'baseline';
+    this.tuning = { ...this.tuning, calm: { ...this.tuning.calm, enabled: effective } };
   }
   /** O3 expert mode: the live solver settings, and which of them this solver can change. */
   get solverTuning(): {
@@ -2436,8 +2483,15 @@ export class ApicSim3d {
         encoder.clearBuffer(this.buffers.faceAcc);
         encoder.clearBuffer(this.buffers.cellCount);
         encoder.clearBuffer(this.buffers.phiSum);
-        const correct = density && s === this.tier.substepsPerQuantum - 1; // once per quantum, on its last substep
-        if (correct) {
+        const densityMode = this.tier.densityMode ?? 'baseline';
+        const pressureDensity =
+          density && densityMode !== 'baseline' && (this.tier.pressureDensityRate ?? 0) > 0;
+        const residualCadence = this.tier.densityResidualCadence ?? 1;
+        const runShift =
+          density &&
+          s === this.tier.substepsPerQuantum - 1 &&
+          (densityMode === 'baseline' || (densityMode === 'residual' && this.ticks % residualCadence === 0));
+        if (runShift) {
           encoder.clearBuffer(this.buffers.densityPressure); // cold start: nothing to carry in snapshots
           encoder.clearBuffer(this.buffers.densityMean);
         }
@@ -2533,12 +2587,22 @@ export class ApicSim3d {
         )
           this.vorticity?.encode(dispatch);
         if (this.materials.physics) {
-          run('cells', 'cells', cellGroups); // viscosity needs the liquid mask; faces just reset it
+          run('cells', 'cells', cellGroups);
+        // N2: density error carried by this substep's pressure solve (after the final cells classification).
+        if (pressureDensity) {
+          run('densityRhs', 'densityRhs', cellGroups);
+          run('addDensityDivergence', 'addDensityDivergence', cellGroups);
+        } // viscosity needs the liquid mask; faces just reset it
           shared.pass?.end();
           shared.pass = null;
           this.materials.viscosity(encoder, this.buffers.faceVel);
         }
         run('cells', 'cells', cellGroups);
+        // N2: density error carried by this substep's pressure solve (after the final cells classification).
+        if (pressureDensity) {
+          run('densityRhs', 'densityRhs', cellGroups);
+          run('addDensityDivergence', 'addDensityDivergence', cellGroups);
+        }
         if (this.materials.physics) {
           shared.pass?.end();
           shared.pass = null;
@@ -2576,9 +2640,10 @@ export class ApicSim3d {
           } else run('accumulateBodyForces', 'accumulateBodyForces', cellGroups);
           if (!this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         }
-        if (correct) {
+        if (runShift) {
           if (calm[q].amount > 0) run('densityMean', 'densityMean', cellGroups); // calming water only
-          run('densityRhs', 'densityRhs', cellGroups);
+          if (densityMode === 'residual') run('densityResidualRhs', 'densityResidualRhs', cellGroups);
+          else run('densityRhs', 'densityRhs', cellGroups);
           this.encodePcg(run, cellGroups, '.density');
           run('densityShift', 'densityShift', faceGroups);
         }
@@ -2601,7 +2666,7 @@ export class ApicSim3d {
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
-        if (correct) run('applyShift', 'applyShift', particleGroups);
+        if (runShift) run('applyShift', 'applyShift', particleGroups);
         // Height depends only on phi and cell types; later material gathers/overflow do not modify either.
         if (s === steps - 1) {
           const columns = [Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8)] as const;
@@ -2885,6 +2950,9 @@ export class ApicSim3d {
   }
 
   addBody(spec: BodySpec): Result<number> {
+    if ((this.tier.densityMode ?? 'baseline') !== 'baseline') {
+      return refusal('unsupported', `densityMode '${this.tier.densityMode}' is not enabled with rigid bodies yet`);
+    }
     if (
       ![...spec.centerMetres, spec.radiusMetres, spec.densityKgPerM3].every(Number.isFinite) ||
       spec.radiusMetres <= 0 ||
