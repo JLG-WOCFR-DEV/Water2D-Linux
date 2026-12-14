@@ -302,6 +302,45 @@ type RewindState = {
 };
 type Checkpoint = { tick: number; sequence: number; buffers: GPUBuffer[]; state: RewindState };
 
+interface StageCaptureBuffers {
+  readonly particlesPre: GPUBuffer;
+  readonly faceVel: GPUBuffer;
+  readonly faceVelOld: GPUBuffer;
+  readonly faceWeight: GPUBuffer;
+  readonly particlesAfterG2p: GPUBuffer;
+  readonly particlesAfterShift: GPUBuffer;
+  readonly bodies: GPUBuffer;
+  readonly poses: GPUBuffer;
+  readonly bodyForceLast: GPUBuffer;
+}
+
+export interface StageCaptureSnapshot {
+  readonly tick: number;
+  readonly simSeconds: number;
+  readonly quantumSeconds: number;
+  readonly substepsPerQuantum: number;
+  readonly count: number;
+  readonly layout: ApicLayout;
+  /** Packed 64-byte particle records (pos.xyzw, vel.xyzw, C) before g2p on the last substep. */
+  readonly particlesPre: Float32Array;
+  /** Face velocities (vec4f: vx, vy, vz, validBits) immediately after project on the last substep. */
+  readonly faceVel: Float32Array;
+  /** Pre-force face velocities (vec4f: vx, vy, vz, validBits) for FLIP interpolation diagnostics. */
+  readonly faceVelOld: Float32Array;
+  /** Face open fractions (vec4f: wx, wy, wz, 0) immediately after project on the last substep. */
+  readonly faceWeight: Float32Array;
+  /** Packed 64-byte particle records immediately after g2p (before applyShift) on the last substep. */
+  readonly particlesAfterG2p: Float32Array;
+  /** Packed 64-byte particle records immediately after applyShift on the last substep. */
+  readonly particlesAfterShift: Float32Array;
+  /** Raw body buffer (MAX_BODIES x 20 f32) at the end of the captured substep. */
+  readonly bodies: Float32Array;
+  /** Raw pose buffer (MAX_BODIES x 20 f32) at the end of the captured substep. */
+  readonly poses: Float32Array;
+  /** Fluid pressure forces on bodies (MAX_BODIES x 4 f32) at the captured substep. */
+  readonly bodyForceLast: Float32Array;
+}
+
 export class ApicSim3d {
   readonly layout: ApicLayout;
   /** High-water mark in the fixed-capacity buffer, not the number of active particles after overflow. */
@@ -2354,7 +2393,11 @@ export class ApicSim3d {
     return this.calmNow.amount;
   }
 
-  private encodeBatch(encoder: GPUCommandEncoder, quanta: number): void {
+  private encodeBatch(
+    encoder: GPUCommandEncoder,
+    quanta: number,
+    stageCapture?: StageCaptureBuffers,
+  ): void {
     if (this.disposed) throw new Error('ApicSim3d disposed');
     if (quanta === 0) return; // no completed time: keep queued impulses and the pending change of frame
     const emissions = this.materials.prepare(this.ticks, quanta);
@@ -2622,10 +2665,31 @@ export class ApicSim3d {
             run('pressureSweep', 'pressure1', cellGroups);
           }
         run('project', 'project', faceGroups);
+        const captureSubstep = stageCapture && q === quanta - 1 && s === steps - 1;
         if (this.materials.physics) {
           shared.pass?.end();
           shared.pass = null;
           encoder.copyBufferToBuffer(this.geometryWeights, 0, this.faceWeight, 0, this.faceWeight.size);
+        }
+        if (captureSubstep) {
+          shared.pass?.end();
+          shared.pass = null;
+          encoder.copyBufferToBuffer(this.buffers.faceVel, 0, stageCapture.faceVel, 0, this.buffers.faceVel.size);
+          encoder.copyBufferToBuffer(
+            this.buffers.faceVelOld,
+            0,
+            stageCapture.faceVelOld,
+            0,
+            this.buffers.faceVelOld.size,
+          );
+          encoder.copyBufferToBuffer(this.faceWeight, 0, stageCapture.faceWeight, 0, this.faceWeight.size);
+          encoder.copyBufferToBuffer(
+            this.particles,
+            0,
+            stageCapture.particlesPre,
+            0,
+            this.count * PARTICLE_STRIDE_BYTES,
+          );
         }
         if (this.bodySlots) {
           if (this.tuning.bodyForces === 'surface') {
@@ -2663,10 +2727,41 @@ export class ApicSim3d {
         }
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
+        if (captureSubstep) {
+          shared.pass?.end();
+          shared.pass = null;
+          encoder.copyBufferToBuffer(
+            this.particles,
+            0,
+            stageCapture.particlesAfterG2p,
+            0,
+            this.count * PARTICLE_STRIDE_BYTES,
+          );
+        }
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         if (runShift) run('applyShift', 'applyShift', particleGroups);
+        if (captureSubstep) {
+          shared.pass?.end();
+          shared.pass = null;
+          encoder.copyBufferToBuffer(
+            this.particles,
+            0,
+            stageCapture.particlesAfterShift,
+            0,
+            this.count * PARTICLE_STRIDE_BYTES,
+          );
+          encoder.copyBufferToBuffer(this.bodyBuffer, 0, stageCapture.bodies, 0, this.bodyBuffer.size);
+          encoder.copyBufferToBuffer(this.poseBuffer, 0, stageCapture.poses, 0, this.poseBuffer.size);
+          encoder.copyBufferToBuffer(
+            this.bodyForceLast,
+            0,
+            stageCapture.bodyForceLast,
+            0,
+            this.bodyForceLast.size,
+          );
+        }
         // Height depends only on phi and cell types; later material gathers/overflow do not modify either.
         if (s === steps - 1) {
           const columns = [Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8)] as const;
@@ -3755,6 +3850,84 @@ export class ApicSim3d {
     this.materials.drainEvents();
     this.rebuildSurface();
     return success(undefined);
+  }
+
+  /**
+   * N3.1 diagnostic: advances one quantum and copies faceVel (after project) and particles (before g2p, after g2p,
+   * after applyShift) on its last substep without altering any solver computation or normal-path overhead.
+   */
+  async captureNextQuantumStages(): Promise<StageCaptureSnapshot> {
+    if (this.disposed) throw new Error('ApicSim3d disposed');
+    const particleBytes = this.count * PARTICLE_STRIDE_BYTES;
+    const makeStaging = (label: string, size: number) =>
+      this.device.createBuffer({
+        label: `stage diag ${label}`,
+        size: Math.max(16, size),
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
+    const staging: StageCaptureBuffers = {
+      particlesPre: makeStaging('particlesPre', particleBytes),
+      faceVel: makeStaging('faceVel', this.buffers.faceVel.size),
+      faceVelOld: makeStaging('faceVelOld', this.buffers.faceVelOld.size),
+      faceWeight: makeStaging('faceWeight', this.faceWeight.size),
+      particlesAfterG2p: makeStaging('particlesAfterG2p', particleBytes),
+      particlesAfterShift: makeStaging('particlesAfterShift', particleBytes),
+      bodies: makeStaging('bodies', this.bodyBuffer.size),
+      poses: makeStaging('poses', this.poseBuffer.size),
+      bodyForceLast: makeStaging('bodyForceLast', this.bodyForceLast.size),
+    };
+    const all = Object.values(staging);
+    try {
+      const encoder = this.device.createCommandEncoder({ label: 'apic stage diagnostic quantum' });
+      this.encodeBatch(encoder, 1, staging);
+      this.device.queue.submit([encoder.finish()]);
+      const read = async (buf: GPUBuffer): Promise<Float32Array> => {
+        await buf.mapAsync(GPUMapMode.READ);
+        const out = new Float32Array(buf.getMappedRange().slice(0));
+        buf.unmap();
+        return out;
+      };
+      const [
+        particlesPre,
+        faceVel,
+        faceVelOld,
+        faceWeight,
+        particlesAfterG2p,
+        particlesAfterShift,
+        bodies,
+        poses,
+        bodyForceLast,
+      ] = await Promise.all([
+        read(staging.particlesPre),
+        read(staging.faceVel),
+        read(staging.faceVelOld),
+        read(staging.faceWeight),
+        read(staging.particlesAfterG2p),
+        read(staging.particlesAfterShift),
+        read(staging.bodies),
+        read(staging.poses),
+        read(staging.bodyForceLast),
+      ]);
+      return {
+        tick: this.ticks,
+        simSeconds: this.ticks * this.quantumSeconds,
+        quantumSeconds: this.quantumSeconds,
+        substepsPerQuantum: this.tier.substepsPerQuantum,
+        count: this.count,
+        layout: this.layout,
+        particlesPre,
+        faceVel,
+        faceVelOld,
+        faceWeight,
+        particlesAfterG2p,
+        particlesAfterShift,
+        bodies,
+        poses,
+        bodyForceLast,
+      };
+    } finally {
+      for (const buf of all) buf.destroy();
+    }
   }
 
   /** Canonical 80-byte CPU records, reconstructed without float arithmetic from the two f32 buffers.
