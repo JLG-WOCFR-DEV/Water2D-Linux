@@ -1,5 +1,19 @@
 # Water2D — feuille de route
 
+## Reprise à partir de la version 27 · 14 décembre 2026
+
+Base de lecture `ac9c443a`. Les plafonds de pompe en L/s, le traitement des terrains ouverts, les événements de la vague et le premier parcours guidé sont déjà dans le code. Les deux guides ci-dessous décrivent les prochains travaux proposés. Les noms de fonctions à créer et les seuils d'essai y sont distingués des points d'entrée et des mesures existants.
+
+| Ordre | [Neon · solveur, calcul et mesures](docs/refonte-2026-10/guide-neon-v27.md) | [Opus · chargement, image et atelier](docs/refonte-2026-10/guide-opus-v27.md) | Point de rencontre |
+| --- | --- | --- | --- |
+| 1 | N1 · Mesure horodatée de pression et invalidation après retour arrière | P1 · Mesure du démarrage, parallélisation du rendu | Vérifier une lecture sur le même tick avant et après optimisation |
+| 2 | N2 · Projection de pression sur le banc uniquement | P2 · Réutilisation du périphérique et des pipelines | Intégrer P2 avant de remesurer le coût de N2 sur la même base |
+| 3 | N3 · Contacts, capillarité, air et interfaces | P3–P4 · Reflets au bord, jets et décor de laboratoire, après verdict visuel | Même scène, même geste, mesures du solveur et du rendu synchronisées |
+| 4 | N4 · Historique par geste | P5 · Compositions locales et commandes de l'atelier | Deux ajouts en pause, annulation du second, rétablissement, sauvegarde puis réouverture |
+| 5 | N5–N6 · Travail GPU et géométrie des circuits | P6–P7 · Instruments, son et éditeur | Mesurer le débit d'une écluse construite et rouverte dans l'atelier |
+
+Les codes N et P de cette table sont locaux aux deux guides. Le verdict visuel O1 du cycle historique reste celui de la [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html). Chaque ligne peut être livrée par petites modifications indépendantes. Commencer par les deux premières fiches en parallèle, chacun dans son worktree. Les changements de `liquid/runtime.ts` sont à intégrer successivement, en commençant par N1. Un seul banc GPU à la fois sur la même machine.
+
 ## Cycle proposé le 12 décembre 2026 · Claude et Neon
 
 **Objectif de la prochaine version** — Une personne ouvre un bac, provoque une vague, comprend ce qu’elle voit et retrouve son expérience. Quand elle passe de Standard à Haute, les litres, les secondes et le résultat du geste gardent le même sens. La première livraison candidate porte sur le débit des fontaines. Le premier essai utilisateur porte sur la première minute dans l’atelier.
