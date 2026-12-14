@@ -127,11 +127,12 @@ export function ProbeHandle({
     : !reading.inLiquid
       ? say('Dans l’air : 0 Pa', 'In air: 0 Pa')
       : pascals(reading.pressurePa);
+  const eq = reading?.hydrostaticIndicative ? '≈' : '=';
   const detail =
     reading?.inLiquid && reading.depthMetres !== null && reading.hydrostaticPa !== null
       ? say(
-          `${(reading.depthMetres * 100).toFixed(1).replace('.', ',')} cm sous la surface · ρgh = ${pascals(reading.hydrostaticPa)}`,
-          `${(reading.depthMetres * 100).toFixed(1)} cm deep · ρgh = ${pascals(reading.hydrostaticPa)}`,
+          `${(reading.depthMetres * 100).toFixed(1).replace('.', ',')} cm sous la surface · ρgh ${eq} ${pascals(reading.hydrostaticPa)}`,
+          `${(reading.depthMetres * 100).toFixed(1)} cm deep · ρgh ${eq} ${pascals(reading.hydrostaticPa)}`,
         )
       : null;
   const hint = say(

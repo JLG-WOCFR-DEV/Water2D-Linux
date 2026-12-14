@@ -168,6 +168,7 @@ const WAVE_ENTRIES = [
   'p2g',
   'p2gTiled',
   'faces',
+  'classifySurface',
   'densityMean',
   'densityRhs',
   'applyShift',
@@ -1240,6 +1241,7 @@ export class ApicSim3d {
       'bodySurfaceForces',
       'integrateBodies',
       'g2p',
+      'classifySurface',
       'surfaceHeight',
       'massLevel',
     ]) {
@@ -1467,7 +1469,7 @@ export class ApicSim3d {
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
-          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs'
+          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs' || entry === 'classifySurface'
             ? { 42: (this.fixedTexture ?? this.shapeField).createView() }
             : {}),
           ...(entry === 'g2p'
@@ -1561,6 +1563,7 @@ export class ApicSim3d {
     bind('redistanceInit', 'redistanceInit', { 0: P, 7: b.cellType, 8: b.phiNext, 30: b.phi });
     bind('redistance', 'redistanceAB', { 0: P, 7: b.cellType, 8: b.phi, 30: b.phiNext });
     bind('redistance', 'redistanceBA', { 0: P, 7: b.cellType, 8: b.phiNext, 30: b.phi });
+    bind('classifySurface', 'classifySurface', { 0: P, 7: b.cellType, 8: b.phi });
     const densityCells = {
       0: P,
       2: b.faceAcc,
@@ -2087,6 +2090,9 @@ export class ApicSim3d {
   }
   tankMotion(): TankMotion {
     return this.motion.at(this.ticks);
+  }
+  get tankMotionActive(): boolean {
+    return this.motion.omega !== 0 || this.motion.active(this.ticks);
   }
 
   /** Queue a bounded additive pigment fraction in an SI sphere; applied once in the next quantum. */
@@ -3403,7 +3409,9 @@ export class ApicSim3d {
           ? (this.materials.population ? '.population' : '') +
             (this.materials.openTop ? '.open' : '') +
             (this.waveMakerClock.active ? '.wave' : '')
-          : '';
+          : entry === 'classifySurface' && this.waveMakerClock.active
+            ? '.wave'
+            : '';
       pass.setPipeline(this.pipelines.get(entry + suffix)!);
       pass.setBindGroup(0, this.groups.get(key + suffix)!);
       pass.dispatchWorkgroups(groups, y);
@@ -3415,6 +3423,7 @@ export class ApicSim3d {
       run('redistanceInit', 'redistanceInit', cells);
       for (let i = 0; i < REDISTANCE_PASSES; i++)
         run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cells);
+      run('classifySurface', 'classifySurface', cells);
     }
     run(
       'surfaceHeight',

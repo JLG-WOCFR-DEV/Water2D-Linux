@@ -378,6 +378,18 @@ fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
 }
 fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
 
+// Display-only cell classification after rebuildSurface's levelSet/redistance (never touches pressure or velocities).
+@compute @workgroup_size(WG)
+fn classifySurface(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let c = cellOf(id.x);
+  if (cellSolid(c)) { cellType[id.x] = 2u; return; }
+  if (cellType[id.x] == 3u) { return; }
+  if (USE_FIXED_OBSTACLES && textureLoad(fixedCuts, c, 0).w <= 1e-6) { cellType[id.x] = 3u; return; }
+  if (USE_WAVE_MAKER && f32(c.x + 1) <= W.x) { cellType[id.x] = 3u; return; }
+  cellType[id.x] = select(1u, 0u, cellPhi(c) >= 0.0);
+}
+
 @group(0) @binding(13) var surfaceOut: texture_storage_2d<r32float, write>;
 // Read-only extraction from the final solved cell interface. It cannot alter pressure, transport or body forces.
 @compute @workgroup_size(8, 8)

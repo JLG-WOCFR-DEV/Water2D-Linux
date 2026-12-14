@@ -76,6 +76,7 @@ import {
   type GridField,
   type GridView,
   type PassTiming,
+  type LiquidProbeReading,
   type LiquidRuntimeHandle,
   type LiquidStatus,
   type LiquidTool,
@@ -85,6 +86,7 @@ import {
   type BodyKind,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
+import { matterConfig } from './apic/matter';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
 import {
   applyStructure,
@@ -117,6 +119,36 @@ import {
 // The capability list lives in a module without dependencies, so that the home page does not load the engine (P15).
 import { APIC_RUNTIME_CAPABILITIES } from './apicCapabilities';
 export { APIC_RUNTIME_CAPABILITIES };
+/**
+ * N1: whether rho * g * h with the scene's primary liquid density represents the static vertical column pressure.
+ * Disabled when gravity is tilted/zero, gravity fields act on the fluid, the tank spins/shakes, or multiple/saline
+ * densities stratify the column.
+ */
+export function hydrostaticColumnValid(options: {
+  readonly gravity: Vec3;
+  readonly fields: readonly GravityField[];
+  readonly materialsActive: boolean;
+  readonly fluidMaterialCount: number;
+  readonly salinity: boolean;
+  readonly tankMotionActive: boolean;
+}): boolean {
+  if (!heightSurfaceSupported(options.gravity)) return false;
+  if (options.fields.some((f) => f.enabled && f.affectFluid && f.maxAccelerationMPerSecond2 > 0)) return false;
+  if (options.materialsActive || options.fluidMaterialCount > 1 || options.salinity) return false;
+  if (options.tankMotionActive) return false;
+  return true;
+}
+
+interface ProbeRead {
+  readonly point: Vec3;
+  readonly staging: GPUBuffer;
+  readonly weights: number[];
+  readonly revision: number;
+  readonly epoch: number;
+  readonly sampleTick: number;
+  readonly sampleSeconds: number;
+}
+
 const BODY_POLL_MS = 120;
 /** O3: the scene's own scales, else one 3 cm inside each end of the tank, numbered towards the middle. */
 export function levelMarksFor(scene: SceneDoc4): LevelMarksSpec {
@@ -249,7 +281,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
   private surfaceSnapshot: HeightSnapshot | null = null;
-  /** Lot 2: the pressure probe (tank frame, m) and its one-texel readback, at most ten per second. */
+  private surfaceSnapshotTick: number | null = null;
+  private probeRevision = 0;
+  /** Lot 2 / N1: the pressure probe (tank frame, m) and its one-texel readback, at most ten per second. */
   /**
    * `smoothedPa`: display-only average of the successive readings. Each reading is the pressure of one quantum, and in
    * agitated water it jumps by about ±0.5 rho g H from one quantum to the next (journal/lobovsky.md); the solver is
@@ -766,6 +800,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (import.meta.env.DEV) DEVELOPMENT_THROTTLES.get(this)?.encode(encoder, frameView);
     // One reusable, nonblocking read-back in flight; this never changes the quantum count or simulation inputs.
     const surface = sim.surfaceView();
+    const surfaceTick = sim.completedTicks;
     const readSurface = !this.surfacePolling && heightSurfaceSupported(this.renderGravity);
     if (readSurface) {
       const layout = textureCopyLayout(...surface.dims);
@@ -798,25 +833,33 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.pollObjectives();
     const events = sim.drainEvents();
     if (events.length) for (const listener of [...this.eventListeners]) listener(events);
-    if (readSurface) void this.readSurface(surface);
+    if (readSurface) void this.readSurface(surface, surfaceTick);
   }
 
-  /** Lot 2: places the pressure probe (tank frame, m), or removes it with null. */
+  /** Lot 2 / N1: places the pressure probe (tank frame, m), or removes it with null. */
   setPressureProbe(point: Vec3 | null): void {
     if (!point) {
-      if (this.probe && !this.probe.busy) this.probe.staging.destroy();
-      this.probe = null;
+      if (this.probe) {
+        this.probeRevision++;
+        if (!this.probe.busy) this.probe.staging.destroy();
+        this.probe = null;
+      }
       this.publish({ probe: null });
       return;
     }
     if (this.probe) {
-      if (this.probe.point.some((v, a) => v !== point[a])) this.probe.smoothedPa = null;
-      this.probe.point = point;
+      if (this.probe.point.some((v, a) => v !== point[a])) {
+        this.probeRevision++;
+        this.probe.point = [...point] as unknown as Vec3;
+        this.probe.smoothedPa = null;
+        this.probe.lastAt = 0;
+      }
       return;
     }
     if (!this.device) return;
+    this.probeRevision++;
     this.probe = {
-      point,
+      point: [...point] as unknown as Vec3,
       staging: this.device.createBuffer({
         label: 'pressure probe readback',
         size: 1024,
@@ -831,10 +874,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return this.probe?.point ?? null;
   }
   /** Copies the 2 x 2 x 2 cells around the probe (cell-centred values), for a trilinear reading of the pressure. */
-  private encodeProbe(
-    encoder: GPUCommandEncoder,
-    sim: ApicSim3d,
-  ): { point: Vec3; staging: GPUBuffer; weights: number[] } | null {
+  private encodeProbe(encoder: GPUCommandEncoder, sim: ApicSim3d): ProbeRead | null {
     const probe = this.probe,
       now = performance.now();
     if (!probe || probe.busy || now - probe.lastAt < 100) return null;
@@ -854,15 +894,35 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       for (let j = 0; j < 2; j++)
         for (let i = 0; i < 2; i++)
           weights.push((i ? t[0] : 1 - t[0]) * (j ? t[1] : 1 - t[1]) * (k ? t[2] : 1 - t[2]));
+    const sampleTick = sim.completedTicks;
     probe.busy = true;
     probe.lastAt = now;
-    return { point: [...probe.point] as unknown as Vec3, staging: probe.staging, weights };
+    return {
+      point: [...probe.point] as unknown as Vec3,
+      staging: probe.staging,
+      weights,
+      revision: this.probeRevision,
+      epoch: this.timeEpoch,
+      sampleTick,
+      sampleSeconds: sampleTick * sim.quantumSeconds,
+    };
   }
-  private async readProbe(read: { point: Vec3; staging: GPUBuffer; weights: number[] }): Promise<void> {
+  private async readProbe(read: ProbeRead): Promise<void> {
+    let mapped = false;
     try {
       await read.staging.mapAsync(GPUMapMode.READ);
+      mapped = true;
       const texels = new Uint16Array(read.staging.getMappedRange(0, 1024).slice(0));
       read.staging.unmap();
+      mapped = false;
+      // N1: reject stale read BEFORE mutating smoothing state or publishing.
+      if (
+        this.disposed ||
+        this.probe?.staging !== read.staging ||
+        read.epoch !== this.timeEpoch ||
+        read.revision !== this.probeRevision
+      )
+        return;
       let pressure = 0,
         liquid = 0;
       read.weights.forEach((w, n) => {
@@ -874,53 +934,72 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         pressure += w * share * halfToFloat(texels[at]);
         liquid += w * share;
       });
-      if (this.disposed || this.probe?.staging !== read.staging) return;
       const inLiquid = liquid > 0.5,
-        rawPa = inLiquid ? pressure / liquid : 0,
-        probe = this.probe!,
-        // Readings come at most ten per second: a third of each new one, about a quarter-second memory.
-        pressurePa =
-          (probe.smoothedPa = !inLiquid
-            ? null
-            : probe.smoothedPa === null || read.point.some((v, a) => v !== probe.point[a])
-              ? rawPa
-              : probe.smoothedPa + PROBE_SMOOTHING * (rawPa - probe.smoothedPa)) ?? 0,
-        g = this.renderGravity ? Math.hypot(...this.renderGravity) : 9.81,
-        rho = this.options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
-        top = this.surfaceSnapshot
-          ? surfaceHeightAt(this.surfaceSnapshot, read.point[0], read.point[2])
-          : null,
-        depthMetres = top === null ? null : Math.max(0, top - read.point[1]);
-      this.publish({
-        probe: {
-          pointMetres: read.point,
-          pressurePa,
-          inLiquid,
-          depthMetres: inLiquid ? depthMetres : null,
-          hydrostaticPa: inLiquid && depthMetres !== null ? rho * g * depthMetres : null,
-        },
+        rawPa = inLiquid ? pressure / liquid : null,
+        probe = this.probe!;
+      // Readings come at most ten per second: a third of each new one, about a quarter-second memory.
+      probe.smoothedPa =
+        rawPa === null
+          ? null
+          : probe.smoothedPa === null
+            ? rawPa
+            : probe.smoothedPa + PROBE_SMOOTHING * (rawPa - probe.smoothedPa);
+      const pressurePa = probe.smoothedPa ?? 0;
+      const columnValid = hydrostaticColumnValid({
+        gravity: this.renderGravity,
+        fields: this.fields,
+        materialsActive: this.sim?.materialsActive ?? false,
+        fluidMaterialCount: this.options.scene.fluidMaterials.length,
+        salinity: matterConfig(this.options.scene).salinity,
+        tankMotionActive: this.sim?.tankMotionActive ?? false,
       });
+      const g = Math.abs(this.renderGravity[1]),
+        rho = this.options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
+        top =
+          inLiquid && columnValid && this.surfaceSnapshot
+            ? surfaceHeightAt(this.surfaceSnapshot, read.point[0], read.point[2])
+            : null,
+        depthMetres = top === null ? null : Math.max(0, top - read.point[1]),
+        hydrostaticPa = depthMetres !== null ? rho * g * depthMetres : null,
+        hydrostaticIndicative =
+          hydrostaticPa !== null && this.surfaceSnapshotTick !== read.sampleTick;
+      const reading: LiquidProbeReading = {
+        pointMetres: read.point,
+        pressurePa,
+        rawPa,
+        inLiquid,
+        depthMetres,
+        hydrostaticPa,
+        ...(hydrostaticIndicative ? { hydrostaticIndicative: true } : {}),
+        sampleTick: read.sampleTick,
+        sampleSeconds: read.sampleSeconds,
+        epoch: read.epoch,
+        pointRevision: read.revision,
+      };
+      this.publish({ probe: reading });
     } catch {
       /* Device loss is reported by the device listener. */
     } finally {
-      if (read.staging.mapState === 'mapped') read.staging.unmap();
+      if (mapped || read.staging.mapState === 'mapped') read.staging.unmap();
       if (this.probe?.staging === read.staging) this.probe.busy = false;
       else read.staging.destroy();
     }
   }
 
-  private async readSurface(surface: ReturnType<ApicSim3d['surfaceView']>): Promise<void> {
+  private async readSurface(surface: ReturnType<ApicSim3d['surfaceView']>, sampleTick: number): Promise<void> {
     const buffer = this.surfaceReadback!;
     const epoch = this.timeEpoch;
     try {
       await buffer.mapAsync(GPUMapMode.READ);
-      if (!this.disposed && epoch === this.timeEpoch)
+      if (!this.disposed && epoch === this.timeEpoch) {
         this.surfaceSnapshot = {
           dims: surface.dims,
           originMetres: surface.originMetres,
           dxMetres: surface.dxMetres,
           heights: unpackHeights(new Uint8Array(buffer.getMappedRange()), ...surface.dims),
         };
+        this.surfaceSnapshotTick = sampleTick;
+      }
     } catch {
       /* Device loss is reported by the device listener; a disposed map cannot publish. */
     } finally {
@@ -2102,6 +2181,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.pendingSteps = 0;
     this.last = performance.now();
     this.surfaceSnapshot = null;
+    this.surfaceSnapshotTick = null;
+    if (this.probe) {
+      this.probe.smoothedPa = null;
+      this.probe.lastAt = 0;
+    }
     this.pace?.reset();
     this.renderGravity = this.sim!.gravity();
     this.fields = this.sim!.gravityFields();
@@ -2110,6 +2194,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       tick: this.sim!.completedTicks,
       simSeconds: this.sim!.completedTicks * this.sim!.quantumSeconds,
       pour: this.sim!.pourState(),
+      probe: null,
     });
     void this.pollBodies(performance.now());
     return result;
@@ -2127,7 +2212,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.cleanupAccent?.();
     this.surfaceReadback?.destroy();
     this.surfaceSnapshot = null;
+    this.surfaceSnapshotTick = null;
     if (this.probe) {
+      this.probeRevision++;
       if (!this.probe.busy) this.probe.staging.destroy();
       this.probe = null;
     }

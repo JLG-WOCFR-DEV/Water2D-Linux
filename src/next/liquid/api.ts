@@ -84,6 +84,26 @@ export interface BodyInfo {
 export const BODY_KINDS = ['ball', 'duck', 'cube', 'pebble', 'cylinder'] as const;
 export type BodyKind = (typeof BODY_KINDS)[number];
 
+/** N1: pressure probe reading synchronized with the exported solver state (`sampleTick`, `epoch`, `pointRevision`). */
+export interface LiquidProbeReading {
+  readonly pointMetres: Vec3;
+  /** Display-smoothed gauge pressure in Pa (0 when dry). */
+  readonly pressurePa: number;
+  /** Instantaneous unsmoothed gauge pressure in Pa at `sampleTick`; null when dry (0 Pa is a valid wet reading). */
+  readonly rawPa: number | null;
+  readonly inLiquid: boolean;
+  /** Below the local free surface, from the height field; null when dry, unknown, or hydrostatic column is invalid. */
+  readonly depthMetres: number | null;
+  /** rho g h for that depth with the scene's single homogeneous liquid under uniform vertical gravity. */
+  readonly hydrostaticPa: number | null;
+  /** True when the height snapshot used for depth/hydrostaticPa comes from a different tick than `sampleTick`. */
+  readonly hydrostaticIndicative?: boolean;
+  readonly sampleTick: number;
+  readonly sampleSeconds: number;
+  readonly epoch: number;
+  readonly pointRevision: number;
+}
+
 export interface LiquidStatus {
   readonly phase: LiquidPhase;
   readonly backend: LiquidBackendKind;
@@ -104,16 +124,8 @@ export interface LiquidStatus {
   readonly waveMaker?: WaveMakerStatus | null;
   /** Water going over the rim leaves the tank (`overflowedLitres` counts it); the scene's choice until `setOverflow`. */
   readonly overflowOpen?: boolean;
-  /** Lot 2: the pressure probe's last reading (gauge Pa), about ten per second; null when no probe is placed. */
-  readonly probe?: {
-    readonly pointMetres: Vec3;
-    readonly pressurePa: number;
-    readonly inLiquid: boolean;
-    /** Below the local free surface, from the height field; null when unknown (no surface under the probe). */
-    readonly depthMetres: number | null;
-    /** rho g h for that depth with the scene's water: what a still tank would read. */
-    readonly hydrostaticPa: number | null;
-  } | null;
+  /** Lot 2 / N1: the pressure probe's last reading (gauge Pa), about ten per second; null when no probe is placed. */
+  readonly probe?: LiquidProbeReading | null;
   readonly rewind?: {
     readonly gpuBytes: number;
     readonly gpuMaxBytes: number;
