@@ -3438,6 +3438,57 @@ export class ApicSim3d {
     }
   }
 
+  /** N3.3 diagnostic: reads projection masks (`cellType`, `phi`, `faceWeight`) in one encoder submit. */
+  async readProjectionMasks(): Promise<{
+    readonly tick: number;
+    readonly simSeconds: number;
+    readonly layout: ApicLayout;
+    readonly cellType: Uint32Array;
+    readonly phi: Float32Array;
+    readonly faceWeight: Float32Array;
+  }> {
+    if (this.disposed) throw new Error('ApicSim3d disposed');
+    const make = (label: string, size: number) =>
+      this.device.createBuffer({
+        label: `air mask ${label}`,
+        size: Math.max(16, size),
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
+    const stType = make('cellType', this.buffers.cellType.size);
+    const stPhi = make('phi', this.buffers.phi.size);
+    const stWeight = make('faceWeight', this.faceWeight.size);
+    try {
+      const encoder = this.device.createCommandEncoder({ label: 'read projection masks' });
+      encoder.copyBufferToBuffer(this.buffers.cellType, 0, stType, 0, this.buffers.cellType.size);
+      encoder.copyBufferToBuffer(this.buffers.phi, 0, stPhi, 0, this.buffers.phi.size);
+      encoder.copyBufferToBuffer(this.faceWeight, 0, stWeight, 0, this.faceWeight.size);
+      this.device.queue.submit([encoder.finish()]);
+      await Promise.all([
+        stType.mapAsync(GPUMapMode.READ),
+        stPhi.mapAsync(GPUMapMode.READ),
+        stWeight.mapAsync(GPUMapMode.READ),
+      ]);
+      const cellType = new Uint32Array(stType.getMappedRange().slice(0));
+      const phi = new Float32Array(stPhi.getMappedRange().slice(0));
+      const faceWeight = new Float32Array(stWeight.getMappedRange().slice(0));
+      stType.unmap();
+      stPhi.unmap();
+      stWeight.unmap();
+      return {
+        tick: this.ticks,
+        simSeconds: this.ticks * this.quantumSeconds,
+        layout: this.layout,
+        cellType,
+        phi,
+        faceWeight,
+      };
+    } finally {
+      stType.destroy();
+      stPhi.destroy();
+      stWeight.destroy();
+    }
+  }
+
   /** Last substep's pressure force, sampled before clearing, including for held bodies. SI newtons. */
   async readBodyPressureForces(): Promise<Vec3[]> {
     const staging = this.device.createBuffer({
