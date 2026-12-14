@@ -48,6 +48,8 @@ export interface ApicTier {
   readonly densityResidualCadence?: number;
   /** N3.2 bench switch: smooth CSF normals on interface neighbours (|phi| <= 2.5) before curvature divergence. */
   readonly surfaceTensionNormalSmoothing?: boolean;
+  /** N5 bench switch: tile-compacted indirect redistance (4x4x4 tiles, L1<=5 halo); defaults to false. */
+  readonly tileCompactRedistance?: boolean;
   /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */
   readonly multigridPostSweeps?: number;
   /** Merge pointwise CG updates with their fixed-tree reductions. No changes to reduction order. */

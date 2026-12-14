@@ -217,6 +217,28 @@ export interface LiquidRuntimeOptions {
 /** O3: seconds over which calm water drawn flat goes back to the splatted surface after an action. */
 const CALM_LEVEL_RELEASE_SECONDS = 0.6;
 
+/** N5: number of identical paused frames to render so TAA/TAAU (Halton-16) converges before idling GPU submits. */
+export const PAUSE_TAA_STABLE_FRAMES = 16;
+
+export interface PauseGateState {
+  readonly paused: boolean;
+  readonly quanta: number;
+  readonly dirty: boolean;
+  readonly stableFrames: number;
+  readonly taa: boolean;
+  readonly probeNeedsRead: boolean;
+  readonly surfaceNeedsRead: boolean;
+  readonly bodyPolling: boolean;
+}
+
+/** N5: true when a paused frame is temporally settled and no pending readback or invalidation requires GPU work. */
+export function shouldSkipPausedRender(state: PauseGateState): boolean {
+  if (!state.paused || state.quanta > 0) return false;
+  if (state.dirty || state.probeNeedsRead || state.surfaceNeedsRead || state.bodyPolling) return false;
+  const target = state.taa ? PAUSE_TAA_STABLE_FRAMES : 1;
+  return state.stableFrames >= target;
+}
+
 /** Product runtime (V2-14): APIC core + surface renderer behind LiquidRuntimeHandle. */
 export class LiquidRuntime implements LiquidRuntimeHandle {
   readonly apiVersion = LIQUID_API_VERSION;
@@ -287,6 +309,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private surfaceSnapshot: HeightSnapshot | null = null;
   private surfaceSnapshotTick: number | null = null;
   private probeRevision = 0;
+  private probeReadKey = '';
+  /** N5: paused idle-submission gate; invalidated on any visual, camera, probe, step, export, or solver change. */
+  private pausedDirty = true;
+  private pausedStableFrames = 0;
   /** Lot 2 / N1: the pressure probe (tank frame, m) and its one-texel readback, at most ten per second. */
   /**
    * `smoothedPa`: display-only average of the successive readings. Each reading is the pressure of one quantum, and in
@@ -643,7 +669,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.disposed || this.status().phase !== 'ready') return;
       this.last = performance.now();
       const document = this.options.canvas.ownerDocument;
-      const visibilityChanged = () => this.publish({ pace: this.pace!.reset() });
+      const visibilityChanged = () => {
+        if (document.visibilityState === 'visible') this.invalidatePausedFrame();
+        this.publish({ pace: this.pace!.reset() });
+      };
       document.addEventListener('visibilitychange', visibilityChanged);
       this.cleanupVisibility = () => document.removeEventListener('visibilitychange', visibilityChanged);
       this.samplePace(this.last);
@@ -657,7 +686,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
   }
 
+  /** N5: marks the paused presentation stale so the next animation frame submits fresh GPU work immediately. */
+  private invalidatePausedFrame(): void {
+    this.pausedDirty = true;
+    this.pausedStableFrames = 0;
+  }
+
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
+    this.invalidatePausedFrame();
     const dpr = Math.min(Math.max(devicePixelRatio, 1), 2);
     const query = new URLSearchParams(globalThis.location?.search ?? ''),
       override = query.get('renderScale');
@@ -679,6 +715,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   /** A1: the part of the canvas (CSS pixels) that no panel covers; the first view frames the tank in it. */
   /** A3: records the current angle as the wide-screen one and the angle to use in portrait (kept when omitted). */
   setViewAngles(portrait?: ViewAngles | null): void {
+    this.invalidatePausedFrame();
     this.angles = {
       landscape: { yaw: this.camera.yaw, pitch: this.camera.pitch },
       portrait: portrait ?? this.angles?.portrait ?? null,
@@ -686,6 +723,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.fitView();
   }
   setFreeArea(free: CssRect | null): void {
+    this.invalidatePausedFrame();
     this.freeCss = free;
     this.fitView();
   }
@@ -830,7 +868,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     // One reusable, nonblocking read-back in flight; this never changes the quantum count or simulation inputs.
     const surface = sim.surfaceView();
     const surfaceTick = sim.completedTicks;
-    const readSurface = !this.surfacePolling && heightSurfaceSupported(this.renderGravity);
+    const readSurface =
+      !this.surfacePolling &&
+      heightSurfaceSupported(this.renderGravity) &&
+      (quanta > 0 || this.surfaceSnapshotTick !== surfaceTick);
     if (readSurface) {
       const layout = textureCopyLayout(...surface.dims);
       this.surfaceReadback ??= device.createBuffer({
@@ -867,6 +908,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   /** Lot 2 / N1: places the pressure probe (tank frame, m), or removes it with null. */
   setPressureProbe(point: Vec3 | null): void {
+    this.probeReadKey = '';
+    this.invalidatePausedFrame();
     if (!point) {
       if (this.probe) {
         this.probeRevision++;
@@ -907,6 +950,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const probe = this.probe,
       now = performance.now();
     if (!probe || probe.busy || now - probe.lastAt < 100) return null;
+    if (
+      this.timeControl.paused &&
+      this.probeReadKey === `${sim.completedTicks}:${this.probeRevision}:${this.timeEpoch}`
+    )
+      return null;
     const view = sim.pressureView(),
       u = probe.point.map((v, a) => (v - view.originMetres[a]) / view.dxMetres - 0.5),
       base = u.map((v, a) => Math.min(view.dims[a] - 2, Math.max(0, Math.floor(v)))),
@@ -1005,6 +1053,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         epoch: read.epoch,
         pointRevision: read.revision,
       };
+      this.probeReadKey = `${read.sampleTick}:${read.revision}:${read.epoch}`;
       this.publish({ probe: reading });
     } catch {
       /* Device loss is reported by the device listener. */
@@ -1053,6 +1102,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       context.fillRect(0, 0, 1, 1);
       const value = context.getImageData(0, 0, 1, 1).data;
       renderer.selectionAccent = [value[0] / 255, value[1] / 255, value[2] / 255];
+      this.invalidatePausedFrame();
     };
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
@@ -1088,17 +1138,44 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.debt -= fromDebt * quantum;
       quanta += fromDebt;
     }
-    this.renderFrame(quanta);
-    const pace = this.samplePace(now);
-    if (quanta || (pace && pace !== this.current.pace))
-      this.publish({
-        ...(pace ? { pace } : {}),
-        tick: this.sim.completedTicks,
-        simSeconds: this.sim.completedTicks * quantum,
-        pour: this.sim.pourState(),
-      });
-    if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
-    void this.pollPops();
+    const tick = this.sim.completedTicks;
+    const probeKey = `${tick}:${this.probeRevision}:${this.timeEpoch}`;
+    const probeNeedsRead =
+      this.probe !== null && (this.probe.busy || this.probeReadKey !== probeKey);
+    const surfaceNeedsRead =
+      heightSurfaceSupported(this.renderGravity) &&
+      (this.surfacePolling || this.surfaceSnapshotTick !== tick);
+    const skipPaused = shouldSkipPausedRender({
+      paused: this.timeControl.paused,
+      quanta,
+      dirty: this.pausedDirty,
+      stableFrames: this.pausedStableFrames,
+      taa: this.graphicsSpec.taa,
+      probeNeedsRead,
+      surfaceNeedsRead,
+      bodyPolling: this.polling,
+    });
+    if (!skipPaused) {
+      if (this.timeControl.paused && quanta === 0) {
+        this.pausedDirty = false;
+        this.renderFrame(0);
+        this.pausedStableFrames++;
+      } else {
+        this.pausedDirty = false;
+        this.pausedStableFrames = 0;
+        this.renderFrame(quanta);
+      }
+      const pace = this.samplePace(now);
+      if (quanta || (pace && pace !== this.current.pace))
+        this.publish({
+          ...(pace ? { pace } : {}),
+          tick: this.sim.completedTicks,
+          simSeconds: this.sim.completedTicks * quantum,
+          pour: this.sim.pourState(),
+        });
+      if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
+      void this.pollPops();
+    }
     this.frameHandle = requestAnimationFrame((next) => this.loop(next));
   }
 
@@ -1107,6 +1184,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (scale === this.renderScale) return;
     this.renderScale = scale;
     this.options.canvas.dataset.renderScale = String(scale);
+    this.invalidatePausedFrame();
   }
 
   private samplePace(nowMs: number) {
@@ -1146,7 +1224,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         this.selection = null;
         if (this.renderer) this.renderer.selectedSlot = -1;
       }
-      if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) this.publish({ bodies });
+      if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) {
+        this.invalidatePausedFrame();
+        this.publish({ bodies });
+      }
     } catch {
       /* device lost: reported by the device listener */
     } finally {
@@ -1242,6 +1323,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   pointer(event: ToolPointerEvent, tool: LiquidTool): void {
     if (!this.ready().ok || !this.sim) return;
+    this.invalidatePausedFrame();
     const css = event.canvasCssPixels;
     if (event.phase === 'start') {
       this.takeOver();
@@ -1321,6 +1403,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   zoom(factor: number): void {
     this.cameraMoved = true;
     this.camera.zoom(factor);
+    this.invalidatePausedFrame();
   }
   /** P10: the camera ray under a canvas CSS pixel, in the tank's frame (presentation: nozzle placement and aiming). */
   rayAt(css: Vec2): { origin: Vec3; direction: Vec3 } {
@@ -1345,6 +1428,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setNozzles(nozzles: WaterRenderer['nozzles']): void {
     this.nozzles = nozzles.slice(0, MAX_JETS);
     if (this.renderer) this.renderer.nozzles = this.nozzles;
+    this.invalidatePausedFrame();
   }
   private nozzles: WaterRenderer['nozzles'] = [];
   /** P14: where each object is (tank frame), with its drawn kind, size and density, from the latest read-back (the share link). */
@@ -1392,6 +1476,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (this.selection === id) return success(undefined);
     this.selection = id;
     if (this.renderer) this.renderer.selectedSlot = id === null ? -1 : slotOf(id);
+    this.invalidatePausedFrame();
     this.publish({});
     return success(undefined);
   }
@@ -1417,14 +1502,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       enabled: true,
     }));
     const result = this.sim.setFields(solverFields);
-    if (result.ok) this.fields = solverFields;
+    if (result.ok) {
+      this.fields = solverFields;
+      this.invalidatePausedFrame();
+    }
     return result;
   }
   setShake(shake: ShakeSpec | null): Result<void> {
     this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
-    return this.sim ? this.sim.setShake(shake) : refusal('busy', 'Simulation not ready');
+    const result = this.sim ? this.sim.setShake(shake) : refusal('busy', 'Simulation not ready');
+    if (result.ok) this.invalidatePausedFrame();
+    return result;
   }
   moveField(id: string, centerMetres: Vec3): Result<void> {
     this.takeOver();
@@ -1432,7 +1522,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.moveField(id, centerMetres);
-    if (result.ok) this.fields = this.sim.gravityFields();
+    if (result.ok) {
+      this.fields = this.sim.gravityFields();
+      this.invalidatePausedFrame();
+    }
     return result;
   }
   setWaveMaker(spec: WaveMakerSpec | null): Result<void> {
@@ -1441,7 +1534,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.setWaveMaker(spec);
-    if (result.ok) this.publish({});
+    if (result.ok) {
+      this.invalidatePausedFrame();
+      this.publish({});
+    }
     return result;
   }
   pulseWaveMaker(spec: WaveMakerPulseSpec): Result<void> {
@@ -1450,7 +1546,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.pulseWaveMaker(spec);
-    if (result.ok) this.publish({});
+    if (result.ok) {
+      this.invalidatePausedFrame();
+      this.publish({});
+    }
     return result;
   }
   setOverflow(open: boolean): Result<void> {
@@ -1459,7 +1558,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.setOverflow(open);
-    if (result.ok) this.publish({});
+    if (result.ok) {
+      this.invalidatePausedFrame();
+      this.publish({});
+    }
     return result;
   }
   /** P6: a movable sun over the atelier panorama, on by default since R3; intensity 0 leaves the panorama's own light. */
@@ -1471,6 +1573,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!checked.ok) return checked;
     this.lightSpec = checked.value;
     if (this.renderer) applyLight(this.renderer, checked.value);
+    this.invalidatePausedFrame();
     return success(undefined);
   }
   light(): LightSpec {
@@ -1489,6 +1592,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.renderer.vizMode = viz;
       this.renderer.levelMarks = levelMarks ? levelMarksFor(this.options.scene) : null;
     }
+    this.invalidatePausedFrame();
   }
   view(): Required<ViewSpec> {
     return this.viewSpec;
@@ -1507,6 +1611,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setBox(spec: BoxBoundsSpec): void {
     if (!this.canResizeBox || !this.sim) return;
     this.sim.setBox(spec);
+    this.invalidatePausedFrame();
   }
   box(): Required<BoxBoundsSpec> {
     return this.sim ? this.sim.box() : { widthFraction: 1, depthFraction: 1 };
@@ -1526,6 +1631,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       fineSurface: spec.fineSurface ?? this.graphicsSpec.fineSurface,
     };
     this.graphicsSpec = next;
+    this.invalidatePausedFrame();
     if (this.renderer) {
       const bowl = this.options.scene.world.tankShape === 'sphere';
       this.renderer.caustics = !bowl && next.caustics;
@@ -1567,7 +1673,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   setSimulation(patch: SolverTuningPatch): Result<void> {
     if (!this.sim) return refusal('stale', 'The solver is not ready');
-    return this.sim.setTuning(patch);
+    const result = this.sim.setTuning(patch);
+    if (result.ok) this.invalidatePausedFrame();
+    return result;
   }
   stats(): RuntimeStats {
     const sim = this.sim;
@@ -1601,6 +1709,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   /** P6 underwater: the camera dives into the water (a point below the resting level, in the tank's frame) or surfaces. */
   setUnderwater(on: boolean): void {
+    this.invalidatePausedFrame();
     if (on) this.cameraMoved = true;
     const tank = this.options.scene.tank.bounds,
       level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15;
@@ -1634,6 +1743,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
   setTap(fraction: number | null): void {
+    this.invalidatePausedFrame();
     this.tapFraction = fraction;
     // A4: the model is fetched by the scenes that place a tap, from the first call (often before the renderer exists).
     if (fraction !== null) {
@@ -1674,6 +1784,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!device || !sim || !renderer)
       return refusal('unsupported', 'M6 capture requires a running GPU renderer');
     if (this.capturing) return refusal('busy', 'An image capture is already in flight');
+    this.invalidatePausedFrame();
     this.capturing = true;
     let texture: GPUTexture | null = null,
       buffer: GPUBuffer | null = null;
@@ -1746,7 +1857,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const ready = this.ready();
     if (!ready.ok) return ready;
     const result = this.sim!.pour(request);
-    if (result.ok) this.publish({ pour: this.sim!.pourState() });
+    if (result.ok) {
+      this.invalidatePausedFrame();
+      this.publish({ pour: this.sim!.pourState() });
+    }
     return result;
   }
   stopPour(id: string): Result<void> {
@@ -1754,14 +1868,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const ready = this.ready();
     if (!ready.ok) return ready;
     const result = this.sim!.stopPour(id);
-    if (result.ok) this.publish({ pour: this.sim!.pourState() });
+    if (result.ok) {
+      this.invalidatePausedFrame();
+      this.publish({ pour: this.sim!.pourState() });
+    }
     return result;
   }
   paintDye(request: DyeRequest): Result<void> {
     this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
-    return this.sim ? this.sim.paintDye(request) : refusal('busy', 'Simulation not ready');
+    const result = this.sim ? this.sim.paintDye(request) : refusal('busy', 'Simulation not ready');
+    if (result.ok) this.invalidatePausedFrame();
+    return result;
   }
   /** Solver-owned CMY + salt volume for the renderer; origin and dx use SI metres. */
   dyeView() {
@@ -1907,7 +2026,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
-    return this.sim ? this.sim.setRotation(radiansPerSecond) : refusal('busy', 'Simulation not ready');
+    const result = this.sim
+      ? this.sim.setRotation(radiansPerSecond)
+      : refusal('busy', 'Simulation not ready');
+    if (result.ok) this.invalidatePausedFrame();
+    return result;
   }
   tankMotion() {
     return this.sim?.tankMotion() ?? { offsetMetres: [0, 0, 0] as Vec3, angleRadians: 0 };
@@ -2104,6 +2227,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       ...(request.label ? { label: request.label } : {}),
     });
     if (!added.ok) return added;
+    this.invalidatePausedFrame();
     void this.pollBodies(performance.now());
     return success(bodyId(added.value));
   }
@@ -2128,6 +2252,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const density = checkDensity(requested);
     if (!density.ok) return density;
     const material = solid ? { id: solid.id, colourLinear: srgbToLinear(solid.colorSrgb) } : undefined;
+    this.invalidatePausedFrame();
     void this.trackGesturePromise(
       this.sim!.updateBody(slot.value, { densityKgPerM3: density.value, material }),
     ).then(() => this.pollBodies(performance.now()));
@@ -2137,6 +2262,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
+    this.invalidatePausedFrame();
     void this.trackGesturePromise(this.sim!.updateBody(slot.value, { remove: true })).then(() =>
       this.pollBodies(performance.now()),
     );
@@ -2146,6 +2272,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
+    this.invalidatePausedFrame();
     void this.trackGesturePromise(this.sim!.updateBody(slot.value, { lift: true }));
     return success(undefined);
   }
@@ -2169,6 +2296,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       );
       if (!result.ok) return result;
     }
+    this.invalidatePausedFrame();
     return success(undefined);
   }
   setGravity(gravity: Vec3): Result<void> {
@@ -2176,7 +2304,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
     const result = this.sim.setGravity(gravity);
-    if (result.ok) this.renderGravity = [...gravity];
+    if (result.ok) {
+      this.renderGravity = [...gravity];
+      this.invalidatePausedFrame();
+    }
     return result;
   }
 
@@ -2195,6 +2326,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       ...(patch.rate === undefined ? {} : { rate: patch.rate }),
     };
     this.debt = 0;
+    this.invalidatePausedFrame();
     this.publish(this.pace ? { pace: this.pace.reset() } : {});
     return success(undefined);
   }
@@ -2205,6 +2337,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!this.timeControl.paused) return refusal('busy', 'Pause before stepping');
     if (this.sim?.hasUndoBound?.()) this.sim.commitUndoBound();
     this.pendingSteps++;
+    this.invalidatePausedFrame();
     return success(undefined);
   }
   private trackGesturePromise<T>(promise: Promise<T>): Promise<T> {
@@ -2353,6 +2486,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   private afterTimeTravel(): void {
     this.timeEpoch++;
+    this.probeReadKey = '';
+    this.invalidatePausedFrame();
     this.objectiveResult = null;
     this.bodyStates = [];
     this.drag = null;

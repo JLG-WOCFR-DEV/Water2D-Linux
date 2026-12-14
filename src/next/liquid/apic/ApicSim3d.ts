@@ -52,6 +52,7 @@ import {
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
 import { VorticityConfinement } from './VorticityConfinement';
+import { TileCompaction, type TileStats } from './TileCompaction';
 import { MatterTransport, type DyeVolumeView } from './MatterTransport';
 import { matterConfig, seedMatter, SALT_DIFFUSIVITY } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
@@ -463,6 +464,7 @@ export class ApicSim3d {
   private readonly pcgStatus: GPUBuffer;
   private readonly particleMatter: GPUBuffer;
   private band: NarrowBand | null = null;
+  private tileCompaction: TileCompaction | null = null;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
   private bodySlots = 0;
@@ -1063,6 +1065,19 @@ export class ApicSim3d {
       const display = device.createCommandEncoder();
       sim.band.copyDisplay(display);
       device.queue.submit([display.finish()]);
+    }
+    if (tier.tileCompactRedistance && !sim.band) {
+      sim.tileCompaction = new TileCompaction(device, sim.layout.dims, {
+        phi: sim.buffers.phiNext,
+        phiB: sim.buffers.phi,
+        cellType: sim.buffers.cellType,
+      });
+      try {
+        await sim.tileCompaction.compile();
+      } catch (error) {
+        sim.dispose();
+        return refusal('faulted', String(error));
+      }
     }
     if (sim.surfaceTension)
       await sim.surfaceTension.compile(sim.buffers.phi, sim.buffers.faceVel, sim.faceWeight);
@@ -2630,9 +2645,15 @@ export class ApicSim3d {
         } else run('p2g', 'p2g', particleGroups);
         if (this.fixedUniform) run('fixedGhostP2g', 'fixedGhostP2g', particleGroups);
         run('levelSet', 'levelSet', cellGroups);
-        run('redistanceInit', 'redistanceInit', cellGroups);
-        for (let i = 0; i < REDISTANCE_PASSES; i++)
-          run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cellGroups);
+        if (this.tileCompaction) {
+          shared.pass?.end();
+          shared.pass = null;
+          this.tileCompaction.encode(encoder, REDISTANCE_PASSES, this.timing);
+        } else {
+          run('redistanceInit', 'redistanceInit', cellGroups);
+          for (let i = 0; i < REDISTANCE_PASSES; i++)
+            run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cellGroups);
+        }
         if (this.band?.active) this.band.couple(dispatch, s === steps - 1);
         run('faces', 'faces', faceGroups);
         if (this.surfaceTension) {
@@ -3983,6 +4004,7 @@ export class ApicSim3d {
     this.replaySequence = point.sequence;
     this.replayToCursor(target);
     this.materials.drainEvents();
+    this.tileCompaction?.resetPrevMask();
     this.rebuildSurface();
   }
   /** N4: restores the exact `(tick, nextSequence)` state; keeps an active playback bound when behind head. */
@@ -4017,6 +4039,11 @@ export class ApicSim3d {
     this.restoreFromPoint(point, { tick: target, nextSequence: h.journal.sequence });
     h.bound = null;
     return success(undefined);
+  }
+
+  /** N5 diagnostic: reads active and evicted tile counts from the last compacted redistance pass. */
+  async readTileCompactionStats(): Promise<TileStats | null> {
+    return this.tileCompaction ? this.tileCompaction.readStats() : null;
   }
 
   /**
@@ -4241,6 +4268,7 @@ export class ApicSim3d {
     this.updateBandDisplay(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
+    this.tileCompaction?.resetPrevMask();
     return success(undefined);
   }
 
@@ -4300,6 +4328,7 @@ export class ApicSim3d {
     this.surfaceTension?.dispose();
     this.vorticity?.dispose();
     this.band?.dispose();
+    this.tileCompaction?.dispose();
     this.objectives?.dispose();
   }
 }
