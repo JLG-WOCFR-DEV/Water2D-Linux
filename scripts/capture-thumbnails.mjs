@@ -53,6 +53,8 @@ const SHOTS = [
   ['plage', 2],
   ['ile', 1.4],
   ['piscine', 3],
+  ['piscine-nuit', 3], // Piscine LED de nuit: night LEDs glowing through ripples
+  ['debordement', 6], // L'aquarium qui déborde: water running over the glass onto the desk
   ['fontaine-vasques', 8], // Fontaine: both basins spilling, the pool stirred
   ['bocal-rond', 2], // Bocal rond: the bowl at rest, the table seen through the water
   ['canard-jet', 1.6], // Le canard sous le jet: the jet on the duck's back
