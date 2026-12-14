@@ -104,6 +104,30 @@ export interface LiquidProbeReading {
   readonly pointRevision: number;
 }
 
+export const GESTURE_KINDS = ['add', 'remove', 'move', 'edit', 'stir', 'pour'] as const;
+export type GestureKind = (typeof GESTURE_KINDS)[number];
+
+export interface GestureTarget {
+  readonly kind: GestureKind;
+  readonly seconds: number;
+}
+
+export interface GestureAvailability {
+  readonly undo: GestureTarget | null;
+  readonly redo: GestureTarget | null;
+}
+
+export interface GestureHistory {
+  beginGesture(kind: GestureKind): Result<void>;
+  endGesture(): Result<void>;
+  undoGesture(): Result<void>;
+  redoGesture(): Result<void>;
+}
+
+export function isGestureKind(value: unknown): value is GestureKind {
+  return typeof value === 'string' && (GESTURE_KINDS as readonly string[]).includes(value);
+}
+
 export interface LiquidStatus {
   readonly phase: LiquidPhase;
   readonly backend: LiquidBackendKind;
@@ -134,6 +158,8 @@ export interface LiquidStatus {
     readonly journalBudgetBytes: number;
     readonly snapshotIntervalSeconds: number;
   };
+  /** N4: undo/redo gesture targets (key + destination simulated seconds), or null when unavailable. */
+  readonly gestures?: GestureAvailability;
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
   readonly simSeconds: number;
@@ -381,7 +407,7 @@ export const DEFAULT_LIGHT: LightSpec = Object.freeze({
   spot: null,
 });
 
-export interface LiquidRuntimeHandle {
+export interface LiquidRuntimeHandle extends GestureHistory {
   readonly apiVersion: typeof LIQUID_API_VERSION;
   status(): LiquidStatus;
   /** Called after every status change; returns an idempotent unsubscribe. */

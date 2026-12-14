@@ -36,9 +36,12 @@ import {
   type DyeRequest,
   type LiquidEvent,
   type PassTiming,
+  isGestureKind,
   isPlaybackRate,
   type AddBodyRequest,
   type BodyInfo,
+  type GestureAvailability,
+  type GestureKind,
   type LiquidCapability,
   type LiquidRuntimeHandle,
   type LiquidStatus,
@@ -166,7 +169,31 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     disposed = false,
     debt = 0,
     tick = 0,
-    oldestTick = 0;
+    oldestTick = 0,
+    serial = 0;
+  interface FakeSnapshot {
+    readonly tick: number;
+    readonly serial: number;
+    readonly bodies: readonly [string, BodyInfo][];
+    readonly positions: readonly [string, Vec3][];
+    readonly nextBody: number;
+    readonly fields: readonly FieldSpec[];
+    readonly shake: ShakeSpec | null;
+    readonly rotation: number;
+    readonly selection: string | null;
+    readonly emitters: readonly [
+      string,
+      { readonly request: PourRequest; readonly startTick: number; readonly bubbles: number; readonly emitted: number },
+    ][];
+    readonly lastJet: LiquidStatus['jet'];
+    readonly overflowOpen: boolean;
+    readonly highWater: number;
+    readonly nextEmitter: number;
+    readonly dyePaints: readonly DyeRequest[];
+  }
+  let undoStack: Array<{ readonly kind: GestureKind; readonly before: FakeSnapshot; readonly afterTick: number }> = [];
+  let redoStack: Array<{ readonly kind: GestureKind; readonly before: FakeSnapshot; readonly redoTo: FakeSnapshot }> = [];
+  let activeGesture: { readonly kind: GestureKind; readonly before: FakeSnapshot | null } | null = null;
   let progress: LoadProgress = { stage: 'adapter', fraction: 0 };
   let time: TimeControl = { paused: false, rate: 1, rewindAvailableSeconds: 0 };
   let status: LiquidStatus = {
@@ -178,10 +205,73 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     tick: 0,
     capabilities: [...(options.capabilities ?? DEFAULT_CAPABILITIES)],
     liquidDensityKgPerM3: liquidDensity,
+    gestures: { undo: null, redo: null },
   };
   const has = (capability: LiquidCapability) => status.capabilities.includes(capability);
   let lastJet: LiquidStatus['jet'] = null;
   let overflowOpen = false;
+  const captureFakeSnapshot = (): FakeSnapshot => ({
+    tick,
+    serial,
+    bodies: [...bodies.entries()].map(([k, v]) => [k, structuredClone(v)]),
+    positions: [...positions.entries()].map(([k, v]) => [k, [...v] as Vec3]),
+    nextBody,
+    fields: structuredClone(fields),
+    shake: structuredClone(shake),
+    rotation,
+    selection,
+    emitters: [...emitters.entries()].map(([k, v]) => [k, structuredClone(v)]),
+    lastJet: structuredClone(lastJet),
+    overflowOpen,
+    highWater,
+    nextEmitter,
+    dyePaints: structuredClone(dyePaints),
+  });
+  const restoreFakeSnapshot = (snap: FakeSnapshot) => {
+    tick = snap.tick;
+    bodies.clear();
+    for (const [k, v] of snap.bodies) bodies.set(k, structuredClone(v));
+    positions.clear();
+    for (const [k, v] of snap.positions) positions.set(k, [...v] as Vec3);
+    nextBody = snap.nextBody;
+    fields = structuredClone(snap.fields);
+    shake = structuredClone(snap.shake);
+    rotation = snap.rotation;
+    selection = snap.selection && bodies.has(snap.selection) ? snap.selection : null;
+    emitters.clear();
+    for (const [k, v] of snap.emitters) emitters.set(k, structuredClone(v));
+    lastJet = structuredClone(snap.lastJet);
+    overflowOpen = snap.overflowOpen;
+    highWater = snap.highWater;
+    nextEmitter = snap.nextEmitter;
+    dyePaints.length = 0;
+    for (const d of snap.dyePaints) dyePaints.push(structuredClone(d));
+  };
+  const pruneGestures = () => {
+    if (!has('rewind')) {
+      undoStack = [];
+      redoStack = [];
+      return;
+    }
+    const maxWindowTicks = Math.round(LIQUID_LIMITS.rewindMaxSeconds / SIM_QUANTUM_SECONDS);
+    const maxTick = Math.max(tick, ...redoStack.map((r) => r.redoTo.tick));
+    undoStack = undoStack.filter((e) => e.before.tick >= oldestTick && maxTick - e.before.tick <= maxWindowTicks);
+    redoStack = redoStack.filter((e) => e.redoTo.tick >= oldestTick && maxTick - e.before.tick <= maxWindowTicks);
+  };
+  const gestureAvailability = (): GestureAvailability => {
+    pruneGestures();
+    if (!has('rewind')) return { undo: null, redo: null };
+    const u = undoStack.at(-1);
+    const r = redoStack.at(-1);
+    return {
+      undo: u ? { kind: u.kind, seconds: u.before.tick * SIM_QUANTUM_SECONDS } : null,
+      redo: r ? { kind: r.kind, seconds: r.redoTo.tick * SIM_QUANTUM_SECONDS } : null,
+    };
+  };
+  const notePhysicalMutation = () => {
+    serial++;
+    redoStack = [];
+  };
   const rewindWindow = () =>
     has('rewind') ? Math.min(LIQUID_LIMITS.rewindMaxSeconds, (tick - oldestTick) * SIM_QUANTUM_SECONDS) : 0;
   const publish = (patch: Partial<LiquidStatus>) => {
@@ -202,6 +292,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         remainingParticles: capacity - highWater,
         capacity,
       },
+      gestures: gestureAvailability(),
       ...(status.phase === 'ready' || patch.phase === 'ready' ? { particles: highWater } : {}),
     };
     time = { ...time, rewindAvailableSeconds: rewindWindow() };
@@ -409,6 +500,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('rotation')) return refusal('unsupported', 'Tank rotation requires rotation');
       const checked = tankClock.setRotation(radiansPerSecond, tick);
       if (!checked.ok) return checked;
+      notePhysicalMutation();
       rotation = radiansPerSecond;
       publish({});
       return success(undefined);
@@ -417,11 +509,16 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     pointer(event, tool) {
       if (ready().ok === false) return;
       events.push({ kind: 'pointer', tool, phase: event.phase });
+      if (tool === 'stir' && event.phase === 'move') {
+        notePhysicalMutation();
+        return;
+      }
       if (tool !== 'grab') return;
       const first = [...bodies.values()][0];
       if (!first) return;
       const held = event.phase === 'start' || event.phase === 'move';
       if (first.held !== held) {
+        notePhysicalMutation();
         bodies.set(first.id, { ...first, held });
         publish({});
       }
@@ -433,6 +530,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         return refusal('unsupported', 'Dye is not supported by this runtime');
       if (command.kind === 'grab' && !bodies.has(command.bodyId))
         return refusal('invalid-input', 'Unknown body');
+      notePhysicalMutation();
       events.push({ kind: 'command', command: command.kind });
       return success(undefined);
     },
@@ -444,6 +542,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         return refusal('budget', `At most ${LIQUID_LIMITS.maxBodies} bodies`);
       const checked = checkBodyRequest(request);
       if (!checked.ok) return checked;
+      notePhysicalMutation();
       const id = `body-${nextBody++}`;
       const massKg = request.densityKgPerM3 * bodyVolumeM3(request.shape, request.sizeMetres);
       bodies.set(id, {
@@ -472,6 +571,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (requested === undefined) return success(undefined);
       const density = checkDensity(requested);
       if (!density.ok) return density;
+      notePhysicalMutation();
       bodies.set(id, {
         ...body,
         densityKgPerM3: density.value,
@@ -485,6 +585,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!bodies.delete(id)) return refusal('invalid-input', 'Unknown body');
+      notePhysicalMutation();
       positions.delete(id);
       if (selection === id) selection = null;
       publish({});
@@ -494,6 +595,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!bodies.has(id)) return refusal('invalid-input', 'Unknown body');
+      notePhysicalMutation();
       events.push({ kind: 'command', command: 'impulse' });
       return success(undefined);
     },
@@ -503,6 +605,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('waves')) return refusal('unsupported', 'Waves are not supported by this runtime');
       if (!Number.isFinite(strength) || strength < 0 || strength > 1)
         return refusal('invalid-input', 'Wave strength must be within 0–1');
+      notePhysicalMutation();
       events.push({ kind: 'command', command: 'impulse' });
       return success(undefined);
     },
@@ -513,6 +616,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         return refusal('unsupported', 'Gravity changes are not supported by this runtime');
       if (!gravity.every(Number.isFinite) || Math.hypot(...gravity) > 100)
         return refusal('invalid-input', 'Gravity must be finite and at most 100 m/s²');
+      notePhysicalMutation();
       return success(undefined);
     },
     // Fictitious top-down 600×400 CSS viewport: x/z span 0.6/0.4 m, resting water y = 0.18 m.
@@ -563,6 +667,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('gravity-fields')) return refusal('unsupported', 'Fields require gravity-fields');
       const checked = checkFields(value);
       if (!checked.ok) return checked;
+      notePhysicalMutation();
       fields = structuredClone(checked.value);
       publish({});
       return success(undefined);
@@ -573,6 +678,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('gravity-fields')) return refusal('unsupported', 'Fields require gravity-fields');
       if (!fields.some((f) => f.id === id) || !finiteVec(centerMetres, 3))
         return refusal('invalid-input', 'Unknown field or invalid centre');
+      notePhysicalMutation();
       fields = fields.map((f) => (f.id === id ? { ...f, centerMetres: [...centerMetres] } : f));
       publish({});
       return success(undefined);
@@ -583,6 +689,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
       const result = waveMakerClock.set(value, tick);
       if (!result.ok) return result;
+      notePhysicalMutation();
       publish({});
       return success(undefined);
     },
@@ -592,6 +699,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
       const result = waveMakerClock.pulse(value, tick);
       if (!result.ok) return result;
+      notePhysicalMutation();
       publish({});
       return success(undefined);
     },
@@ -599,6 +707,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!has('overflow')) return refusal('unsupported', 'An open rim requires overflow');
+      notePhysicalMutation();
       overflowOpen = open;
       publish({});
       return success(undefined);
@@ -609,6 +718,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('shake')) return refusal('unsupported', 'Shake requires shake');
       const checked = checkShake(value);
       if (!checked.ok) return checked;
+      notePhysicalMutation();
       tankClock.setShake(checked.value, tick);
       shake = structuredClone(checked.value);
       publish({});
@@ -639,6 +749,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (emitters.size >= LIQUID_LIMITS.pour.maxEmitters)
         return refusal('busy', 'At most four active emitters');
       if (highWater === capacity) return refusal('budget', 'Particle reservoir exhausted');
+      notePhysicalMutation();
       const id = `pour-${nextEmitter++}`;
       const copy = structuredClone(checked.value);
       emitters.set(id, { request: copy, startTick: tick, bubbles: 0, emitted: 0 });
@@ -657,6 +768,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!state.ok) return state;
       const emitter = emitters.get(id);
       if (!emitter) return refusal('invalid-input', 'Unknown pour emitter');
+      notePhysicalMutation();
       emitters.delete(id);
       queueEvent({
         kind: 'pour',
@@ -673,8 +785,61 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('dye')) return refusal('unsupported', 'Dye requires dye');
       const checked = checkDye(request);
       if (!checked.ok) return checked;
+      notePhysicalMutation();
       dyePaints.push(structuredClone(checked.value));
       events.push({ kind: 'command', command: 'dye' });
+      return success(undefined);
+    },
+    beginGesture(kind) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!isGestureKind(kind)) return refusal('invalid-input', 'Unknown gesture kind');
+      if (activeGesture) return refusal('busy', 'A gesture is already open');
+      activeGesture = { kind, before: has('rewind') ? captureFakeSnapshot() : null };
+      return success(undefined);
+    },
+    endGesture() {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!activeGesture) return refusal('invalid-input', 'No active gesture');
+      const closed = activeGesture;
+      activeGesture = null;
+      if (closed.before && has('rewind') && serial > closed.before.serial) {
+        const maxWindowTicks = Math.round(LIQUID_LIMITS.rewindMaxSeconds / SIM_QUANTUM_SECONDS);
+        if (closed.before.tick >= oldestTick && tick - closed.before.tick <= maxWindowTicks) {
+          undoStack.push({ kind: closed.kind, before: closed.before, afterTick: tick });
+          publish({});
+        }
+      }
+      return success(undefined);
+    },
+    undoGesture() {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('rewind')) return refusal('unsupported', 'Rewind is not supported by this runtime');
+      if (activeGesture) return refusal('busy', 'Finish the active gesture before undoing');
+      pruneGestures();
+      const entry = undoStack.pop();
+      if (!entry) return refusal('invalid-input', 'Nothing to undo');
+      const from = captureFakeSnapshot();
+      restoreFakeSnapshot(entry.before);
+      redoStack.push({ kind: entry.kind, before: entry.before, redoTo: from });
+      time = { ...time, paused: true };
+      publish({});
+      return success(undefined);
+    },
+    redoGesture() {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('rewind')) return refusal('unsupported', 'Rewind is not supported by this runtime');
+      if (activeGesture) return refusal('busy', 'Finish the active gesture before redoing');
+      pruneGestures();
+      const entry = redoStack.pop();
+      if (!entry) return refusal('invalid-input', 'Nothing to redo');
+      restoreFakeSnapshot(entry.redoTo);
+      undoStack.push({ kind: entry.kind, before: entry.before, afterTick: entry.redoTo.tick });
+      time = { ...time, paused: true };
+      publish({});
       return success(undefined);
     },
     time: () => time,
@@ -685,6 +850,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         return refusal('invalid-input', 'Unsupported playback rate');
       if (patch.paused !== undefined && typeof patch.paused !== 'boolean')
         return refusal('invalid-input', 'paused must be boolean');
+      if (patch.paused === false) redoStack = [];
       time = {
         ...time,
         ...(patch.paused === undefined ? {} : { paused: patch.paused }),
@@ -697,6 +863,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!time.paused) return refusal('busy', 'Pause before stepping');
+      redoStack = [];
       advanceTicks(1);
       publish({});
       flushEvents();
@@ -711,7 +878,10 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         return refusal('invalid-input', 'Rewind duration must be positive');
       const ticks = Math.round(seconds / SIM_QUANTUM_SECONDS);
       if (tick - ticks < oldestTick) return refusal('budget', 'Not enough history');
+      activeGesture = null;
+      redoStack = [];
       tick -= ticks;
+      undoStack = undoStack.filter((e) => e.afterTick <= tick);
       publish({});
       return success(undefined);
     },
@@ -737,6 +907,9 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     },
     dispose() {
       disposed = true;
+      activeGesture = null;
+      undoStack = [];
+      redoStack = [];
       listeners.clear();
       progressListeners.clear();
       eventListeners.clear();

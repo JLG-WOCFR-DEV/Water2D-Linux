@@ -22,6 +22,26 @@ export function rewindPlan(
   }
   return refusal('budget', `Rewind requires at least ${snapshotBytes * 3} GPU bytes (budget ${budget})`);
 }
+export interface TimelineCursor {
+  readonly tick: number;
+  /** Exclusive upper bound on command sequence at `tick`: entry `(tick, s)` is included iff `s < nextSequence`. */
+  readonly nextSequence: number;
+}
+export function compareCursors(a: TimelineCursor, b: TimelineCursor): number {
+  return a.tick !== b.tick ? a.tick - b.tick : a.nextSequence - b.nextSequence;
+}
+export function cursorIncludesEntry(
+  cursor: TimelineCursor,
+  entry: { readonly tick: number; readonly sequence: number },
+): boolean {
+  return entry.tick < cursor.tick || (entry.tick === cursor.tick && entry.sequence < cursor.nextSequence);
+}
+export function checkpointAdmissible(
+  point: { readonly tick: number; readonly sequence: number },
+  cursor: TimelineCursor,
+): boolean {
+  return point.tick < cursor.tick || (point.tick === cursor.tick && point.sequence <= cursor.nextSequence);
+}
 export function checkpointBefore<T extends { tick: number }>(
   points: readonly T[],
   tick: number,
@@ -30,6 +50,17 @@ export function checkpointBefore<T extends { tick: number }>(
     (best, point) => (point.tick <= tick && (!best || point.tick > best.tick) ? point : best),
     undefined,
   );
+}
+export function checkpointBeforeCursor<T extends { readonly tick: number; readonly sequence: number }>(
+  points: readonly T[],
+  cursor: TimelineCursor,
+): T | undefined {
+  return points.reduce<T | undefined>((best, point) => {
+    if (!checkpointAdmissible(point, cursor)) return best;
+    if (!best) return point;
+    if (point.tick !== best.tick) return point.tick > best.tick ? point : best;
+    return point.sequence > best.sequence ? point : best;
+  }, undefined);
 }
 export interface TickCommand<C> {
   readonly tick: number;
@@ -50,6 +81,13 @@ export class TickJournal<C> {
     const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength + 24;
     return this.entries.reduce((sum, e) => sum + (e.tick <= throughTick ? e.bytes : 0), bytes) <= this.budget;
   }
+  canAppendBefore(value: C, cursor: TimelineCursor): boolean {
+    const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength + 24;
+    return (
+      this.entries.reduce((sum, e) => sum + (cursorIncludesEntry(cursor, e) ? e.bytes : 0), bytes) <=
+      this.budget
+    );
+  }
   append(tick: number, value: C): Result<void> {
     const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength + 24;
     if (this.bytes + bytes > this.budget) return refusal('budget', 'Rewind command journal is full');
@@ -60,12 +98,19 @@ export class TickJournal<C> {
   after(sequence: number, throughTick: number): TickCommand<C>[] {
     return this.entries.filter((e) => e.sequence >= sequence && e.tick <= throughTick);
   }
+  between(fromSequence: number, untilCursor: TimelineCursor): TickCommand<C>[] {
+    return this.entries.filter((e) => e.sequence >= fromSequence && cursorIncludesEntry(untilCursor, e));
+  }
   prune(sequence: number): void {
     this.entries = this.entries.filter((e) => e.sequence >= sequence);
     this.recount();
   }
   branch(tick: number): void {
     this.entries = this.entries.filter((e) => e.tick <= tick);
+    this.recount();
+  }
+  branchCursor(cursor: TimelineCursor): void {
+    this.entries = this.entries.filter((e) => cursorIncludesEntry(cursor, e));
     this.recount();
   }
   private recount(): void {

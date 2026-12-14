@@ -50,11 +50,14 @@ import {
   checkDensity,
   checkFields,
   checkLight,
+  isGestureKind,
   isPlaybackRate,
   type AddBodyRequest,
   type BodyInfo,
   type BodyPatch,
   type FieldSpec,
+  type GestureAvailability,
+  type GestureKind,
   type ShakeSpec,
   type WaveMakerSpec,
   type WaveMakerPulseSpec,
@@ -86,6 +89,7 @@ import {
   type BodyKind,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
+import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { matterConfig } from './apic/matter';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
 import {
@@ -303,6 +307,24 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     rows: PassTiming[];
     totals: Map<string, { ms: number; count: number }>;
   } | null = null;
+  /** N4: user gesture undo/redo stacks backed by ApicSim3d cursor history (no extra GPU copies). */
+  private undoStack: Array<{
+    readonly kind: GestureKind;
+    readonly before: TimelineCursor;
+    readonly after: TimelineCursor;
+  }> = [];
+  private redoStack: Array<{
+    readonly kind: GestureKind;
+    readonly before: TimelineCursor;
+    readonly redoTo: TimelineCursor;
+  }> = [];
+  private activeGesture: {
+    readonly kind: GestureKind;
+    readonly before: TimelineCursor | null;
+    readonly epoch: number;
+    readonly owner: 'api' | 'pointer';
+    readonly pending: Promise<unknown>[];
+  } | null = null;
   private capturing = false;
   private timeEpoch = 0;
   private objectiveFrame = 0;
@@ -354,6 +376,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES],
       liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000,
+      gestures: { undo: null, redo: null },
     };
   }
 
@@ -380,7 +403,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           journalBudgetBytes: LIQUID_LIMITS.rewindJournalBudgetBytes,
           snapshotIntervalSeconds: info.snapshotIntervalSeconds,
         },
+        gestures: this.gestureAvailability(),
       };
+    } else {
+      this.current = { ...this.current, gestures: { undo: null, redo: null } };
     }
     for (const listener of [...this.listeners]) listener(this.current);
   }
@@ -603,7 +629,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         );
         if (!tuned.ok) console.warn(`Expert settings not applied: ${tuned.detail}`);
       }
-      const rewind = created.value.enableRewind();
+      const rewind = created.value.enableRewind(undefined, undefined, {
+        onBranch: () => this.onSimBranch(),
+        onPrune: () => this.onSimPrune(),
+      });
       this.publish({
         phase: 'ready',
         pace: this.pace.status(),
@@ -1217,8 +1246,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (event.phase === 'start') {
       this.takeOver();
       this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
-      if (tool === 'stir' && this.drag.point)
-        this.renderer?.addRippleDrops(pointerDrops(null, [this.drag.point[0], this.drag.point[2]], 0)); // R1: the finger dips in
+      if (tool === 'stir') {
+        if (!this.activeGesture) this.openGesture('stir', 'pointer');
+        if (this.drag.point)
+          this.renderer?.addRippleDrops(pointerDrops(null, [this.drag.point[0], this.drag.point[2]], 0)); // R1: the finger dips in
+      }
       if (tool === 'grab') {
         const { origin, direction } = this.ray(css);
         let best: { slot: number; depth: number } | undefined;
@@ -1231,17 +1263,22 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           if (t > 0 && (!best || t < best.depth)) best = { slot: body.slot, depth: t };
         }
         if (best) {
+          if (!this.activeGesture) this.openGesture('move', 'pointer');
           this.drag.grabbed = best;
-          void this.sim.updateBody(best.slot, {
-            grabMetres: origin.map((o, i) => o + direction[i] * best!.depth) as unknown as Vec3,
-          });
+          void this.trackGesturePromise(
+            this.sim.updateBody(best.slot, {
+              grabMetres: origin.map((o, i) => o + direction[i] * best!.depth) as unknown as Vec3,
+            }),
+          );
         }
       }
       return;
     }
     if (event.phase === 'end' || event.phase === 'cancel') {
-      if (this.drag?.grabbed) void this.sim.updateBody(this.drag.grabbed.slot, { grabMetres: null });
+      if (this.drag?.grabbed)
+        void this.trackGesturePromise(this.sim.updateBody(this.drag.grabbed.slot, { grabMetres: null }));
       this.drag = null;
+      if (this.activeGesture?.owner === 'pointer') this.closeGesture('pointer');
       return;
     }
     const drag = this.drag;
@@ -2033,7 +2070,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const slot = slotOf(command.bodyId);
       if (!this.bodyStates.some((body) => body.slot === slot))
         return refusal('invalid-input', 'Unknown body');
-      void this.sim.updateBody(slot, { grabMetres: command.targetMetres });
+      void this.trackGesturePromise(this.sim.updateBody(slot, { grabMetres: command.targetMetres }));
       return success(undefined);
     }
     return refusal('unsupported', `${command.kind} is not supported by the APIC runtime yet`);
@@ -2091,23 +2128,25 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const density = checkDensity(requested);
     if (!density.ok) return density;
     const material = solid ? { id: solid.id, colourLinear: srgbToLinear(solid.colorSrgb) } : undefined;
-    void this.sim!.updateBody(slot.value, { densityKgPerM3: density.value, material }).then(() =>
-      this.pollBodies(performance.now()),
-    );
+    void this.trackGesturePromise(
+      this.sim!.updateBody(slot.value, { densityKgPerM3: density.value, material }),
+    ).then(() => this.pollBodies(performance.now()));
     return success(undefined);
   }
   removeBody(id: string): Result<void> {
     this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
-    void this.sim!.updateBody(slot.value, { remove: true }).then(() => this.pollBodies(performance.now()));
+    void this.trackGesturePromise(this.sim!.updateBody(slot.value, { remove: true })).then(() =>
+      this.pollBodies(performance.now()),
+    );
     return success(undefined);
   }
   liftBody(id: string): Result<void> {
     this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
-    void this.sim!.updateBody(slot.value, { lift: true });
+    void this.trackGesturePromise(this.sim!.updateBody(slot.value, { lift: true }));
     return success(undefined);
   }
 
@@ -2149,6 +2188,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!state.ok) return state;
     if (patch.rate !== undefined && !isPlaybackRate(patch.rate))
       return refusal('invalid-input', 'Unsupported playback rate');
+    if (patch.paused === false && this.sim?.hasUndoBound?.()) this.sim.commitUndoBound();
     this.timeControl = {
       ...this.timeControl,
       ...(patch.paused === undefined ? {} : { paused: patch.paused }),
@@ -2163,15 +2203,155 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const state = this.ready();
     if (!state.ok) return state;
     if (!this.timeControl.paused) return refusal('busy', 'Pause before stepping');
+    if (this.sim?.hasUndoBound?.()) this.sim.commitUndoBound();
     this.pendingSteps++;
     return success(undefined);
   }
-  rewind(seconds: number): Result<void> {
+  private trackGesturePromise<T>(promise: Promise<T>): Promise<T> {
+    if (this.activeGesture) this.activeGesture.pending.push(promise);
+    return promise;
+  }
+  private pruneGestures(): void {
+    const sim = this.sim;
+    if (
+      !sim ||
+      !this.current.capabilities.includes('rewind') ||
+      typeof sim.canRestoreCursor !== 'function' ||
+      !sim.cursor?.()
+    ) {
+      this.undoStack.length = 0;
+      this.redoStack.length = 0;
+      return;
+    }
+    this.undoStack = this.undoStack.filter((entry) => sim.canRestoreCursor(entry.before));
+    this.redoStack = this.redoStack.filter((entry) => sim.canRestoreCursor(entry.redoTo));
+  }
+  private gestureAvailability(): GestureAvailability {
+    this.pruneGestures();
+    const sim = this.sim;
+    if (
+      !sim ||
+      !this.current.capabilities.includes('rewind') ||
+      typeof sim.cursor !== 'function' ||
+      !sim.cursor()
+    )
+      return { undo: null, redo: null };
+    const dt = sim.quantumSeconds;
+    const u = this.undoStack.at(-1);
+    const r = this.redoStack.at(-1);
+    return {
+      undo: u ? { kind: u.kind, seconds: u.before.tick * dt } : null,
+      redo: r ? { kind: r.kind, seconds: r.redoTo.tick * dt } : null,
+    };
+  }
+  private onSimBranch(): void {
+    const hadRedo = this.redoStack.length > 0;
+    this.redoStack.length = 0;
+    const head = this.sim?.headCursor?.();
+    if (head) this.undoStack = this.undoStack.filter((entry) => compareCursors(entry.after, head) <= 0);
+    if (hadRedo && !this.disposed) this.publish({});
+  }
+  private onSimPrune(): void {
+    const beforeU = this.undoStack.length,
+      beforeR = this.redoStack.length;
+    this.pruneGestures();
+    if ((this.undoStack.length !== beforeU || this.redoStack.length !== beforeR) && !this.disposed)
+      this.publish({});
+  }
+  private openGesture(kind: GestureKind, owner: 'api' | 'pointer'): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (!isGestureKind(kind)) return refusal('invalid-input', 'Unknown gesture kind');
+    if (this.activeGesture) {
+      if (owner === 'pointer') return success(undefined);
+      return refusal('busy', 'A gesture is already open');
+    }
+    const before =
+      this.current.capabilities.includes('rewind') && typeof this.sim?.cursor === 'function'
+        ? this.sim.cursor()
+        : null;
+    this.activeGesture = { kind, before, epoch: this.timeEpoch, owner, pending: [] };
+    return success(undefined);
+  }
+  private closeGesture(owner: 'api' | 'pointer'): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (!this.activeGesture || this.activeGesture.owner !== owner)
+      return refusal('invalid-input', 'No active gesture');
+    const closed = this.activeGesture;
+    this.activeGesture = null;
+    const finalize = () => {
+      if (
+        this.disposed ||
+        closed.epoch !== this.timeEpoch ||
+        !closed.before ||
+        !this.sim ||
+        typeof this.sim.cursor !== 'function'
+      )
+        return;
+      const after = this.sim.cursor();
+      if (!after || after.nextSequence <= closed.before.nextSequence) return;
+      if (!this.sim.canRestoreCursor(closed.before)) return;
+      this.undoStack.push({ kind: closed.kind, before: closed.before, after });
+      this.publish({});
+    };
+    if (!closed.pending.length) finalize();
+    else void Promise.allSettled(closed.pending).then(finalize);
+    return success(undefined);
+  }
+  beginGesture(kind: GestureKind): Result<void> {
+    return this.openGesture(kind, 'api');
+  }
+  endGesture(): Result<void> {
+    return this.closeGesture('api');
+  }
+  undoGesture(): Result<void> {
     this.takeOver();
-    const ready = this.ready();
-    if (!ready.ok) return ready;
-    const result = this.sim!.rewind(seconds);
-    if (!result.ok) return result;
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (
+      !this.current.capabilities.includes('rewind') ||
+      !this.sim ||
+      typeof this.sim.restoreCursor !== 'function'
+    )
+      return refusal('unsupported', 'Rewind is not supported by this runtime');
+    if (this.activeGesture) return refusal('busy', 'Finish the active gesture before undoing');
+    this.pruneGestures();
+    const entry = this.undoStack.at(-1);
+    if (!entry) return refusal('invalid-input', 'Nothing to undo');
+    const from = this.sim.cursor();
+    if (!from) return refusal('unsupported', 'Rewind storage is unavailable');
+    const restored = this.sim.restoreCursor(entry.before, { keepBound: true });
+    if (!restored.ok) return restored;
+    this.undoStack.pop();
+    this.redoStack.push({ kind: entry.kind, before: entry.before, redoTo: from });
+    this.timeControl = { ...this.timeControl, paused: true };
+    this.afterTimeTravel();
+    return success(undefined);
+  }
+  redoGesture(): Result<void> {
+    this.takeOver();
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (
+      !this.current.capabilities.includes('rewind') ||
+      !this.sim ||
+      typeof this.sim.restoreCursor !== 'function'
+    )
+      return refusal('unsupported', 'Rewind is not supported by this runtime');
+    if (this.activeGesture) return refusal('busy', 'Finish the active gesture before redoing');
+    this.pruneGestures();
+    const entry = this.redoStack.at(-1);
+    if (!entry) return refusal('invalid-input', 'Nothing to redo');
+    const restored = this.sim.restoreCursor(entry.redoTo, { keepBound: true });
+    if (!restored.ok) return restored;
+    this.redoStack.pop();
+    this.undoStack.push({ kind: entry.kind, before: entry.before, after: entry.redoTo });
+    this.timeControl = { ...this.timeControl, paused: true };
+    this.afterTimeTravel();
+    return success(undefined);
+  }
+  private afterTimeTravel(): void {
     this.timeEpoch++;
     this.objectiveResult = null;
     this.bodyStates = [];
@@ -2197,12 +2377,27 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       probe: null,
     });
     void this.pollBodies(performance.now());
+  }
+  rewind(seconds: number): Result<void> {
+    this.takeOver();
+    const ready = this.ready();
+    if (!ready.ok) return ready;
+    this.activeGesture = null;
+    const result = this.sim!.rewind(seconds);
+    if (!result.ok) return result;
+    this.redoStack.length = 0;
+    const current = this.sim!.cursor?.();
+    if (current) this.undoStack = this.undoStack.filter((entry) => compareCursors(entry.after, current) <= 0);
+    this.afterTimeTravel();
     return result;
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.activeGesture = null;
+    this.undoStack.length = 0;
+    this.redoStack.length = 0;
     cancelAnimationFrame(this.frameHandle);
     this.listeners.clear();
     this.progressListeners.clear();

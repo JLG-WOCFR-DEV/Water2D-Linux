@@ -39,7 +39,16 @@ import { MAX_DRAINS, MaterialSystem } from './MaterialSystem';
 import { GpuObjectives } from '../objectives/GpuObjectives';
 import { checkObjective, type ObjectiveSpec, type ObjectiveReading } from '../objectives/model';
 import { materialCode } from './materials';
-import { checkpointBefore, REWIND_TICKS, rewindPlan, TickJournal } from './rewind';
+import {
+  checkpointAdmissible,
+  checkpointBefore,
+  checkpointBeforeCursor,
+  compareCursors,
+  REWIND_JOURNAL_BUDGET,
+  rewindPlan,
+  TickJournal,
+  type TimelineCursor,
+} from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
 import { VorticityConfinement } from './VorticityConfinement';
@@ -473,7 +482,10 @@ export class ApicSim3d {
     points: Checkpoint[];
     journal: TickJournal<PhysicsCommand>;
     plan: { intervalTicks: number; slots: number; bytes: number };
-    head: number;
+    head: TimelineCursor;
+    bound: TimelineCursor | null;
+    onBranch?: () => void;
+    onPrune?: () => void;
   } | null = null;
   /** Diagnostic GPU timing: one compute pass per dispatch with timestamps (same results, slower encoding). */
   private profiler: {
@@ -2306,14 +2318,21 @@ export class ApicSim3d {
 
   /** Encodes exactly `quanta` fixed quanta. Submit this encoder before the next encodeQuanta (queue uploads). */
   encodeQuanta(encoder: GPUCommandEncoder, quanta: number): void {
-    if (this.history && !this.replaying && this.ticks < this.history.head && quanta > 0) {
-      // Replay is the only slow path: submit at command boundaries so queue uploads stay ordered.
-      this.replayTo(this.ticks + quanta);
-      return;
+    if (this.history && !this.replaying && quanta > 0) {
+      if (this.history.bound) {
+        // N4: resuming playback after an undo commits the cut rather than replaying undone commands.
+        this.truncateTo(this.history.bound);
+        this.history.onBranch?.();
+      } else if (this.ticks < this.history.head.tick) {
+        // Replay is the only slow path: submit at command boundaries so queue uploads stay ordered.
+        this.replayToCursor({ tick: this.ticks + quanta, nextSequence: this.history.journal.sequence });
+        return;
+      }
     }
     this.encodeBatch(encoder, quanta);
     if (quanta > 0 && this.history && !this.replaying) {
-      this.history.head = this.ticks;
+      this.history.head = { tick: this.ticks, nextSequence: this.history.journal.sequence };
+      this.replaySequence = this.history.journal.sequence;
       const latest = this.history.points.at(-1)!;
       if (this.ticks - latest.tick >= this.history.plan.intervalTicks) this.captureCheckpoint(encoder);
     }
@@ -3096,11 +3115,6 @@ export class ApicSim3d {
   ): Promise<Result<void>> {
     const spec = this.bodySpecs[slot];
     if (!spec) return refusal('invalid-input', 'Unknown body');
-    const epoch = this.mutationEpoch;
-    const current = (await this.readBodies()).find((body) => body.slot === slot);
-    if (epoch !== this.mutationEpoch || this.disposed)
-      return refusal('busy', 'Body command superseded by time travel');
-    if (!current) return refusal('invalid-input', 'Unknown body');
     if (change.remove) {
       const command: BodyMutation = {
         kind: 'body',
@@ -3114,6 +3128,11 @@ export class ApicSim3d {
       this.applyBody(command);
       return success(undefined);
     }
+    const epoch = this.mutationEpoch;
+    const current = (await this.readBodies()).find((body) => body.slot === slot);
+    if (epoch !== this.mutationEpoch || this.disposed)
+      return refusal('busy', 'Body command superseded by time travel');
+    if (!current) return refusal('invalid-input', 'Unknown body');
     let center = current.centerMetres,
       velocity = current.velocityMPerSecond;
     if (change.lift) {
@@ -3699,7 +3718,11 @@ export class ApicSim3d {
     ];
   }
   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
-  enableRewind(budget?: number): Result<void> {
+  enableRewind(
+    budget?: number,
+    journalBudget = REWIND_JOURNAL_BUDGET,
+    hooks?: { readonly onBranch?: () => void; readonly onPrune?: () => void },
+  ): Result<void> {
     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
     if (this.history) return success(undefined);
     const sources = this.rewindSources(),
@@ -3708,11 +3731,15 @@ export class ApicSim3d {
         budget,
       );
     if (!plan.ok) return plan;
+    this.replaySequence = 0;
     this.history = {
       points: [],
-      journal: new TickJournal<PhysicsCommand>(),
+      journal: new TickJournal<PhysicsCommand>(journalBudget),
       plan: plan.value,
-      head: this.ticks,
+      head: { tick: this.ticks, nextSequence: 0 },
+      bound: null,
+      onBranch: hooks?.onBranch,
+      onPrune: hooks?.onPrune,
     };
     const encoder = this.device.createCommandEncoder({ label: 'initial rewind checkpoint' });
     this.captureCheckpoint(encoder);
@@ -3722,26 +3749,72 @@ export class ApicSim3d {
   rewindInfo() {
     const h = this.history;
     return {
-      availableSeconds: h ? Math.min(REWIND_TICKS, this.ticks - h.points[0].tick) * this.quantumSeconds : 0,
+      availableSeconds: h ? Math.min(10, (this.ticks - h.points[0].tick) * this.quantumSeconds) : 0,
       gpuBytes: h ? (h.plan.bytes / h.plan.slots) * h.points.length : 0,
       gpuMaxBytes: h?.plan.bytes ?? 0,
       snapshotIntervalSeconds: (h?.plan.intervalTicks ?? 0) * this.quantumSeconds,
       journalBytes: h?.journal.bytes ?? 0,
     };
   }
+  /** N4: current position in the command timeline, or null when rewind storage is unavailable. */
+  cursor(): TimelineCursor | null {
+    const h = this.history;
+    if (!h) return null;
+    if (h.bound) return { ...h.bound };
+    return { tick: this.ticks, nextSequence: this.replaySequence };
+  }
+  /** N4: furthest recorded cursor in the active history (including redoable future). */
+  headCursor(): TimelineCursor | null {
+    return this.history ? { ...this.history.head } : null;
+  }
+  /** N4: true while paused at an undo cut with redoable future still retained. */
+  hasUndoBound(): boolean {
+    return Boolean(this.history?.bound);
+  }
+  /** N4: whether a cursor can currently be restored within the GPU ring and 10 s window. */
+  canRestoreCursor(cursor: TimelineCursor): boolean {
+    const h = this.history;
+    if (this.disposed || !h) return false;
+    if (
+      !Number.isSafeInteger(cursor.tick) ||
+      cursor.tick < 0 ||
+      !Number.isSafeInteger(cursor.nextSequence) ||
+      cursor.nextSequence < 0
+    )
+      return false;
+    if (compareCursors(cursor, h.head) > 0) return false;
+    if ((Math.max(this.ticks, h.head.tick) - cursor.tick) * this.quantumSeconds > 10 + 1e-9) return false;
+    return checkpointBeforeCursor(h.points, cursor) !== undefined;
+  }
+  /** N4: commits an active undo cut immediately (e.g. on voluntary playback resume). */
+  commitUndoBound(): void {
+    const h = this.history;
+    if (!h?.bound) return;
+    this.truncateTo(h.bound);
+    h.onBranch?.();
+  }
+  /** Diagnostic/test helper: forces one lossless checkpoint at the current `(tick, sequence)`. */
+  captureRewindCheckpoint(): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (!this.history) return refusal('budget', 'Rewind storage is unavailable');
+    const encoder = this.device.createCommandEncoder({ label: 'manual rewind checkpoint' });
+    this.captureCheckpoint(encoder);
+    this.device.queue.submit([encoder.finish()]);
+    return success(undefined);
+  }
   private captureCheckpoint(encoder: GPUCommandEncoder): void {
     const h = this.history!,
       sources = this.rewindSources();
-    const buffers =
-      h.points.length === h.plan.slots
-        ? h.points.shift()!.buffers
-        : sources.map((b) =>
-            this.device.createBuffer({
-              label: 'lossless rewind buffer',
-              size: b.size,
-              usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
-            }),
-          );
+    const evicted = h.points.length === h.plan.slots;
+    const buffers = evicted
+      ? h.points.shift()!.buffers
+      : sources.map((b) =>
+          this.device.createBuffer({
+            label: 'lossless rewind buffer',
+            size: b.size,
+            usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+          }),
+        );
     const profiler = this.profiler,
       index = profiler?.labels.length ?? 0;
     const timing = profiler && 2 * index + 2 <= profiler.capacity;
@@ -3775,21 +3848,39 @@ export class ApicSim3d {
       },
     });
     h.journal.prune(h.points[0].sequence);
+    if (evicted) h.onPrune?.();
+  }
+  private truncateTo(cursor: TimelineCursor): void {
+    const h = this.history!;
+    // Destroy checkpoints strictly after `cursor` (including same-tick checkpoints containing undone commands).
+    h.points
+      .filter((p) => !checkpointAdmissible(p, cursor))
+      .forEach((p) => p.buffers.forEach((b) => b.destroy()));
+    h.points = h.points.filter((p) => checkpointAdmissible(p, cursor));
+    h.journal.branchCursor(cursor);
+    h.head = { tick: cursor.tick, nextSequence: h.journal.sequence };
+    h.bound = null;
+    this.replaySequence = h.journal.sequence;
   }
   private record(command: PhysicsCommand): Result<void> {
     this.lastActivityTick = this.ticks; // every physical command is an action on the water, replayed or not (calm.ts)
     const h = this.history;
     if (!h || this.replaying) return success(undefined);
-    if (!h.journal.canAppend(command, this.ticks < h.head ? this.ticks : Infinity))
-      return refusal('budget', 'Rewind command journal is full');
-    if (this.ticks < h.head) {
-      // A new physical command branches the timeline; discarded GPU checkpoints are destroyed immediately.
-      h.points.filter((p) => p.tick > this.ticks).forEach((p) => p.buffers.forEach((b) => b.destroy()));
-      h.points = h.points.filter((p) => p.tick <= this.ticks);
-      h.journal.branch(this.ticks);
-      h.head = this.ticks;
+    const cut: TimelineCursor | null =
+      h.bound ?? (this.ticks < h.head.tick ? { tick: this.ticks, nextSequence: this.replaySequence } : null);
+    // Test journal capacity against the retained prefix BEFORE destroying the future (N4).
+    const fits = cut ? h.journal.canAppendBefore(command, cut) : h.journal.canAppend(command, Infinity);
+    if (!fits) return refusal('budget', 'Rewind command journal is full');
+    if (cut) {
+      this.truncateTo(cut);
+      h.onBranch?.();
     }
-    return h.journal.append(this.ticks, command);
+    const appended = h.journal.append(this.ticks, command);
+    if (appended.ok) {
+      this.replaySequence = h.journal.sequence;
+      h.head = { tick: this.ticks, nextSequence: h.journal.sequence };
+    }
+    return appended;
   }
   private applyCommand(command: PhysicsCommand): void {
     this.lastActivityTick = this.ticks; // replayed object commands do not pass through `record` (calm.ts)
@@ -3844,11 +3935,12 @@ export class ApicSim3d {
     if (!result.ok) throw new Error(`Rewind command ${command.kind}: ${result.detail}`);
   }
   private replaySequence = 0;
-  private replayTo(target: number): void {
+  private replayToCursor(target: TimelineCursor): void {
     const h = this.history!;
     this.replaying = true;
     try {
-      const commands = h.journal.after(this.replaySequence, Math.min(target, h.head));
+      const limit = compareCursors(target, h.head) <= 0 ? target : h.head;
+      const commands = h.journal.between(this.replaySequence, limit);
       const advance = (end: number) => {
         while (this.ticks < end) {
           const encoder = this.device.createCommandEncoder({ label: 'rewind replay' });
@@ -3861,30 +3953,21 @@ export class ApicSim3d {
         this.applyCommand(entry.value);
         this.replaySequence = entry.sequence + 1;
       }
-      advance(target);
+      advance(target.tick);
     } finally {
       this.replaying = false;
     }
-    if (target > h.head) {
-      h.head = target;
-      if (target - h.points.at(-1)!.tick >= h.plan.intervalTicks) {
+    if (target.tick > h.head.tick) {
+      h.head = { tick: target.tick, nextSequence: h.journal.sequence };
+      this.replaySequence = h.journal.sequence;
+      if (target.tick - h.points.at(-1)!.tick >= h.plan.intervalTicks) {
         const encoder = this.device.createCommandEncoder({ label: 'rewind resumed checkpoint' });
         this.captureCheckpoint(encoder);
         this.device.queue.submit([encoder.finish()]);
       }
     }
   }
-  /** Restores the latest predecessor, then replays accepted commands to the nearest completed tick. */
-  rewind(seconds: number): Result<void> {
-    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
-    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 10)
-      return refusal('invalid-input', 'Rewind must be within 0–10 seconds');
-    if (!this.history) return refusal('budget', 'Rewind storage is unavailable');
-    const target = this.ticks - Math.round(seconds / this.quantumSeconds),
-      h = this.history,
-      point = checkpointBefore(h.points, target);
-    if (!point) return refusal('invalid-input', 'Requested time precedes available rewind history');
-    if (seconds === 0) return success(undefined);
+  private restoreFromPoint(point: Checkpoint, target: TimelineCursor): void {
     this.mutationEpoch++;
     this.restoreControls(point.state.control);
     this.ticks = point.tick;
@@ -3898,9 +3981,41 @@ export class ApicSim3d {
     this.materials.gather(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.replaySequence = point.sequence;
-    this.replayTo(target);
+    this.replayToCursor(target);
     this.materials.drainEvents();
     this.rebuildSurface();
+  }
+  /** N4: restores the exact `(tick, nextSequence)` state; keeps an active playback bound when behind head. */
+  restoreCursor(cursor: TimelineCursor, options?: { readonly keepBound?: boolean }): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (!this.history) return refusal('budget', 'Rewind storage is unavailable');
+    if (!this.canRestoreCursor(cursor))
+      return refusal('invalid-input', 'Requested cursor is outside available rewind history');
+    const h = this.history,
+      point = checkpointBeforeCursor(h.points, cursor)!;
+    this.restoreFromPoint(point, cursor);
+    const keepBound = options?.keepBound ?? true;
+    h.bound = keepBound && compareCursors(cursor, h.head) < 0 ? { ...cursor } : null;
+    return success(undefined);
+  }
+  /** Restores the latest predecessor, then replays accepted commands to the nearest completed tick (inclusive). */
+  rewind(seconds: number): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 10)
+      return refusal('invalid-input', 'Rewind must be within 0–10 seconds');
+    if (!this.history) return refusal('budget', 'Rewind storage is unavailable');
+    if (seconds === 0) return success(undefined);
+    const h = this.history;
+    if (h.bound) {
+      // Manual time-bar rewind after an undo commits the undo cut so undone commands cannot resurrect.
+      this.truncateTo(h.bound);
+      h.onBranch?.();
+    }
+    const target = this.ticks - Math.round(seconds / this.quantumSeconds),
+      point = checkpointBefore(h.points, target);
+    if (!point) return refusal('invalid-input', 'Requested time precedes available rewind history');
+    this.restoreFromPoint(point, { tick: target, nextSequence: h.journal.sequence });
+    h.bound = null;
     return success(undefined);
   }
 
