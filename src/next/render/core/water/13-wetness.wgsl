@@ -25,10 +25,146 @@ fn wetSurfacePoint(visual: u32, dir: vec3f) -> vec3f {
   }
   return dir * hi;
 }
+// ---------- R13: the panes stay wet where the water has been (presentation only, simulated time) ----------
+// After the water level falls (a wave, a sloshing tank, a draining fountain) real glass is not clean: it holds beads of
+// water and the larger ones run down, leaving a trail, until they evaporate. Each of the four side panes carries a map of
+// how recently water touched its inner face (GLASS_U x GLASS_V texels over the pane, after the objects' maps in wetMap):
+// 1 where water stands against it now, decaying with e-folding GLASS_DRY_SECONDS once it has gone, so that
+// -GLASS_DRY_SECONDS * ln(film) is the time since the water left. The beads themselves are procedural, at shading.
+const GLASS_U = 96u;
+const GLASS_V = 64u;
+const GLASS_DRY_SECONDS = 18.0; // s: beads on a vertical pane thin out over tens of seconds (visual choice)
+const GLASS_BASE = 8u * WET_LON * WET_LAT;
+fn wetGlassOn() -> bool { return fract(F.calmLevel.w * 0.5) >= 0.5 && !bowl() && !diorama(); }
+// Pane p (0: -x, 1: +x, 2: -z, 3: +z): a point on its inner face at (u, v) in [0, 1]^2 (u along x or z, v up).
+fn glassPoint(pane: u32, uv: vec2f) -> vec3f {
+  let lo = F.tankMin.xyz;
+  let hi = F.tankMax.xyz;
+  let y = mix(lo.y, hi.y, uv.y);
+  if (pane < 2u) { return vec3f(select(lo.x, hi.x, pane == 1u), y, mix(lo.z, hi.z, uv.x)); }
+  return vec3f(mix(lo.x, hi.x, uv.x), y, select(lo.z, hi.z, pane == 3u));
+}
+fn updateGlassFilm(index: u32) {
+  if (index >= 4u * GLASS_U * GLASS_V) { return; }
+  let at = GLASS_BASE + index;
+  let dt = F.diffuse.x;
+  if (!wetGlassOn()) { wetMap[at] = 0.0; return; }
+  if (dt <= 0.0) { return; }
+  let pane = index / (GLASS_U * GLASS_V);
+  let texel = index % (GLASS_U * GLASS_V);
+  let uv = (vec2f(f32(texel % GLASS_U), f32(texel / GLASS_U)) + 0.5) / vec2f(f32(GLASS_U), f32(GLASS_V));
+  let p = glassPoint(pane, uv);
+  // Half a voxel in from the glass, the same reading as the camera's front-pane test (wetAtGlass).
+  let inward = select(select(vec3f(0.0, 0.0, -1.0), vec3f(0.0, 0.0, 1.0), pane == 2u), select(vec3f(-1.0, 0.0, 0.0), vec3f(1.0, 0.0, 0.0), pane == 0u), pane < 2u);
+  let touched = wet(p + inward * 0.5 * F.volumeMin.w);
+  wetMap[at] = select(wetMap[at] * exp(-dt / GLASS_DRY_SECONDS), 1.0, touched);
+}
+fn glassFilm(pane: u32, uv: vec2f) -> f32 {
+  let x = clamp(uv.x * f32(GLASS_U) - 0.5, 0.0, f32(GLASS_U - 1u));
+  let y = clamp(uv.y * f32(GLASS_V) - 0.5, 0.0, f32(GLASS_V - 1u));
+  let x0 = u32(floor(x)); let x1 = min(x0 + 1u, GLASS_U - 1u);
+  let y0 = u32(floor(y)); let y1 = min(y0 + 1u, GLASS_V - 1u);
+  let base = GLASS_BASE + pane * GLASS_U * GLASS_V;
+  let a = mix(wetMapRead[base + y0 * GLASS_U + x0], wetMapRead[base + y0 * GLASS_U + x1], fract(x));
+  let c = mix(wetMapRead[base + y1 * GLASS_U + x0], wetMapRead[base + y1 * GLASS_U + x1], fract(x));
+  return mix(a, c, fract(y));
+}
+fn glassHash(c: vec2f) -> vec4f {
+  let q = vec4f(dot(c, vec2f(127.1, 311.7)), dot(c, vec2f(269.5, 183.3)), dot(c, vec2f(419.2, 371.9)), dot(c, vec2f(53.7, 97.1)));
+  return fract(sin(q) * 43758.5453);
+}
+// What the beads do to a ray crossing the pane: xy = tilt of the water surface the ray leaves through (pane units,
+// horizontal and up; 0 off any bead), z = how strongly the bead's rim darkens it (total internal reflection), w = coverage.
+struct GlassBeads { tilt: vec2f, rim: f32, cover: f32 }
+const BEAD_CELL = 0.0045;      // m between bead sites
+const DRIP_COLUMN = 0.009;     // m between drip lanes
+const DRIP_SPEED = 0.018;      // m/s, a large bead running down clean glass
+fn glassBeads(pane: u32, uv: vec2f, size: vec2f) -> GlassBeads {
+  var out = GlassBeads(vec2f(0.0), 0.0, 0.0);
+  let film = glassFilm(pane, uv);
+  if (film < 0.02 || film > 0.995) { return out; }
+  let age = -GLASS_DRY_SECONDS * log(film);
+  let metres = uv * size;
+  // Static beads: one jittered site per cell, present with a probability and a size that fall as the film dries.
+  let cell = floor(metres / BEAD_CELL);
+  for (var j = -1; j <= 1; j++) {
+    for (var i = -1; i <= 1; i++) {
+      let c = cell + vec2f(f32(i), f32(j));
+      let h = glassHash(c + f32(pane) * 97.0);
+      if (h.x > 0.7 * sqrt(film)) { continue; }
+      let r = BEAD_CELL * (0.18 + 0.32 * h.y) * (0.55 + 0.45 * film);
+      let centre = (c + 0.2 + 0.6 * h.zw) * BEAD_CELL;
+      let d = (metres - centre) / r;
+      let l = dot(d, d);
+      if (l < 1.0) {
+        out.tilt = d;
+        out.rim = smoothstep(0.78, 1.0, l);
+        out.cover = 1.0;
+      }
+    }
+  }
+  // Running drops: some lanes carry one drop that set off when the water left its start, and runs down at constant
+  // speed leaving a thin trail; it vanishes where it meets standing water (the film is 1 there) or the drying front.
+  let lane = floor(metres.x / DRIP_COLUMN);
+  let g = glassHash(vec2f(lane, 17.0 + f32(pane)));
+  if (g.x < 0.35) {
+    let x = (lane + 0.3 + 0.4 * g.y) * DRIP_COLUMN;
+    let startV = clamp(uv.y + 0.02 + 0.25 * g.z, 0.0, 1.0);
+    let startFilm = glassFilm(pane, vec2f(uv.x, startV));
+    if (startFilm > 0.02 && startFilm < 0.995) {
+      let run = -GLASS_DRY_SECONDS * log(startFilm);
+      let headY = startV * size.y - DRIP_SPEED * (0.6 + 0.8 * g.w) * max(run - 0.4, 0.0);
+      let r = 0.0018 + 0.0012 * g.w;
+      let dx = (metres.x - x) / r;
+      let dy = (metres.y - headY) / (1.4 * r);
+      if (dx * dx + dy * dy < 1.0) {
+        let d = vec2f(dx, dy);
+        out.tilt = d; out.rim = smoothstep(0.78, 1.0, dot(d, d)); out.cover = 1.0;
+      } else if (metres.y > headY && metres.y < startV * size.y && abs(dx) < 0.45) {
+        // The trail: a flat water ribbon, a faint lens across its width.
+        out.tilt = vec2f(dx * 0.35, 0.0); out.rim = 0.0; out.cover = max(out.cover, 0.5);
+      }
+    }
+  }
+  return out;
+}
+// R13 on the camera's front pane: the ray leaves the glass through a bead of water when there is one there.
+fn wetGlassEntry(entry: Entry, point: vec3f, flat: vec3f) -> Entry {
+  var e = entry;
+  if (!wetGlassOn() || abs(flat.y) > 0.5) { return e; }
+  let lo = F.tankMin.xyz; let hi = F.tankMax.xyz;
+  var pane = 0u; var uv = vec2f(0.0); var size = vec2f(0.0); var tangent = vec3f(0.0);
+  let v = (point.y - lo.y) / (hi.y - lo.y);
+  if (abs(flat.x) > 0.5) {
+    pane = select(0u, 1u, flat.x > 0.0); uv = vec2f((point.z - lo.z) / (hi.z - lo.z), v);
+    size = vec2f(hi.z - lo.z, hi.y - lo.y); tangent = vec3f(0.0, 0.0, 1.0);
+  } else {
+    pane = select(2u, 3u, flat.z > 0.0); uv = vec2f((point.x - lo.x) / (hi.x - lo.x), v);
+    size = vec2f(hi.x - lo.x, hi.y - lo.y); tangent = vec3f(1.0, 0.0, 0.0);
+  }
+  if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { return e; }
+  let beads = glassBeads(pane, uv, size);
+  if (beads.cover <= 0.0) { return e; }
+  // The bead's free surface, facing into the tank: a spherical cap of moderate contact angle.
+  let slope = beads.tilt * 0.75;
+  let inward = -flat;
+  let n = normalize(inward * sqrt(max(1.0 - dot(slope, slope), 0.05)) + tangent * slope.x + vec3f(0.0, 1.0, 0.0) * slope.y);
+  // Snell across the flat glass-water face (the same tangential component as the ray already in air), then out through
+  // the curved water-air face.
+  let inBead = refract(e.direction, -inward, 1.0 / WATER_IOR);
+  let out = refract(inBead, -n, WATER_IOR);
+  // What the camera sees back off the bead's inner face: the room, reflected (total internal reflection at the rim).
+  let f = select(1.0, dielectricFresnel(abs(dot(inBead, n)), WATER_IOR, 1.0), dot(out, out) > 1e-6);
+  let highlight = e.weight * 0.6 * f * environmentRadiance(reflect(e.direction, n));
+  if (dot(out, out) > 1e-6) { e.direction = normalize(mix(e.direction, out, beads.cover)); }
+  e.colour += highlight;
+  e.weight *= (1.0 - 0.6 * f) * (1.0 - 0.35 * beads.rim * beads.cover);
+  return e;
+}
 @compute @workgroup_size(64)
 fn updateWetness(@builtin(global_invocation_id) id: vec3u) {
   let texels = WET_LON * WET_LAT;
-  if (id.x >= 8u * texels) { return; }
+  if (id.x >= 8u * texels) { updateGlassFilm(id.x - 8u * texels); return; }
   let i = id.x / texels;
   let texel = id.x % texels;
   let dt = F.diffuse.x;

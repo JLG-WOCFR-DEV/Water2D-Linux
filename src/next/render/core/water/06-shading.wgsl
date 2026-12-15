@@ -1410,6 +1410,7 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
     entry.colour = mix(entry.colour, vec3f(0.018, 0.022, 0.026), mark);
     entry.weight *= 1.0 - mark;
     entry.origin = pane.origin; entry.direction = pane.direction; entry.inWater = water; entry.traced = pane.reflectance < 1.0;
+    if (!water && entry.traced) { entry = wetGlassEntry(entry, point, flat); }
     return entry;
   }
   if (flat.y > 0.5) {

@@ -67,7 +67,8 @@ struct Frame {
   levelScales: array<vec4f, 2>,  // per scale: x of its ticks (tank frame, m), label side (+1 towards +x, -1 towards -x); two per vec4
   calmLevel: vec4f,              // O3: x = share of the surface drawn at the solver's column heights (0 live, 1 calm water),
                                  // y = foam decay time (s): 2.5 fresh water, 3.9 sea water (08-splashes foamLife),
-                                 // z = R8 anisotropic surface max ratio (0 = off / isotropic baseline, e.g. 2.5 = Yu & Turk)
+                                 // z = R8 anisotropic surface max ratio (0 = off / isotropic baseline, e.g. 2.5 = Yu & Turk),
+                                 // w = bench flags: 1 = R13 wet glass film on the side panes (13-wetness), 2 = R12 air pockets (08-splashes)
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

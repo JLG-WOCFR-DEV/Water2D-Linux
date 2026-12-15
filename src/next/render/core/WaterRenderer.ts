@@ -88,6 +88,8 @@ const FRAME_FLOATS =
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
+const WET_OBJECT_TEXELS = 8 * 32 * 16; // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
+const WET_MAP_TEXELS = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
 const MARGIN_VOXELS = 2;
 /** Bubble pops reported per frame at most (water/*.wgsl POP_CAPACITY). */
 const POP_CAPACITY = 64;
@@ -273,6 +275,11 @@ export class WaterRenderer {
   anisotropicSurface = false;
   /** R8 maximum principal-axis anisotropy ratio (e.g. 2.5:1). */
   anisotropicMaxRatio = 2.5;
+  private wetGlassShown = false;
+  /** R12 bench switch: enclosed air pockets in moving water break up into bubbles (08-splashes.wgsl). */
+  airPockets = false;
+  /** R13 bench switch: beads and running drops left on the side panes after the water falls (13-wetness.wgsl). */
+  wetGlass = false;
   /** Toggle bloom post-processing live from the graphics menu. */
   bloom = true;
   /**
@@ -480,7 +487,7 @@ export class WaterRenderer {
     }); // COPY_SRC: scripts/wave-bench.mjs
     this.wetMap = device.createBuffer({
       label: 'water object wet maps',
-      size: 8 * 32 * 16 * 4, // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
+      size: WET_MAP_TEXELS * 4, // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT, then 4 panes x GLASS_U x GLASS_V
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.diffuseLive = device.createBuffer({
@@ -1175,7 +1182,7 @@ export class WaterRenderer {
         this.calmLevel,
         this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS,
         this.anisotropicSurface ? Math.max(1, this.anisotropicMaxRatio) : 0,
-        0,
+        (this.wetGlass ? 1 : 0) + (this.airPockets ? 2 : 0),
       ],
       viewAt + 20,
     );
@@ -1612,19 +1619,19 @@ export class WaterRenderer {
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
-    if (this.anisotropicSurface) {
-      compute.setPipeline(this.pipelines.anisoSplat);
-      compute.setBindGroup(
-        0,
-        group(this.pipelines.anisoSplat, [
-          [0, { buffer: this.frame }],
-          [1, { buffer: particles.buffer }],
-          [2, { buffer: volume.accumulator }],
-          [65, { buffer: volume.anisoAcc }],
-        ]),
-      );
-      compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
-    }
+      if (this.anisotropicSurface) {
+        compute.setPipeline(this.pipelines.anisoSplat);
+        compute.setBindGroup(
+          0,
+          group(this.pipelines.anisoSplat, [
+            [0, { buffer: this.frame }],
+            [1, { buffer: particles.buffer }],
+            [2, { buffer: volume.accumulator }],
+            [65, { buffer: volume.anisoAcc }],
+          ]),
+        );
+        compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+      }
     }
     if (this.materials) {
       compute.setPipeline(this.pipelines.oil);
@@ -1655,19 +1662,19 @@ export class WaterRenderer {
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
-    if (this.anisotropicSurface) {
-      compute.setPipeline(this.pipelines.anisoSplat);
-      compute.setBindGroup(
-        0,
-        group(this.pipelines.anisoSplat, [
-          [0, { buffer: this.frame }],
-          [1, { buffer: particles.buffer }],
-          [2, { buffer: volume.accumulator }],
-          [65, { buffer: volume.anisoAcc }],
-        ]),
-      );
-      compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
-    }
+      if (this.anisotropicSurface) {
+        compute.setPipeline(this.pipelines.anisoSplat);
+        compute.setBindGroup(
+          0,
+          group(this.pipelines.anisoSplat, [
+            [0, { buffer: this.frame }],
+            [1, { buffer: particles.buffer }],
+            [2, { buffer: volume.accumulator }],
+            [65, { buffer: volume.anisoAcc }],
+          ]),
+        );
+        compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+      }
       // Splashes off: the ring is neither moved nor listed (emitDiffuse above still feeds the ripples).
       if (this.splashes) {
         compute.setPipeline(this.pipelines.update);
@@ -1687,22 +1694,26 @@ export class WaterRenderer {
         );
         compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
       }
-      if (bodies && this.drawBodies) {
-        // Lot 3: the objects' wet maps, at simulated time like the splashes.
+      if ((bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
+        // Lot 3: the objects' wet maps, at simulated time like the splashes; R13: the panes' film after them.
         compute.setPipeline(this.pipelines.wetness);
         compute.setBindGroup(
           0,
           group(this.pipelines.wetness, [
             [0, { buffer: this.frame }],
             [4, volume.texture.createView()],
-            [8, { buffer: bodies.buffer }],
+            [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
             [9, this.shapes.distance.createView()],
             [11, this.clampSampler],
-            [16, { buffer: bodies.poses }],
+            [16, { buffer: bodies?.poses ?? this.emptyPoses }],
             [54, { buffer: this.wetMap }],
           ]),
         );
-        compute.dispatchWorkgroups((8 * 32 * 16) / 64);
+        // Once the switch goes off, one more pass zeroes the panes' film.
+        compute.dispatchWorkgroups(
+          Math.ceil((this.wetGlass || this.wetGlassShown ? WET_MAP_TEXELS : WET_OBJECT_TEXELS) / 64),
+        );
+        this.wetGlassShown = this.wetGlass;
       }
     }
     if (substeps.count > 0) {

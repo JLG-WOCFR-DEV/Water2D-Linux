@@ -34,6 +34,7 @@
 - **Vague 1 (quick wins + socle)** : **R0** (banc 12 séquences) + **R6** (fix `buildOilColumns`, Opus) en parallèle de **R7** (tension superficielle, Neon).
 - **Vague 2 (les 2 plus gros gains visuels)** : **R8** (noyaux anisotropes, Opus + Neon) + **R9** (TAA par vitesse fluide, Opus) + **R10** (glissement partiel aux parois, Neon).
 - **Vague 3 (phénomènes fins & finition)** : **R11** (lames fines niveaux A/B) + **R12** (poches d'air GPU → bulles/écume) + **R13** (ménisque + film sur vitres).
+  Fait le 15 décembre ([journal](journal/vague3-realisme-2026-12.md)) : R11-A essayé puis retiré (la lame se déchire faute de particules, pas au rendu) ; R12 (`airPockets`) et le film des vitres de R13 (`wetGlass`) en interrupteurs de banc ; ménisque dynamique et R11-B non faits.
 - **Vague 4 (verdict & qualification)** : **R14** (calibration face à des vidéos réelles d'aquarium, passe complète Apple M4 / Metal, mise à jour artefact).
 
 ---

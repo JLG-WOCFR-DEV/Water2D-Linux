@@ -72,6 +72,41 @@ fn foamLife(u: f32) -> f32 { let tau = foamDecaySeconds(); return min(-tau * log
 // full, and the rate per second per particle (visual choices).
 const EDDY_CURL = vec2f(12.0, 30.0);
 const EDDY_RATE = 0.6;
+// R12 air pockets (bench switch, F.calmLevel.w bit 2).
+const POCKET_SPEED = 0.35;    // m/s: below it no pocket is looked for (calm water, slow sloshing)
+const POCKET_SAMPLING = 4.0;  // one particle in this many tests a frame
+const POCKET_REACH = 4;       // voxels: water must close the pocket within this distance on every side but
+const POCKET_OPEN_SIDES = 1;  // this many (the tube under a roller is open at its ends)
+const POCKET_RATE = 6.0;      // bubble bursts per second for a particle beside a pocket (visual tuning)
+fn airPocketsOn() -> bool { return fract(F.calmLevel.w * 0.25) >= 0.5; }
+fn closedPocket(p: vec3f) -> vec4f {
+  let h = F.volumeMin.w;
+  for (var a = 0; a < 6; a++) {
+    let axis = pocketAxis(a);
+    let q = p + axis * h;
+    if (density(q) >= 0.5) { continue; }
+    var open = 0;
+    var dryNeighbour = false;
+    for (var b = 0; b < 6 && open <= POCKET_OPEN_SIDES; b++) {
+      let d = pocketAxis(b);
+      var found = false;
+      for (var k = 1; k <= POCKET_REACH; k++) {
+        let wetHere = density(q + d * f32(k) * h) >= 0.5;
+        if (k == 1 && !wetHere) { dryNeighbour = true; }
+        if (wetHere) { found = true; break; }
+      }
+      if (!found) { open++; }
+    }
+    if (open <= POCKET_OPEN_SIDES && dryNeighbour) { return vec4f(q, 1.0); }
+  }
+  return vec4f(p, 0.0);
+}
+fn pocketAxis(a: i32) -> vec3f {
+  let s = select(-1.0, 1.0, (a & 1) == 1);
+  if (a < 2) { return vec3f(s, 0.0, 0.0); }
+  if (a < 4) { return vec3f(0.0, s, 0.0); }
+  return vec3f(0.0, 0.0, s);
+}
 fn flowCurl(p: vec3f) -> f32 {
   let h = F.volumeMin.w;
   let dx = (fluidVelocity(p + vec3f(h, 0.0, 0.0)) - fluidVelocity(p - vec3f(h, 0.0, 0.0))) / (2.0 * h);
@@ -105,6 +140,24 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
       let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
       let jitter = vec3f(hash1(seed + 8u), hash1(seed + 9u), hash1(seed + 10u)) - 0.5;
       diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, 1.0 + 1.5 * hash1(seed + 11u)), vec4f(fluidVelocity(p), 2.0));
+    }
+  }
+  // R12: an air pocket the moving water has closed over (under a plunging roller, behind a splash falling back) breaks
+  // up into bubbles where it is, instead of standing as a clean hole in the water. A dry voxel next to the particle is a
+  // pocket when water closes it within POCKET_REACH voxels in all six directions and a neighbour of it is dry too (a
+  // single dry voxel is the splat's noise: 72 to 79 % of the one-cell pockets in N3.3). Moving water only, so calm water
+  // keeps none; one particle in POCKET_SAMPLING tests a frame.
+  if (airPocketsOn() && rho > 0.5 && speed > POCKET_SPEED && hash1(seed + 30u) * POCKET_SAMPLING < 1.0) {
+    let pocket = closedPocket(p);
+    if (pocket.w > 0.0 && hash1(seed + 31u) < POCKET_RATE * POCKET_SAMPLING * perCell * dt) {
+      let count = 1u + u32(3.0 * hash1(seed + 32u));
+      let first = atomicAdd(&diffuseCursor, count);
+      let flow = fluidVelocity(pocket.xyz);
+      for (var k = 0u; k < count; k++) {
+        let s = seed + 40u + 8u * k;
+        let jitter = vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5;
+        diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(pocket.xyz + jitter * 1.6 * F.volumeMin.w, 0.8 + 2.2 * hash1(s + 4u)), vec4f(flow * (0.6 + 0.4 * hash1(s + 5u)), 2.0));
+      }
     }
   }
   // Mist: a drop flying fast through the air.
