@@ -265,6 +265,8 @@ export class WaterRenderer {
   toneMapping: 'agx' | 'aces' = 'agx';
   /** G7 temporal antialiasing; off for captures and comparisons. */
   taa = true;
+  /** R9: back-advect water pixels by local fluid velocity in TAA + medium/depth rejection. */
+  fluidVelocityTaa = true;
   /** Toggle bloom post-processing live from the graphics menu. */
   bloom = true;
   /**
@@ -2013,12 +2015,22 @@ export class WaterRenderer {
         viewProj = multiply(camera.proj, view);
       const eye = transformPoint(invert(toRoom), camera.eye),
         weight = taa.valid ? TAA_BLEND : 0;
-      const data = new Float32Array(44);
+      const data = new Float32Array(52);
       data.set(taa.prevViewProj, 0);
       data.set(invert(viewProj), 16);
       data.set([...eye, weight], 32);
       data.set([1 / width, 1 / height, width, height], 36);
       data.set([sceneWidth, sceneHeight, ...jitter!], 40);
+      data.set([...volume.min, this.stepSeconds], 44);
+      data.set(
+        [
+          volume.dims[0] * volume.voxel,
+          volume.dims[1] * volume.voxel,
+          volume.dims[2] * volume.voxel,
+          this.fluidVelocityTaa ? 1 : 0,
+        ],
+        48,
+      );
       this.device.queue.writeBuffer(taa.uniform, 0, data);
       const [previous, next] =
         taa.index % 2 === 0 ? [taa.history[0], taa.history[1]] : [taa.history[1], taa.history[0]];
@@ -2038,6 +2050,7 @@ export class WaterRenderer {
           [2, this.clampSampler],
           [3, previous.createView()],
           [4, depth.createView()],
+          [5, volume.texture.createView()],
         ]),
       );
       pass.draw(3);
@@ -2258,7 +2271,7 @@ export class WaterRenderer {
       height,
       uniform: this.device.createBuffer({
         label: 'taa uniform',
-        size: 176,
+        size: 208,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       }),
     };

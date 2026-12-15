@@ -1246,7 +1246,8 @@ export class ApicSim3d {
       );
       f.set(this.shapes ? [this.shapes.n, this.shapes.count, this.shapes.extent, 1] : [1, 1, 1, 0], 28);
       f.set(this.liveWallVel, 32);
-      f.set([1, 1, 0, 0], 36); // O3: live water; a calming batch copies its own factors in before each quantum
+      const wallSlip = Math.min(1, Math.max(0, this.tier.wallSlipFactor ?? 0));
+      f.set([1, 1, 0, wallSlip], 36); // O3: live water; R10: wallSlipFactor in calm.w
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -2510,7 +2511,8 @@ export class ApicSim3d {
     if (calming) {
       if (quanta > MAX_CALM_QUANTA) throw new Error('Calm batch exceeds 8192 quanta');
       const data = new Float32Array(quanta * 4);
-      calm.forEach((factors, q) => data.set([factors.keep, factors.flipScale, factors.amount, 0], q * 4));
+      const wallSlip = Math.min(1, Math.max(0, this.tier.wallSlipFactor ?? 0));
+      calm.forEach((factors, q) => data.set([factors.keep, factors.flipScale, factors.amount, wallSlip], q * 4));
       this.device.queue.writeBuffer(this.calmUpload, 0, data);
     }
     this.calmNow = calm[quanta - 1];

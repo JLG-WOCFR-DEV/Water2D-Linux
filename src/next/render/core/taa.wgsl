@@ -12,6 +12,8 @@ struct Taa {
   eye: vec4f,            // current eye xyz, blend weight (0 resets the history)
   texel: vec4f,          // display: 1/width, 1/height, width, height
   source: vec4f,         // scene: width, height, this frame's jitter in scene pixels (x right, y up)
+  volumeOrigin: vec4f,   // R9: fluid volume min xyz (m), simulated dt this frame (s; 0 when paused)
+  volumeExtent: vec4f,   // R9: fluid volume size xyz (m), fluid-velocity TAA enabled (1/0)
 }
 @group(0) @binding(0) var<uniform> T: Taa;
 @group(0) @binding(1) var current: texture_2d<f32>;
@@ -19,8 +21,14 @@ struct Taa {
 @group(0) @binding(3) var history: texture_2d<f32>;
 // Distance from the eye to the first opaque hit (x) and to the first water (y), 1e6 for none (water/*.wgsl CompositeOut).
 @group(0) @binding(4) var sceneDepth: texture_2d<f32>;
+// R9: density + fluid velocity (m/s in .gba) from 01-density.wgsl for motion-compensated water reprojection.
+@group(0) @binding(5) var volume: texture_3d<f32>;
 // The point a pixel shows: the water when it comes first, so that its surface and the foam on it reproject with it.
-fn shownDepth(pixel: vec2i) -> f32 { let d = textureLoad(sceneDepth, pixel, 0).xy; return min(d.x, d.y); }
+fn shownDepth(pixel: vec2i) -> vec2f {
+  let d = textureLoad(sceneDepth, pixel, 0).xy;
+  let isWater = select(0.0, 1.0, d.y < d.x && d.y < 1e5);
+  return vec2f(min(d.x, d.y), isWater);
+}
 
 struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
 @vertex
@@ -30,7 +38,7 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> VsOut {
   return VsOut(vec4f(p, 0.0, 1.0), vec2f(0.5 * p.x + 0.5, 0.5 - 0.5 * p.y));
 }
 
-struct Current { colour: vec3f, lo: vec3f, hi: vec3f, depth: f32, confidence: f32 }
+struct Current { colour: vec3f, lo: vec3f, hi: vec3f, depth: f32, isWater: bool, confidence: f32 }
 
 // Same size: the pixel itself and its 3×3 range, as before F1.
 fn currentAtPixel(pixel: vec2i) -> Current {
@@ -40,7 +48,8 @@ fn currentAtPixel(pixel: vec2i) -> Current {
     let c = textureLoad(current, clamp(pixel + vec2i(dx, dy), vec2i(0), vec2i(T.texel.zw) - 1), 0).rgb;
     lo = min(lo, c); hi = max(hi, c);
   } }
-  return Current(colour, lo, hi, shownDepth(pixel), 1.0);
+  let sd = shownDepth(pixel);
+  return Current(colour, lo, hi, sd.x, sd.y > 0.5, 1.0);
 }
 
 // Smaller scene: scene pixel i was traced at i + 0.5 + (jx, -jy) in unjittered scene pixels (y down), see writeFrame.
@@ -64,7 +73,8 @@ fn currentUpsampled(uv: vec2f) -> Current {
   // (Salvi, "An excursion in temporal supersampling", GDC 2016) inside the range, γ = 1.
   let mean = m1 / 9.0;
   let sigma = sqrt(max(m2 / 9.0 - mean * mean, vec3f(0.0)));
-  return Current(sum / max(total, 1e-6), max(lo, mean - sigma), min(hi, mean + sigma), shownDepth(nearest), confidence);
+  let sd = shownDepth(nearest);
+  return Current(sum / max(total, 1e-6), max(lo, mean - sigma), min(hi, mean + sigma), sd.x, sd.y > 0.5, confidence);
 }
 
 @fragment
@@ -72,23 +82,57 @@ fn taaFs(in: VsOut) -> @location(0) vec4f {
   let upsampling = any(T.source.xy != T.texel.zw);
   var now: Current;
   if (upsampling) { now = currentUpsampled(in.uv); } else { now = currentAtPixel(vec2i(in.position.xy)); }
-  if (T.eye.w <= 0.0) { return vec4f(now.colour, 1.0); }
-  // World point of this pixel's opaque hit, from the unjittered camera.
+  let curDepth = min(now.depth, 50.0);
+  // R9: encode signed depth in history.a (< 0 water, > 0 opaque) for zero-cost medium & depth rejection.
+  let outAlpha = curDepth * select(1.0, -1.0, now.isWater);
+  if (T.eye.w <= 0.0) { return vec4f(now.colour, outAlpha); }
+  // World point of this pixel's shown hit, from the unjittered camera.
   let ndc = vec2f(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0);
   let farWorld = T.invViewProj * vec4f(ndc, 1.0, 1.0);
   let direction = normalize(farWorld.xyz / farWorld.w - T.eye.xyz);
-  let world = T.eye.xyz + direction * min(now.depth, 50.0);
-  let prev = T.prevViewProj * vec4f(world, 1.0);
-  if (prev.w <= 1e-6) { return vec4f(now.colour, 1.0); }
+  let world = T.eye.xyz + direction * curDepth;
+
+  // R9: back-advect water hits by local fluid velocity (volume.gba, m/s) over simulated dt (0 when paused).
+  var prevWorld = world;
+  var blend = T.eye.w;
+  let useFluid = T.volumeExtent.w > 0.5;
+  if (useFluid && now.isWater && T.volumeOrigin.w > 1e-6) {
+    let uvw = (world - T.volumeOrigin.xyz) / max(T.volumeExtent.xyz, vec3f(1e-4));
+    let inVol = all(uvw >= vec3f(0.0)) && all(uvw <= vec3f(1.0));
+    let vel = select(vec3f(0.0), textureSampleLevel(volume, linearClamp, uvw, 0.0).gba, inVol);
+    let dtSim = min(T.volumeOrigin.w, 0.05);
+    prevWorld = world - vel * dtSim;
+    let speed = length(vel);
+    // Calm water keeps full history (0.85); waves / jets smoothly shed history down to 0.10 to prevent ghosting.
+    blend = mix(T.eye.w, 0.10, smoothstep(0.05, 1.4, speed));
+  }
+
+  let prev = T.prevViewProj * vec4f(prevWorld, 1.0);
+  if (prev.w <= 1e-6) { return vec4f(now.colour, outAlpha); }
   let prevUv = vec2f(0.5 + 0.5 * prev.x / prev.w, 0.5 - 0.5 * prev.y / prev.w);
-  if (any(prevUv < vec2f(0.0)) || any(prevUv > vec2f(1.0))) { return vec4f(now.colour, 1.0); }
+  if (any(prevUv < vec2f(0.0)) || any(prevUv > vec2f(1.0))) { return vec4f(now.colour, outAlpha); }
+
+  if (useFluid) {
+    let prevTexel = clamp(vec2i(prevUv * T.texel.zw), vec2i(0), vec2i(T.texel.zw) - 1);
+    let prevSigned = textureLoad(history, prevTexel, 0).a;
+    if (prevSigned != 0.0) {
+      let prevIsWater = prevSigned < 0.0;
+      let prevDepth = abs(prevSigned);
+      let mediumMismatch = prevIsWater != now.isWater;
+      let depthJump = abs(prevDepth - curDepth) > max(0.035, 0.07 * curDepth);
+      if (mediumMismatch || depthJump) {
+        return vec4f(now.colour, outAlpha);
+      }
+    }
+  }
+
   // Neighbourhood clamp of the history to the current 3×3 range.
   let reprojected = textureSampleLevel(history, linearClamp, prevUv, 0.0).rgb;
   let past = clamp(reprojected, now.lo, now.hi);
-  if (!upsampling) { return vec4f(mix(now.colour, past, T.eye.w), 1.0); }
+  if (!upsampling) { return vec4f(mix(now.colour, past, blend), outAlpha); }
   // A display pixel that no sample came near this frame leans on its history (never below 8 % new), unless the
   // history had to be clipped: then it is stale (moving water, spray) and the current estimate takes over.
   let clipped = length(reprojected - past) / (length(now.hi - now.lo) + 1e-3);
-  let share = max(max((1.0 - T.eye.w) * now.confidence, 0.08), clamp(0.5 * clipped, 0.0, 0.5));
-  return vec4f(mix(past, now.colour, share), 1.0);
+  let share = max(max((1.0 - blend) * now.confidence, 0.08), clamp(0.5 * clipped, 0.0, 0.5));
+  return vec4f(mix(past, now.colour, share), outAlpha);
 }

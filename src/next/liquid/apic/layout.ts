@@ -50,6 +50,8 @@ export interface ApicTier {
   readonly surfaceTensionNormalSmoothing?: boolean;
   /** R7 bench switch: ghost-fluid balanced-force CSF on liquid-air faces (exact 1/ghostTheta pairing with project). */
   readonly surfaceTensionBalanced?: boolean;
+  /** R10 bench switch: partial tangential wall slip in g2p [0, 1] (0 = baseline no-slip, 1 = full free-slip). */
+  readonly wallSlipFactor?: number;
   /** N5 bench switch: tile-compacted indirect redistance (4x4x4 tiles, L1<=5 halo); defaults to false. */
   readonly tileCompactRedistance?: boolean;
   /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */

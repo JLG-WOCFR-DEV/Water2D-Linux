@@ -14,7 +14,7 @@ struct Params {
   flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
   shapes: vec4f,   // baked shape field: cells per axis, shape count, extent (radius units), loaded (1/0)
   wallVel: vec4f,  // resizable box wall speeds (cells/s): hi.x, lo.z, hi.z, active (1/0)
-  calm: vec4f,     // O3 (calm.ts): velocity kept per substep, FLIP scale, calm amount, unused; (1, 1, 0, 0) live
+  calm: vec4f,     // O3 (calm.ts): velocity kept per substep, FLIP scale, calm amount, R10 wallSlipFactor [0..1]
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
 struct Body {
@@ -1230,12 +1230,14 @@ fn g2pParticle(index: u32) {
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var slipLo = vec3i(0); var slipHi = vec3i(0);
-  if (USE_WAVE_MAKER) {
-    // Free-slip tangential ghost values. Reading the valid zero nodes behind a tank wall creates artificial
+  let wallSlip = P.calm.w;
+  if (USE_WAVE_MAKER || wallSlip > 0.0) {
+    // Free-slip / partial tangential ghost values. Reading the valid zero nodes behind a tank wall creates artificial
     // no-slip drag over the quadratic kernel's support, especially across a narrow wave flume.
     // NETL / US DOE, MFiX Third Edition verification manual, MMS05, undated (consulted 2026-10-20):
     // https://mfix.netl.doe.gov/doc/vvuq-manual/main/html/mms/mms-05.html
-    slipLo = vec3i(ceil(P.lo.xyz - 0.5)); slipLo.x = i32(ceil(W.x - 0.5));
+    slipLo = vec3i(ceil(P.lo.xyz - 0.5));
+    if (USE_WAVE_MAKER) { slipLo.x = i32(ceil(W.x - 0.5)); }
     slipHi = vec3i(floor(P.hi.xyz - 0.5));
     if (openCeiling()) { slipHi.y = i32(P.dims.y) - 2; }
   }
@@ -1247,7 +1249,7 @@ fn g2pParticle(index: u32) {
     var total = 0.0;
     var row = vec3f(0.0);
     var ghostLo = slipLo; var ghostHi = slipHi;
-    if (USE_WAVE_MAKER) { ghostLo[a] = 0; ghostHi[a] = i32(P.dims[a]); }
+    if (USE_WAVE_MAKER || wallSlip > 0.0) { ghostLo[a] = 0; ghostHi[a] = i32(P.dims[a]); }
     for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
       let n = W.base + vec3i(i, j, k);
       if (!insideFace(n)) { continue; }
@@ -1255,6 +1257,16 @@ fn g2pParticle(index: u32) {
       if (USE_WAVE_MAKER) { sampleNode = clamp(n, ghostLo, ghostHi); }
       var f = faceVel[faceIndex(sampleNode)];
       var oldValue=faceVelOld[faceIndex(sampleNode)][a];
+      if (!USE_WAVE_MAKER && wallSlip > 0.0) {
+        let clamped = clamp(n, ghostLo, ghostHi);
+        if (any(clamped != n)) {
+          let fc = faceVel[faceIndex(clamped)];
+          if ((u32(fc.w) & (1u << u32(a))) != 0u) {
+            f[a] = mix(f[a], fc[a], wallSlip);
+            oldValue = mix(oldValue, faceVelOld[faceIndex(clamped)][a], wallSlip);
+          }
+        }
+      }
       if(USE_FIXED_OBSTACLES) {
         if(FIXED_GHOST_GRID) { // computed once per substep by fixedGhostFaces
           let ghost=textureLoad(fixedGhost,sampleNode,0); let ghostBits=u32(ghost.w);
