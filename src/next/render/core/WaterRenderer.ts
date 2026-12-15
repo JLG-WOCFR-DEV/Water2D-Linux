@@ -254,6 +254,8 @@ export class WaterRenderer {
     accumulator: GPUBuffer;
     /** The separable blur's passes, then the solver-resolution density of the finer surface (01-density.wgsl). */
     blur: [GPUBuffer, GPUBuffer, GPUBuffer, GPUBuffer];
+    /** R8 (Yu & Turk): anisotropic density accumulator (1 i32/voxel), cleared and filled only when anisotropicSurface is on. */
+    anisoAcc: GPUBuffer;
     texture: GPUTexture;
   } | null = null;
   look: WaterLook = 'aquarium';
@@ -267,6 +269,10 @@ export class WaterRenderer {
   taa = true;
   /** R9: back-advect water pixels by local fluid velocity in TAA + medium/depth rejection. */
   fluidVelocityTaa = true;
+  /** R8 bench switch: grid-accelerated Yu & Turk (2013) anisotropic surface reconstruction; false = isotropic baseline. */
+  anisotropicSurface = false;
+  /** R8 maximum principal-axis anisotropy ratio (e.g. 2.5:1). */
+  anisotropicMaxRatio = 2.5;
   /** Toggle bloom post-processing live from the graphics menu. */
   bloom = true;
   /**
@@ -387,6 +393,7 @@ export class WaterRenderer {
     private readonly device: GPUDevice,
     private readonly pipelines: {
       splat: GPUComputePipeline;
+      anisoSplat: GPUComputePipeline;
       blurX: GPUComputePipeline;
       blurY: GPUComputePipeline;
       blurZ: GPUComputePipeline;
@@ -768,6 +775,7 @@ export class WaterRenderer {
     ]);
     const [
       splat,
+      anisoSplat,
       blurX,
       blurY,
       blurZ,
@@ -803,6 +811,7 @@ export class WaterRenderer {
       shapes,
     ] = await Promise.all([
       compute('splat'),
+      compute('anisoSplat'),
       compute('blurX'),
       compute('blurY'),
       compute('blurZ'),
@@ -841,6 +850,7 @@ export class WaterRenderer {
       device,
       {
         splat,
+        anisoSplat,
         blurX,
         blurY,
         blurZ,
@@ -919,6 +929,7 @@ export class WaterRenderer {
     )
       return current;
     current?.accumulator.destroy();
+    current?.anisoAcc.destroy();
     current?.blur.forEach((buffer) => buffer.destroy());
     current?.texture.destroy();
     const blur = (label: string, bytes = 16) =>
@@ -942,6 +953,11 @@ export class WaterRenderer {
         blur('water coarse density half blurred', 4),
         blur('water coarse density', 4),
       ],
+      anisoAcc: this.device.createBuffer({
+        label: 'water anisotropic density accumulator',
+        size: dims[0] * dims[1] * dims[2] * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      }),
       texture: this.device.createTexture({
         label: 'water density volume',
         dimension: '3d',
@@ -1155,7 +1171,12 @@ export class WaterRenderer {
       data.set([scale.xMetres, scale.labelSide === 'left' ? -1 : 1], viewAt + 12 + 2 * i),
     );
     data.set(
-      [this.calmLevel, this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS, 0, 0],
+      [
+        this.calmLevel,
+        this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS,
+        this.anisotropicSurface ? Math.max(1, this.anisotropicMaxRatio) : 0,
+        0,
+      ],
       viewAt + 20,
     );
     if (fields.length && jets.length) {
@@ -1366,6 +1387,7 @@ export class WaterRenderer {
         entries: entries.map(([binding, resource]) => ({ binding, resource })),
       });
     encoder.clearBuffer(volume.accumulator);
+    if (this.anisotropicSurface) encoder.clearBuffer(volume.anisoAcc);
     if (this.materials) encoder.copyBufferToBuffer(this.oilDrawDefaults, 0, this.oilDraws, 0, 32);
     const columnSize: [number, number] = [this.materials?.dims[0] ?? 1, this.materials?.dims[2] ?? 1];
     if (
@@ -1462,6 +1484,19 @@ export class WaterRenderer {
       ]),
     );
     compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    if (this.anisotropicSurface) {
+      compute.setPipeline(this.pipelines.anisoSplat);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.anisoSplat, [
+          [0, { buffer: this.frame }],
+          [1, { buffer: particles.buffer }],
+          [2, { buffer: volume.accumulator }],
+          [65, { buffer: volume.anisoAcc }],
+        ]),
+      );
+      compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    }
     // O3: the median level of calm water (01-density.wgsl), only while some of it is drawn flat.
     const calmLevels = this.ensureCalmLevels(levels.strideFloats * levels.dims[1]);
     if (massLevels) {
@@ -1497,6 +1532,7 @@ export class WaterRenderer {
         [0, { buffer: this.frame }],
         [2, { buffer: volume.accumulator }],
         [60, { buffer: volume.blur[0] }],
+        [65, { buffer: volume.anisoAcc }],
       ]),
     );
     compute.dispatchWorkgroups(...volumeGroups);
@@ -1576,6 +1612,19 @@ export class WaterRenderer {
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    if (this.anisotropicSurface) {
+      compute.setPipeline(this.pipelines.anisoSplat);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.anisoSplat, [
+          [0, { buffer: this.frame }],
+          [1, { buffer: particles.buffer }],
+          [2, { buffer: volume.accumulator }],
+          [65, { buffer: volume.anisoAcc }],
+        ]),
+      );
+      compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    }
     }
     if (this.materials) {
       compute.setPipeline(this.pipelines.oil);
@@ -1606,6 +1655,19 @@ export class WaterRenderer {
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    if (this.anisotropicSurface) {
+      compute.setPipeline(this.pipelines.anisoSplat);
+      compute.setBindGroup(
+        0,
+        group(this.pipelines.anisoSplat, [
+          [0, { buffer: this.frame }],
+          [1, { buffer: particles.buffer }],
+          [2, { buffer: volume.accumulator }],
+          [65, { buffer: volume.anisoAcc }],
+        ]),
+      );
+      compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    }
       // Splashes off: the ring is neither moved nor listed (emitDiffuse above still feeds the ripples).
       if (this.splashes) {
         compute.setPipeline(this.pipelines.update);
@@ -2481,6 +2543,7 @@ export class WaterRenderer {
   dispose(): void {
     this.disposed = true;
     this.volume?.accumulator.destroy();
+    this.volume?.anisoAcc.destroy();
     this.volume?.blur.forEach((buffer) => buffer.destroy());
     this.volume?.texture.destroy();
     this.volume = null;

@@ -85,30 +85,238 @@ fn insideBody(p: vec3f) -> bool { return bodyIndexAt(p) >= 0; }
 @group(0) @binding(60) var<storage, read_write> blurOut: array<vec4f>;
 @group(0) @binding(61) var<storage, read> coarseIn: array<f32>;
 @group(0) @binding(62) var<storage, read_write> coarseOut: array<f32>;
+// R8 (Yu & Turk 2013): anisotropic density accumulator (1 i32/voxel), written by anisoSplat when F.calmLevel.z > 0.
+@group(0) @binding(65) var<storage, read_write> anisoAcc: array<atomic<i32>>;
 const BINOMIAL5 = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
+const BINOMIAL3 = array<f32, 5>(0.0, 4.0, 8.0, 4.0, 0.0); // sum = 16, matches BINOMIAL5's 4096 normalization
+
+// R8: deterministic 4-sweep cyclic Jacobi eigendecomposition of a 3x3 symmetric covariance matrix.
+struct Eigen3 { values: vec3f, basis: mat3x3f }
+fn jacobiEigen3x3(c00: f32, c11: f32, c22: f32, c01: f32, c02: f32, c12: f32) -> Eigen3 {
+  var a00 = c00; var a11 = c11; var a22 = c22;
+  var a01 = c01; var a02 = c02; var a12 = c12;
+  var v = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0));
+  for (var sweep = 0; sweep < 4; sweep++) {
+    // Pair (0, 1)
+    if (abs(a01) > 1e-7) {
+      let tau = (a11 - a00) / (2.0 * a01);
+      let t = select(-1.0 / (-tau + sqrt(1.0 + tau * tau)), 1.0 / (tau + sqrt(1.0 + tau * tau)), tau >= 0.0);
+      let c = inverseSqrt(1.0 + t * t); let s = t * c;
+      a00 -= t * a01; a11 += t * a01; a01 = 0.0;
+      let n02 = c * a02 - s * a12; let n12 = s * a02 + c * a12; a02 = n02; a12 = n12;
+      let v0 = v[0]; let v1 = v[1]; v[0] = c * v0 - s * v1; v[1] = s * v0 + c * v1;
+    }
+    // Pair (0, 2)
+    if (abs(a02) > 1e-7) {
+      let tau = (a22 - a00) / (2.0 * a02);
+      let t = select(-1.0 / (-tau + sqrt(1.0 + tau * tau)), 1.0 / (tau + sqrt(1.0 + tau * tau)), tau >= 0.0);
+      let c = inverseSqrt(1.0 + t * t); let s = t * c;
+      a00 -= t * a02; a22 += t * a02; a02 = 0.0;
+      let n01 = c * a01 - s * a12; let n12 = s * a01 + c * a12; a01 = n01; a12 = n12;
+      let v0 = v[0]; let v2 = v[2]; v[0] = c * v0 - s * v2; v[2] = s * v0 + c * v2;
+    }
+    // Pair (1, 2)
+    if (abs(a12) > 1e-7) {
+      let tau = (a22 - a11) / (2.0 * a12);
+      let t = select(-1.0 / (-tau + sqrt(1.0 + tau * tau)), 1.0 / (tau + sqrt(1.0 + tau * tau)), tau >= 0.0);
+      let c = inverseSqrt(1.0 + t * t); let s = t * c;
+      a11 -= t * a12; a22 += t * a12; a12 = 0.0;
+      let n01 = c * a01 - s * a02; let n02 = s * a01 + c * a02; a01 = n01; a02 = n02;
+      let v1 = v[1]; let v2 = v[2]; v[1] = c * v1 - s * v2; v[2] = s * v1 + c * v2;
+    }
+  }
+  return Eigen3(max(vec3f(a00, a11, a22), vec3f(1e-5)), v);
+}
+
+fn splatAnisoIso(q: vec3f) {
+  let cell = floor(q);
+  let f = q - cell - 0.5;
+  let w = array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f));
+  let base = vec3i(cell) - 1;
+  let d = vec3i(dims());
+  for (var k = 0; k < 3; k++) { for (var j = 0; j < 3; j++) { for (var i = 0; i < 3; i++) {
+    let c = max(base + vec3i(i, j, k), vec3i(MARGIN));
+    if (any(c < vec3i(0)) || any(c >= d)) { continue; }
+    let weight = w[i].x * w[j].y * w[k].z;
+    atomicAdd(&anisoAcc[voxelIndex(c)], i32(round(weight * SPLAT_SCALE)));
+  }}}
+}
+
+fn splatAnisoEllipsoid(q: vec3f, basis: mat3x3f, invSigma: vec3f) {
+  let centre = vec3i(floor(q));
+  let d = vec3i(dims());
+  let r2Max = 2.25; // radius 1.5 voxels in transformed space
+  // Fast single-pass 3x3x3 path for flat surfaces & thin sheets (sigma <= 1.43); 5x5x5 only for elongated jets.
+  if (all(invSigma >= vec3f(0.70))) {
+    var wBuf: array<f32, 27>;
+    var wSum = 0.0;
+    var idx = 0u;
+    for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
+      let c = max(centre + vec3i(i, j, k), vec3i(MARGIN));
+      var w = 0.0;
+      if (all(c >= vec3i(0)) && all(c < d)) {
+        let delta = vec3f(centre + vec3i(i, j, k)) + 0.5 - q;
+        let u = vec3f(dot(delta, basis[0]), dot(delta, basis[1]), dot(delta, basis[2])) * invSigma;
+        let d2 = dot(u, u);
+        if (d2 < r2Max) { let t = 1.0 - d2 / r2Max; w = t * t; }
+      }
+      wBuf[idx] = w; wSum += w; idx += 1u;
+    }}}
+    if (wSum <= 1e-6) { splatAnisoIso(q); return; }
+    let scale = SPLAT_SCALE / wSum;
+    idx = 0u;
+    for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
+      let w = wBuf[idx]; idx += 1u;
+      if (w > 0.0) {
+        let c = max(centre + vec3i(i, j, k), vec3i(MARGIN));
+        atomicAdd(&anisoAcc[voxelIndex(c)], i32(round(w * scale)));
+      }
+    }}}
+    return;
+  }
+  var wSum = 0.0;
+  for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
+    let c = max(centre + vec3i(i, j, k), vec3i(MARGIN));
+    if (any(c < vec3i(0)) || any(c >= d)) { continue; }
+    let delta = vec3f(centre + vec3i(i, j, k)) + 0.5 - q;
+    let u = vec3f(dot(delta, basis[0]), dot(delta, basis[1]), dot(delta, basis[2])) * invSigma;
+    let d2 = dot(u, u);
+    if (d2 < r2Max) {
+      let t = 1.0 - d2 / r2Max;
+      wSum += t * t;
+    }
+  }}}
+  if (wSum <= 1e-6) { splatAnisoIso(q); return; }
+  let scale = SPLAT_SCALE / wSum;
+  for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
+    let c = max(centre + vec3i(i, j, k), vec3i(MARGIN));
+    if (any(c < vec3i(0)) || any(c >= d)) { continue; }
+    let delta = vec3f(centre + vec3i(i, j, k)) + 0.5 - q;
+    let u = vec3f(dot(delta, basis[0]), dot(delta, basis[1]), dot(delta, basis[2])) * invSigma;
+    let d2 = dot(u, u);
+    if (d2 < r2Max) {
+      let t = 1.0 - d2 / r2Max;
+      atomicAdd(&anisoAcc[voxelIndex(c)], i32(round(t * t * scale)));
+    }
+  }}}
+}
+
+// R8: grid-accelerated Yu & Turk (2013) anisotropic splat. Bulk interior particles fast-path to isotropic B-spline;
+// surface/sheet/jet particles extract 3x3 covariance from the 3x3x3 densityAcc stencil and splat volume-normalized ellipsoids.
+@compute @workgroup_size(64)
+fn anisoSplat(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= u32(F.absorb.w)) { return; }
+  let maxRatio = max(F.calmLevel.z, 1.0);
+  let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
+  let q0 = (world - F.volumeMin.xyz) / F.volumeMin.w;
+  let c0 = vec3i(floor(q0));
+  let d = vec3i(dims());
+  let restCell = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
+
+  var massSum = 0.0;
+  var meanPos = vec3f(0.0);
+  var allFull = true;
+  for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
+    let nb = foldedVoxel(c0 + vec3i(i, j, k));
+    let m = f32(atomicLoad(&densityAcc[voxelIndex(nb) * 4u]));
+    if (m < 0.72 * restCell) { allFull = false; }
+    if (m > 0.0) {
+      massSum += m;
+      meanPos += m * (vec3f(c0 + vec3i(i, j, k)) + 0.5);
+    }
+  }}}
+
+  let near = F.tankMax.xz - world.xz < vec2f(GHOST_VOXELS * F.volumeMin.w * f32(surfaceStride()));
+  let image = 2.0 * F.tankMax.xz - world.xz;
+
+  // Bulk interior or isolated droplet: keep exact isotropic quadratic B-spline.
+  if (allFull || massSum < 2.0 * SPLAT_SCALE) {
+    for (var m = 0u; m < 4u; m++) {
+      let flip = vec2<bool>((m & 1u) != 0u, (m & 2u) != 0u);
+      if (any(flip & !near)) { continue; }
+      let xz = select(world.xz, image, flip);
+      splatAnisoIso((vec3f(xz.x, world.y, xz.y) - F.volumeMin.xyz) / F.volumeMin.w);
+    }
+    return;
+  }
+
+  let mu = meanPos / massSum;
+  var c00 = 0.0; var c11 = 0.0; var c22 = 0.0;
+  var c01 = 0.0; var c02 = 0.0; var c12 = 0.0;
+  for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
+    let nb = foldedVoxel(c0 + vec3i(i, j, k));
+    let m = f32(atomicLoad(&densityAcc[voxelIndex(nb) * 4u]));
+    if (m > 0.0) {
+      let r = (vec3f(c0 + vec3i(i, j, k)) + 0.5) - mu;
+      c00 += m * r.x * r.x; c11 += m * r.y * r.y; c22 += m * r.z * r.z;
+      c01 += m * r.x * r.y; c02 += m * r.x * r.z; c12 += m * r.y * r.z;
+    }
+  }}}
+  let invM = 1.0 / massSum;
+  let eig = jacobiEigen3x3(c00 * invM, c11 * invM, c22 * invM, c01 * invM, c02 * invM, c12 * invM);
+  let s = sqrt(eig.values);
+  let sMax = max(s.x, max(s.y, s.z));
+  let sClamped = max(s, vec3f(sMax / maxRatio));
+  let geomMean = pow(sClamped.x * sClamped.y * sClamped.z, 1.0 / 3.0);
+  let sigma = sClamped / max(geomMean, 1e-4);
+  let invSigma = 1.0 / sigma;
+  // Yu & Turk Laplacian position smoothing (conservative lambda = 0.35).
+  let qSmooth = mix(q0, mu, 0.35);
+  let wSmooth = F.volumeMin.xyz + qSmooth * F.volumeMin.w;
+
+  for (var m = 0u; m < 4u; m++) {
+    let flip = vec2<bool>((m & 1u) != 0u, (m & 2u) != 0u);
+    if (any(flip & !near)) { continue; }
+    let xz = select(wSmooth.xz, 2.0 * F.tankMax.xz - wSmooth.xz, flip);
+    var b = eig.basis;
+    if (flip.x) { b[0].x = -b[0].x; b[1].x = -b[1].x; b[2].x = -b[2].x; }
+    if (flip.y) { b[0].z = -b[0].z; b[1].z = -b[1].z; b[2].z = -b[2].z; }
+    splatAnisoEllipsoid((vec3f(xz.x, wSmooth.y, xz.y) - F.volumeMin.xyz) / F.volumeMin.w, b, invSigma);
+  }
+}
+
 fn accumulated(c: vec3i) -> vec4f {
   let slot = voxelIndex(c) * 4u;
-  return vec4f(f32(atomicLoad(&densityAcc[slot])), f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
+  let rho = select(f32(atomicLoad(&densityAcc[slot])), f32(atomicLoad(&anisoAcc[voxelIndex(c)])), F.calmLevel.z > 0.5);
+  return vec4f(rho, f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
 }
 @compute @workgroup_size(4, 4, 4)
 fn blurX(@builtin(global_invocation_id) id: vec3u) {
   if (any(id >= dims())) { return; }
+  let aniso = F.calmLevel.z > 0.5;
   var out = vec4f(0.0);
-  for (var i = -2; i <= 2; i++) { out += BINOMIAL5[i + 2] * accumulated(foldedVoxel(vec3i(id) + vec3i(i, 0, 0))); }
+  for (var i = -2; i <= 2; i++) {
+    let v = accumulated(foldedVoxel(vec3i(id) + vec3i(i, 0, 0)));
+    let wRho = select(BINOMIAL5[i + 2], BINOMIAL3[i + 2], aniso);
+    out.x += wRho * v.x;
+    out = vec4f(out.x, out.yzw + BINOMIAL5[i + 2] * v.yzw);
+  }
   blurOut[voxelIndex(vec3i(id))] = out;
 }
 @compute @workgroup_size(4, 4, 4)
 fn blurY(@builtin(global_invocation_id) id: vec3u) {
   if (any(id >= dims())) { return; }
+  let aniso = F.calmLevel.z > 0.5;
   var out = vec4f(0.0);
-  for (var j = -2; j <= 2; j++) { out += BINOMIAL5[j + 2] * blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, j, 0)))]; }
+  for (var j = -2; j <= 2; j++) {
+    let v = blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, j, 0)))];
+    let wRho = select(BINOMIAL5[j + 2], BINOMIAL3[j + 2], aniso);
+    out.x += wRho * v.x;
+    out = vec4f(out.x, out.yzw + BINOMIAL5[j + 2] * v.yzw);
+  }
   blurOut[voxelIndex(vec3i(id))] = out;
 }
 @compute @workgroup_size(4, 4, 4)
 fn blurZ(@builtin(global_invocation_id) id: vec3u) {
   if (any(id >= dims())) { return; }
+  let aniso = F.calmLevel.z > 0.5;
   var out = vec4f(0.0);
-  for (var k = -2; k <= 2; k++) { out += BINOMIAL5[k + 2] * blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, 0, k)))]; }
+  for (var k = -2; k <= 2; k++) {
+    let v = blurIn[voxelIndex(foldedVoxel(vec3i(id) + vec3i(0, 0, k)))];
+    let wRho = select(BINOMIAL5[k + 2], BINOMIAL3[k + 2], aniso);
+    out.x += wRho * v.x;
+    out = vec4f(out.x, out.yzw + BINOMIAL5[k + 2] * v.yzw);
+  }
   blurOut[voxelIndex(vec3i(id))] = out;
 }
 @compute @workgroup_size(4, 4, 4)
