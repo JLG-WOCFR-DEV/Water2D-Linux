@@ -1,5 +1,16 @@
 # Water2D — feuille de route
 
+## Cycle suivant · « Water Realism » (R0 · R6–R14) · 15 décembre 2026
+
+Base de départ `cca425ae` (cycle Neon v27 N1–N6 livré, artefact v27 vérifié 40/40). Objectif : faire disparaître les signatures visuelles typiques de l'APIC (surface gélatineuse, contours mercure, eau qui colle aux vitres, jets en billes, lames déchirées, scintillement TAA, sauts d'interface huile/eau). Plan détaillé, critères de sortie et garde-fous : [roadmap-realisme-2026-12.md](docs/refonte-2026-10/roadmap-realisme-2026-12.md).
+
+| Vague | Chantiers | Responsable | Point de contrôle |
+| --- | --- | --- | --- |
+| **1 · Socle & gains rapides** | **R0** Banc 12 séquences · **R6** Fix `buildOilColumns` (huile/eau) · **R7** Tension superficielle équilibrée | Neon + Opus | 0 saut huile/eau, Laplace & Rayleigh `< 10 %`, banc R0 reproductible |
+| **2 · Cœur du réalisme** | **R8** Reconstruction anisotrope (Yu & Turk) · **R9** Reprojection TAA par vitesse fluide · **R10** Glissement tangentiel partiel | Opus + Neon | Fin de l'effet gelée/perles/scintillement, non-régressions parois tenues |
+| **3 · Phénomènes fins** | **R11** Lames fines (niveaux A/B) · **R12** Poches d'air → bulles/microbulles · **R13** Ménisque & vitres mouillées | Opus + Neon | Lame continue sur barrage/plage, bulles corrélées au rouleau, vitres crédibles |
+| **4 · Qualification** | **R14** Calibration globale (référence vidéo réelle, passe Apple M4 / Metal, 24 défis, `artifact-check`) | Neon + Opus | Revue finale avant mise en ligne |
+
 ## Reprise à partir de la version 27 · 14 décembre 2026
 
 Base de lecture `ac9c443a`. Les plafonds de pompe en L/s, le traitement des terrains ouverts, les événements de la vague et le premier parcours guidé sont déjà dans le code. Les deux guides ci-dessous décrivent les prochains travaux proposés. Les noms de fonctions à créer et les seuils d'essai y sont distingués des points d'entrée et des mesures existants.
