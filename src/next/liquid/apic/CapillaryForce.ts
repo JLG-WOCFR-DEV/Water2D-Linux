@@ -16,6 +16,7 @@ export class SurfaceTension {
     rho: number,
     dt: number,
     private readonly normalSmoothing = false,
+    private readonly balanced = false,
   ) {
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
       cells = layout.dims.reduce((a, b) => a * b);
@@ -64,7 +65,7 @@ export class SurfaceTension {
         ],
       ],
       [
-        'force',
+        this.balanced ? 'forceBalanced' : 'force',
         [
           [0, this.params],
           [1, phi],
@@ -93,11 +94,14 @@ export class SurfaceTension {
     const cells = this.layout.dims.reduce((a, b) => a * b),
       faces = this.layout.dims.reduce((a, b) => a * (b + 1), 1);
     const pass = encoder.beginComputePass({ label: 'CSF curvature and surface force' });
-    const entries = this.normalSmoothing ? ['normal', 'smoothNormal', 'curve', 'force'] : ['normal', 'curve', 'force'];
+    const forceEntry = this.balanced ? 'forceBalanced' : 'force';
+    const entries = this.normalSmoothing
+      ? ['normal', 'smoothNormal', 'curve', forceEntry]
+      : ['normal', 'curve', forceEntry];
     for (const entry of entries) {
       pass.setPipeline(this.pipelines.get(entry)!);
       pass.setBindGroup(0, this.groups.get(entry)!);
-      pass.dispatchWorkgroups(Math.ceil((entry === 'force' ? faces : cells) / 64));
+      pass.dispatchWorkgroups(Math.ceil((entry === forceEntry ? faces : cells) / 64));
     }
     pass.end();
   }

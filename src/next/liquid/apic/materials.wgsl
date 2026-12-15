@@ -77,7 +77,8 @@ fn resolveMaterials(@builtin(global_invocation_id) id: vec3u) {
   }
   var fractions = vec4f(0.0); var rho = P.properties[0].x; var nu = 0.0;
   if (mass > 0.0) {
-    fractions = vec4f(n.w * P.properties[3].x, n.z * P.properties[2].x, n.y * P.properties[1].x, 0.0) / mass;
+    // R6: alpha carries occupancy (1.0 when occupied, 0.0 when empty) so buildOilColumns skips internal voids.
+    fractions = vec4f(n.w * P.properties[3].x, n.z * P.properties[2].x, n.y * P.properties[1].x, mass) / mass;
     rho = densityMass / mass; nu = muMass / densityMass;
   }
   grid[id.x] = vec4f(rho / P.properties[0].x, nu, mass, 0.0);

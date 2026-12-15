@@ -48,6 +48,8 @@ export interface ApicTier {
   readonly densityResidualCadence?: number;
   /** N3.2 bench switch: smooth CSF normals on interface neighbours (|phi| <= 2.5) before curvature divergence. */
   readonly surfaceTensionNormalSmoothing?: boolean;
+  /** R7 bench switch: ghost-fluid balanced-force CSF on liquid-air faces (exact 1/ghostTheta pairing with project). */
+  readonly surfaceTensionBalanced?: boolean;
   /** N5 bench switch: tile-compacted indirect redistance (4x4x4 tiles, L1<=5 halo); defaults to false. */
   readonly tileCompactRedistance?: boolean;
   /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */

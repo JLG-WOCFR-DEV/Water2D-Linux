@@ -59,21 +59,30 @@ fn marchOilSurface(origin: vec3f, direction: vec3f, limit: f32, inWater: bool) -
   }
   return -1.0;
 }
-// P16c: one invocation per material column, once per frame. The topmost majority-oil sheet's lower
-// iso-fraction crossing is linearly interpolated between cell centres. No extra density-volume traversal.
+// P16c / R6: one invocation per material column, once per frame. The topmost majority-oil sheet's lower
+// iso-fraction crossing is linearly interpolated between occupied cell centres (m.a >= 0.5), so 1-cell
+// voids inside the oil sheet cannot reset `previous` to 0 and cause spurious height jumps.
 // A height field cannot represent overhangs or multiple oil sheets: only the upper sheet is used for optics.
 @compute @workgroup_size(8, 8)
 fn buildOilColumns(@builtin(global_invocation_id) id: vec3u) {
   let d = vec3u(F.materialDims.xyz);
   if (id.x >= d.x || id.y >= d.z) { return; }
-  var previous = 0.0; var height = 0.0; var found = false;
+  var previous = 0.0; var prevY = -0.5; var hasPrev = false;
+  var height = 0.0; var found = false;
   for (var y = 0u; y < d.y; y++) {
-    let oil = textureLoad(materials, vec3i(i32(id.x), i32(y), i32(id.y)), 0).r;
+    let m = textureLoad(materials, vec3i(i32(id.x), i32(y), i32(id.y)), 0);
+    if (m.a < 0.5) { continue; }
+    let oil = m.r;
+    let yCenter = f32(y) + 0.5;
     if (oil > 0.5 && previous <= 0.5) {
-      height = F.dyeOrigin.y + (f32(y) - 0.5 + (0.5 - previous) / max(oil - previous, 1e-6)) * F.dyeOrigin.w;
+      let prevCenter = select(f32(y) - 0.5, prevY, hasPrev);
+      let t = (0.5 - previous) / max(oil - previous, 1e-6);
+      height = F.dyeOrigin.y + mix(prevCenter, yCenter, t) * F.dyeOrigin.w;
       found = true;
     }
     previous = oil;
+    prevY = yCenter;
+    hasPrev = true;
   }
   textureStore(oilColumnsOut, vec2i(id.xy), vec4f(height, select(0.0, 1.0, found), 0.0, 0.0));
   if (found) { atomicStore(&oilDraws[0], 0u); atomicStore(&oilDraws[4], 3u); }

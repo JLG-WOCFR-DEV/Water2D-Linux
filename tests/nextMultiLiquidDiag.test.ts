@@ -47,6 +47,7 @@ describe('multiLiquidDiag (N3.4)', () => {
         particles.push([2.5, y + 0.25 + sub * 0.5, 2.5, code]);
       }
       fractions[((2 * 10 + y) * 4 + 2) * 4] = oil;
+      fractions[((2 * 10 + y) * 4 + 2) * 4 + 3] = 1;
     }
 
     const stride = SNAPSHOT_PARTICLE_STRIDE_BYTES / 4;
@@ -125,5 +126,57 @@ describe('multiLiquidDiag (N3.4)', () => {
     expect(summary.meanParticleThicknessCells).toBeCloseTo(0.4, 4);
     expect(summary.meanFieldThicknessCells).toBeCloseTo(0.8, 4);
     expect(summary.columns[0].oilRendererHeightMetres).toBeNull();
+  });
+
+  it('ignores 1-cell voids inside the oil sheet (R6 buildOilColumns fix)', () => {
+    const dims: [number, number, number] = [4, 12, 4];
+    const dx = 0.01;
+    const layout = {
+      dxMetres: dx,
+      dims,
+      lo: [1, 1, 1] as const,
+      hi: [3, 11, 3] as const,
+      originMetres: [0, 0, 0] as const,
+      tank: { min: [0.01, 0.01, 0.01] as const, max: [0.03, 0.11, 0.03] as const },
+    };
+
+    // Water in y = 1..4, oil in y = 5..6, EMPTY VOID in y = 7 (a = 0), oil in y = 8..9.
+    const particles: Array<[number, number, number, number]> = [];
+    const fractions = new Float32Array(4 * 12 * 4 * 4);
+    for (let y = 1; y <= 9; y++) {
+      if (y === 7) continue; // unoccupied void inside oil sheet
+      const oil = y >= 5 ? 1 : 0;
+      const code = oil ? 4 : 1;
+      for (let sub = 0; sub < 2; sub++) {
+        particles.push([2.5, y + 0.25 + sub * 0.5, 2.5, code]);
+      }
+      const idx = ((2 * 12 + y) * 4 + 2) * 4;
+      fractions[idx] = oil;
+      fractions[idx + 3] = 1;
+    }
+
+    const stride = SNAPSHOT_PARTICLE_STRIDE_BYTES / 4;
+    const pBuf = new ArrayBuffer(particles.length * SNAPSHOT_PARTICLE_STRIDE_BYTES);
+    const f = new Float32Array(pBuf);
+    const codes = new Uint32Array(particles.length);
+    particles.forEach(([x, y, z, code], i) => {
+      f[i * stride] = x;
+      f[i * stride + 1] = y;
+      f[i * stride + 2] = z;
+      codes[i] = code;
+    });
+
+    const summary = measureInterfaceThickness(
+      pBuf,
+      codes,
+      fractions,
+      layout,
+      [[2, 2]],
+      'huile-tournesol',
+      'rising',
+    );
+    expect(summary.validColumns).toBe(1);
+    // Must stay at the true water-oil interface y = 5.0 cells (0.05 m), NOT jump to y = 8.0 cells (0.08 m).
+    expect(summary.columns[0].oilRendererHeightMetres).toBeCloseTo(0.05, 5);
   });
 });

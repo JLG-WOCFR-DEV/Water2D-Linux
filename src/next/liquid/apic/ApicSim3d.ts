@@ -645,6 +645,7 @@ export class ApicSim3d {
           this.liquidDensity,
           this.dtSubstep,
           tier.surfaceTensionNormalSmoothing === true,
+          tier.surfaceTensionBalanced === true,
         )
       : null;
     this.vorticity = tier.vorticityConfinement

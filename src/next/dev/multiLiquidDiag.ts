@@ -220,6 +220,8 @@ export function measureInterfaceThickness(
     const fVals: number[] = [];
     let oilRendererHeightMetres: number | null = null;
     let prevOil = 0;
+    let prevOilY = -0.5;
+    let hasPrevOil = false;
     for (let y = 0; y < ny; y++) {
       const hasWater = entry.total[y * 2] + entry.total[y * 2 + 1] > 0;
       const idx = ((iz * ny + y) * nx + ix) * 4;
@@ -228,13 +230,18 @@ export function measureInterfaceThickness(
         fYs.push(oy + (y + 0.5) * dx);
         fVals.push(val);
       }
-      // Exact match with src/next/render/core/water/05-field.wgsl lines 71-76
-      if (materialId === 'huile-tournesol') {
+      // Exact match with src/next/render/core/water/05-field.wgsl (R6: skip unoccupied cells via m.a < 0.5)
+      if (materialId === 'huile-tournesol' && fractions[idx + 3] >= 0.5) {
         const oil = fractions[idx];
+        const yCenter = y + 0.5;
         if (oil > 0.5 && prevOil <= 0.5) {
-          oilRendererHeightMetres = oy + (y - 0.5 + (0.5 - prevOil) / Math.max(oil - prevOil, 1e-6)) * dx;
+          const prevCenter = hasPrevOil ? prevOilY : y - 0.5;
+          const t = (0.5 - prevOil) / Math.max(oil - prevOil, 1e-6);
+          oilRendererHeightMetres = oy + (prevCenter + (yCenter - prevCenter) * t) * dx;
         }
         prevOil = oil;
+        prevOilY = yCenter;
+        hasPrevOil = true;
       }
     }
     const fTrans = findTransition(fYs, fVals, direction);

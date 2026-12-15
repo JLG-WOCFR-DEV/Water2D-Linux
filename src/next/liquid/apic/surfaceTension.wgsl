@@ -58,3 +58,37 @@ fn force(@builtin(global_invocation_id) id: vec3u) {
   }
   velocity[id.x] = v;
 }
+// Exact same ghost-fluid sub-cell fraction as apic3d.wgsl (`ghostTheta`).
+fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
+// R7: ghost-fluid balanced-force CSF (Kang-Fedkiw-Liu 2000 / Popinet 2009).
+// Applies the full Laplace jump sigma*kappa directly on liquid-air faces with the exact 1/ghostTheta factor
+// used by pressureSweep/project so a constant-curvature drop holds exact static equilibrium (p_in = sigma*kappa, v = 0).
+@compute @workgroup_size(64)
+fn forceBalanced(@builtin(global_invocation_id) id: vec3u) {
+  let d = P.dims.xyz + 1u; if (id.x >= d.x * d.y * d.z) { return; }
+  let c = vec3i(i32(id.x % d.x), i32((id.x / d.x) % d.y), i32(id.x / (d.x * d.y)));
+  var v = velocity[id.x];
+  var bits = u32(v.w);
+  for (var a = 0u; a < 3u; a++) {
+    let lo = c - axis(a);
+    if (weights[id.x][a] <= 0.0) { continue; }
+    let phiHi = distance(c);
+    let phiLo = distance(lo);
+    let fluidHi = phiHi < 0.0;
+    let fluidLo = phiLo < 0.0;
+    if (fluidHi == fluidLo) { continue; }
+    let kHi = curvature[index(c)];
+    let kLo = curvature[index(lo)];
+    let denom = abs(phiLo) + abs(phiHi);
+    let kIface = select(0.5 * (kLo + kHi), (abs(phiHi) * kLo + abs(phiLo) * kHi) / denom, denom > 1e-6);
+    if (fluidLo) {
+      let theta = ghostTheta(phiLo, phiHi);
+      v[a] -= P.step.x * kIface / theta;
+    } else {
+      let theta = ghostTheta(phiHi, phiLo);
+      v[a] += P.step.x * kIface / theta;
+    }
+    bits |= 1u << a;
+  }
+  velocity[id.x] = vec4f(v.xyz, f32(bits));
+}
