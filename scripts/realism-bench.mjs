@@ -25,6 +25,10 @@
 //   --orbit=0.6  the camera turns at that many radians per second over the last 0,5 s before the freeze. Implies --exact.
 //   --query=tier=high&taa=0   appended to the page's URL (quality tier, comparison switches).
 //   --preset=reference  the twelve sequences of R0 (roadmap-realisme-2026-12.md), gestures through the runtime.
+//   --preset=environments  E1a (roadmap-environnements-2026-12.md): rest, a jump that falls back, a pebble, a corner and
+//                the tap on `debordement`; with --shots, a general view and a close-up of each. In --exact, a scene
+//                made of glass colliders also gets its water by region (`spill`: inside, over the rim, in a wall,
+//                outside, on the table).
 // Compare counts, never positions: atomicAdd fills the splash ring in a different order on every run.
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,7 +46,7 @@ const base = args.base ?? 'http://127.0.0.1:4394',
 const flickerFrames = args.flicker === undefined ? 0 : Number(args.flicker || 10);
 const ghostCheck = args.ghost !== undefined,
   orbit = Number(args.orbit ?? 0);
-const exact = args.exact !== undefined || flickerFrames > 0 || ghostCheck || orbit !== 0;
+let exact = args.exact !== undefined || flickerFrames > 0 || ghostCheck || orbit !== 0;
 const repeat = Math.max(1, Math.floor(Number(args.repeat ?? 1)));
 
 // Gestures, as in review-bench.mjs: [seconds, action], applied on the quantum that starts at that time.
@@ -62,7 +66,51 @@ const BOULDER = {
   positionMetres: [0.05, 0.3, 0],
 };
 /** R0's twelve reference sequences (roadmap-realisme-2026-12.md), each one case. */
+/** E1a (roadmap-environnements-2026-12.md): a pebble, dropped from rest at a fixed height (a sphere, radius 35 mm,
+ * about 180 mL, granite). `debordement` is 21.6 cm high: a pebble whose shape envelope (1.8 radii, 63 mm) reaches its
+ * closed top stays stuck there (centre at 16 cm: hangs; at 15 cm: falls), so it is dropped 1.6 cm above the water. */
+const pebble = (x, z) =>
+  call('addBody', {
+    shape: 'sphere',
+    sizeMetres: 0.035,
+    densityKgPerM3: 2700,
+    materialId: 'granite',
+    label: { fr: 'Galet', en: 'Pebble' },
+    positionMetres: [x, 0.15, z],
+  });
+/** Closes the scene's taps (their pours have generated ids). */
+const closeTap = [0, { kind: 'stopTaps' }];
+/** E1a's two views of `debordement`: the product's three-quarter framing, and a close-up holding the rim, the front pane
+ * and the foot of the glass. */
+const AQUARIUM_VIEWS = {
+  general: null,
+  'gros-plan': { target: [0.04, 0.06, 0.09], distance: 0.3, yaw: 0.45, pitch: 0.35 },
+};
+const DROP = 1; // the pebble's release, seconds
+const environments = () => {
+  const aquarium = (name, at, actions) => ({
+    name,
+    route: 'debordement',
+    at,
+    actions,
+    views: AQUARIUM_VIEWS,
+  });
+  return [
+    aquarium('A0-repos', 60, [closeTap]),
+    aquarium('A1-retour', 3, [closeTap, [DROP, impulse([0, 0.06, 0], 0.03, [0, 0.4, 0])]]),
+    aquarium('A2-avant', DROP - 0.1, [closeTap]),
+    ...[0.15, 0.5, 1, 3, 8].map((after) =>
+      aquarium(`A2-impact+${after}`, DROP + after, [closeTap, [DROP, pebble(0.05, 0.02)]]),
+    ),
+    // As close to a corner as the pebble's shape envelope (1.8 radii) allows above the walls.
+    aquarium('A3-coin-droit', DROP + 3, [closeTap, [DROP, pebble(0.058, 0.022)]]),
+    aquarium('A3-coin-gauche', DROP + 3, [closeTap, [DROP, pebble(-0.058, 0.022)]]),
+    aquarium('A4-versement', 10, []),
+    aquarium('A4-repos', 40, []),
+  ];
+};
 const PRESETS = {
+  environments: environments(),
   reference: [
     { name: 'calme-60', route: 'calme', at: 60 },
     {
@@ -91,7 +139,7 @@ const PRESETS = {
     { name: 'vases', route: 'vases-communicants', at: 5 },
   ],
 };
-const cases = args.preset
+const allCases = args.preset
   ? (PRESETS[args.preset] ??
     (() => {
       throw new Error(`Unknown preset ${args.preset}`);
@@ -100,7 +148,9 @@ const cases = args.preset
       const [route, at] = spec.split('@');
       return { name: `${route}@${at}`, route, at: Number(at) };
     });
-if (!exact && cases.some((c) => c.actions?.length)) throw new Error('Gestures need --exact');
+// --only=A2-impact+1,A3-coin-droit: those cases of the preset.
+const cases = args.only ? allCases.filter((c) => args.only.split(',').includes(c.name)) : allCases;
+if (cases.some((c) => c.actions?.length || c.views)) exact = true; // gestures land on their exact tick
 // --modes=name:{json},name:{json} (the json may hold commas: split on ",name:{" boundaries)
 const modes = [...(args.modes ?? 'base:{}').matchAll(/(\w+):(\{[^}]*\})/g)].map((m) => ({
   name: m[1],
@@ -238,6 +288,70 @@ async function measure() {
 }
 
 /**
+ * E1a, in the page, for a scene whose container is made of glass colliders (`world.glassColliderIds`, e.g.
+ * `debordement`): the water by region, from the solver's particles (metres = origin + position × dx; retired particles,
+ * w < 0, left out). `interieur` inside the walls under the rim, `surplomb` above the container's footprint over the rim,
+ * `paroi` inside a wall under the rim (a leak), `exterieur` outside the footprint, of which `table` within two cells of
+ * the floor. Litres at dx³/8 per particle. Null for a scene without glass colliders.
+ */
+async function spill() {
+  const { runtime } = globalThis.__water2dDev;
+  const sim = runtime.sim,
+    scene = runtime.options.scene;
+  const ids = new Set(scene.world.glassColliderIds ?? []);
+  const walls = scene.colliders
+    .filter((c) => ids.has(c.id) && c.shape.kind === 'box')
+    .map((c) => {
+      const p = c.transform.position,
+        e = c.shape.halfExtentMetres;
+      return { lo: p.map((v, k) => v - e[k]), hi: p.map((v, k) => v + e[k]), centre: p };
+    });
+  if (!walls.length) return null;
+  // The opening: between the walls' inner faces; the footprint: their outer bounding box; the rim: their top.
+  const lo = [Infinity, 0, Infinity].map((_, k) => Math.min(...walls.map((w) => w.lo[k]))),
+    hi = [0, 0, 0].map((_, k) => Math.max(...walls.map((w) => w.hi[k])));
+  const inner = { lo: [...lo], hi: [...hi] };
+  for (const k of [0, 2]) {
+    // The walls across this axis (thinner along it than along the other horizontal axis), on either side.
+    const across = walls.filter((w) => w.hi[k] - w.lo[k] < w.hi[2 - k] - w.lo[2 - k]);
+    const centre = (lo[k] + hi[k]) / 2;
+    inner.lo[k] = Math.max(lo[k], ...across.filter((w) => w.centre[k] < centre).map((w) => w.hi[k]));
+    inner.hi[k] = Math.min(hi[k], ...across.filter((w) => w.centre[k] > centre).map((w) => w.lo[k]));
+  }
+  const rim = hi[1],
+    floor = scene.tank.bounds.min[1];
+  const { originMetres: o, dxMetres: dx } = sim.layout;
+  const p = new Float32Array((await sim.snapshot()).particles);
+  const n = { interieur: 0, surplomb: 0, paroi: 0, exterieur: 0, table: 0 };
+  // Outside water by the side of the container it lies beyond (the farthest beyond, in metres): which face it left by.
+  const faces = { 'x-': 0, 'x+': 0, 'z-': 0, 'z+': 0 };
+  for (let i = 0; i < sim.count; i++) {
+    if (!(p[i * 20 + 3] >= 0)) continue;
+    const x = o[0] + p[i * 20] * dx,
+      y = o[1] + p[i * 20 + 1] * dx,
+      z = o[2] + p[i * 20 + 2] * dx;
+    const inFootprint = x >= lo[0] && x <= hi[0] && z >= lo[2] && z <= hi[2];
+    const inOpening = x > inner.lo[0] && x < inner.hi[0] && z > inner.lo[2] && z < inner.hi[2];
+    if (!inFootprint) {
+      n.exterieur++;
+      const beyond = { 'x-': lo[0] - x, 'x+': x - hi[0], 'z-': lo[2] - z, 'z+': z - hi[2] };
+      faces[Object.entries(beyond).reduce((a, b) => (b[1] > a[1] ? b : a))[0]]++;
+      if (y < floor + 2 * dx) n.table++;
+    } else if (y > rim) n.surplomb++;
+    else if (inOpening) n.interieur++;
+    else n.paroi++;
+  }
+  const litres = (count) => Math.round(count * (dx ** 3 / 8) * 1e3 * 1e4) / 1e4;
+  return {
+    particles: n,
+    faces,
+    litres: Object.fromEntries(Object.entries(n).map(([k, v]) => [k, litres(v)])),
+    opening: { lo: inner.lo, hi: inner.hi, rim },
+    tick: sim.completedTicks,
+  };
+}
+
+/**
  * --exact, in the page: draws frames of one quantum each until `goalTick`, applying the gestures that fall due at the
  * start of their quantum. Returns the simulated seconds reached.
  */
@@ -255,6 +369,11 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity 
       let result;
       if (action.kind === 'command') result = runtime.command(action.command);
       else if (action.kind === 'call') result = runtime[action.method](...action.params);
+      else if (action.kind === 'stopTaps')
+        for (const { id } of [...sim.materials.clock.emitters]) {
+          result = runtime.stopPour(id);
+          if (!result.ok) break;
+        }
       else if (action.kind === 'tow') {
         const body = (await sim.readBodies()).find((b) => b.slot === action.slot);
         if (!body) throw new Error(`tow: no body in slot ${action.slot}`);
@@ -325,10 +444,24 @@ async function foldCapture(b64) {
     const m = runtime.camera.matrices(cv.clientWidth / cv.clientHeight).viewProj;
     const inv = invert4(m),
       eye = [...runtime.camera.eye];
-    const tank = runtime.options.scene.tank,
-      glass = tank.wallThicknessMetres,
-      lo = tank.bounds.min.map((v) => v - glass),
-      hi = [tank.bounds.max[0] + glass, tank.bounds.max[1], tank.bounds.max[2] + glass];
+    // The glass: the scene's glass colliders when it has some (a desk scene: the tank box is the whole domain), else
+    // the tank's own box.
+    const scene = runtime.options.scene,
+      tank = scene.tank,
+      glass = tank.wallThicknessMetres;
+    const glassIds = new Set(scene.world.glassColliderIds ?? []);
+    const glassBoxes = scene.colliders
+      .filter((c) => glassIds.has(c.id) && c.shape.kind === 'box')
+      .map((c) => {
+        const p = c.transform.position,
+          e = c.shape.halfExtentMetres;
+        return [p.map((v, k) => v - e[k]), p.map((v, k) => v + e[k])];
+      });
+    if (!glassBoxes.length)
+      glassBoxes.push([
+        tank.bounds.min.map((v) => v - glass),
+        [tank.bounds.max[0] + glass, tank.bounds.max[1], tank.bounds.max[2] + glass],
+      ]);
     const unproject = (x, y, z) => {
       const v = [0, 1, 2, 3].map((r) => inv[r] * x + inv[4 + r] * y + inv[8 + r] * z + inv[12 + r]);
       return [v[0] / v[3], v[1] / v[3], v[2] / v[3]];
@@ -349,15 +482,18 @@ async function foldCapture(b64) {
             b = unproject(nx, ny, 0.8);
           const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
           const dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len, (b[2] - a[2]) / len];
-          let near = -Infinity,
-            far = Infinity;
-          for (let k = 0; k < 3; k++) {
-            const t0 = (lo[k] - eye[k]) / dir[k],
-              t1 = (hi[k] - eye[k]) / dir[k];
-            near = Math.max(near, Math.min(t0, t1));
-            far = Math.min(far, Math.max(t0, t1));
-          }
-          if (near < far && far > 0 && near < opaque) kind = 2;
+          const throughGlass = glassBoxes.some(([lo, hi]) => {
+            let near = -Infinity,
+              far = Infinity;
+            for (let k = 0; k < 3; k++) {
+              const t0 = (lo[k] - eye[k]) / dir[k],
+                t1 = (hi[k] - eye[k]) / dir[k];
+              near = Math.max(near, Math.min(t0, t1));
+              far = Math.min(far, Math.max(t0, t1));
+            }
+            return near < far && far > 0 && near <= opaque + 1e-3; // a glass collider may itself be the opaque hit
+          });
+          if (throughGlass) kind = 2;
           else if (opaque < 1e5) kind = 3;
         }
         f.mask[y * w + x] = kind;
@@ -489,7 +625,7 @@ const summarise = () => {
   });
 };
 try {
-  for (const { name, route, at, actions = [] } of cases)
+  for (const { name, route, at, actions = [], views = null } of cases)
     for (const mode of modes)
       for (let run = 0; run < repeat; run++) {
         const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
@@ -516,7 +652,7 @@ try {
         // --exact: the camera is the bench's. The product frames the tank around the interface, whose layout settles at
         // its own pace; the first run of a case saves its camera in <out>/<name>-camera.json, later runs (and later
         // invocations with the same --out) reuse it.
-        let camera = args.camera ? JSON.parse(args.camera) : null;
+        let camera = args.camera ? JSON.parse(args.camera) : (views && Object.values(views)[0]) || null;
         const cameraFile = path.join(out, `${name.replace(/[^\w@.-]/g, '_')}-camera.json`);
         if (exact && !camera) {
           if (existsSync(cameraFile)) camera = JSON.parse(readFileSync(cameraFile, 'utf8'));
@@ -541,7 +677,7 @@ try {
           },
           { switches: mode.switches, camera },
         );
-        if (flickerFrames || ghostCheck)
+        if (flickerFrames || ghostCheck || views)
           await page.addStyleTag({
             content:
               'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }',
@@ -585,7 +721,8 @@ try {
           await page.waitForTimeout(400);
         }
         const data = await page.evaluate(measure);
-        if (args.shots !== undefined) {
+        const water = exact ? await page.evaluate(spill) : null;
+        if (args.shots !== undefined && !views) {
           mkdirSync(out, { recursive: true });
           await page
             .locator('canvas')
@@ -627,8 +764,31 @@ try {
           }
           flicker = await page.evaluate(flickerCounts);
         }
+        if (views && args.shots !== undefined) {
+          // Each view of the case on the frozen instant: the camera set, the TAA left to settle on the still frame.
+          const canvas = page.locator('canvas.liquid-workshop-canvas');
+          mkdirSync(out, { recursive: true });
+          for (const [view, viewCamera] of Object.entries(views)) {
+            await page.evaluate(async (c) => {
+              const { renderer, runtime } = globalThis.__water2dDev;
+              Object.assign(runtime.camera, c);
+              runtime.zoom(1);
+              for (let i = 0; i < 16; i++) runtime.benchFrame(0);
+              await renderer.device.queue.onSubmittedWorkDone();
+            }, viewCamera ?? camera);
+            await canvas.screenshot({
+              path: path.join(out, `${name}--${mode.name}${repeat > 1 ? `--${run}` : ''}--${view}.png`),
+            });
+          }
+        }
         const render = (profile?.kernels ?? []).filter((k) => k.label.startsWith('render'));
         const renderMs = render.reduce((sum, k) => sum + k.ms, 0);
+        // The solver's share of the same window (every kernel that is not the renderer's), per frame; in --exact one
+        // frame is one quantum.
+        const solverMs = (profile?.kernels ?? []).reduce(
+          (sum, k) => sum + (k.label.startsWith('render') ? 0 : k.ms),
+          0,
+        );
         const frames = frames0 !== null && frames1 !== null ? frames1 - frames0 : null;
         const row = {
           name,
@@ -640,8 +800,10 @@ try {
           ...data,
           ...(flicker ? { flicker } : {}),
           ...(ghost ? { ghost } : {}),
+          ...(water ? { spill: water } : {}),
           renderMsTotal: Math.round(renderMs * 100) / 100,
           renderMsPerFrame: frames ? Math.round((renderMs / frames) * 100) / 100 : null,
+          solverMsPerFrame: frames ? Math.round((solverMs / frames) * 100) / 100 : null,
           errors,
         };
         results.push(row);

@@ -39,6 +39,8 @@ Chemins proposés sous `src/next/` pour les nouveaux modules. Neon crée `liquid
 
 ### E1a · Mesurer avant de modifier
 
+**État au 17 décembre.** La part de Claude est faite pour A0 à A4 ([journal](journal/E1a-mesures.md)). A0 et A1 restent secs. A2 donne le même bilan sur trois passages. Aucune vitre n'est traversée. Restent la pause dans A4, l'historique d'A5 et toute la part de Neon.
+
 **Neon.** Exécuter `calme`, `grand-splash` et `debordement` en Standard. Mesurer séparément repos, premier impact et plateau rempli. Dans le banc, lire les positions en mètres après conversion depuis la grille, les codes actifs, le volume unitaire et les poses au même tick. Le [format CPU](../../src/next/liquid/apic/particleLayout.ts) comporte 20 flottants par particule. Ne pas utiliser le pas GPU de 64 octets pour parcourir cet instantané. Relever nombre actif, réserve effectivement émise, mailles, sous-pas, coût de projection, P2G, G2P, contacts, rendu et rapport temps simulé / temps réel.
 
 La [mesure du 9 décembre](journal/O2.md) donnait 13,8 i/s et 45 % du temps réel sur M4 pour `debordement`. Le tri G2P avec réserve est déjà en place. Refaire la mesure sur le commit testé avant d’attribuer un gain à E1. Le robinet du témoin remplit la scène progressivement. Comparer aussi les volumes actifs pour éviter d’attribuer au solveur un gain dû à une scène moins remplie.
