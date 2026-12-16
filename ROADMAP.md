@@ -1,5 +1,18 @@
 # Water2D — feuille de route
 
+## Environnements · E1 à E8 · 16 décembre 2026
+
+[Fiches d’exécution pour Claude et Neon](docs/refonte-2026-10/roadmap-environnements-2026-12.md) · Proposition à partir de `7798737b`. Première livraison visée, un galet fait déborder le bac et l’eau reste sur le bureau. L’atelier actuel reste accessible pendant les essais. Les expériences de référence gardent leurs conditions initiales.
+
+| Livraison | Neon · simulation | Claude · scène, image et interaction | Décision |
+| --- | --- | --- | --- |
+| E1–E3 · Aquarium | Bord réel, transfert conservatif, flaques et gouttes | Geste d’ouverture, table vernie, vitres extérieures et commandes | Basculer l’accueil après mesure, rejeu et verdict visuel |
+| E4 · Piscine | Marches, ligne d’eau et éventuelle goulotte | Mosaïque sur cinq faces, margelle, caméra et lumière | Valider de jour avant les variantes |
+| E5–E6 · Verre | Paroi cylindrique ouverte, contact et capillarité | Réfraction, fond épais et ménisque | Valider le verre immobile avant de l’incliner |
+| E7–E8 · Versement | Paroi mobile, transvasement et drainage | Prise en main, carafe, glaçon et évier | Qualifier chaque démonstration séparément |
+
+Commencer par les deux missions de démarrage de la fiche. Conserver le travail R15–R24 en cours, notamment R16 et R17. Les anciennes mentions des défis sont historiques depuis leur retrait.
+
 ## Cycle suivant · « Water Realism » (R0 · R6–R14) · 15 décembre 2026
 
 Base de départ `cca425ae` (cycle Neon v27 N1–N6 livré, artefact v27 vérifié 40/40). Objectif : faire disparaître les signatures visuelles typiques de l'APIC (surface gélatineuse, contours mercure, eau qui colle aux vitres, jets en billes, lames déchirées, scintillement TAA, sauts d'interface huile/eau). Plan détaillé, critères de sortie et garde-fous : [roadmap-realisme-2026-12.md](docs/refonte-2026-10/roadmap-realisme-2026-12.md).
