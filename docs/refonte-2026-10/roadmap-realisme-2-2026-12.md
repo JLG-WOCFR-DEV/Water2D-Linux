@@ -31,7 +31,7 @@ distincte de la preuve de non-régression.
 | --- | --- | --- | --- | --- |
 | 1 | **R19** · Gouttes et jets | Correspond à « l'eau collée en gros bloc ». **Fait le 16 décembre** | Petite | — |
 | 2 | **R15** · Banc déterministe | Sans lui, R16 et R18 ne se jugent pas : le scintillement varie de 1 à 15 d'un passage à l'autre. **Fait le 16 décembre** | Moyenne | — |
-| 3 | **R16** · TAA : arêtes immobiles | Régression en ligne probable, sur toutes les expériences | Petite | R15 |
+| 3 | **R16** · TAA : arêtes immobiles | Régression en ligne probable, sur toutes les expériences. **Fait le 16 décembre** | Petite | R15 |
 | 4 | **R22** · Pointillés du verre | Visible sur presque toutes les scènes, au premier regard. **Fait le 16 décembre** | Petite | — |
 | 5 | **R17** · Vitres mouillées v2 | Effet en ligne dont la moitié ne marche pas | Moyenne | — |
 | 6 | **R18** · Vraies poches d'air | Effet en ligne au mauvais endroit | Moyenne à grande | R15 |
@@ -67,7 +67,7 @@ arêtes : ne pas les mesurer dans le même commit.
 > **Fait le 16 décembre** ([journal](journal/R15-banc-deterministe.md)) : `--exact`, `--repeat`, `--flicker` et
 > `--preset=reference`. Sur `rupture-barrage@1.5`, quatre passages donnent les mêmes 1 396 bulles et 2 382 flocons
 > d'écume. Le scintillement de la table sur `calme` est identique d'un passage à l'autre. Il a fallu aussi un tirage par
-> particule à sa naissance : le rayon et la durée de vie suivaient la case de l'anneau. Pas encore en ligne.
+> particule à sa naissance : le rayon et la durée de vie suivaient la case de l'anneau. En ligne (version 34).
 
 **Constat.** `WaterRenderer.ts:1039` tire le hasard des embruns de `frameIndex * 7919`. Le nombre d'images dépend de la
 cadence : le même instant simulé donne 650 à 726 bulles. Le retour arrière ne rejoue pas non plus les mêmes embruns.
@@ -97,6 +97,11 @@ la remettre à zéro au gel.
 ---
 
 ## R16 · TAA : ne plus jeter l'historique des arêtes immobiles
+
+> **Fait le 16 décembre** ([journal](journal/R16-taa-aretes.md)) : le correctif ci-dessous, mesuré au banc de R15. Sur
+> `calme`, le verre et l'eau reviennent exactement au niveau d'avant R9 (268 et 414 pixels, contre 599 et 762) ; en gros
+> plan sur un montant, 685 → 203 et 852 → 348. La table ne dépendait pas du TAA. Pas de traînée, caméra en orbite ;
+> coût nul. Les deux autres pistes n'aident pas. Pas encore en ligne.
 
 **Constat.** Pixels qui varient de plus de 10/255, `calme`, caméra fixe, trois passages :
 
@@ -153,7 +158,7 @@ Coût ≤ +0,2 ms. Le gel en pause doit toujours tomber à 0 soumission par seco
 > **Fait le 16 décembre** ([journal](journal/R22-aretes-du-verre.md)) : le chanfrein de 1 mm, plus fin qu'un pixel,
 > envoyait un pixel sur deux en réflexion totale. Il n'est plus dessiné que s'il couvre plusieurs pixels. Le long des
 > montants et des traverses, les pointillés ont disparu ; il reste des pixels isolés aux croisements avec la ligne
-> d'eau et dans l'écume. Coût dans le bruit. Pas encore en ligne.
+> d'eau et dans l'écume. Coût dans le bruit. En ligne (version 33).
 
 **Constat.** `vagues@4`, vue par défaut : tirets clairs sous la traverse du fond, points sombres le long du montant
 avant. Présents avec `taa = false` et avant R9 : c'est le tracé, pas le lissage.

@@ -281,6 +281,9 @@ export class WaterRenderer {
   taa = true;
   /** R9: back-advect water pixels by local fluid velocity in TAA + medium/depth rejection. */
   fluidVelocityTaa = true;
+  /** R16: the history survives where a 3×3 neighbour matches its medium and depth (the jitter moves every contour by a
+   * fraction of a pixel); false = rejected as soon as the pixel itself changes medium or depth (R9, until 16 December). */
+  taaEdgeHistory = true;
   /** R8 bench switch: grid-accelerated Yu & Turk (2013) anisotropic surface reconstruction; false = isotropic baseline. */
   anisotropicSurface = false;
   /** R8 maximum principal-axis anisotropy ratio (e.g. 2.5:1). */
@@ -2154,7 +2157,8 @@ export class WaterRenderer {
           volume.dims[0] * volume.voxel,
           volume.dims[1] * volume.voxel,
           volume.dims[2] * volume.voxel,
-          this.fluidVelocityTaa ? 1 : 0,
+          // Flags (taa.wgsl): 1 fluid velocity, 2 edge history (R16).
+          (this.fluidVelocityTaa ? 1 : 0) + (this.taaEdgeHistory ? 2 : 0),
         ],
         48,
       );

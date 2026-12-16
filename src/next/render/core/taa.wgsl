@@ -13,7 +13,7 @@ struct Taa {
   texel: vec4f,          // display: 1/width, 1/height, width, height
   source: vec4f,         // scene: width, height, this frame's jitter in scene pixels (x right, y up)
   volumeOrigin: vec4f,   // R9: fluid volume min xyz (m), simulated dt this frame (s; 0 when paused)
-  volumeExtent: vec4f,   // R9: fluid volume size xyz (m), fluid-velocity TAA enabled (1/0)
+  volumeExtent: vec4f,   // R9: fluid volume size xyz (m), flags: 1 fluid velocity, 2 edge history (R16)
 }
 @group(0) @binding(0) var<uniform> T: Taa;
 @group(0) @binding(1) var current: texture_2d<f32>;
@@ -77,6 +77,8 @@ fn currentUpsampled(uv: vec2f) -> Current {
   return Current(sum / max(total, 1e-6), max(lo, mean - sigma), min(hi, mean + sigma), sd.x, sd.y > 0.5, confidence);
 }
 
+fn taaFlag(bit: u32) -> bool { return (u32(T.volumeExtent.w + 0.5) & bit) != 0u; }
+
 @fragment
 fn taaFs(in: VsOut) -> @location(0) vec4f {
   let upsampling = any(T.source.xy != T.texel.zw);
@@ -95,7 +97,7 @@ fn taaFs(in: VsOut) -> @location(0) vec4f {
   // R9: back-advect water hits by local fluid velocity (volume.gba, m/s) over simulated dt (0 when paused).
   var prevWorld = world;
   var blend = T.eye.w;
-  let useFluid = T.volumeExtent.w > 0.5;
+  let useFluid = taaFlag(1u);
   if (useFluid && now.isWater && T.volumeOrigin.w > 1e-6) {
     let uvw = (world - T.volumeOrigin.xyz) / max(T.volumeExtent.xyz, vec3f(1e-4));
     let inVol = all(uvw >= vec3f(0.0)) && all(uvw <= vec3f(1.0));
@@ -118,11 +120,19 @@ fn taaFs(in: VsOut) -> @location(0) vec4f {
     if (prevSigned != 0.0) {
       let prevIsWater = prevSigned < 0.0;
       let prevDepth = abs(prevSigned);
-      let mediumMismatch = prevIsWater != now.isWater;
-      let depthJump = abs(prevDepth - curDepth) > max(0.035, 0.07 * curDepth);
-      if (mediumMismatch || depthJump) {
-        return vec4f(now.colour, outAlpha);
+      var fits = prevIsWater == now.isWater && abs(prevDepth - curDepth) <= max(0.035, 0.07 * curDepth);
+      if (!fits && taaFlag(2u)) {
+        // R16: the jitter moves every contour by a fraction of a pixel, so that an edge pixel changes side from one frame
+        // to the next: the history is stale only when nothing in the 3×3 around the pixel matches its medium and depth.
+        let size = vec2i(textureDimensions(sceneDepth));
+        let scenePixel = vec2i(in.uv * vec2f(size));
+        for (var dy = -1; dy <= 1; dy++) { for (var dx = -1; dx <= 1; dx++) {
+          let near = shownDepth(clamp(scenePixel + vec2i(dx, dy), vec2i(0), size - 1));
+          let depth = min(near.x, 50.0);
+          fits = fits || ((near.y > 0.5) == prevIsWater && abs(prevDepth - depth) <= max(0.035, 0.07 * depth));
+        } }
       }
+      if (!fits) { return vec4f(now.colour, outAlpha); }
     }
   }
 

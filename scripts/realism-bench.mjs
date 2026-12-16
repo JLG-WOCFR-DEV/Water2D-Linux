@@ -20,6 +20,9 @@
 //                per pixel, grey max − min; pixels above 10/255 counted by mask, from the scene depth of the first
 //                frame: `eau` (water before the first opaque thing), `verre` (else seen through the glass box), `table`
 //                (else anything opaque). Implies --exact.
+//   --ghost      R16: the frozen frame with TAA against the same frame without, per mask as --flicker (pixels apart by
+//                more than 10/255, and the mean gap): trails behind moving water or a turning camera. Implies --exact.
+//   --orbit=0.6  the camera turns at that many radians per second over the last 0,5 s before the freeze. Implies --exact.
 //   --query=tier=high&taa=0   appended to the page's URL (quality tier, comparison switches).
 //   --preset=reference  the twelve sequences of R0 (roadmap-realisme-2026-12.md), gestures through the runtime.
 // Compare counts, never positions: atomicAdd fills the splash ring in a different order on every run.
@@ -37,7 +40,9 @@ const args = Object.fromEntries(
 const base = args.base ?? 'http://127.0.0.1:4394',
   out = path.resolve(args.out ?? 'output/realism-bench');
 const flickerFrames = args.flicker === undefined ? 0 : Number(args.flicker || 10);
-const exact = args.exact !== undefined || flickerFrames > 0;
+const ghostCheck = args.ghost !== undefined,
+  orbit = Number(args.orbit ?? 0);
+const exact = args.exact !== undefined || flickerFrames > 0 || ghostCheck || orbit !== 0;
 const repeat = Math.max(1, Math.floor(Number(args.repeat ?? 1)));
 
 // Gestures, as in review-bench.mjs: [seconds, action], applied on the quantum that starts at that time.
@@ -236,7 +241,7 @@ async function measure() {
  * --exact, in the page: draws frames of one quantum each until `goalTick`, applying the gestures that fall due at the
  * start of their quantum. Returns the simulated seconds reached.
  */
-async function advance({ goalTick, actions }) {
+async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity }) {
   const { renderer, runtime } = globalThis.__water2dDev;
   const sim = runtime.sim,
     quantum = sim.quantumSeconds;
@@ -270,6 +275,7 @@ async function advance({ goalTick, actions }) {
       const moved = await sim.updateBody(t.slot, { grabMetres: point });
       if (!moved.ok) throw new Error(`tow: ${moved.detail}`);
     }
+    if (tick >= orbitFromTick) runtime.camera.yaw += orbit * quantum; // --orbit: the camera turns, one step per frame
     if (!runtime.benchFrame(1)) throw new Error('benchFrame refused (not paused or not ready)');
     if (++drawn % 4 === 0) await renderer.device.queue.onSubmittedWorkDone();
   }
@@ -403,14 +409,26 @@ function flickerCounts() {
   const f = globalThis.__flicker;
   const names = ['fond', 'eau', 'verre', 'table'];
   const counts = Object.fromEntries(names.map((n) => [n, 0])),
-    sizes = Object.fromEntries(names.map((n) => [n, 0]));
+    sizes = Object.fromEntries(names.map((n) => [n, 0])),
+    sums = Object.fromEntries(names.map((n) => [n, 0]));
   for (let i = 0; i < f.w * f.h; i++) {
     const name = names[f.mask[i]];
     sizes[name]++;
+    sums[name] += f.hi[i] - f.lo[i];
     if (f.hi[i] - f.lo[i] > 10) counts[name]++;
   }
   delete globalThis.__flicker;
-  return { verre: counts.verre, table: counts.table, eau: counts.eau, fond: counts.fond, pixels: sizes };
+  const mean = Object.fromEntries(
+    names.map((n) => [n, sizes[n] ? Math.round((sums[n] / sizes[n]) * 100) / 100 : 0]),
+  );
+  return {
+    verre: counts.verre,
+    table: counts.table,
+    eau: counts.eau,
+    fond: counts.fond,
+    mean,
+    pixels: sizes,
+  };
 }
 
 const lockPath = defaultLockPath(),
@@ -523,7 +541,7 @@ try {
           },
           { switches: mode.switches, camera },
         );
-        if (flickerFrames)
+        if (flickerFrames || ghostCheck)
           await page.addStyleTag({
             content:
               'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }',
@@ -534,8 +552,14 @@ try {
         if (exact) {
           // Every frame drawn by the bench, one quantum each: the same frames on every run.
           const quantum = await page.evaluate(() => globalThis.__water2dDev.runtime.sim.quantumSeconds);
+          const orbitFromTick = orbit ? Math.max(0, Math.round((at - 0.5) / quantum)) : Infinity;
           const to = (seconds) =>
-            page.evaluate(advance, { goalTick: Math.max(0, Math.round(seconds / quantum)), actions });
+            page.evaluate(advance, {
+              goalTick: Math.max(0, Math.round(seconds / quantum)),
+              actions,
+              orbit,
+              orbitFromTick,
+            });
           await to(at - 1.75);
           await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
           frames0 = await frameIndex();
@@ -568,6 +592,26 @@ try {
             .first()
             .screenshot({ path: path.join(out, `${name}--${mode.name}${repeat > 1 ? `--${run}` : ''}.png`) });
         }
+        let ghost;
+        if (ghostCheck) {
+          // The frozen frame with its TAA history, against the same frame traced without TAA: a trail left behind moving
+          // water or by the turning camera shows as pixels apart (the aliasing of the plain frame counts in both modes).
+          const canvas = page.locator('canvas.liquid-workshop-canvas');
+          await page.evaluate(foldCapture, (await canvas.screenshot()).toString('base64'));
+          const taa = await page.evaluate(async () => {
+            const { renderer, runtime } = globalThis.__water2dDev;
+            const was = renderer.taa;
+            renderer.taa = false;
+            runtime.benchFrame(0);
+            await renderer.device.queue.onSubmittedWorkDone();
+            return was;
+          });
+          await page.evaluate(foldCapture, (await canvas.screenshot()).toString('base64'));
+          await page.evaluate((was) => {
+            globalThis.__water2dDev.renderer.taa = was;
+          }, taa);
+          ghost = await page.evaluate(flickerCounts);
+        }
         let flicker;
         if (flickerFrames) {
           // The water lives on, camera still: one capture per bench frame.
@@ -595,6 +639,7 @@ try {
           exact,
           ...data,
           ...(flicker ? { flicker } : {}),
+          ...(ghost ? { ghost } : {}),
           renderMsTotal: Math.round(renderMs * 100) / 100,
           renderMsPerFrame: frames ? Math.round((renderMs / frames) * 100) / 100 : null,
           errors,

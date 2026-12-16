@@ -65,7 +65,7 @@ Comparer des nombres, jamais des positions : le contenu de l'anneau reste dans u
 
 Dans le produit, seule la graine change de source (quantum au lieu d'image) et chaque particule de l'anneau porte son
 tirage. Aucune erreur WebGPU en Standard, Haute et Ultra sur `grand-splash`, en direct. 127 fichiers, 947 tests, build
-correct. Pas encore en ligne.
+correct. En ligne (version 34).
 
 ## Pour R16
 
