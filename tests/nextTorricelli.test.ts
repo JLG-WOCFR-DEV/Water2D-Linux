@@ -9,6 +9,9 @@ import {
 import { loadExperiences } from '../src/next/play/model';
 import { minimumTierFor } from '../src/next/play/quality';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
+import { QUANTUM_SECONDS } from '../src/next/liquid/apic/ApicSim3d';
+import { params } from '../src/next/params';
+import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 
 const scene = sceneById('jets-torricelli')!;
 
@@ -61,5 +64,28 @@ describe('Torricelli jets', () => {
     expect(scene.emitters.map((spout) => spout.id)).toEqual(['bec-1', 'bec-2']);
     for (const spout of scene.emitters)
       expect(TORRICELLI_WALL_X - 2 * TORRICELLI_DX_METRES - spout.bounds.max[0]).toBeGreaterThan(0.04);
+  });
+
+  it('draws each spout as a pipe as wide as its stream, under the rim where the water appears (R19)', () => {
+    const pipes = scene.world.pipes!;
+    expect(pipes.map((pipe) => pipe.emitterId)).toEqual(['bec-1', 'bec-2']);
+    for (const pipe of pipes) {
+      const spout = scene.emitters.find((emitter) => emitter.id === pipe.emitterId)!;
+      const rate = spout.massKgPerSecond / 1000,
+        speed = -spout.velocityMPerSecond[1],
+        stream = Math.sqrt(rate / (Math.PI * speed));
+      expect(pipe.radiusMetres).toBeGreaterThanOrEqual(stream);
+      expect(pipe.baseMetres[0]).toBeCloseTo((spout.bounds.min[0] + spout.bounds.max[0]) / 2, 9);
+      // Drawn one step of flight lower: its top (and flange) under the rim at 1/120 s.
+      const drawnAxis = pipe.baseMetres[1] - speed * QUANTUM_SECONDS;
+      expect(drawnAxis - pipe.radiusMetres).toBeCloseTo(
+        spout.bounds.max[1] - 0.001 - speed * QUANTUM_SECONDS,
+        3,
+      );
+      expect(drawnAxis + 0.011 * pipe.flange).toBeLessThan(scene.tank.bounds.max[1]);
+    }
+    expect(validateSceneDoc4(scene, params).ok).toBe(true);
+    const unknown = { ...scene, world: { ...scene.world, pipes: [{ ...pipes[0], emitterId: 'bec-9' }] } };
+    expect(validateSceneDoc4(unknown, params).ok).toBe(false);
   });
 });

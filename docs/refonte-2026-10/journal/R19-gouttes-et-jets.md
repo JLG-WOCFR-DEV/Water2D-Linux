@@ -123,10 +123,47 @@ Le bruit, de 0,3 à 1,8 ms, couvre tout écart. Un test vérifie maintenant que 
 exactement ceux que leurs shaders atteignent ; l'outil qui suit les appels ignore désormais les commentaires (un mot de
 commentaire comptait comme une lecture). `npm run verify` : 130 fichiers, 963 tests, build.
 
+## Les becs de Torricelli et le haut des filets (16 décembre, suite)
+
+**Un bec par émetteur.** Une scène peut maintenant déclarer des tubes chromés, `world.pipes` : présentation seulement,
+validés par le codec (quatre au plus, vecteurs unitaires, émetteur existant). Le moteur les dessine avant les buses du
+menu Forces, qui ne les effacent plus ; les deux listes partagent les quatre emplacements du rendu. Un tube peut avoir
+son propre rayon et une collerette plus petite, ou aucune. À Torricelli, chaque bec est un bras de 1 cm de rayon qui
+sort de la vitre du fond, la largeur du filet (0,5 L/s à 1,8 m/s : 9,4 mm de rayon). L'eau tombe par-dessous son bout.
+
+**Le filet commence un pas de temps plus bas.** Les particules versées n'apparaissent pas au bec (23,1 cm) mais vers
+21,6 cm. Le solveur verse au début du pas : il répartit l'eau d'un pas devant la buse, puis la déplace pendant tout ce
+pas. Le filet est donc décalé d'un pas de vol, 1,5 cm à 1/120 s et 3 cm à 1/60 s (Haute, Ultra). C'est vrai de tous les
+robinets et de toutes les buses. Corriger l'ordre changerait la physique de chaque versement, et donc les défis
+qualifiés sur le M4, que je ne peux pas refaire ici : je n'y ai pas touché. Le bec est dessiné un pas de vol plus loin
+le long du jet de son émetteur (`ScenePipe.emitterId`), là où l'eau apparaît, pour la qualité en cours.
+
+**Le haut des filets n'était pas dessiné.** Près de la buse, le filet est lent, donc serré : son cœur atteint la moitié
+de la densité de repos. C'est trop pour une goutte (`detachedDrop` s'arrête à 0,45) et trop peu pour la surface tracée
+(0,5) : il manquait, ou paraissait par tronçons. Une particule qui avance le long d'un filet de buse (plus de 0,3 m/s,
+à moins de deux mailles de sa trajectoire) rejoint maintenant sa surface lisse jusqu'à 0,62 de densité
+(`streamParticle`). L'eau calme au pied du filet reste au bassin.
+
+![Jets de Torricelli à 8 s : avant à gauche, après à droite](../revue/2026-12-16/r19-becs-torricelli.jpg)
+![Les deux becs vus d'en haut à gauche, à 8 s](../revue/2026-12-16/r19-becs-gros-plan.jpg)
+![Fontaine de Colladon à 3 s : avant à gauche, après à droite](../revue/2026-12-16/r19-filet-colladon.jpg)
+
+- **Torricelli** : deux bras chromés en haut du réservoir, le filet part de dessous. Dans la vue par défaut, ils sont en
+  partie sous le bandeau du haut.
+- **Fontaine de Colladon** : le jet était coupé en deux morceaux d'aspect différent ; c'est une seule tige de verre
+  depuis la buse.
+- **Fontaines croisées, Fontaine à vasques, canard, L'aquarium qui déborde** : pas de changement visible, sauf un peu plus
+  de verre au point de rencontre des fontaines croisées.
+
+**Vérifications.** Aucune erreur WebGPU sur ces six scènes. Un test vérifie la largeur, la place et la hauteur des
+becs, et que le codec refuse un bec dont l'émetteur n'existe pas. `npm run verify` : 130 fichiers, 964 tests, build.
+Non regardé en Haute ni en Ultra, où les becs sont dessinés 3 cm plus bas qu'en Standard.
+
 ## Ce qui reste
 
 - **Le jugement de l'utilisateur sur les gouttes**, en mouvement : la gerbe change d'aspect une deuxième fois.
-- **Les becs de Torricelli ne sont pas dessinés** : le filet commence dans le vide.
+- **Le décalage d'un pas des versements** (ci-dessus), dans le solveur : à décider, il touche tous les robinets et
+  toutes les buses.
 - **La preuve chiffrée de la fiche n'est pas faite** : 80 % des gouttes doivent se voir à leur place. Elle attend le banc
   de R15.
 - Rien n'est publié.

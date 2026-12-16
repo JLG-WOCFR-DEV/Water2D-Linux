@@ -18,4 +18,8 @@ export interface NozzleView {
   readonly wallNormal: readonly [number, number, number];
   /** Tube length from the wall to its tip, where the jet leaves (NOZZLE_GEOMETRY.lengthMetres when omitted). */
   readonly lengthMetres?: number;
+  /** R19 scene pipes: tube radius (NOZZLE_GEOMETRY.radiusMetres when omitted). */
+  readonly radiusMetres?: number;
+  /** R19 scene pipes: size of the flange against NOZZLE_GEOMETRY's (1 when omitted, 0: none). */
+  readonly flange?: number;
 }

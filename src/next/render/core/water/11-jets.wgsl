@@ -51,11 +51,36 @@ fn streamShare(p: vec3f) -> f32 {
   return share;
 }
 
+// R19: a stream is slow, hence packed, near its nozzle: there its core reaches about half the rest density, too dense to
+// be a drop (detachedDrop stops at 0.45) and too thin for the traced surface (0.5), so it was drawn in pieces or not at
+// all. A particle moving along a stream joins it up to STREAM_RHO; the still water at its foot stays the pool's.
+const STREAM_RHO = 0.62;
+const STREAM_MIN_SPEED = 0.3; // m/s: a tap's stream leaves at about 0.45
+fn streamParticle(i: u32) -> Drop {
+  let stride = u32(F.tapFlags.w);
+  var drop = Drop(F.particle.xyz + particles[i * stride].xyz * F.particle.w, vec3f(0.0), 0.0, 1.0);
+  let rho = density(drop.centre);
+  if (rho >= STREAM_RHO || any(drop.centre < F.tankMin.xyz)) { return drop; }
+  drop.velocity = particles[i * stride + 1u].xyz * F.particle.w;
+  if (dot(drop.velocity, drop.velocity) < STREAM_MIN_SPEED * STREAM_MIN_SPEED) { return drop; }
+  drop.fade = smoothstep(STREAM_RHO, STREAM_RHO - 0.08, rho);
+  return drop;
+}
+
 @compute @workgroup_size(64)
 fn selectJetParticles(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
   let drop = detachedDrop(id.x);
-  if (drop.fade <= 0.0) { return; }
+  if (drop.fade <= 0.0) {
+    let packed = streamParticle(id.x);
+    if (packed.fade <= 0.0) { return; }
+    let along = streamShare(packed.centre);
+    if (along <= 0.0) { return; }
+    let slot = atomicAdd(&jetDraw[1], 1u);
+    if (slot == 0u) { atomicStore(&jetDraw[9], 1u); }
+    jetParticlesOut[slot] = JetParticle(vec4f(packed.centre, packed.fade * along), vec4f(packed.velocity, packed.crowd));
+    return;
+  }
   // Complementary fades: a drop leaving a stream passes from one drawing to the other without a jump.
   let share = streamShare(drop.centre);
   if (share < 1.0) {

@@ -29,7 +29,7 @@ distincte de la preuve de non-régression.
 
 | Ordre | Fiche | Pourquoi à ce rang | Taille | Dépend de |
 | --- | --- | --- | --- | --- |
-| 1 | **R19** · Gouttes et jets | Correspond à « l'eau collée en gros bloc ». **Fait le 16 décembre**, sauf les becs de Torricelli | Petite | — |
+| 1 | **R19** · Gouttes et jets | Correspond à « l'eau collée en gros bloc ». **Fait le 16 décembre** | Petite | — |
 | 2 | **R15** · Banc déterministe | Sans lui, R16 et R18 ne se jugent pas : le scintillement varie de 1 à 15 d'un passage à l'autre | Moyenne | — |
 | 3 | **R16** · TAA : arêtes immobiles | Régression en ligne probable, sur toutes les expériences | Petite | R15 |
 | 4 | **R22** · Pointillés du verre | Visible sur presque toutes les scènes, au premier regard | Petite | — |
@@ -166,9 +166,11 @@ aucun pixel qui diffère de plus de 25/255 de ses deux voisins dans la direction
 
 ## R19 · Des gouttes qui restent des gouttes
 
-> **Fait le 16 décembre** ([journal](journal/R19-gouttes-et-jets.md)) : points 1 à 5. Pour Torricelli, la pompe
-> partage maintenant au prorata et la scène n'a plus que deux becs ; il reste à dessiner les becs. Les gouttes isolées
-> sont des lentilles (point 4), leur moyenne sous 3 pixels, avec le filé d'une pose. Rien n'est publié.
+> **Fait le 16 décembre** ([journal](journal/R19-gouttes-et-jets.md)) : points 1 à 5 et le reste de Torricelli. La
+> pompe partage au prorata, la scène a deux becs, dessinés (`world.pipes`), et le haut des filets de buse rejoint leur
+> surface lisse. Les gouttes isolées sont des lentilles (point 4), leur moyenne sous 3 pixels, avec le filé d'une pose.
+> Trouvé en route : tout versement apparaît un pas de temps plus bas que son émetteur (solveur, non corrigé). Rien
+> n'est publié.
 
 ![Rupture de barrage à 0,7 s : en ligne à gauche, essai à droite](revue/2026-12-16/r19-gerbe-avant-apres.jpg)
 ![Torricelli à 2 s : en ligne à gauche, essai à droite](revue/2026-12-16/r19-torricelli-avant-apres.jpg)

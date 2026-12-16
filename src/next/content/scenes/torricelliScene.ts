@@ -58,6 +58,22 @@ const column = [0, ...HOLE_CELLS.map((c) => c + holeHeight / DX)].map((start, i)
   const end = i < HOLE_CELLS.length ? HOLE_CELLS[i] : WALL_TOP_CELLS;
   return box(`paroi-${i}`, [wallMin, start * DX, -holeWidth / 2], [wallMax, end * DX, holeWidth / 2]);
 });
+// R19: each spout is drawn as a chrome arm out of the back pane, the water leaving through the underside of its end (a
+// shower arm) as wide as the stream (0.5 L/s at 1.8 m/s: 9.4 mm of radius). Its bottom is at the emitter; it reaches
+// one radius past the stream, which falls from z = 0. Presentation only; drawn one time step of flight lower, where the
+// water appears (`ScenePipe.emitterId`): 1.5 cm at 1/120 s puts its top 4 mm under the rim, 3 cm at 1/60 s (Haute).
+const PIPE_RADIUS = 0.01,
+  PIPE_AXIS_Y = 0.231 + PIPE_RADIUS;
+const pipe = (x: number, i: number) => ({
+  emitterId: `bec-${i + 1}`,
+  baseMetres: [x, PIPE_AXIS_Y, -half.z],
+  direction: [0, 0, 1],
+  wallNormal: [0, 0, 1],
+  lengthMetres: half.z + PIPE_RADIUS,
+  radiusMetres: PIPE_RADIUS,
+  flange: 1.2,
+});
+const SPOUT_X = [-half.x + 0.025, -half.x + reservoir / 2];
 const spout = (id: string, x: number) => ({
   id,
   bounds: { min: [x - 0.001, 0.23, -0.001], max: [x + 0.001, 0.232, 0.001] },
@@ -83,6 +99,7 @@ export const torricelliScene = {
       majorEvery: 5,
       scales: [{ xMetres: wallMin - 0.012, labelSide: 'left' }],
     },
+    pipes: SPOUT_X.map(pipe),
   },
   cameras: [{ ...damBreakScene.cameras[0], position: [0.05, 0.2, 0.7] }],
   colliders: [
@@ -90,10 +107,7 @@ export const torricelliScene = {
     box('paroi-avant', [wallMin, 0, holeWidth / 2], [wallMax, WALL_TOP_CELLS * DX, half.z]),
     ...column,
   ],
-  emitters: [
-    spout('bec-1', -half.x + 0.025),
-    spout('bec-2', -half.x + reservoir / 2),
-  ],
+  emitters: SPOUT_X.map((x, i) => spout(`bec-${i + 1}`, x)),
   drains: [
     {
       id: 'bonde',

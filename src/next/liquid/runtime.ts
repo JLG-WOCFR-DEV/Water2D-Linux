@@ -635,7 +635,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         renderer.caustics = false;
       }
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
-      renderer.nozzles = this.nozzles;
+      renderer.nozzles = this.drawnNozzles();
       // A4: a scene that opens with its tap draws it in the first frame, as before the model was fetched on demand.
       if (this.tapFraction !== null) await renderer.loadTap();
       if (this.disposed || this.status().phase === 'fault') return;
@@ -1425,13 +1425,30 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       length = Math.hypot(...d);
     return (length > 1e-9 ? d.map((v) => v / length) : [1, 0, 0]) as unknown as Vec3;
   }
-  /** P10: draws chrome nozzles on the walls (tank frame), four at most; presentation only, the jets themselves are `pour`. */
+  /** P10: draws chrome nozzles on the walls (tank frame), four at most; presentation only, the jets themselves are `pour`.
+   * R19: after the scene's own pipes (`world.pipes`), which they do not replace. */
   setNozzles(nozzles: WaterRenderer['nozzles']): void {
     this.nozzles = nozzles.slice(0, MAX_JETS);
-    if (this.renderer) this.renderer.nozzles = this.nozzles;
+    if (this.renderer) this.renderer.nozzles = this.drawnNozzles();
     this.invalidatePausedFrame();
   }
   private nozzles: WaterRenderer['nozzles'] = [];
+  /** The scene's pipes, each moved one time step of flight along its emitter's jet (`ScenePipe.emitterId`), then the
+   * Forces menu's nozzles. */
+  private drawnNozzles(): WaterRenderer['nozzles'] {
+    const { emitters, world } = this.options.scene,
+      step = this.sim?.quantumSeconds ?? QUANTUM_SECONDS;
+    const pipes = (world.pipes ?? []).map((pipe) => {
+      const velocity = emitters.find((emitter) => emitter.id === pipe.emitterId)?.velocityMPerSecond ?? [
+        0, 0, 0,
+      ];
+      return {
+        ...pipe,
+        baseMetres: pipe.baseMetres.map((v, a) => v + velocity[a] * step) as unknown as Vec3,
+      };
+    });
+    return [...pipes, ...this.nozzles].slice(0, MAX_JETS);
+  }
   /** P14: where each object is (tank frame), with its drawn kind, size and density, from the latest read-back (the share link). */
   bodyPlacements(): readonly {
     readonly id: string;

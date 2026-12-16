@@ -90,7 +90,8 @@ fn nozzleHit(origin: vec3f, direction: vec3f) -> f32 {
   for (var i = 0u; i < nozzleCount(); i++) {
     let base = F.nozzles[3u * i]; let axis = F.nozzles[3u * i + 1u]; let wall = F.nozzles[3u * i + 2u];
     best = min(best, cylinderHit(origin, direction, base.xyz, axis.xyz, axis.w, base.w));
-    best = min(best, cylinderHit(origin, direction, base.xyz, wall.xyz, F.nozzleFlange.y, F.nozzleFlange.x));
+    // wall.w: the flange's size against the default (R19 scene pipes: smaller, or none).
+    if (wall.w > 0.0) { best = min(best, cylinderHit(origin, direction, base.xyz, wall.xyz, F.nozzleFlange.y * wall.w, F.nozzleFlange.x * wall.w)); }
   }
   return best;
 }
@@ -107,9 +108,9 @@ fn shadeNozzle(p: vec3f, direction: vec3f) -> vec3f {
   for (var i = 0u; i < nozzleCount(); i++) {
     let base = F.nozzles[3u * i]; let axis = F.nozzles[3u * i + 1u]; let wall = F.nozzles[3u * i + 2u];
     let tube = cylinderSurface(p, base.xyz, axis.xyz, axis.w, base.w);
-    let flange = cylinderSurface(p, base.xyz, wall.xyz, F.nozzleFlange.y, F.nozzleFlange.x);
+    let flange = cylinderSurface(p, base.xyz, wall.xyz, F.nozzleFlange.y * wall.w, F.nozzleFlange.x * wall.w);
     if (abs(tube.x) < nearest) { nearest = abs(tube.x); n = tube.yzw; }
-    if (abs(flange.x) < nearest) { nearest = abs(flange.x); n = flange.yzw; }
+    if (wall.w > 0.0 && abs(flange.x) < nearest) { nearest = abs(flange.x); n = flange.yzw; }
   }
   // Polished chrome, as the tap (tapFs).
   return shadeSurfacePbr(n, -direction, vec3f(0.92, 0.92, 0.94), 1.0, 0.18);

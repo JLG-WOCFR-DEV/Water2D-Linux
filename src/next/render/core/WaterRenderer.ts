@@ -1092,9 +1092,9 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_JETS }, (_, i) =>
         nozzles[i]
           ? [
-              [...nozzles[i].baseMetres, NOZZLE_GEOMETRY.radiusMetres],
+              [...nozzles[i].baseMetres, nozzles[i].radiusMetres ?? NOZZLE_GEOMETRY.radiusMetres],
               [...nozzles[i].direction, nozzles[i].lengthMetres ?? NOZZLE_GEOMETRY.lengthMetres],
-              [...nozzles[i].wallNormal, 1],
+              [...nozzles[i].wallNormal, nozzles[i].flange ?? 1],
             ]
           : [
               [0, 0, 0, 0],
