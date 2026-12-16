@@ -117,3 +117,29 @@ des gouttes, le TAA).
 
 À la demande de l'utilisateur, `airPockets` et `wetGlass` sont actives par défaut ; `false` redonne l'image d'avant.
 Artefact « Water APIC 3D » republié après `scripts/artifact-check.mjs`.
+
+## 16 décembre : ménisque dynamique (`renderer.meniscus`, coupé par défaut)
+
+P3a de [guide-opus-v27](../guide-opus-v27.md), dans `meniscusNormal` (`07-ripples.wgsl`), sur le chemin de l'eau seule
+(`06-shading.wgsl`).
+
+- **Ce qui est fait.** Seule la normale est inclinée : ni la surface ni le niveau lu contre la vitre ne bougent. Le
+  profil est h(d) = a·exp(−d/w), avec w = 3 mm et une extinction entre 2w et 3w. Les quatre vitres latérales sont
+  sommées, et la norme est bornée dans les coins. L'effet s'éteint quand w tient sur moins de deux pixels.
+- **Où il s'applique.** Sur les surfaces du dessus, à moins d'une maille et demie du niveau du solveur (carte des rides
+  requise). Seulement dans un bac rectangulaire, sous une gravité verticale et uniforme. Il est coupé sur le bocal, en
+  diorama, dans les vues de pression et de vitesse, et sur le chemin huile.
+- **Pente dynamique.** La pente a/w est multipliée par `1 − v_y / 0,1 m/s`, borné entre 0,25 et 1,6 : l'eau qui monte
+  aplatit le ménisque (angle d'avancée), l'eau qui descend le creuse.
+- **Valeur réglée.** `renderer.meniscus` donne a/w ; 0 le coupe. Pour de l'eau sur du verre propre, la longueur
+  capillaire est d'environ 2,7 mm et l'angle de contact de 20 à 30° : le ménisque monte d'environ 2,7 mm sur
+  autant, donc a/w ≈ 1. Les 0,15 de P3a sont plus timides que la physique.
+- **Mesures** (`calme@3`, `vagues@4`, GTX 1070). Aucune erreur, coût inchangé.
+  - **Vue par défaut** : la bande de 3 mm tient sur environ deux pixels. 23 pixels changent à 0,15 et 45 à 0,35, sur
+    576 000.
+  - **Gros plan sur la vitre du fond** (nouvelle option `--camera` du banc) : à 1, un fin liseré clair suit le contact
+    eau-verre, sans double contour ni anneau, attaché à la vitre. À 3, le liseré devient sombre et clair, trop marqué.
+  - Captures dans `output/realism-bench/r13m-close/zoom.png`.
+
+Le choix de la valeur revient à l'utilisateur : coupé, 0,35 ou 1. Il faut ensuite vérifier sous l'eau, caméra en mouvement
+et avec le TAA, puis étendre aux objets (distance signée à la forme réelle).

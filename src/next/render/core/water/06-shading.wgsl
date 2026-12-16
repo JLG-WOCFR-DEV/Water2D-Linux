@@ -872,7 +872,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
     if (t >= 0.0) {
       let p = origin + direction * t;
-      let outward = rippledNormal(p, waterNormal(p));
+      let outward = meniscusNormal(p, rippledNormal(p, waterNormal(p)));
       if (!inWater) { meetWater(p); }
       let facing = select(outward, -outward, inWater);
       let n1 = select(1.0, WATER_IOR, inWater);

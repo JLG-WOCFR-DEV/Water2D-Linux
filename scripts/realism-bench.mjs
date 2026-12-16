@@ -3,7 +3,8 @@
 // simulated time, rendered with renderer switches on or off (same physics: the switches are rendering only), then read
 // back on the GPU. Development server only (`globalThis.__water2dDev`), headless, under the GPU lock.
 //   node scripts/realism-bench.mjs --base=http://127.0.0.1:4394 --cases=rupture-barrage@0.45,calme@20 \
-//     --modes=base:{},sheet:{"anisotropicSurface":true,"thinSheets":true} [--out=output/realism-bench]
+//     --modes=base:{},glass:{"wetGlass":true} [--out=output/realism-bench] [--shots]
+//     [--camera={"target":[0,0.1,0.2],"distance":0.3,"yaw":0,"pitch":0.15}]   (OrbitCamera fields, for close-ups)
 // Per case and mode:
 //   density   wet voxels (ρ ≥ 0,5), interface band (0,15 ≤ ρ ≤ 0,85), 6-connected wet components and the largest one's
 //             share, pinholes (dry voxels walled by water on both sides along two axes: holes torn in a sheet);
@@ -193,8 +194,15 @@ try {
         timeout: 120_000,
       });
       await page.evaluate(
-        (switches) => Object.assign(globalThis.__water2dDev.renderer, switches),
-        mode.switches,
+        ({ switches, camera }) => {
+          const dev = globalThis.__water2dDev;
+          Object.assign(dev.renderer, switches);
+          if (camera) {
+            Object.assign(dev.runtime.camera, camera);
+            dev.runtime.zoom(1);
+          }
+        },
+        { switches: mode.switches, camera: args.camera ? JSON.parse(args.camera) : null },
       );
       const sim = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().simSeconds);
       // Cost over 1,5 s of live water, then the freeze lands on the same quantum in every mode: paused a little before,

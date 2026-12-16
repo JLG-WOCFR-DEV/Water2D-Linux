@@ -278,6 +278,8 @@ export class WaterRenderer {
   private wetGlassShown = false;
   /** R12: enclosed air pockets in moving water break up into bubbles (08-splashes.wgsl); on since 16 December, false = baseline. */
   airPockets = true;
+  /** R13 bench switch: slope a/w of the dynamic meniscus against the side panes (07-ripples.wgsl); 0 = off. */
+  meniscus = 0;
   /** R13: beads and running drops left on the side panes after the water falls (13-wetness.wgsl); on since 16 December, false = baseline. */
   wetGlass = true;
   /** Toggle bloom post-processing live from the graphics menu. */
@@ -1182,7 +1184,9 @@ export class WaterRenderer {
         this.calmLevel,
         this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS,
         this.anisotropicSurface ? Math.max(1, this.anisotropicMaxRatio) : 0,
-        (this.wetGlass ? 1 : 0) + (this.airPockets ? 2 : 0),
+        (this.wetGlass ? 1 : 0) +
+          (this.airPockets ? 2 : 0) +
+          8 * Math.round(Math.max(0, this.meniscus) * 1000),
       ],
       viewAt + 20,
     );

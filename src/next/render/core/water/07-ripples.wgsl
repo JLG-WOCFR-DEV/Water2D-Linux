@@ -176,6 +176,45 @@ fn rippledNormal(p: vec3f, outward: vec3f) -> vec3f {
   if (all(slope == vec2f(0.0))) { return level; }
   return normalize(level + vec3f(-R.look.x * slope.x, 0.0, -R.look.x * slope.y));
 }
+// R13 dynamic meniscus (P3a of guide-opus-v27): water climbs a few millimetres up clean glass. Only the normal is
+// tilted, the surface and the level read against the glass do not move. Artistic profile h(d) = a exp(-d / w) against
+// each side pane, d the horizontal distance inside the pane: its slope adds (a / w) exp(-d / w) along the pane's
+// inward normal, faded out between 2w and 3w, the four panes summed and the sum capped in the corners. The contact line
+// follows the water: rising water flattens the meniscus (advancing contact angle), falling water steepens it. Box
+// tanks with vertical uniform gravity only, near the solver's level, on top surfaces; faded out under a pixel.
+const MENISCUS_WIDTH = 0.003; // m
+fn meniscusSlope() -> f32 { return floor(F.calmLevel.w / 8.0) / 1000.0; }
+fn meniscusNormal(p: vec3f, outward: vec3f) -> vec3f {
+  let slope = meniscusSlope();
+  if (slope <= 0.0 || R.grid.w < 0.5 || bowl() || diorama() || vizMode() != 0u || F.gravity.w > 0.5) { return outward; }
+  if (abs(F.gravity.x) + abs(F.gravity.z) > 1e-3 * abs(F.gravity.y) || F.gravity.y >= 0.0) { return outward; }
+  let top = smoothstep(0.55, 0.85, outward.y);
+  if (top <= 0.0) { return outward; }
+  let lo = p.xz - F.tankMin.xz;
+  let hi = F.tankMax.xz - p.xz;
+  let reach = 3.0 * MENISCUS_WIDTH;
+  if (min(min(lo.x, lo.y), min(hi.x, hi.y)) > reach) { return outward; }
+  let uv = (p.xz - R.domain.xy) / (R.grid.xy * R.domain.z);
+  let here = textureSampleLevel(rippleIn, clampSampler, uv, 0.0);
+  if (here.b < 0.5) { return outward; }
+  let close = 1.0 - smoothstep(0.5 * R.surface.z, 1.5 * R.surface.z, abs(p.y - here.a / here.b));
+  if (close <= 0.0) { return outward; }
+  let footprint = length(p - F.eye.xyz) * 2.0 * F.viewport.w / max(F.proj[1][1], 1e-3);
+  let resolved = smoothstep(0.5, 2.0, MENISCUS_WIDTH / max(footprint, 1e-6));
+  if (resolved <= 0.0) { return outward; }
+  var tilt = vec2f(0.0);
+  let ds = vec4f(lo.x, hi.x, lo.y, hi.y);
+  let inward = array<vec2f, 4>(vec2f(1.0, 0.0), vec2f(-1.0, 0.0), vec2f(0.0, 1.0), vec2f(0.0, -1.0));
+  for (var k = 0; k < 4; k++) {
+    let d = max(ds[k], 0.0);
+    tilt += inward[k] * exp(-d / MENISCUS_WIDTH) * (1.0 - smoothstep(2.0 * MENISCUS_WIDTH, reach, d));
+  }
+  let rise = fluidVelocity(p - vec3f(0.0, 0.5 * F.volumeMin.w, 0.0)).y;
+  tilt *= slope * clamp(1.0 - rise / 0.1, 0.25, 1.6) * top * close * resolved;
+  let size = length(tilt);
+  if (size > slope * 1.2) { tilt *= slope * 1.2 / size; }
+  return normalize(outward + vec3f(tilt.x, 0.0, tilt.y));
+}
 // On top surfaces, the normal of the solver's water level instead of the density's: the level set is flat to a hundredth
 // of a millimetre at rest, while the particles' density ripples by about a millimetre and makes still water look uneven
 // in grazing reflections. The level's slope is taken over a cell on each side (continuous across cells); the density's
