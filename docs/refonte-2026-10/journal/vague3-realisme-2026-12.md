@@ -145,3 +145,28 @@ Le choix de la valeur revient à l'utilisateur : coupé, 0,35 ou 1. Il faut ensu
 et avec le TAA, puis étendre aux objets (distance signée à la forme réelle).
 
 Décision de l'utilisateur (16 décembre) : ménisque à 1 par défaut, publié dans l'artefact.
+
+### Contrôles demandés (16 décembre) : sous l'eau, caméra en mouvement, TAA
+
+On compare le bac au repos à 2,9 s, ménisque à 0 puis à 1, sur cinq vues. On compte les pixels qui diffèrent.
+
+| Vue | Pixels différents |
+| --- | --- |
+| Gros plan, TAA | 249 |
+| Gros plan, sans TAA | 313 |
+| Gros plan, juste après une orbite de 40 images | 280 |
+| Autre angle (lacet 1,1) | 2 086 |
+| Sous l'eau, regard vers la vitre du fond | 2 851 → 0 après correction |
+
+- **Mouvement et TAA** : la différence ne grandit pas quand la caméra tourne. Il n'y a pas de traînée, et aucun anneau
+  ne suit la caméra.
+- **Défaut trouvé, côté eau.** Une pente de 1 incline la normale de 45° contre la vitre, et vue de l'eau elle posait
+  deux problèmes :
+  - sous l'eau, une ligne de contact bruitée, scintillante ;
+  - à travers une vitre latérale sous la ligne d'eau, la réflexion totale basculait sur tout un coin, à bord net.
+
+  Le ménisque ne s'applique plus qu'aux rayons venus de l'air (`06-shading.wgsl`) : la vue immergée est identique au
+  pixel près, comme l'exige le critère de sortie de R13.
+- **Défaut non retenu, côté air.** Vu d'en haut le long d'une vitre, le ménisque reflète le mur de la pièce sur sa
+  bande de 9 mm, qui s'élargit vers la caméra. En incidence rasante, une petite pente suffit à changer ce que l'eau
+  reflète, comme sur un vrai ménisque vu le long du verre. Je le garde.

@@ -872,7 +872,10 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
     if (t >= 0.0) {
       let p = origin + direction * t;
-      let outward = meniscusNormal(p, rippledNormal(p, waterNormal(p)));
+      var outward = rippledNormal(p, waterNormal(p));
+      // R13: the meniscus is seen from the air only. From under the water (or through a side pane below the waterline)
+      // its 45 degree tilt at the glass flipped total internal reflection over a whole wedge and sparkled along the line.
+      if (!inWater) { outward = meniscusNormal(p, outward); }
       if (!inWater) { meetWater(p); }
       let facing = select(outward, -outward, inWater);
       let n1 = select(1.0, WATER_IOR, inWater);
