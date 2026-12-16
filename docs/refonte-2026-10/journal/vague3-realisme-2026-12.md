@@ -112,3 +112,8 @@ Mesures :
 
 Restent pour R13 : le ménisque dynamique, et le jugement de l'utilisateur sur l'image, en mouvement surtout (la descente
 des gouttes, le TAA).
+
+## 16 décembre : les deux options passent au produit
+
+À la demande de l'utilisateur, `airPockets` et `wetGlass` sont actives par défaut ; `false` redonne l'image d'avant.
+Artefact « Water APIC 3D » republié après `scripts/artifact-check.mjs`.

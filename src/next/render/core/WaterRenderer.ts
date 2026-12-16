@@ -276,10 +276,10 @@ export class WaterRenderer {
   /** R8 maximum principal-axis anisotropy ratio (e.g. 2.5:1). */
   anisotropicMaxRatio = 2.5;
   private wetGlassShown = false;
-  /** R12 bench switch: enclosed air pockets in moving water break up into bubbles (08-splashes.wgsl). */
-  airPockets = false;
-  /** R13 bench switch: beads and running drops left on the side panes after the water falls (13-wetness.wgsl). */
-  wetGlass = false;
+  /** R12: enclosed air pockets in moving water break up into bubbles (08-splashes.wgsl); on since 16 December, false = baseline. */
+  airPockets = true;
+  /** R13: beads and running drops left on the side panes after the water falls (13-wetness.wgsl); on since 16 December, false = baseline. */
+  wetGlass = true;
   /** Toggle bloom post-processing live from the graphics menu. */
   bloom = true;
   /**
