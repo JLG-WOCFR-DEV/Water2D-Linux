@@ -59,13 +59,11 @@ const column = [0, ...HOLE_CELLS.map((c) => c + holeHeight / DX)].map((start, i)
   return box(`paroi-${i}`, [wallMin, start * DX, -holeWidth / 2], [wallMax, end * DX, holeWidth / 2]);
 });
 // R19: each spout is drawn as a chrome arm out of the back pane, the water leaving through the underside of its end (a
-// shower arm) as wide as the stream (0.5 L/s at 1.8 m/s: 9.4 mm of radius). Its bottom is at the emitter; it reaches
-// one radius past the stream, which falls from z = 0. Presentation only; drawn one time step of flight lower, where the
-// water appears (`ScenePipe.emitterId`): 1.5 cm at 1/120 s puts its top 4 mm under the rim, 3 cm at 1/60 s (Haute).
+// shower arm) as wide as the stream (0.5 L/s at 1.8 m/s: 9.4 mm of radius). The emitter is inside it, its top and flange
+// under the rim (0.24 m); it reaches one radius past the stream, which falls from z = 0. Presentation only.
 const PIPE_RADIUS = 0.01,
-  PIPE_AXIS_Y = 0.231 + PIPE_RADIUS;
-const pipe = (x: number, i: number) => ({
-  emitterId: `bec-${i + 1}`,
+  PIPE_AXIS_Y = 0.2265;
+const pipe = (x: number) => ({
   baseMetres: [x, PIPE_AXIS_Y, -half.z],
   direction: [0, 0, 1],
   wallNormal: [0, 0, 1],

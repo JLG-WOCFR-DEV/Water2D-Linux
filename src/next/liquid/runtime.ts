@@ -1433,21 +1433,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.invalidatePausedFrame();
   }
   private nozzles: WaterRenderer['nozzles'] = [];
-  /** The scene's pipes, each moved one time step of flight along its emitter's jet (`ScenePipe.emitterId`), then the
-   * Forces menu's nozzles. */
+  /** The scene's own pipes, then the Forces menu's nozzles. */
   private drawnNozzles(): WaterRenderer['nozzles'] {
-    const { emitters, world } = this.options.scene,
-      step = this.sim?.quantumSeconds ?? QUANTUM_SECONDS;
-    const pipes = (world.pipes ?? []).map((pipe) => {
-      const velocity = emitters.find((emitter) => emitter.id === pipe.emitterId)?.velocityMPerSecond ?? [
-        0, 0, 0,
-      ];
-      return {
-        ...pipe,
-        baseMetres: pipe.baseMetres.map((v, a) => v + velocity[a] * step) as unknown as Vec3,
-      };
-    });
-    return [...pipes, ...this.nozzles].slice(0, MAX_JETS);
+    return [...(this.options.scene.world.pipes ?? []), ...this.nozzles].slice(0, MAX_JETS);
   }
   /** P14: where each object is (tank frame), with its drawn kind, size and density, from the latest read-back (the share link). */
   bodyPlacements(): readonly {

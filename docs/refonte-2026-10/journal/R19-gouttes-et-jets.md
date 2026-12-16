@@ -126,17 +126,14 @@ commentaire comptait comme une lecture). `npm run verify` : 130 fichiers, 963 te
 ## Les becs de Torricelli et le haut des filets (16 décembre, suite)
 
 **Un bec par émetteur.** Une scène peut maintenant déclarer des tubes chromés, `world.pipes` : présentation seulement,
-validés par le codec (quatre au plus, vecteurs unitaires, émetteur existant). Le moteur les dessine avant les buses du
+validés par le codec (quatre au plus, vecteurs unitaires). Le moteur les dessine avant les buses du
 menu Forces, qui ne les effacent plus ; les deux listes partagent les quatre emplacements du rendu. Un tube peut avoir
 son propre rayon et une collerette plus petite, ou aucune. À Torricelli, chaque bec est un bras de 1 cm de rayon qui
 sort de la vitre du fond, la largeur du filet (0,5 L/s à 1,8 m/s : 9,4 mm de rayon). L'eau tombe par-dessous son bout.
 
-**Le filet commence un pas de temps plus bas.** Les particules versées n'apparaissent pas au bec (23,1 cm) mais vers
-21,6 cm. Le solveur verse au début du pas : il répartit l'eau d'un pas devant la buse, puis la déplace pendant tout ce
-pas. Le filet est donc décalé d'un pas de vol, 1,5 cm à 1/120 s et 3 cm à 1/60 s (Haute, Ultra). C'est vrai de tous les
-robinets et de toutes les buses. Corriger l'ordre changerait la physique de chaque versement, et donc les défis
-qualifiés sur le M4, que je ne peux pas refaire ici : je n'y ai pas touché. Le bec est dessiné un pas de vol plus loin
-le long du jet de son émetteur (`ScenePipe.emitterId`), là où l'eau apparaît, pour la qualité en cours.
+**Le filet commençait un pas de temps plus bas.** Les particules versées n'apparaissaient pas au bec (23,1 cm) mais vers
+21,6 cm. Les becs ont d'abord été dessinés à cet endroit ; le solveur est corrigé depuis (section suivante) et ils sont
+revenus autour de leur émetteur.
 
 **Le haut des filets n'était pas dessiné.** Près de la buse, le filet est lent, donc serré : son cœur atteint la moitié
 de la densité de repos. C'est trop pour une goutte (`detachedDrop` s'arrête à 0,45) et trop peu pour la surface tracée
@@ -155,16 +152,54 @@ de la densité de repos. C'est trop pour une goutte (`detachedDrop` s'arrête à
 - **Fontaines croisées, Fontaine à vasques, canard, L'aquarium qui déborde** : pas de changement visible, sauf un peu plus
   de verre au point de rencontre des fontaines croisées.
 
-**Vérifications.** Aucune erreur WebGPU sur ces six scènes. Un test vérifie la largeur, la place et la hauteur des
-becs, et que le codec refuse un bec dont l'émetteur n'existe pas. `npm run verify` : 130 fichiers, 964 tests, build.
-Non regardé en Haute ni en Ultra, où les becs sont dessinés 3 cm plus bas qu'en Standard.
+**Vérifications.** Aucune erreur WebGPU sur ces six scènes. `npm run verify` : 130 fichiers, 964 tests, build.
+
+## Le filet part de la buse (16 décembre, suite)
+
+**Le défaut.** Le solveur versait au début du pas : il répartissait l'eau nouvelle sur un pas de vol devant la buse, puis
+la déplaçait pendant tout ce pas avec le reste. On la voyait donc toujours un pas de vol trop loin : 1,5 cm à 1,8 m/s en
+Standard (1/120 s), 3 cm en Haute et en Ultra (1/60 s). C'était vrai de tous les robinets et de toutes les buses.
+
+**La correction.** `encodeBatch` (`ApicSim3d.ts`) verse maintenant à la fin du pas, une fois le reste déplacé. J'avais
+d'abord écrit que cela changerait la physique de chaque versement : **c'était faux**. La suite des opérations est la
+même ; seul change le moment où l'on regarde. Preuve sur le bac au repos, buse de 0,3 L/s à 1,2 m/s, GTX 1070 : quand le
+versement commence un pas plus tôt, les 66 375 particules communes aux deux versions sont identiques au bit près.
+L'eau la plus proche de la buse passe de 11,8 à 0,37 mm.
+
+**Au rendu.**
+
+- Les becs de Torricelli sont de nouveau autour de leur émetteur, à la même place dans toutes les qualités.
+  `ScenePipe.emitterId` et le calcul du décalage (`drawnNozzles`) sont retirés.
+- Le filé d'une particule était centré sur elle : celui d'une particule qui vient de sortir dépassait en amont de la
+  buse et faisait des perles au-dessus des becs. Il est raccourci à ce que la particule a parcouru depuis la buse
+  (`streamParticleOut`, `11-jets.wgsl`).
+
+![En ligne à gauche, corrigé à droite : canard, Colladon, vasques, deux vues de Torricelli](../revue/2026-12-16/r19-versements.jpg)
+
+**Vérifications** (GTX 1070).
+
+- Aucune erreur WebGPU sur canard, Colladon, Fontaines croisées, vasques, débordement et Torricelli en Standard, ni sur
+  canard et Torricelli en Haute, en Ultra et avec `?jets=0`. Dans ces deux derniers cas, l'image n'a pas été jugée.
+- Contrôles du solveur (`apicCheck`, 65 k) réussis : `rewind`, `forces-rewind`, `calm-rewind`, `pump`, `jets`,
+  `fountain`, `fontaines-croisees` et `pour`. Ce dernier échouait déjà avant : il attendait 0 dans un canal qui vaut 1
+  depuis R6 (15 décembre). Sa valeur attendue est corrigée (`materialCheck.ts`).
+- `forces-equivalence` n'a pas été lancé : il compare à une version archivée qu'il faut lui fournir.
+- Cadence, trois passages de chaque en alternance, GPU libre (images par seconde) :
+
+  | Cas | En ligne | Corrigé |
+  | --- | --- | --- |
+  | Torricelli, Standard | 60 ; 60 ; 60 | 59,1 ; 60 ; 60 |
+  | Canard, Standard | 60 ; 60 ; 60 | 59,2 ; 60 ; 60 |
+  | Torricelli, Haute | 17,7 ; 19,1 ; 20,6 | 19 ; 18,8 ; 18,9 |
+
+  Une première mesure donnait 19,5 contre 60 : un autre projet occupait le GPU.
+- `npm run verify` : 130 fichiers, 964 tests, build.
 
 ## Ce qui reste
 
 - **Le jugement de l'utilisateur sur les gouttes**, en mouvement : la gerbe change d'aspect une deuxième fois.
-- **Le décalage d'un pas des versements** (ci-dessus), dans le solveur : à décider, il touche tous les robinets et
-  toutes les buses.
 - **La preuve chiffrée de la fiche n'est pas faite** : 80 % des gouttes doivent se voir à leur place. Elle attend le banc
   de R15.
-- Rien n'est publié.
+- **Torricelli en Haute tourne à la moitié du temps réel** (19 i/s), avant comme après cette correction.
+- En ligne : tout jusqu'aux becs de Torricelli (`ca61624b`). La correction des versements n'est pas publiée.
 - `jets-torricelli.json` est un ancien export que rien ne lit. Il garde trois becs, à 0,6 m/s.

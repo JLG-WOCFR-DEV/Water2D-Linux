@@ -388,9 +388,11 @@ export async function pourCheck(device: GPUDevice, tier: ApicTier) {
       [nx, ny] = sim.layout.dims;
     const cell = (Math.floor(centre[2]) * ny + Math.floor(centre[1])) * nx + Math.floor(centre[0]);
     const totalMass = MATERIALS.reduce((a, m) => a + m.density, 0),
-      expectedFractions = [MATERIALS[3].density, MATERIALS[2].density, MATERIALS[1].density, 0].map(
-        (m) => m / totalMass,
-      );
+      // The fourth channel says that the cell holds liquid (R6, 15 December 2026).
+      expectedFractions = [
+        ...[MATERIALS[3].density, MATERIALS[2].density, MATERIALS[1].density].map((m) => m / totalMass),
+        1,
+      ];
     const materialViewError = Math.max(
       ...expectedFractions.map((c, a) => Math.abs(volume.fractions[cell * 4 + a] - c)),
     );

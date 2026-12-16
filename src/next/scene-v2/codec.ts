@@ -419,7 +419,6 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
           ? {
               pipes: list((pipe, p) => {
                 const checked = shape(pipe, p, {
-                  emitterId: id,
                   baseMetres: vec3,
                   direction: vec3,
                   wallNormal: vec3,
@@ -487,11 +486,6 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     requireReference(body.pbrMaterialId, pbrIds, `scene.bodies.${body.id}.pbrMaterialId`);
   for (const emitter of document.emitters)
     requireReference(emitter.fluidMaterialId, fluidIds, `scene.emitters.${emitter.id}.fluidMaterialId`);
-  if (version === 4) {
-    const emitterIds = new Set(document.emitters.map((item) => item.id));
-    for (const [index, pipe] of (document.world.pipes ?? []).entries())
-      requireReference(pipe.emitterId, emitterIds, `scene.world.pipes[${index}].emitterId`);
-  }
   if (version === 4)
     for (const region of document.initialFluidRegions ?? [])
       requireReference(

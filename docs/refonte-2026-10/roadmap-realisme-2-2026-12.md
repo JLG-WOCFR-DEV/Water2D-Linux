@@ -57,6 +57,8 @@ arêtes : ne pas les mesurer dans le même commit.
 5. **Temps simulé.** Toute évolution utilise `F.diffuse.x` (0 en pause) et s'efface avec `clearTemporal`.
 6. **Mesure.** Quatre passages au moins par mode. Donner les quatre valeurs, pas seulement la moyenne.
 7. **Images.** Gros plan et vue par défaut. Un effet jugé seulement en gros plan ne vaut que pour le gros plan.
+8. **Les défis ne bloquent plus rien** (décision de l'utilisateur, 16 décembre). Une correction qui améliore l'eau ne
+   s'arrête pas parce qu'un défi est à requalifier.
 
 ---
 
@@ -169,8 +171,8 @@ aucun pixel qui diffère de plus de 25/255 de ses deux voisins dans la direction
 > **Fait le 16 décembre** ([journal](journal/R19-gouttes-et-jets.md)) : points 1 à 5 et le reste de Torricelli. La
 > pompe partage au prorata, la scène a deux becs, dessinés (`world.pipes`), et le haut des filets de buse rejoint leur
 > surface lisse. Les gouttes isolées sont des lentilles (point 4), leur moyenne sous 3 pixels, avec le filé d'une pose.
-> Trouvé en route : tout versement apparaît un pas de temps plus bas que son émetteur (solveur, non corrigé). Rien
-> n'est publié.
+> Trouvé et corrigé en route : tout versement apparaissait un pas de temps trop loin de sa buse. En ligne, sauf cette
+> dernière correction.
 
 ![Rupture de barrage à 0,7 s : en ligne à gauche, essai à droite](revue/2026-12-16/r19-gerbe-avant-apres.jpg)
 ![Torricelli à 2 s : en ligne à gauche, essai à droite](revue/2026-12-16/r19-torricelli-avant-apres.jpg)

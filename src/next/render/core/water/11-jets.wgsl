@@ -33,8 +33,9 @@ const JET_MAX_STRETCH = 8.0;     // radii (visual choice)
 // R19: how much of a detached particle belongs to a stream from a nozzle, 1 within its radius and a cell, 0 beyond two
 // cells. Only those join the smoothed surface: a spray of scattered drops welded into one sheet would lose its relief,
 // hence its refraction, and draw as a flat slab (or nothing at all against a plain wall).
-fn streamShare(p: vec3f) -> f32 {
-  var share = 0.0;
+// y: how far downstream of that stream's nozzle (m).
+fn streamShare(p: vec3f) -> vec2f {
+  var share = vec2f(0.0);
   let cell = F.particle.w;
   for (var j = 0u; j < 4u; j++) {
     if (streamPaths.bounds[2u * j].w < 0.5) { continue; }
@@ -46,7 +47,11 @@ fn streamShare(p: vec3f) -> f32 {
       nearest = min(nearest, dot(delta, delta));
     }
     let r = streamPaths.bounds[2u * j + 1u].w;
-    share = max(share, 1.0 - smoothstep(r + cell, r + 2.0 * cell, sqrt(nearest)));
+    let part = 1.0 - smoothstep(r + cell, r + 2.0 * cell, sqrt(nearest));
+    if (part > share.x) {
+      let nozzle = streamPaths.points[j * 25u].xyz;
+      share = vec2f(part, dot(p - nozzle, normalize(streamPaths.points[j * 25u + 1u].xyz - nozzle)));
+    }
   }
   return share;
 }
@@ -67,6 +72,14 @@ fn streamParticle(i: u32) -> Drop {
   return drop;
 }
 
+// A particle of a stream is drawn as a streak centred on it: one just poured has no path behind it, so its streak (its
+// velocity in the list, which serves nothing else) stops at the nozzle instead of standing out above it.
+fn streamParticleOut(drop: Drop, share: vec2f) -> JetParticle {
+  let halfStreak = 0.5 * length(drop.velocity) * JET_EXPOSURE;
+  let kept = clamp(share.y / max(halfStreak, 1e-6), 0.0, 1.0);
+  return JetParticle(vec4f(drop.centre, drop.fade * share.x), vec4f(drop.velocity * kept, drop.crowd));
+}
+
 @compute @workgroup_size(64)
 fn selectJetParticles(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
@@ -75,21 +88,21 @@ fn selectJetParticles(@builtin(global_invocation_id) id: vec3u) {
     let packed = streamParticle(id.x);
     if (packed.fade <= 0.0) { return; }
     let along = streamShare(packed.centre);
-    if (along <= 0.0) { return; }
+    if (along.x <= 0.0) { return; }
     let slot = atomicAdd(&jetDraw[1], 1u);
     if (slot == 0u) { atomicStore(&jetDraw[9], 1u); }
-    jetParticlesOut[slot] = JetParticle(vec4f(packed.centre, packed.fade * along), vec4f(packed.velocity, packed.crowd));
+    jetParticlesOut[slot] = streamParticleOut(packed, along);
     return;
   }
   // Complementary fades: a drop leaving a stream passes from one drawing to the other without a jump.
   let share = streamShare(drop.centre);
-  if (share < 1.0) {
-    dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(drop.centre, drop.fade * (1.0 - share)), vec4f(drop.velocity, drop.crowd));
+  if (share.x < 1.0) {
+    dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(drop.centre, drop.fade * (1.0 - share.x)), vec4f(drop.velocity, drop.crowd));
   }
-  if (share <= 0.0) { return; }
+  if (share.x <= 0.0) { return; }
   let slot = atomicAdd(&jetDraw[1], 1u);
   if (slot == 0u) { atomicStore(&jetDraw[9], 1u); }
-  jetParticlesOut[slot] = JetParticle(vec4f(drop.centre, drop.fade * share), vec4f(drop.velocity, drop.crowd));
+  jetParticlesOut[slot] = streamParticleOut(drop, share);
 }
 fn jetTileIndex(tile: vec2i) -> u32 { return u32(tile.x) + u32(tile.y) * u32((i32(F.viewport.x) + JET_TILE - 1) / JET_TILE); }
 // A tile or one of its eight neighbours holds a capsule: the smoothing (less than a tile in reach) can reach this pixel.

@@ -2532,8 +2532,6 @@ export class ApicSim3d {
     for (let q = 0; q < quanta; q++) {
       const bandStart = !!this.band && !this.band.active && !this.band.disabled && this.ticks >= 1;
       if (bandStart) this.band!.setMode(encoder, true);
-      this.materials.emit(encoder, q, emissions[q]);
-      if (emissions[q] && this.matter.salinity) this.matter.gather(encoder);
       if (q === 0 && paint) {
         this.matter.paint(encoder);
         if (this.matter.salinity) this.matter.gather(encoder);
@@ -2821,6 +2819,11 @@ export class ApicSim3d {
         this.matter.diffuse(encoder);
         this.matter.gather(encoder);
       }
+      // The water poured during this quantum, spread from the nozzle over the quantum's travel: placed once the rest has
+      // moved, so that the stream starts at the nozzle. Placed before the substeps (until 16 December 2026) it moved
+      // again with them, and every stream was seen one quantum of flight away from its nozzle.
+      this.materials.emit(encoder, q, emissions[q]);
+      if (emissions[q] && this.matter.salinity) this.matter.gather(encoder);
       if (this.materials.population || this.matter.salinity) this.materials.gather(encoder);
       this.ticks++;
     }

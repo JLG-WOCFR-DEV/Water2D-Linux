@@ -32,10 +32,7 @@ export interface SceneWorld {
 
 /** R19: a capped chrome tube leaving a wall on a round flange, tank frame (as a Forces nozzle, `NozzleView`). */
 export interface ScenePipe {
-  /** The emitter it pours. The solver spreads a time step's water ahead of the nozzle, then moves it over that step: the
-   * water shows one step of flight past the emitter's position, and the tube is drawn that far along with it. */
-  readonly emitterId: string;
-  /** Where the tube meets the wall, for water appearing at the emitter's position. */
+  /** Where the tube meets the wall. */
   readonly baseMetres: Vec3;
   /** Unit vector of the tube. */
   readonly direction: Vec3;
