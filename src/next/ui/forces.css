@@ -546,10 +546,13 @@
   z-index: 2;
   display: grid;
   gap: 1px;
-  margin: -14px 0 0 26px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  margin: -14px 0 0 0;
+  padding: 5px 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
   background: var(--ui-surface);
+  backdrop-filter: var(--ui-blur);
+  -webkit-backdrop-filter: var(--ui-blur);
   box-shadow: var(--ui-shadow);
   color: var(--ui-text);
   font-size: 12px;

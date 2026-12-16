@@ -1,4 +1,4 @@
-import { refusal, success, type Result, type Vec2, type Vec3 } from '../contracts/common';
+import { refusal, success, type Aabb, type Result, type Vec2, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import type { GravityField, SceneDoc4 } from '../scene-v2/types';
@@ -845,7 +845,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.streams = this.streams(); // R19: where detached particles join into one stream surface
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
-    renderer.boxBounds = this.canResizeBox ? sim.liveTankBounds() : null;
+    const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
+    renderer.boxBounds = liveBounds;
+    if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
     const materials = sim.bodyMaterials(),
@@ -922,6 +924,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         this.probeRevision++;
         if (!this.probe.busy) this.probe.staging.destroy();
         this.probe = null;
+        this.invalidatePausedFrame();
       }
       this.publish({ probe: null });
       return;
@@ -932,6 +935,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         this.probe.point = [...point] as unknown as Vec3;
         this.probe.smoothedPa = null;
         this.probe.lastAt = 0;
+        this.invalidatePausedFrame();
       }
       return;
     }
@@ -948,6 +952,16 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       lastAt: 0,
       smoothedPa: null,
     };
+    this.invalidatePausedFrame();
+  }
+  private clampActiveProbe(bounds: Aabb): void {
+    if (!this.probe) return;
+    const clamped = this.probe.point.map((v, a) => {
+      const lo = bounds.min[a] + 0.01;
+      const hi = bounds.max[a] - 0.01;
+      return lo >= hi ? (bounds.min[a] + bounds.max[a]) / 2 : Math.min(hi, Math.max(lo, v));
+    }) as unknown as Vec3;
+    if (clamped.some((v, a) => v !== this.probe!.point[a])) this.setPressureProbe(clamped);
   }
   get pressureProbe(): Vec3 | null {
     return this.probe?.point ?? null;
@@ -1624,9 +1638,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       s.world.tankShape !== 'sphere' && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled)
     );
   }
+  liveTankBounds(): Aabb {
+    return this.canResizeBox && this.sim ? this.sim.liveTankBounds() : this.options.scene.tank.bounds;
+  }
   setBox(spec: BoxBoundsSpec): void {
     if (!this.canResizeBox || !this.sim) return;
     this.sim.setBox(spec);
+    if (this.probe) this.clampActiveProbe(this.liveTankBounds());
     this.invalidatePausedFrame();
   }
   box(): Required<BoxBoundsSpec> {

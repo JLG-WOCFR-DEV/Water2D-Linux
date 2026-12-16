@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiquidRuntime, hydrostaticColumnValid } from '../src/next/liquid/runtime';
 import { productBaseScene } from '../src/next/liquid/productTank';
-import type { Vec3 } from '../src/next/contracts/common';
+import { sceneById } from '../src/next/content/scenes';
+import { clampProbe, probeStart } from '../src/next/ui/probe';
+import type { Aabb, Vec3 } from '../src/next/contracts/common';
 import type { SceneDoc4 } from '../src/next/scene-v2/types';
 
 function floatToHalf(value: number): number {
@@ -497,5 +499,43 @@ describe('hydrostaticColumnValid', () => {
     expect(hydrostaticColumnValid({ ...base, fluidMaterialCount: 2 })).toBe(false);
     expect(hydrostaticColumnValid({ ...base, salinity: true })).toBe(false);
     expect(hydrostaticColumnValid({ ...base, tankMotionActive: true })).toBe(false);
+  });
+});
+
+describe('probeStart & clampProbe', () => {
+  const inside = (p: Vec3, box: Aabb) =>
+    p[0] > box.min[0] &&
+    p[0] < box.max[0] &&
+    p[1] > box.min[1] &&
+    p[1] < box.max[1] &&
+    p[2] > box.min[2] &&
+    p[2] < box.max[2];
+
+  it('starts inside the tall left branch on Vases communicants (not inside the central partition)', () => {
+    const scene = sceneById('vases-communicants')!;
+    const p = probeStart(scene.tank.bounds, scene.initialFluidRegions);
+    const leftBranch = scene.initialFluidRegions!.find((r) => r.id === 'branche-gauche')!;
+    expect(inside(p, leftBranch.bounds)).toBe(true);
+    expect(p[0]).toBeLessThan(-0.02);
+  });
+
+  it('starts inside the left reservoir on Jets de Torricelli (not in the empty right basin)', () => {
+    const scene = sceneById('jets-torricelli')!;
+    const p = probeStart(scene.tank.bounds, scene.initialFluidRegions);
+    const reservoir = scene.initialFluidRegions![0];
+    expect(inside(p, reservoir.bounds)).toBe(true);
+    expect(p[0]).toBeLessThan(reservoir.bounds.max[0] - 0.01);
+  });
+
+  it('falls back to tank centre at 25% height when no fluid regions are passed', () => {
+    const tank: Aabb = { min: [-0.2, 0, -0.1], max: [0.2, 0.4, 0.1] };
+    expect(probeStart(tank)).toEqual([0, 0.1, 0]);
+  });
+
+  it('clamps to 1 cm inside live bounds and centres if a bound is narrower than 2 cm', () => {
+    const shrunk: Aabb = { min: [-0.2, 0, -0.05], max: [0.05, 0.24, 0.05] };
+    expect(clampProbe([0.18, 0.1, 0.09], shrunk)).toEqual([0.04, 0.1, 0.04]);
+    const tiny: Aabb = { min: [0, 0, 0], max: [0.01, 0.1, 0.1] };
+    expect(clampProbe([0.008, 0.05, 0.05], tiny)[0]).toBeCloseTo(0.005, 9);
   });
 });
