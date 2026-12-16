@@ -637,7 +637,11 @@ export class WaterRenderer {
         label: `water ${entryPoint} ${target}`,
         layout: 'auto',
         vertex: { module, entryPoint },
-        fragment: { module, entryPoint: 'spriteFs', targets: [{ format: target, blend }] },
+        fragment: {
+          module,
+          entryPoint: entryPoint === 'diffuseVs' ? 'spriteFs' : 'dropletFs',
+          targets: [{ format: target, blend }],
+        },
         primitive: { topology: 'triangle-list' },
       });
     const compute = (entryPoint: string) =>
@@ -2081,16 +2085,20 @@ export class WaterRenderer {
         0,
         group(droplets, [
           [0, { buffer: this.frame }],
-          dropParticles ? [41, { buffer: dropParticles }] : [1, { buffer: particles.buffer }],
-          [4, volume.texture.createView()],
+          // The list's drops are already sorted; dropletVs reads the volume to find the detached particles.
+          ...((dropParticles
+            ? [[41, { buffer: dropParticles }]]
+            : [
+                [1, { buffer: particles.buffer }],
+                [4, volume.texture.createView()],
+              ]) as [number, GPUBindingResource][]),
           [5, this.sampler],
           [6, this.environment.texture.createView()],
           [11, this.clampSampler],
           [14, depth.createView()],
           [25, { buffer: this.jetPaths }],
+          [44, jetTargets.behind.createView()],
           [45, jetTargets.depth.createView()],
-          [48, foamView],
-          [49, foamNearest],
         ]),
       );
       if (dropParticles) sprites.drawIndexedIndirect(this.jetDraw, 48);
@@ -2109,7 +2117,6 @@ export class WaterRenderer {
           [11, this.clampSampler],
           [14, depth.createView()],
           [15, { buffer: this.diffuse }],
-          [25, { buffer: this.jetPaths }],
           [45, jetTargets.depth.createView()],
           [48, foamView],
           [49, foamNearest],

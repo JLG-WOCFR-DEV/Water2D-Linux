@@ -65,16 +65,11 @@ fn cloudShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
 
 @fragment
 fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
-  // Offset from the sprite's axis in radii, view axes: a disc for every kind but the droplet, whose straight part is
-  // removed first, leaving a round end cap or the cross-section of a rod.
+  // Offset from the sprite's centre in radii, view axes: a disc (the solver's drops have their own dropletFs, 11-jets).
   var lateral = in.uv;
   // A bubble's sprite stands along the up of gravity as seen on screen (sideways under a turned gravity): its offset in
   // view axes, so that its silver band and its glint sit where the light really is.
   if (in.style.x == 2.0) { lateral = vec2f(in.normal.y, -in.normal.x) * in.uv.x + in.normal.xy * in.uv.y; }
-  if (in.style.x == 3.0) {
-    let q = vec2f(sign(in.uv.x) * max(abs(in.uv.x) - in.normal.z, 0.0), in.uv.y);
-    lateral = in.normal.xy * q.x + vec2f(-in.normal.y, in.normal.x) * q.y;
-  }
   let r2 = dot(lateral, lateral);
   if (r2 > 1.0) { discard; }
   // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc. Bubbles live in the water
@@ -99,7 +94,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
     let lone = foamPatch(in, r2, toEye);
     return vec4f(lone.rgb / max(lone.a, 1e-6), lone.a);
   }
-  // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
+  // spray and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
   let viewNormal = vec3f(lateral, sqrt(1.0 - r2));
   let normal = normalize((F.invView * vec4f(viewNormal, 0.0)).xyz);
   let incident = -toEye;
@@ -110,11 +105,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let sunVis = select(envNightScale(), clamp(dot(F.sunLight.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 2.0), F.sunLight.w > 0.5);
   let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0 * sunVis;
   var colour = reflection + vec3f(highlight);
-  if (kind == 3.0 && jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
-  // A streak's ends fade, as in an exposure: overlapping streaks blend into one rod with no row of round tips. Only
-  // where drops overlap: a lone streak of spray keeps its whole length.
-  if (kind == 3.0) { alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w); }
   if (kind == 2.0) {
     if (fineInCloud(in.foam.x) || density(in.world) < 0.48) { discard; } // R5: drawn in the cloud, strictly underwater
     let underwaterEye = eyeInTank() && wet(F.eye.xyz);

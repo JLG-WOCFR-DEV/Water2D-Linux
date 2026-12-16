@@ -56,6 +56,15 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(pump).toContain('return vec2u(before * available / asked, after * available / asked);');
   });
 
+  it('R19: draws a lone drop as a ball lens, as its mean when small, its streak by the share of the exposure', () => {
+    const jets = readFileSync('src/next/render/core/water/11-jets.wgsl', 'utf8');
+    const splashes = readFileSync('src/next/render/core/water/08-splashes.wgsl', 'utf8');
+    expect(jets).toContain('let leaving = refract(inside, -exitNormal, WATER_IOR);');
+    expect(jets).toContain('mean = mean / 7.0 + vec3f(3.0 / 122.0 * 3.0 * sunVis);');
+    expect(jets).toContain('/ (1.0 + in.normal.z);');
+    expect(splashes).toContain('let drawn = max(radius, DROP_MIN_PIXELS / pixelsPerMetre);');
+  });
+
   it('pours Torricelli spouts from the upper rim at realistic speed', () => {
     for (const spout of torricelliScene.emitters) {
       expect(spout.bounds.min[1]).toBeGreaterThanOrEqual(0.23);

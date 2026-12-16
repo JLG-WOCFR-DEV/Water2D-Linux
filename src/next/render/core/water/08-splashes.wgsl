@@ -395,23 +395,33 @@ fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32) -> vec4f {
 fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let drop = detachedDrop(i);
   if (drop.fade <= 0.0) { return hidden(); }
-  return dropletSprite(drop, v);
+  return dropletSprite(drop, v, 0.0);
 }
 // R19: the lone drops listed by selectJetParticles (11-jets), the streams' particles left out.
 @vertex
 fn dropletListVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let p = jetParticles[i];
-  return dropletSprite(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, p.velocity.w), v);
+  return dropletSprite(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, p.velocity.w), v, 1.0);
 }
-fn dropletSprite(drop: Drop, v: u32) -> SpriteOut {
+// R19: a drop is drawn at least DROP_MIN_PIXELS of radius wide, fainter by the area it lacks, so that one smaller than a
+// pixel is a steady faint point instead of one that a pixel's centre catches on one frame and misses on the next.
+const DROP_MIN_PIXELS = 1.0;
+// `lens` (1): the drop shows the scene through it (dropletFs, the composite is copied for the jets); 0: its reflection only.
+fn dropletSprite(drop: Drop, v: u32, lens: f32) -> SpriteOut {
   let capsule = dropCapsule(drop, DROP_EXPOSURE, DROP_MAX_STRETCH);
-  let axis = capsule.xy; let radius = capsule.z; let stretch = capsule.w;
+  let axis = capsule.xy; let radius = capsule.z;
   let view = (F.view * vec4f(drop.centre, 1.0)).xyz;
+  let pixelsPerMetre = F.proj[1][1] * 0.5 * F.viewport.y / max(-view.z, 1e-4);
+  let pixels = radius * pixelsPerMetre;
+  let drawn = max(radius, DROP_MIN_PIXELS / pixelsPerMetre);
+  let stretch = capsule.w * radius / drawn;
   let corner = spriteCorner(v);
-  let offset = (axis * corner.x * (1.0 + stretch) + vec2f(-axis.y, axis.x) * corner.y) * radius;
+  let offset = (axis * corner.x * (1.0 + stretch) + vec2f(-axis.y, axis.x) * corner.y) * drawn;
   var out: SpriteOut;
   out.clip = F.proj * vec4f(view + vec3f(offset, 0.0), 1.0); out.uv = vec2f(corner.x * (1.0 + stretch), corner.y);
-  out.style = vec4f(3.0, drop.fade, distance(drop.centre, F.eye.xyz), drop.crowd); out.world = drop.centre; out.normal = vec3f(axis, stretch);
+  let coverage = min(pixels * pixels / (DROP_MIN_PIXELS * DROP_MIN_PIXELS), 1.0);
+  out.style = vec4f(3.0, drop.fade * coverage, distance(drop.centre, F.eye.xyz), drop.crowd); out.world = drop.centre; out.normal = vec3f(axis, stretch);
+  out.foam = vec2f(radius, pixels); out.stretch = lens;
   return out;
 }
 @vertex

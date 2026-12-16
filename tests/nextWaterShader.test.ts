@@ -8,7 +8,15 @@ describe('O2 water shader sections', () => {
       expect(source.endsWith('\n'), file).toBe(true);
       if (file !== '00-bindings.wgsl') expect(source.startsWith('// ----------'), file).toBe(true);
     }
-    for (const entry of ['fullscreenVs', 'compositeFs', 'spriteFs', 'dropletVs', 'diffuseVs'])
+    for (const entry of [
+      'fullscreenVs',
+      'compositeFs',
+      'spriteFs',
+      'dropletVs',
+      'dropletListVs',
+      'dropletFs',
+      'diffuseVs',
+    ])
       expect(WATER_SHADER).toContain(`fn ${entry}(`);
   });
   it('maps a line of the joined shader back to its section file', () => {
@@ -27,7 +35,8 @@ describe('O2 water shader sections', () => {
 });
 
 /** Bindings a fragment entry point reaches through its calls: what an automatic layout keeps. */
-function reachedBindings(source: string, entry: string): Set<number> {
+function reachedBindings(shader: string, entry: string): Set<number> {
+  const source = shader.replace(/\/\/[^\n]*/g, ''); // a word in a comment reaches nothing
   const bodies = new Map<string, string>();
   for (const match of source.matchAll(/\bfn\s+(\w+)\s*\(/g)) {
     let i = source.indexOf('{', match.index);
@@ -72,5 +81,23 @@ describe('water composite bind groups', () => {
     // The pressure view only in the plain pipeline, the oil columns only in the oil one.
     expect([plain.has(57), oil.has(57)]).toEqual([true, false]);
     expect([plain.has(24), oil.has(24)]).toEqual([false, true]);
+  });
+});
+
+describe('water drop bind groups', () => {
+  it('gives the drop pipelines exactly the bindings their shaders reach (R19: lone drops seen as lenses)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
+    const block = renderer.slice(
+      renderer.indexOf('const droplets = dropParticles'),
+      renderer.indexOf('if (dropParticles) sprites.drawIndexedIndirect'),
+    );
+    const listed = (text: string) => [...text.matchAll(/\[(\d+),/g)].map((m) => Number(m[1]));
+    const list = listed(block.replace(/: \[\s*\[1,[\s\S]*?\]\)/, '')),
+      plain = listed(block.replace(/\? \[\[41,[^\n]*\n/, '?\n'));
+    const reach = (...entries: string[]) =>
+      [...new Set(entries.flatMap((entry) => [...reachedBindings(WATER_SHADER, entry)]))].sort((a, b) => a - b);
+    expect(list.sort((a, b) => a - b)).toEqual(reach('dropletListVs', 'dropletFs'));
+    expect(plain.sort((a, b) => a - b)).toEqual(reach('dropletVs', 'dropletFs'));
   });
 });

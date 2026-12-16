@@ -73,13 +73,61 @@ Images figées, sans TAA ; avant à gauche, après à droite.
 - `scripts/artifact-check.mjs` sur le paquet construit : les 40 expériences s'ouvrent, `"problems": []`.
 - `?jets=0` (tout en D1, sans la couche R4) : rupture de barrage ouverte sans erreur.
 
+## Point 4 : la goutte vue comme une lentille (16 décembre, suite)
+
+Le dessin D1 d'octobre ne montrait d'une goutte que son reflet, transparent au milieu. Les gouttes isolées ont maintenant
+leur propre dessin, `dropletFs` (`11-jets.wgsl`) ; `spriteFs` ne sert plus qu'aux embruns, à la mousse et aux bulles.
+
+- **Une petite lentille.** Le rayon entre par la face avant, traverse la sphère et ressort par l'autre face, dévié deux
+  fois. Il va chercher l'image du fond là où il aboutit, dans la copie de l'image déjà faite pour les jets
+  (`jetBehind`), et le panorama de la pièce quand il sort de l'écran. On voit donc à travers la goutte une image
+  renversée et réduite de ce qu'il y a derrière, sur un champ large : la fenêtre au-dessus du mur, par exemple. La lumière
+  traverse l'eau sur toute la corde. Le bord perd la moitié de la lumière transmise, là où les rayons rasent la face
+  intérieure. La pièce et le soleil se reflètent sur l'avant.
+- **Sous 3 pixels de rayon, sa moyenne.** Le même calcul en sept points du disque, centre et couronne, à aires égales. Le
+  reflet du soleil compte pour sa moyenne exacte, 3/122 de son pic : une bille miroir renvoie son aire apparente
+  également dans toutes les directions, et un lobe en cos⁶⁰ en couvre 2π/61. Au loin, une goutte est donc un point aussi
+  clair qu'elle, et plus un éclat qui pétille.
+- **Jamais plus petite qu'un pixel.** Une goutte plus petite est dessinée large d'un pixel, plus pâle d'autant
+  (`DROP_MIN_PIXELS`) : elle ne s'allume plus une image sur deux selon qu'elle couvre ou non un centre de pixel. Cela vaut
+  aussi pour `?jets=0`.
+- **Le filé d'une pose au 1/60 s.** Chaque point de la traînée n'a vu la goutte qu'une part du temps de pose, un
+  diamètre sur la longueur parcourue : sa couverture est divisée par 1 + l'étirement. Une goutte rapide laisse donc une
+  traînée claire et légère, plus une barre pleine.
+- **Sans la couche R4** (`?jets=0`), l'image n'est pas copiée : la goutte garde son reflet d'octobre.
+
+![Rupture de barrage à 0,7 s, la gerbe : R19 sans lentille à gauche, avec à droite](../revue/2026-12-16/r19-lentille-rupture.jpg)
+![Même instant, caméra à 22 cm de la gerbe devant la fenêtre](../revue/2026-12-16/r19-lentille-gros-plan.jpg)
+![Fontaine à vasques à 3 s, le rideau qui tombe des vasques](../revue/2026-12-16/r19-lentille-vasques.jpg)
+
+- **Rupture de barrage** : la gerbe faisait des points blancs et des traits sombres ; elle est maintenant une pluie de
+  traînées claires, plus dense là où l'eau est plus dense.
+- **De près** : les gouttes étaient des capsules grises mates semées d'éclats. On voit maintenant la fenêtre à travers
+  elles, avec un bord plus sombre, comme des gouttes de verre filées.
+- **Fontaine à vasques** : le rideau se lit comme de l'eau qui tombe. Torricelli et Grand splash ne changent presque pas.
+
+**Essais écartés.** Une portée de 10 cm pour le rayon dévié, comme celle des jets (3 cm) : la goutte ne voyait que le mur
+juste derrière elle, assombri par le bord, et la gerbe devenait une traînée de traits bruns. Une moyenne prise sur le
+fond juste derrière la goutte : même défaut. Une lentille sans le filé : des barres claires, trop pleines.
+
+**Vérifications.** Aucune erreur WebGPU sur rupture de barrage (normale, gros plan, `?jets=0`), Grand splash, Fontaine
+à vasques et Torricelli. Coût du rendu (`realism-bench`, ms par image, trois passages en alternance) :
+
+| Cas | Avant | Après |
+| --- | --- | --- |
+| `rupture-barrage@0.7` | 1,48 ; 0,56 ; 0,52 | 1,83 ; 0,57 ; 0,63 |
+| `jets-torricelli@2` | 0,65 ; 0,33 ; 0,33 | 0,68 ; 0,69 ; 0,31 |
+| Gros plan de la gerbe | 0,54 ; 1,21 ; 1,31 | 0,80 ; 1,56 ; 0,60 |
+
+Le bruit, de 0,3 à 1,8 ms, couvre tout écart. Un test vérifie maintenant que les groupes de liaison des gouttes sont
+exactement ceux que leurs shaders atteignent ; l'outil qui suit les appels ignore désormais les commentaires (un mot de
+commentaire comptait comme une lecture). `npm run verify` : 130 fichiers, 963 tests, build.
+
 ## Ce qui reste
 
-- **Le dessin des gouttes D1 date d'octobre.** Une goutte n'y est qu'un reflet, sans la scène réfractée à travers elle, et
-  certaines paraissent sombres (une sur la fontaine en mouvement). C'est le point 4 de la fiche : la réfraction des perles
-  de R13.
+- **Le jugement de l'utilisateur sur les gouttes**, en mouvement : la gerbe change d'aspect une deuxième fois.
 - **Les becs de Torricelli ne sont pas dessinés** : le filet commence dans le vide.
 - **La preuve chiffrée de la fiche n'est pas faite** : 80 % des gouttes doivent se voir à leur place. Elle attend le banc
   de R15.
-- **Le jugement de l'utilisateur**, en mouvement surtout. L'image des éclaboussures change beaucoup, et rien n'est publié.
+- Rien n'est publié.
 - `jets-torricelli.json` est un ancien export que rien ne lit. Il garde trois becs, à 0,6 m/s.

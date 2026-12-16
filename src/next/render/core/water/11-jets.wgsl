@@ -228,3 +228,84 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   return vec4f(colour, alpha);
 }
 
+
+// R19 (point 4): a lone drop is a small ball lens. Through it the scene behind is seen upside down and shrunk, from a
+// field nearly as wide as a half-space, the light crossing the water twice; its rim, where the rays are bent the most and
+// skim its inner face, is darker; the room and the light shine off its front. Under DROP_LENS_PIXELS of radius none of
+// this can be told apart and its details would only flicker from frame to frame: it is then drawn as the same lens
+// averaged over its disc, a point as bright as the drop.
+const DROP_LENS_PIXELS = 3.0; // screen radius from which a drop shows its image of the scene (visual choice)
+const DROP_RIM_DARK = 0.5;    // how much of the light through the outer rim is lost (visual choice)
+// What a ray leaving the drop at `origin` along `direction` meets: the composite where it lands (what the camera saw
+// there: right for the near scene, about right for the far one), the panorama when it leaves the screen.
+fn behindDrop(origin: vec3f, direction: vec3f, pixel: vec2i, seen: f32) -> vec3f {
+  let depths = textureLoad(sceneDepth, pixel, 0).xy;
+  let background = min(depths.x, depths.y);
+  if (background < 1e5) {
+    let landing = F.proj * (F.view * vec4f(origin + direction * max(background - seen, 0.0), 1.0));
+    let uv = vec2f(0.5, -0.5) * landing.xy / landing.w + 0.5;
+    if (landing.w > 0.0 && all(uv >= vec2f(0.0)) && all(uv <= vec2f(1.0))) { return textureSampleLevel(jetBehind, clampSampler, uv, 0.0).rgb; }
+  }
+  return environmentRadiance(direction);
+}
+// The lens at `lateral` (view axes, in radii from its axis) without the light's highlight.
+fn dropLens(lateral: vec2f, centre: vec3f, radius: f32, pixel: vec2i) -> vec3f {
+  let r2 = min(dot(lateral, lateral), 0.999);
+  let toEye = normalize(F.eye.xyz - centre);
+  let n = normalize((F.invView * vec4f(lateral, sqrt(1.0 - r2), 0.0)).xyz);
+  let fresnel = dielectricFresnel(dot(toEye, n), 1.0, WATER_IOR);
+  // In through the front, across the sphere (a chord of -2 n·t radii) and out of the far side, bent again.
+  let inside = refract(-toEye, n, 1.0 / WATER_IOR);
+  let chord = -2.0 * dot(inside, n);
+  let exitNormal = n + chord * inside;
+  let leaving = refract(inside, -exitNormal, WATER_IOR);
+  let bent = select(inside, leaving, dot(leaving, leaving) > 0.0);
+  let rim = 1.0 - DROP_RIM_DARK * smoothstep(0.55, 1.0, r2);
+  let through = behindDrop(centre + exitNormal * radius, bent, pixel, distance(centre, F.eye.xyz)) * exp(-F.absorb.xyz * chord * radius) * rim;
+  return mix(through, environmentRadiance(reflect(-toEye, n)), fresnel);
+}
+@fragment
+fn dropletFs(in: SpriteOut) -> @location(0) vec4f {
+  // Offset from the streak's axis in radii, its straight part removed: a round end cap or the cross-section of a rod.
+  let q = vec2f(sign(in.uv.x) * max(abs(in.uv.x) - in.normal.z, 0.0), in.uv.y);
+  let lateral = in.normal.xy * q.x + vec2f(-in.normal.y, in.normal.x) * q.y;
+  let r2 = dot(lateral, lateral);
+  if (r2 > 1.0 || spriteHidden(in)) { discard; }
+  let toEye = normalize(F.eye.xyz - in.world);
+  let n = normalize((F.invView * vec4f(lateral, sqrt(1.0 - r2), 0.0)).xyz);
+  let reflected = reflect(-toEye, n);
+  let sunVis = select(envNightScale(), clamp(dot(F.sunLight.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 2.0), F.sunLight.w > 0.5);
+  let highlight = pow(max(dot(reflected, lightDirection()), 0.0), 60.0) * 3.0 * sunVis;
+  var colour: vec3f;
+  var alpha = in.style.y;
+  if (in.stretch < 0.5) {
+    // Without the jet layer (?jets=0) the composite is not copied: the drop is its reflection over the scene.
+    let fresnel = dielectricFresnel(dot(toEye, n), 1.0, WATER_IOR);
+    colour = environmentRadiance(reflected) + vec3f(highlight);
+    alpha *= clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
+  } else {
+    let pixel = vec2i(in.clip.xy);
+    let detail = smoothstep(DROP_LENS_PIXELS - 1.0, DROP_LENS_PIXELS, in.foam.y);
+    if (detail >= 1.0) {
+      colour = dropLens(lateral, in.world, in.foam.x, pixel) + vec3f(highlight);
+    } else {
+      // The disc's mean: its centre and six points around it, equal areas; the highlight's mean is 3/122 of its peak
+      // (a mirror ball sends its projected area evenly over all directions; a cos⁶⁰ lobe holds 2π/61 of them).
+      var mean = dropLens(vec2f(0.0), in.world, in.foam.x, pixel);
+      for (var k = 0; k < 6; k++) {
+        let a = f32(k) * PI / 3.0 + 0.5;
+        mean += dropLens(0.76 * vec2f(cos(a), sin(a)), in.world, in.foam.x, pixel);
+      }
+      mean = mean / 7.0 + vec3f(3.0 / 122.0 * 3.0 * sunVis);
+      colour = mix(mean, dropLens(lateral, in.world, in.foam.x, pixel) + vec3f(highlight), detail);
+    }
+    // Its edge anti-aliased over about a pixel. A streak is the drop's path over the exposure: each of its points held the
+    // drop for a diameter's share of the path, 1 / (1 + stretch) of the time, and shows the scene the rest of it.
+    alpha *= (1.0 - smoothstep(1.0 - 2.0 / max(in.foam.y, 1.0), 1.0, r2)) / (1.0 + in.normal.z);
+  }
+  if (jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
+  // A streak's ends fade, as in an exposure: overlapping streaks blend into one rod with no row of round tips. Only
+  // where drops overlap: a lone streak of spray keeps its whole length.
+  alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w);
+  return vec4f(colour, alpha);
+}
