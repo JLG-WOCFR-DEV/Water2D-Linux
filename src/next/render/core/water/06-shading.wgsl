@@ -610,10 +610,16 @@ fn wetAtGlass(p: vec3f) -> bool {
   return false;
 }
 // A parallel pane of the prescribed thickness: refract in, cross, refract out. Bevelled normal near the edges.
+// R22: the 1 mm bevel is narrower than a pixel at any usual distance. Sampled at pixel centres it lit one pixel in two
+// along every edge: dark dots where the tilted normal sent the ray into total reflection of the wall or the table,
+// bright ones where it reflected the room. Like the meniscus, it is drawn only where it spans a few pixels (a slight
+// tilt on a strip thinner than a pixel still sent grazing rays into total reflection, one pixel in two).
 fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor: f32, outgoingIor: f32, inset: f32) -> PaneRay {
   var flat = faceNormal(point, lo, hi);
   let core = clamp(point, lo + (1.0 - abs(flat)) * inset + F.glass.y, hi - (1.0 - abs(flat)) * inset - F.glass.y);
-  var normal = normalize(point - core + flat * 1e-6);
+  let footprint = length(point - F.eye.xyz) * 2.0 * F.viewport.w / max(F.proj[1][1], 1e-3);
+  let resolved = smoothstep(3.0, 6.0, F.glass.y / max(footprint, 1e-6));
+  var normal = normalize(mix(flat, normalize(point - core + flat * 1e-6), resolved));
   if (dot(normal, direction) > 0.0) { normal = -normal; flat = -flat; }
   let glassDirection = refract(direction, normal, incidentIor / F.glass.x);
   let reflection = reflect(direction, normal);

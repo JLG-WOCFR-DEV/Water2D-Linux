@@ -32,7 +32,7 @@ distincte de la preuve de non-régression.
 | 1 | **R19** · Gouttes et jets | Correspond à « l'eau collée en gros bloc ». **Fait le 16 décembre** | Petite | — |
 | 2 | **R15** · Banc déterministe | Sans lui, R16 et R18 ne se jugent pas : le scintillement varie de 1 à 15 d'un passage à l'autre | Moyenne | — |
 | 3 | **R16** · TAA : arêtes immobiles | Régression en ligne probable, sur toutes les expériences | Petite | R15 |
-| 4 | **R22** · Pointillés du verre | Visible sur presque toutes les scènes, au premier regard | Petite | — |
+| 4 | **R22** · Pointillés du verre | Visible sur presque toutes les scènes, au premier regard. **Fait le 16 décembre** | Petite | — |
 | 5 | **R17** · Vitres mouillées v2 | Effet en ligne dont la moitié ne marche pas | Moyenne | — |
 | 6 | **R18** · Vraies poches d'air | Effet en ligne au mauvais endroit | Moyenne à grande | R15 |
 | 7 | **R20** · Passage M4 | Débloque trois chantiers déjà écrits | Petite en code, accès au Mac | R15 |
@@ -144,6 +144,11 @@ Coût ≤ +0,2 ms. Le gel en pause doit toujours tomber à 0 soumission par seco
 ## R22 · Les pointillés sur les arêtes du verre
 
 ![Pointillés clairs et sombres le long des montants](revue/2026-12-16/aretes-verre.jpg)
+
+> **Fait le 16 décembre** ([journal](journal/R22-aretes-du-verre.md)) : le chanfrein de 1 mm, plus fin qu'un pixel,
+> envoyait un pixel sur deux en réflexion totale. Il n'est plus dessiné que s'il couvre plusieurs pixels. Le long des
+> montants et des traverses, les pointillés ont disparu ; il reste des pixels isolés aux croisements avec la ligne
+> d'eau et dans l'écume. Coût dans le bruit. Pas encore en ligne.
 
 **Constat.** `vagues@4`, vue par défaut : tirets clairs sous la traverse du fond, points sombres le long du montant
 avant. Présents avec `taa = false` et avant R9 : c'est le tracé, pas le lissage.
