@@ -1,7 +1,6 @@
 import { pumpCheck } from './pumpCheck';
 import { bowlCheck } from './bowlCheck';
 import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
-import { challengesCheck } from './challengeCheck';
 import { objectivesCheck } from './objectivesCheck';
 import {
   ApicSim3d,
@@ -2061,10 +2060,6 @@ async function main() {
       'objectives-runtime': result,
       errors,
     };
-  }
-  if (params.get('scenario') === 'challenges') {
-    const result = await challengesCheck(device, measurementTier(counts[0]));
-    return { status: errors.length || !result.passed ? 'fail' : 'done', challenges: result, errors };
   }
   if (params.get('scenario') === 'objectives') {
     const result = await objectivesCheck(device, measurementTier(counts[0]));

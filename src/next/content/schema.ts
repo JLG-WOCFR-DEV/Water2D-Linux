@@ -1,7 +1,6 @@
 import { refusal, success, type Result } from '../contracts/common';
 import type { I18n } from '../params/types';
 import { LIQUID_CAPABILITIES, isLiquidCapability, type LiquidCapability } from '../liquid/api';
-import { checkObjective, type ObjectiveSpec } from '../liquid/objectives/model';
 
 /**
  * Content schemas (plan V2, V2-01). Grok writes JSON under `src/next/content/**`; these validators
@@ -95,17 +94,6 @@ export interface SolidDef {
 
 /** Frozen by the API6 publication of M23. */
 export const OBJECTIVE_KINDS = ['volume-in-region', 'body-in-region', 'max-spill', 'max-height'] as const;
-export interface ChallengeDef {
-  readonly id: string;
-  readonly title: I18n;
-  readonly brief: I18n;
-  readonly scene: string;
-  readonly objective: ObjectiveSpec;
-  readonly comparison: 'at-least' | 'at-most';
-  /** One/two/three stars: strictly increasing for at-least, decreasing for at-most, in the reading's unit. */
-  readonly stars: readonly [number, number, number];
-}
-
 export const TEXT_LIMITS = { title: 60, summary: 90, scienceWords: 120 } as const;
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -310,38 +298,6 @@ function parseAppearance(value: unknown, path: string): SolidAppearance {
   };
 }
 
-function parseChallenge(value: unknown, path: string): ChallengeDef {
-  const record = object(value, path, ['id', 'title', 'brief', 'scene', 'objective', 'comparison', 'stars']);
-  const checked = checkObjective(record.objective);
-  if (!checked.ok) fail(`${path}.objective`, checked.detail);
-  const comparison = member(['at-least', 'at-most'] as const, record.comparison, `${path}.comparison`);
-  const stars = list(record.stars, `${path}.stars`, (item, itemPath) => finite(item, itemPath, -1e6, 1e6));
-  if (
-    stars.length !== 3 ||
-    !(comparison === 'at-least'
-      ? stars[0] < stars[1] && stars[1] < stars[2]
-      : stars[0] > stars[1] && stars[1] > stars[2])
-  ) {
-    fail(`${path}.stars`, 'expected three strictly ordered thresholds matching comparison');
-  }
-  if (
-    checked.ok &&
-    checked.value.kind !== 'max-height' &&
-    stars.some((value) => value < 0 || (checked.value.kind === 'body-in-region' && value > 1))
-  ) {
-    fail(`${path}.stars`, 'expected non-negative litres or binary presence thresholds in [0, 1]');
-  }
-  return {
-    id: id(record.id, `${path}.id`),
-    title: i18n(record.title, `${path}.title`, TEXT_LIMITS.title),
-    brief: i18n(record.brief, `${path}.brief`, TEXT_LIMITS.summary),
-    scene: id(record.scene, `${path}.scene`),
-    objective: checked.ok ? structuredClone(checked.value) : fail(`${path}.objective`, 'invalid objective'),
-    comparison,
-    stars: [stars[0], stars[1], stars[2]],
-  };
-}
-
 function collection<T extends { readonly id: string }>(
   value: unknown,
   schema: string,
@@ -352,16 +308,8 @@ function collection<T extends { readonly id: string }>(
     const record = object(value, '$', ['schema', 'version', key]);
     if (record.schema !== schema) fail('$.schema', `expected "${schema}"`);
     // Existing v1 experience/liquid/solid catalogs have unchanged payloads; migration is performed on read.
-    // Provisional challenges had no region or comparison: neither can be inferred safely.
-    if (
-      record.version !== CONTENT_SCHEMA_VERSION &&
-      !(record.version === 1 && schema !== 'water2d.challenges')
-    ) {
-      fail(
-        '$.version',
-        `expected ${CONTENT_SCHEMA_VERSION}${schema === 'water2d.challenges' ? '; provisional v1 challenges need explicit regions and comparison' : ' or compatible v1 catalog'}`,
-      );
-    }
+    if (record.version !== CONTENT_SCHEMA_VERSION && record.version !== 1)
+      fail('$.version', `expected ${CONTENT_SCHEMA_VERSION} or compatible v1 catalog`);
     const items = list(record[key], `$.${key}`, each, 1);
     unique(
       items.map((item) => item.id),
@@ -382,9 +330,6 @@ export const validateLiquids = (value: unknown) =>
   collection(value, 'water2d.liquids', 'liquids', parseLiquid);
 /** v2, with compatible v1 catalogs. */
 export const validateSolids = (value: unknown) => collection(value, 'water2d.solids', 'solids', parseSolid);
-/** v2 only: typed regions, units and score direction replace provisional v1 challenges. */
-export const validateChallenges = (value: unknown) =>
-  collection(value, 'water2d.challenges', 'challenges', parseChallenge);
 
 /** Validated canonical v2 copy for persistence/export; the shipped legacy JSON remains byte-identical. */
 export function migrateContentDocument(value: unknown): Result<unknown> {
@@ -395,7 +340,6 @@ export function migrateContentDocument(value: unknown): Result<unknown> {
     'water2d.experiences': ['experiences', validateExperiences],
     'water2d.liquids': ['liquids', validateLiquids],
     'water2d.solids': ['solids', validateSolids],
-    'water2d.challenges': ['challenges', validateChallenges],
   } as const;
   if (typeof document.schema !== 'string' || !Object.hasOwn(parsers, document.schema))
     return refusal('invalid-input', 'Unknown content schema');

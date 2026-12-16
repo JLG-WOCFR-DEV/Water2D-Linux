@@ -21,7 +21,6 @@ describe('fiche 6 guided journeys', () => {
     expect(calme.tools).toContain('ball');
     expect(calme.tools).toContain('grab');
     expect(journey.steps[0].initialView).toEqual({ levelMarks: true });
-    expect(journey.steps[1].suggestChallenge).toBe(true);
   });
 
   it('parses valid journey routes, defaults bare journey links to step 1, and rejects invalid ones', () => {

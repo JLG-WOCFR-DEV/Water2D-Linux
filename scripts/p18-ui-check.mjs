@@ -1,4 +1,4 @@
-// P18 Plage interface check in a real headed Chromium: the beach drawn, the challenge's line, the four strokes, a run.
+// P18 Plage interface check: the beach drawn, the four strokes, a run.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
@@ -25,12 +25,9 @@ try {
   const facts = () =>
     page.evaluate(() => ({
       clock: document.querySelector('.time-bar-clock')?.textContent,
-      challenge: document.querySelector('.liquid-challenge-reading')?.textContent,
-      stars: document.querySelector('.liquid-challenge')?.getAttribute('data-stars'),
       toast: document.querySelector('.ui-toast')?.textContent,
-      region: document.querySelector('.liquid-region-mark polygon')?.getAttribute('points'),
     }));
-  await page.goto(`${base}/?mode=defi#/play/plage`);
+  await page.goto(`${base}/#/play/plage`);
   await page.waitForFunction(
     () =>
       !document.querySelector('.loading-view') &&

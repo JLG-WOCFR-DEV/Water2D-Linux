@@ -291,23 +291,12 @@ const SHOTS = [
       [21, call('addBody', BOULDER)],
     ],
   },
-  // Interface: the « Libre | Défi » tabs (11 November), desktop and phone.
+  // Interface (11 November), desktop and phone.
   { id: 'ui-libre', route: 'canard-jet', framed: true, at: 3, ui: true, variants: [{}] },
-  { id: 'ui-defi', route: 'canard-jet', framed: true, query: 'mode=defi', at: 3, ui: true, variants: [{}] },
   {
     id: 'ui-libre-phone',
     route: 'canard-jet',
     framed: true,
-    at: 3,
-    ui: true,
-    viewport: PHONE,
-    variants: [{}],
-  },
-  {
-    id: 'ui-defi-phone',
-    route: 'canard-jet',
-    framed: true,
-    query: 'mode=defi',
     at: 3,
     ui: true,
     viewport: PHONE,

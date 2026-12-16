@@ -23,8 +23,7 @@ const screens = [
   { name: 'atelier-tour', url: '/#/atelier', clear: true },
   { name: 'accueil', url: '/#/play' },
   { name: 'accueil-telephone', url: '/#/play', phone: true }, // A2: the compact list, title links over the rows
-  { name: 'calme-defi', url: '/?mode=defi#/play/calme', hint: true }, // the « Défi » tab: the card is there
-  { name: 'calme-libre', url: '/?mode=libre#/play/calme', hint: true },
+  { name: 'calme', url: '/#/play/calme', hint: true },
   { name: 'forces-ouvert', url: '/#/atelier', hint: true, open: '.liquid-forces-menu' },
   { name: 'vue-ouvert', url: '/#/play/vagues', hint: true, open: '.liquid-view-menu' },
   { name: 'fluides-ouvert', url: '/#/atelier', hint: true, open: '.liquid-fluids-menu' },

@@ -15,8 +15,6 @@ export interface GuidedStep {
   readonly observe: I18n;
   /** View flags enabled automatically when entering the scene through the journey. */
   readonly initialView?: Partial<ViewSpec>;
-  /** Suggest switching to the Challenge tab when an existing challenge already measures this step's quantity. */
-  readonly suggestChallenge?: boolean;
 }
 
 export interface GuidedJourney {
@@ -70,10 +68,9 @@ export const GUIDED_JOURNEYS: readonly GuidedJourney[] = Object.freeze([
           en: 'Grab the ball and push it gently under the surface.',
         },
         observe: {
-          fr: 'L’eau chassée déborde : son volume égale celui de la balle immergée (~113 mL ; lisible en mode Défi).',
-          en: 'Displaced water spills over: its volume matches the submerged ball (~113 mL; readable in Challenge mode).',
+          fr: 'L’eau chassée déborde : son volume égale celui de la balle immergée (~113 mL).',
+          en: 'Displaced water spills over: its volume matches the submerged ball (~113 mL).',
         },
-        suggestChallenge: true,
       },
       {
         experienceId: 'debordement',

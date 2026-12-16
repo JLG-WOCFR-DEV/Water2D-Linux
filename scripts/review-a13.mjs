@@ -117,13 +117,6 @@ try {
       ),
     );
   }
-  report.stills.push(
-    await still(browser, 'defi-deplie', 'phone', '?mode=defi#/play/vague-solitaire', async (tab) => {
-      await tab.waitForFunction(ready, undefined, { timeout: 300_000 });
-      await tab.locator('.liquid-challenge-unfold').click();
-      await tab.waitForTimeout(500);
-    }),
-  );
 } finally {
   await browser.close();
   release(defaultLockPath(), mission);

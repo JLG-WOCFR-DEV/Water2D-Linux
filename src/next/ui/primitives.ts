@@ -29,7 +29,6 @@ import {
   Video,
   Link,
   CircleStop,
-  Trophy,
   Layers,
 } from 'lucide';
 
@@ -62,7 +61,6 @@ const icons = {
   video: Video,
   link: Link,
   record: CircleStop,
-  challenge: Trophy,
   view: Layers,
 };
 export type IconId = keyof typeof icons;

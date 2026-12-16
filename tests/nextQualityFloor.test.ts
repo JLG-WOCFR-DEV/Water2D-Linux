@@ -12,10 +12,11 @@ describe('P15 normal quality kept where the light tier is not qualified', () => 
     expect(raiseToMinimum('high', 'default', null, 'default')).toBe('high'); // never lowered
     expect(raiseToMinimum('default', 'default', 'garbage', 'default')).toBe('default');
   });
-  it('lists only real experiences, the fifteen outside tolerances at 32 k, the fountain, the round bowl, the desk aquarium, the duck under the jet, the communicating vessels and the Torricelli jets', () => {
+  it('lists only real experiences, the nine outside tolerances at 32 k, the fountain, the round bowl, the desk aquarium, the duck under the jet, the communicating vessels and the Torricelli jets', () => {
     const ids = new Set(loadExperiences().map((item) => item.id));
     for (const id of FULL_QUALITY_EXPERIENCES) expect(ids.has(id)).toBe(true);
-    expect(FULL_QUALITY_EXPERIENCES.size).toBe(21);
+    expect(FULL_QUALITY_EXPERIENCES.size).toBe(15);
+    expect(minimumTierFor('vague-solitaire')).toBeNull(); // held for its challenge only
     expect(minimumTierFor('doigts-rayleigh')).toBe('default');
     expect(minimumTierFor('calme')).toBeNull();
     expect(minimumTierFor('satellite')).toBeNull();

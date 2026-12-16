@@ -113,7 +113,7 @@ async function shoot(browser, item, format) {
       canvas = document.querySelector('canvas.liquid-workshop-canvas'),
       box = canvas.getBoundingClientRect();
     const overlays = [
-      ...document.querySelectorAll('.play-experience-banner, .liquid-challenge, .liquid-workshop-dock'),
+      ...document.querySelectorAll('.play-experience-banner, .liquid-journey, .liquid-workshop-dock'),
     ]
       .map((o) => o.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)

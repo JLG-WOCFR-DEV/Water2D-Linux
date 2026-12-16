@@ -61,8 +61,6 @@ import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
 import { MenuCloseButton, closeOtherMenus } from './menuClose';
-import type { ChallengeCard as ChallengeCardPart } from './ChallengeCard';
-import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
 import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphicsPrefs';
 import { readTierPreference } from '../liquid/tier';
@@ -82,7 +80,6 @@ import { openingFor } from '../play/openings';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
 import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
 import { probeStart } from './probe';
-import type { RegionMark as RegionMarkPart } from './RegionMark';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
 
@@ -94,16 +91,9 @@ const ENGINE_PENDING: LoadingSource = {
 };
 
 /**
- * O3: parts that only some visits show (the challenge card and its region in Défi mode, the Moon of the tides, the
- * pressure probe), fetched when they first appear.
+ * O3: parts that only some visits show (the Moon of the tides, the pressure probe), fetched when they first appear.
  */
 type PropsOf<C> = C extends (props: infer P) => unknown ? P : never;
-const ChallengeCard = deferred<PropsOf<typeof ChallengeCardPart>>(() =>
-  import('./ChallengeCard').then((module) => module.ChallengeCard),
-);
-const RegionMark = deferred<PropsOf<typeof RegionMarkPart>>(() =>
-  import('./RegionMark').then((module) => module.RegionMark),
-);
 const MoonHandle = deferred<PropsOf<typeof MoonHandlePart>>(() =>
   import('./MoonHandle').then((module) => module.MoonHandle),
 );
@@ -123,7 +113,7 @@ export const GRAVITY_PRESETS = [
   { id: 'inverted', gravity: [0, 9.81, 0] as const, copy: 'inverted' },
 ] as const;
 /** A1: panels that may run across the canvas; the free area between them is where the tank is framed. */
-const FRAMING_OVERLAYS = '.play-experience-banner, .liquid-challenge, .liquid-journey, .liquid-workshop-dock';
+const FRAMING_OVERLAYS = '.play-experience-banner, .liquid-journey, .liquid-workshop-dock';
 
 /**
  * P17 Courant de densité: the floor tilted towards the far end, as Codex's measured course does it (gₓ = 3 then
@@ -717,26 +707,6 @@ export function LiquidWorkshop({
   const waterDepth =
     (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) -
     scene.tank.bounds.min[1];
-  // P13: the experience's challenges, measured by the engine; the card shows in the banner's « Défi » mode only
-  // (`ui.mode`): free play measures nothing and praises nothing.
-  const challenges = useMemo(() => challengesFor(authoredScene.id), [authoredScene.id]);
-  // P18 Plage: the line on the beach is the challenge's region, outlined while the card is open. Le canard sous le jet:
-  // the corner the duck must reach, outlined on the water.
-  const markedRegion = useMemo(() => {
-    const objective = ['plage', 'canard-jet'].includes(authoredScene.id)
-      ? challenges[0]?.objective
-      : undefined;
-    return objective?.kind === 'volume-in-region' || objective?.kind === 'body-in-region'
-      ? objective.parameters.regionMetres
-      : null;
-  }, [authoredScene.id, challenges]);
-  const markedLevel =
-    markedRegion && challenges[0]?.objective.kind === 'body-in-region'
-      ? scene.tank.bounds.min[1] + waterDepth
-      : undefined;
-  const challengeOpen = ui.mode.value === 'challenge';
-  // A3: on a narrow screen the card starts folded to one line; the visitor unfolds it.
-  const [challengeFolded, setChallengeFolded] = useState(true);
   const [narrow, setNarrow] = useState(false);
   const forces = useForces({
     runtime,
@@ -870,7 +840,7 @@ export function LiquidWorkshop({
     return () => observer.disconnect();
   }, [runtime]);
 
-  // A1: the panels that run across the canvas (banner, challenge card, dock) leave a free area; the first view frames
+  // A1: the panels that run across the canvas (banner, journey card, dock) leave a free area; the first view frames
   // the tank in it, and follows it when the screen changes or a panel opens or closes, until the user turns or zooms.
   useEffect(() => {
     const element = canvas.current;
@@ -892,8 +862,7 @@ export function LiquidWorkshop({
         runtime.setFreeArea(freeArea(box.width, box.height, overlays));
       });
     };
-    // Only the canvas is watched: a panel whose text grows by a line (the challenge's best value) must not move the
-    // view; opening or closing a panel re-measures through the dependencies below.
+    // Only the canvas is watched: a panel whose text grows by a line must not move the view; opening or closing a panel re-measures through the dependencies below.
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     measure();
@@ -901,7 +870,7 @@ export function LiquidWorkshop({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [runtime, ready, challengeOpen, challengeFolded, narrow, tourActive, mobile]);
+  }, [runtime, ready, narrow, tourActive, mobile]);
 
   useEffect(() => {
     const query = matchMedia('(max-width: 480px)');
@@ -969,8 +938,7 @@ export function LiquidWorkshop({
         const box = callout.current,
           at = selectedRef.current ? shown.get(selectedRef.current) : undefined;
         if (box && at) {
-          // The dock wraps onto two or three rows on a narrow screen: its measured top, not a fixed band. The challenge
-          // card is a panel of its own: the callout goes beside it, not over it.
+          // The dock wraps onto two or three rows on a narrow screen: its measured top, not a fixed band.
           // A bubble above the dock (first-launch tour, an offer) is part of that band too, and so is the line where a
           // message appears for a few seconds: it must not land on the callout's buttons.
           const floor = Math.min(
@@ -978,7 +946,6 @@ export function LiquidWorkshop({
               (panel) => panel.getBoundingClientRect().top,
             ),
           );
-          const card = main.querySelector('.liquid-challenge:not([data-covered])')?.getBoundingClientRect();
           const reserve = {
             top: CALLOUT_RESERVE.top,
             bottom: Math.max(
@@ -997,12 +964,6 @@ export function LiquidWorkshop({
             { width: box.offsetWidth, height: box.offsetHeight },
             { width: rect.width, height: rect.height },
             reserve,
-            card && {
-              left: card.left - rect.left,
-              top: card.top - rect.top,
-              right: card.right - rect.left,
-              bottom: card.bottom - rect.top,
-            },
           );
           const id = selectedRef.current!;
           const targetPose: CalloutPose = {
@@ -1479,34 +1440,21 @@ export function LiquidWorkshop({
     };
   }, [runtime, bubble, step]);
 
-  // A panel of the bar opens over its button: near an edge it slides back inside the screen, and one that would cover
-  // the challenge card hides the card while it is open (two panels never sit on each other).
+  // A panel of the bar opens over its button: near an edge it slides back inside the screen.
   useEffect(() => {
     const main = canvas.current?.closest<HTMLElement>('main'),
       dock = main?.querySelector<HTMLElement>('.liquid-workshop-dock');
     if (!main || !dock) return;
     const sizes = new ResizeObserver(() => fit());
     const fit = () => {
-      const card = main.querySelector<HTMLElement>('.liquid-challenge'),
-        cardBox = card?.getBoundingClientRect();
-      let covered = false;
       sizes.disconnect();
       for (const panel of dock.querySelectorAll<HTMLElement>('.liquid-menu[open] > .liquid-menu-options')) {
         panel.style.removeProperty('--menu-shift');
         const box = panel.getBoundingClientRect(),
           shift = menuShift(box.left, box.right, window.innerWidth);
         if (shift) panel.style.setProperty('--menu-shift', `${shift}px`);
-        if (
-          cardBox &&
-          box.left + shift < cardBox.right &&
-          box.right + shift > cardBox.left &&
-          box.top < cardBox.bottom &&
-          box.bottom > cardBox.top
-        )
-          covered = true;
         sizes.observe(panel);
       }
-      card?.toggleAttribute('data-covered', covered);
     };
     dock.addEventListener('toggle', fit, true);
     window.addEventListener('resize', fit);
@@ -1516,15 +1464,13 @@ export function LiquidWorkshop({
       dock.removeEventListener('toggle', fit, true);
       window.removeEventListener('resize', fit);
     };
-  }, [runtime, ready, challengeOpen, challengeFolded, tourActive]);
+  }, [runtime, ready, tourActive]);
 
-  // On a narrow screen the challenge or journey card spans the width under the banner: the FPS chip goes under it,
+  // On a narrow screen the journey card spans the width under the banner: the FPS chip goes under it,
   // folded or not, instead of on its title (O1, 10 December; fiche 6).
   useEffect(() => {
     const hud = canvas.current?.closest('main')?.querySelector<HTMLElement>('.liquid-perf-hud');
-    const cards = [
-      ...(hud?.parentElement?.querySelectorAll<HTMLElement>('.liquid-challenge, .liquid-journey') ?? []),
-    ];
+    const cards = [...(hud?.parentElement?.querySelectorAll<HTMLElement>('.liquid-journey') ?? [])];
     if (!hud || !cards.length) return;
     const place = () => {
       hud.style.removeProperty('top');
@@ -1544,7 +1490,7 @@ export function LiquidWorkshop({
       window.removeEventListener('resize', place);
       hud.style.removeProperty('top');
     };
-  }, [ready, narrow, challengeOpen, challengeFolded, journey, journeyFolded, tourActive]);
+  }, [ready, narrow, journey, journeyFolded, tourActive]);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -2477,28 +2423,12 @@ export function LiquidWorkshop({
         tank: scene.tank.bounds,
         reading: status?.probe ?? null,
       }),
-    markedRegion &&
-      challengeOpen &&
-      h(RegionMark, { active: true, runtime, ready, region: markedRegion, levelMetres: markedLevel }),
-    // One message at a time on the very first launch: the challenge card waits for the end of the tour.
-    challenges.length > 0 &&
-      challengeOpen &&
-      !tourActive &&
-      h(ChallengeCard, {
-        active: true,
-        runtime,
-        status,
-        challenges,
-        folded: narrow && challengeFolded,
-        onFold: narrow ? setChallengeFolded : undefined,
-      }),
     journey &&
       !tourActive &&
       h(JourneyCard, {
         route: journey,
         folded: journeyFolded ?? narrow,
         onFold: setJourneyFolded,
-        hasChallenge: challenges.length > 0,
       }),
     drag &&
       h(

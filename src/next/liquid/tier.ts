@@ -34,7 +34,7 @@ export function saveTierPreference(tier: LiquidTier, storage?: Pick<Storage, 'se
 
 const TIER_RANK: Record<LiquidTier, number> = { low: 0, default: 1, high: 2, ultra: 3 };
 /**
- * P15: an experience may require a minimum tier (its physics or its challenge is not qualified below). The chosen
+ * P15: an experience may require a minimum tier (its physics is not qualified below). The chosen
  * tier is raised to it, except when the URL forces a tier, or when the hardware itself is the reason for the lower
  * tier (a small storage limit or a fallback adapter cannot hold the larger one).
  */

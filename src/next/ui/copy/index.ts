@@ -104,9 +104,8 @@ export const playCopy = {
   journeyObserve: { fr: 'Observer', en: 'Observe' },
   journeyPrev: { fr: 'Précédent', en: 'Previous' },
   journeyNext: { fr: 'Étape suivante', en: 'Next step' },
-  journeyFinish: { fr: 'Terminer en Libre', en: 'Finish in Free play' },
-  journeyExitFree: { fr: 'Passer en Libre', en: 'Switch to Free play' },
-  journeyMeasure: { fr: 'Afficher la mesure (Défi)', en: 'Show measurement (Challenge)' },
+  journeyFinish: { fr: 'Terminer le parcours', en: 'Finish the journey' },
+  journeyExitFree: { fr: 'Quitter le parcours', en: 'Leave the journey' },
   journeyFold: { fr: 'Replier le guide', en: 'Collapse guide' },
   journeyNav: { fr: 'Navigation du parcours', en: 'Journey navigation' },
 } as const satisfies Record<string, I18n>;
@@ -287,8 +286,8 @@ export const liquidWorkshopCopy = {
   },
   tourForce: { fr: 'Ouvrez « Forces » et changez la gravité.', en: 'Open « Forces » and change gravity.' },
   tourEndHint: {
-    fr: 'Bravo ! « Expériences », en haut à gauche, propose 26 phénomènes et leurs défis.',
-    en: 'Well done! « Experiences », top left, offers 26 phenomena and their challenges.',
+    fr: 'Bravo ! « Expériences », en haut à gauche, propose bien d’autres phénomènes.',
+    en: 'Well done! « Experiences », top left, offers many more phenomena.',
   },
   tourGo: { fr: 'C’est parti', en: 'Let’s go' },
   tourSkip: { fr: 'Passer', en: 'Skip' },
@@ -359,16 +358,6 @@ export const liquidWorkshopCopy = {
     fr: 'Qualité normale gardée ici pour rester juste.',
     en: 'Normal quality kept here to stay accurate.',
   },
-  challenge: { fr: 'Défi', en: 'Challenge' }, // P13 : défis mesurés par le moteur
-  modeFree: { fr: 'Libre', en: 'Free' }, // onglets du bandeau : jeu libre ou défi de l'expérience
-  modeLabel: { fr: 'Mode de jeu', en: 'Play mode' },
-  challengeFold: { fr: 'Replier le défi', en: 'Fold the challenge' }, // A3 : sur téléphone, la carte revient à une ligne
-  challengeChoice: { fr: 'Choisir le défi', en: 'Choose the challenge' },
-  challengeProgress: { fr: 'Progression du défi', en: 'Challenge progress' },
-  challengeDone: { fr: 'Réussi', en: 'Done' },
-  challengeNotYet: { fr: 'Pas encore', en: 'Not yet' },
-  challengeBest: { fr: 'Meilleur :', en: 'Best:' },
-  challengeWait: { fr: 'L’eau se prépare…', en: 'The water is getting ready…' },
   share: { fr: 'Partager', en: 'Share' }, // P14 : photo, clip, lien
   shareHint: {
     fr: 'Gardez une photo ou un clip, ou envoyez un lien qui rouvre l’expérience telle qu’elle est.',

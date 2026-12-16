@@ -226,79 +226,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* « Libre | Défi »: the two modes of an experience with a challenge, tabs at the end of the banner. The selected one
-   carries the accent and a line under its name; both keep the same weight, so nothing shifts when they swap. */
 .play-experience-banner strong {
   min-width: 0;
-}
-.play-mode-tabs {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  margin-left: 2px;
-  padding-left: 10px;
-  border-left: 1px solid var(--ui-line);
-}
-.play-mode-tabs button {
-  position: relative;
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ui-muted);
-  border: 0;
-  border-radius: var(--ui-radius-control);
-  background: transparent;
-  white-space: nowrap;
-}
-.play-mode-tabs button[aria-selected='true'] {
-  color: var(--ui-accent);
-}
-.play-mode-tabs button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 10px;
-  bottom: 5px;
-  left: 10px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-}
-.play-mode-tabs .ui-icon {
-  width: 16px;
-  height: 16px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .play-mode-tabs button:not([aria-selected='true']):hover {
-    color: var(--ui-text);
-    background: var(--ui-wash);
-  }
-}
-/* On a phone the tabs take the place of the button's word: its symbol (and its name for screen readers) remains. */
-@media (max-width: 520px) {
-  .play-experience-banner:has(.play-mode-tabs) {
-    gap: 6px;
-    padding-inline: 6px;
-  }
-  .play-experience-banner:has(.play-mode-tabs) .play-drawer-label {
-    display: none;
-  }
-  .play-experience-banner:has(.play-mode-tabs) .play-drawer-trigger {
-    padding-inline: 10px;
-  }
-  .play-mode-tabs {
-    padding-left: 6px;
-  }
-  .play-mode-tabs button {
-    padding-inline: 8px;
-  }
-  .play-mode-tabs button[aria-selected='true']::after {
-    right: 8px;
-    left: 8px;
-  }
 }
 @media (max-width: 999px) {
   .play-grid {
@@ -388,23 +317,6 @@
     font-size: 12px;
     color: var(--ui-muted);
   }
-}
-.play-drawer-tag {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  margin-left: 8px;
-  padding: 1px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ui-accent);
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  vertical-align: middle;
-}
-.play-drawer-tag .ui-icon {
-  width: 12px;
-  height: 12px;
 }
 /* A2: on a wide screen the drawer of experiments is two columns wide, its six groups each a two-column list, so that
    the 33 experiments fit in about three screens of the sheet (one column and 37 rows before). */

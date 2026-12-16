@@ -6,7 +6,7 @@ import {
 } from '../play/journeys';
 import { playCopy } from './copy';
 import { Icon } from './primitives';
-import { chooseMode, say, ui } from './state';
+import { say } from './state';
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);
 
@@ -19,12 +19,10 @@ export function JourneyCard({
   route,
   folded = false,
   onFold,
-  hasChallenge = false,
 }: {
   readonly route: JourneyRoute;
   readonly folded?: boolean;
   readonly onFold?: (folded: boolean) => void;
-  readonly hasChallenge?: boolean;
 }) {
   const { journey, stepIndex } = route;
   const step = journey.steps[stepIndex];
@@ -35,7 +33,6 @@ export function JourneyCard({
   const freeHref = freeExperienceHref(step.experienceId);
   const prevHref = stepIndex > 0 ? journeyStepHref(journey.id, stepIndex - 1) : null;
   const nextHref = stepIndex + 1 < total ? journeyStepHref(journey.id, stepIndex + 1) : null;
-  const showChallengePrompt = !!step.suggestChallenge && hasChallenge && ui.mode.value !== 'challenge';
 
   if (folded) {
     return h(
@@ -87,17 +84,6 @@ export function JourneyCard({
       h('dt', null, text(playCopy.journeyObserve)),
       h('dd', null, text(step.observe)),
     ),
-    showChallengePrompt &&
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'ui-button ui-secondary liquid-journey-measure',
-          onClick: () => chooseMode('challenge'),
-        },
-        h(Icon, { name: 'challenge' }),
-        text(playCopy.journeyMeasure),
-      ),
     h(
       'nav',
       { class: 'liquid-journey-nav', 'aria-label': text(playCopy.journeyNav) },

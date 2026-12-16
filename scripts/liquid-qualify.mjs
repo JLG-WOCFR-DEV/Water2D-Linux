@@ -13,7 +13,7 @@ const out = option('--out', 'output/p15/low');
 const radii = option('--radii', '0.03,0.015');
 const cases = option(
   '--cases',
-  'suite,slosh,compaction,p2g-equivalence,shapes,planet,bucket,faraday,dye,rayleigh,eureka,honey,vinaigrette,rewind,drop,fountain,resonance-bac,fontaines-croisees,satellite,solitary,wavemaker,jets,challenges',
+  'suite,slosh,compaction,p2g-equivalence,shapes,planet,bucket,faraday,dye,rayleigh,eureka,honey,vinaigrette,rewind,drop,fountain,resonance-bac,fontaines-croisees,satellite,solitary,wavemaker,jets',
 ).split(',');
 mkdirSync(out, { recursive: true });
 const runs = [];

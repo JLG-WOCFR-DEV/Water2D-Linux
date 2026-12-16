@@ -4,7 +4,6 @@ import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { byTranche, loadExperiences, orderedSections } from '../play/model';
 import { GUIDED_JOURNEYS, journeyStepHref } from '../play/journeys';
 import { thumbnailFor } from '../play/thumbnails';
-import { loadChallenges } from '../play/challenges';
 import { readTierPreference, saveTierPreference, TIER_STORAGE_KEY, type LiquidTier } from '../liquid/tier';
 /** Saves the quality (or clears it for automatic) and reloads, since the tier is chosen when the water is created. */
 function chooseQuality(tier: LiquidTier | null): void {
@@ -19,13 +18,11 @@ function chooseQuality(tier: LiquidTier | null): void {
   }
   location.reload();
 }
-/** P13: experiences with a challenge get a small tag in the list. */
-const hasChallenge = (id: string) => loadChallenges().some((challenge) => challenge.scene === id);
 import { liquidWorkshopCopy, playCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { StackInfo } from './StackInfo';
-import { chooseMode, chooseTheme, say, ui, type PlayMode } from './state';
+import { chooseTheme, say, ui } from './state';
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);
 /** Decorative: the title next to it names the experience. */
@@ -51,65 +48,12 @@ const WORKSHOP_VIGNETTES = [
 ] as const;
 
 /** Top banner of every workshop (phase 3): the experiments are a drawer over the water, not a page in front of it. */
-const MODES: readonly PlayMode[] = ['free', 'challenge'];
-/** The two modes of an experience that has a challenge, as tabs in the banner: « Libre » plays without any objective
- * (no card, no measure, no praise), « Défi » brings the challenge card. Arrow keys move between the tabs. */
-function ModeTabs() {
-  const current = ui.mode.value;
-  const keydown = (event: KeyboardEvent) => {
-    const step =
-      event.key === 'ArrowRight' || event.key === 'End'
-        ? 1
-        : event.key === 'ArrowLeft' || event.key === 'Home'
-          ? -1
-          : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next =
-      event.key === 'Home'
-        ? MODES[0]
-        : event.key === 'End'
-          ? MODES[MODES.length - 1]
-          : MODES[(MODES.indexOf(current) + step + MODES.length) % MODES.length];
-    chooseMode(next);
-    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-mode=${next}]`)?.focus();
-  };
-  return h(
-    'div',
-    {
-      class: 'play-mode-tabs',
-      role: 'tablist',
-      'aria-label': text(liquidWorkshopCopy.modeLabel),
-      onKeyDown: keydown,
-    },
-    MODES.map((mode) =>
-      h(
-        'button',
-        {
-          key: mode,
-          type: 'button',
-          role: 'tab',
-          'data-mode': mode,
-          'aria-selected': mode === current,
-          tabIndex: mode === current ? 0 : -1,
-          onClick: () => chooseMode(mode),
-        },
-        mode === 'challenge' && h(Icon, { name: 'challenge' }),
-        text(mode === 'free' ? liquidWorkshopCopy.modeFree : liquidWorkshopCopy.challenge),
-      ),
-    ),
-  );
-}
-
 export function WorkshopBanner({
   title,
   currentId,
-  sceneId = null,
 }: {
   readonly title: { readonly fr: string; readonly en: string };
   readonly currentId: string | null;
-  /** The scene shown: its challenges, when it has some, give the banner its « Libre | Défi » tabs. */
-  readonly sceneId?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const experiences = useMemo(() => loadExperiences(), []);
@@ -143,7 +87,6 @@ export function WorkshopBanner({
         h('span', { class: 'play-drawer-label' }, text(liquidWorkshopCopy.experiences)),
       ),
       h('strong', null, text(title)),
-      sceneId !== null && hasChallenge(sceneId) && h(ModeTabs, null),
     ),
     h(
       Dialog,
@@ -234,18 +177,7 @@ export function WorkshopBanner({
                     onClick: () => go(`#/play/${experience.id}`),
                   },
                   thumbnail(experience.id),
-                  h(
-                    'strong',
-                    null,
-                    text(experience.title),
-                    hasChallenge(experience.id) &&
-                      h(
-                        'span',
-                        { class: 'play-drawer-tag' },
-                        h(Icon, { name: 'challenge' }),
-                        text(liquidWorkshopCopy.challenge),
-                      ),
-                  ),
+                  h('strong', null, text(experience.title)),
                   h('span', null, text(experience.summary)),
                 ),
               ),

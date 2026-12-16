@@ -21,7 +21,7 @@ describe('A1 openings', () => {
     }
   });
 
-  it('are solver ticks, aligned on the six-tick batches of the challenge check, and over within two seconds', () => {
+  it('are solver ticks, aligned on six-tick batches, and over within two seconds', () => {
     for (const [key, actions] of Object.entries(OPENINGS)) {
       expect(actions.length, key).toBeGreaterThan(0);
       for (const action of actions) {

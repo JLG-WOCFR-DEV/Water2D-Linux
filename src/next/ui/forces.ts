@@ -287,7 +287,7 @@ export function pulseLabel(
     ? mm
     : `${mm} · ${number(option.spec.durationSeconds, 1)} s`;
 }
-/** Experiences whose challenge only the piston may meet: no free gravity and no nozzle (a jet would pour onto the beach). */
+/** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach). */
 const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage']);
 export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
 /** A stroke can start when no piston moves: none at all, or a stroke's piston back at the wall. */

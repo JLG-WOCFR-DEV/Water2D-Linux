@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import challenges from '../src/next/content/challenges.json';
 import experiences from '../src/next/content/experiences.json';
 import * as copy from '../src/next/ui/copy';
 
@@ -16,19 +15,11 @@ const frenchOf = (value: unknown, path: string, out: { path: string; text: strin
 };
 
 describe('A6 one voice', () => {
-  it('no French text of the experiences, the challenges or the interface says « tu »', () => {
+  it('no French text of the experiences or the interface says « tu »', () => {
     const texts: { path: string; text: string }[] = [];
     frenchOf(experiences, 'experiences', texts);
-    frenchOf(challenges, 'challenges', texts);
     frenchOf(copy, 'copy', texts);
     expect(texts.length).toBeGreaterThan(300);
     expect(texts.filter((t) => TU.test(t.text)).map((t) => `${t.path}: ${t.text}`)).toEqual([]);
-  });
-
-  it('every challenge brief starts with the gesture, addressed with « vous »', () => {
-    for (const challenge of (challenges as { challenges: { id: string; brief: { fr: string } }[] })
-      .challenges) {
-      expect(challenge.brief.fr, challenge.id).toMatch(/^(\p{Lu}\p{L}*ez|Faites)\b/u);
-    }
   });
 });

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import shippedExperiences from '../src/next/content/experiences.json' with { type: 'json' };
 import shippedSolids from '../src/next/content/solids.json' with { type: 'json' };
-import {
-  validateChallenges,
-  validateExperiences,
-  validateLiquids,
-  validateSolids,
-} from '../src/next/content/schema';
+import { validateExperiences, validateLiquids, validateSolids } from '../src/next/content/schema';
 
 const source = {
   title: 'CRC Handbook of Chemistry and Physics, 104th ed.',
@@ -187,38 +182,6 @@ describe('content schemas (V2-01)', () => {
         schema: 'water2d.solids',
         version: 1,
         solids: [{ ...cork, densityKgPerM3: value(5) }],
-      }).ok,
-    ).toBe(false);
-  });
-
-  it('validates frozen v2 challenges with typed regions and ascending at-least thresholds', () => {
-    const challenge = {
-      id: 'verre-plein',
-      title: { fr: 'Verre plein', en: 'Full glass' },
-      brief: { fr: 'Remplis le verre sans renverser.', en: 'Fill the glass without spilling.' },
-      scene: 'verre',
-      objective: {
-        kind: 'volume-in-region',
-        parameters: { materialId: null, regionMetres: { min: [0, 0, 0], max: [0.1, 0.1, 0.1] } },
-      },
-      comparison: 'at-least',
-      stars: [0.5, 0.75, 0.95],
-    };
-    expect(validateChallenges({ schema: 'water2d.challenges', version: 2, challenges: [challenge] }).ok).toBe(
-      true,
-    );
-    expect(
-      validateChallenges({
-        schema: 'water2d.challenges',
-        version: 2,
-        challenges: [{ ...challenge, stars: [0.9, 0.5, 1] }],
-      }).ok,
-    ).toBe(false);
-    expect(
-      validateChallenges({
-        schema: 'water2d.challenges',
-        version: 2,
-        challenges: [{ ...challenge, objective: { kind: 'teleport', parameters: {} } }],
       }).ok,
     ).toBe(false);
   });

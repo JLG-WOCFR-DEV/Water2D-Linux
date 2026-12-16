@@ -60,7 +60,7 @@ async function smokeRoute(browser, options, route) {
   const ready = () =>
     !!document.querySelector('canvas.liquid-workshop-canvas') &&
     !document.querySelector('.loading-view') &&
-    // The Challenge button exists before a runtime: it cannot prove that water has finished compiling.
+    // The banner exists before a runtime: it cannot prove that water has finished compiling.
     // TimeBar enables its rate control only for runtime.status().phase === 'ready'.
     !!document.querySelector('.liquid-workshop .time-bar-rate:not(:disabled)');
   try {

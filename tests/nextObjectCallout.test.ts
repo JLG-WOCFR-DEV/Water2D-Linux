@@ -108,7 +108,7 @@ describe('U5 callout placement', () => {
     expect(['above', 'below']).toContain(narrow.side);
     expect(narrow.x).toBeGreaterThanOrEqual(12);
   });
-  it('goes beside a panel in its way (the challenge card), on the nearer side that stays in the canvas', () => {
+  it('goes beside a panel in its way, on the nearer side that stays in the canvas', () => {
     // On a screen too narrow to go beside the object, the above placement steps aside from the card.
     const canvas = { width: 560, height: 600 };
     const anchor = { centre: [280, 420], top: [280, 400], bottom: [280, 440] } as const;

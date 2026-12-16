@@ -107,8 +107,9 @@
   plus calme, ~4,5 % de tassement sous fortes poussées).
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
-  seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent
-  qu'en mode Défi (`ui.mode`, `?mode=defi`) ; Libre par défaut, à confirmer par l'utilisateur.
+  seuls. **Plus de mode Défi** (16 décembre, décision de l'utilisateur) : onglets, carte, catalogue `challenges.json`,
+  contrôle `challengeCheck` et scripts `challenge-*` retirés ; la mesure d'objectifs du moteur (`subscribeObjective`)
+  reste pour les bancs. Les défis cités plus haut sont de l'histoire.
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
   ranger) attend le verdict de l'utilisateur sur la [revue du 10 décembre](docs/refonte-2026-10/revue/2026-12-10.html) ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
   10 novembre, onze scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, Fontaine à vasques le

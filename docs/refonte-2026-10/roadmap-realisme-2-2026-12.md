@@ -58,7 +58,7 @@ arêtes : ne pas les mesurer dans le même commit.
 6. **Mesure.** Quatre passages au moins par mode. Donner les quatre valeurs, pas seulement la moyenne.
 7. **Images.** Gros plan et vue par défaut. Un effet jugé seulement en gros plan ne vaut que pour le gros plan.
 8. **Les défis ne bloquent plus rien** (décision de l'utilisateur, 16 décembre). Une correction qui améliore l'eau ne
-   s'arrête pas parce qu'un défi est à requalifier.
+   s'arrête pas parce qu'un défi est à requalifier. Le mode Défi lui-même est retiré le même jour, à sa demande.
 
 ---
 

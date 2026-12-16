@@ -4,8 +4,7 @@ import type { Vec3 } from '../contracts/common';
  * A1: what an experience does by itself in its first seconds, so that it shows its phenomenon before any gesture.
  * Each action is a solver command at a fixed simulation tick (120 per second), never at a wall-clock time: the
  * opening is the same on every machine and at every frame rate, and the rewind journal replays it like a gesture.
- * Presentation choices, checked on the captures of A1; the challenges must give no star to an opening alone
- * (`challengeCheck`, mode `opening`).
+ * Presentation choices, checked on the captures of A1.
  */
 export interface OpeningImpulse {
   readonly tick: number;
@@ -103,7 +102,7 @@ export const OPENINGS: Readonly<Record<string, readonly OpeningAction[]>> = {
       deltaVelocityMPerSecond: [1.4, 0, 0],
     },
   ],
-  // The same small hump on the beach canal: it runs up the slope, far below the line of the challenge.
+  // The same small hump on the beach canal: it runs up the slope, far below the top of the beach.
   plage: [
     {
       tick: 60,
@@ -143,7 +142,7 @@ export const STILL_ON_PURPOSE: Readonly<Record<string, string>> = {
   'lacher-balle': 'Lâcher une balle : le lâcher est le geste du visiteur.',
   'bois-pierre': 'Bois et pierre : « Devinez avant d’essayer », une ouverture répondrait à sa place.',
   'grand-splash': 'Grand splash : l’impact est le geste du visiteur.',
-  eureka: 'Eurêka : le défi compte l’eau qui déborde, une ouverture la ferait déborder.',
+  eureka: 'Eurêka : l’eau déborde sous la main du visiteur ; une ouverture la ferait déborder avant lui.',
   'tour-densite':
     'Tour de densité : les trois couches au repos sont le phénomène ; un remous les mélangerait.',
 };

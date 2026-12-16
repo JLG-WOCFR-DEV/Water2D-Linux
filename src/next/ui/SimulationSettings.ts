@@ -248,15 +248,6 @@ export function SimulationSettings({ runtime, ready, onReload }: SimulationSetti
         h('span', null, say('calme de l’eau', 'water calm')),
       ),
     ),
-    ui.mode.value === 'challenge' &&
-      h(
-        'p',
-        { class: 'ui-help liquid-sim-warning' },
-        say(
-          'Mode Défi : avec d’autres réglages, la mesure n’est plus celle du défi.',
-          'Challenge mode: with other settings the measure is no longer the challenge’s.',
-        ),
-      ),
 
     h('div', { class: 'liquid-view-section-title' }, say('Transport (à chaud)', 'Transport (live)')),
     h(Slider, {

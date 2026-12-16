@@ -34,7 +34,7 @@ const GAP = 14,
 /**
  * Beside the object first (right, then left), level with it and clear of it, its tail pointing at it: the object and
  * the water around it stay in view (the user's choice of 8 December 2026; above, the box hid the tank's top). A panel to
- * `avoid` (the challenge card) rules a side out. Without room on either side (a phone), above the object when it fits
+ * `avoid` rules a side out. Without room on either side (a phone), above the object when it fits
  * under the reserved top band (header), otherwise below it, never over the reserved bottom band (dock).
  */
 export function calloutPlacement(

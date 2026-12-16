@@ -38,7 +38,7 @@ export function tidesOf(scene: SceneDoc4): TidesFields | null {
 
 /**
  * Where the moon may go: inside the world by the margin, and never nearer the planet than the minimum (pushed upward,
- * the side the challenge measures, which the world always leaves room for).
+ * the side the world always leaves room for).
  */
 export function clampMoon(point: Vec3, planet: Vec3, world: Aabb): Vec3 {
   const p = point.map((v, a) =>

@@ -8,8 +8,8 @@ import type { LiquidTier } from '../liquid/tier';
  * - Quantitative flotation (900 kg/m³ sphere 6.4 % > 5 %; small spheres refused): lâcher-balle, bois-pierre, canard.
  * - Rayleigh fingers (4 → 0 at 5 s), lasting vinaigrette separation, drop sphericity (1.31 > 1.1), steady piston
  *   (height +19.7 %), Newton's bucket at 2 rad/s (5.8 % > 5 %).
- * - Challenges whose three stars were not reached at 32 k: vagues, gravité lunaire, tour de densité, Eurêka,
- *   vague solitaire, résonance.
+ * - Six more (vagues, gravité lunaire, tour de densité, Eurêka, vague solitaire, résonance) were held only because
+ *   their challenges' stars were not reached at 32 k; they left the list with the challenges (16 December 2026).
  * - P17 density current speed: -23.50% at 32 k, outside the published +/-20% about Fr=.5 (65 k: -17.76%).
  * - P17 bottom ink: radius reduction only 6.69% at 32 k, below the published 10% (65 k: 15.87%).
  * - Fontaine à vasques: its basin walls are 1.6 cm thick, two cells at 65 k (dx 7.2 mm) but not at 32 k (9.1 mm), where
@@ -27,13 +27,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'doigts-rayleigh',
   'vinaigrette',
   'goutte-apesanteur',
-  'resonance-bac',
   'seau-newton',
-  'vagues',
-  'gravite-lunaire',
-  'tour-densite',
-  'eureka',
-  'vague-solitaire',
   'courant-densite',
   'feuilles-the',
   'fontaine-vasques',

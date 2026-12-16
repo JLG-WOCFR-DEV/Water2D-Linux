@@ -124,7 +124,7 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
   return h(
     'div',
     null,
-    h(WorkshopBanner, { title, currentId: preset ? `atelier-${preset}` : null, sceneId: scene.id }),
+    h(WorkshopBanner, { title, currentId: preset ? `atelier-${preset}` : null }),
     LiquidWorkshop
       ? h(LiquidWorkshop, {
           key: preset ?? 'free',

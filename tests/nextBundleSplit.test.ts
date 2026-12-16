@@ -27,7 +27,7 @@ describe('O3: the workshop chunk split', () => {
   it('fetches the parts only some visits show when they first appear', () => {
     const workshop = source('src/next/ui/LiquidWorkshop.ts'),
       hud = source('src/next/ui/PerformanceHud.ts');
-    for (const part of ['ChallengeCard', 'RegionMark', 'MoonHandle', 'ProbeHandle']) {
+    for (const part of ['MoonHandle', 'ProbeHandle']) {
       expect(valueImports(workshop, `./${part}`)).toHaveLength(0);
       expect(workshop).toContain(`import('./${part}')`);
     }

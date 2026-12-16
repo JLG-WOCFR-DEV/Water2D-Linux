@@ -11,7 +11,7 @@ describe('the duck under the jet', () => {
     const experience = loadExperiences().find((item) => item.id === 'canard-jet');
     expect(experience?.tranche).toBe('T6');
     expect(experience?.tools).toContain('forces');
-    expect(experience?.tools).not.toContain('grab'); // the corner challenge is won with the jet, not by carrying it
+    expect(experience?.tools).not.toContain('grab'); // the jet moves the duck, not the hand
     expect(minimumTierFor('canard-jet')).toBe('default');
   });
 
