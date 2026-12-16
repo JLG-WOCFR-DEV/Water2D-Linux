@@ -278,8 +278,8 @@ export class WaterRenderer {
   private wetGlassShown = false;
   /** R12: enclosed air pockets in moving water break up into bubbles (08-splashes.wgsl); on since 16 December, false = baseline. */
   airPockets = true;
-  /** R13 bench switch: slope a/w of the dynamic meniscus against the side panes (07-ripples.wgsl); 0 = off. */
-  meniscus = 0;
+  /** R13: slope a/w of the dynamic meniscus against the side panes (07-ripples.wgsl); 1 since 16 December (water on clean glass), 0 = off. */
+  meniscus = 1;
   /** R13: beads and running drops left on the side panes after the water falls (13-wetness.wgsl); on since 16 December, false = baseline. */
   wetGlass = true;
   /** Toggle bloom post-processing live from the graphics menu. */

@@ -143,3 +143,5 @@ P3a de [guide-opus-v27](../guide-opus-v27.md), dans `meniscusNormal` (`07-ripple
 
 Le choix de la valeur revient à l'utilisateur : coupé, 0,35 ou 1. Il faut ensuite vérifier sous l'eau, caméra en mouvement
 et avec le TAA, puis étendre aux objets (distance signée à la forme réelle).
+
+Décision de l'utilisateur (16 décembre) : ménisque à 1 par défaut, publié dans l'artefact.
