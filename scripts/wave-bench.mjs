@@ -136,7 +136,7 @@ try {
         const diffuse = { spray: 0, foam: 0, bubble: 0, foamLife: 0 };
         for (let i = 0; i < items.length; i += 8) {
           if (items[i + 3] <= 0) continue;
-          const kind = ['spray', 'foam', 'bubble'][Math.round(items[i + 7])];
+          const kind = ['spray', 'foam', 'bubble'][Math.floor(items[i + 7])];
           if (!kind) continue;
           diffuse[kind]++;
           if (kind === 'foam') diffuse.foamLife += items[i + 3];

@@ -89,7 +89,7 @@ struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f
 @group(0) @binding(9) var bodyDistance: texture_3d<f32>; // shapes stacked along z, signed distance in radius units
 @group(0) @binding(10) var bodyMaterial: texture_3d<u32>;
 @group(0) @binding(11) var clampSampler: sampler;
-struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, kind (0 spray, 1 foam, 2 bubble, 4 mist)
+struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, kind (0 spray, 1 foam, 2 bubble, 4 mist) + tag / 2 (08-splashes.wgsl diffuseTag)
 @group(0) @binding(12) var<storage, read_write> diffuse: array<Diffuse>;
 @group(0) @binding(13) var<storage, read_write> diffuseCursor: atomic<u32>;
 @group(0) @binding(14) var sceneDepth: texture_2d<f32>;

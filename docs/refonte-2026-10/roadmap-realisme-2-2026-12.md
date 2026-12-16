@@ -30,7 +30,7 @@ distincte de la preuve de non-régression.
 | Ordre | Fiche | Pourquoi à ce rang | Taille | Dépend de |
 | --- | --- | --- | --- | --- |
 | 1 | **R19** · Gouttes et jets | Correspond à « l'eau collée en gros bloc ». **Fait le 16 décembre** | Petite | — |
-| 2 | **R15** · Banc déterministe | Sans lui, R16 et R18 ne se jugent pas : le scintillement varie de 1 à 15 d'un passage à l'autre | Moyenne | — |
+| 2 | **R15** · Banc déterministe | Sans lui, R16 et R18 ne se jugent pas : le scintillement varie de 1 à 15 d'un passage à l'autre. **Fait le 16 décembre** | Moyenne | — |
 | 3 | **R16** · TAA : arêtes immobiles | Régression en ligne probable, sur toutes les expériences | Petite | R15 |
 | 4 | **R22** · Pointillés du verre | Visible sur presque toutes les scènes, au premier regard. **Fait le 16 décembre** | Petite | — |
 | 5 | **R17** · Vitres mouillées v2 | Effet en ligne dont la moitié ne marche pas | Moyenne | — |
@@ -63,6 +63,11 @@ arêtes : ne pas les mesurer dans le même commit.
 ---
 
 ## R15 · Un banc qui donne deux fois le même résultat
+
+> **Fait le 16 décembre** ([journal](journal/R15-banc-deterministe.md)) : `--exact`, `--repeat`, `--flicker` et
+> `--preset=reference`. Sur `rupture-barrage@1.5`, quatre passages donnent les mêmes 1 396 bulles et 2 382 flocons
+> d'écume. Le scintillement de la table sur `calme` est identique d'un passage à l'autre. Il a fallu aussi un tirage par
+> particule à sa naissance : le rayon et la durée de vie suivaient la case de l'anneau. Pas encore en ligne.
 
 **Constat.** `WaterRenderer.ts:1039` tire le hasard des embruns de `frameIndex * 7919`. Le nombre d'images dépend de la
 cadence : le même instant simulé donne 650 à 726 bulles. Le retour arrière ne rejoue pas non plus les mêmes embruns.

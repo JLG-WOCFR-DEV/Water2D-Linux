@@ -10,8 +10,21 @@
 //             share, pinholes (dry voxels walled by water on both sides along two axes: holes torn in a sheet);
 //   whitewater live diffuse particles by kind (spray, foam, bubble, mist), and bubbles in still water (speed < 5 cm/s);
 //   cost      renderer GPU ms per frame over the last 1,5 s before the freeze (`?gpuProfile=1`, timestamp queries).
+// R15 (docs/refonte-2026-10/roadmap-realisme-2-2026-12.md), a bench that gives the same result twice:
+//   --exact      starts paused (`?paused=1`) and draws every frame itself, one quantum each (`runtime.benchFrame`): the
+//                frame count, the TAA jitter, the post grain and the splash draws no longer depend on the machine's pace.
+//                Gestures (`--preset`) land on their exact tick.
+//   --repeat=N   N runs per case and mode; results.json holds every run (`rows`) and, per case and mode, the raw values
+//                and their median (`summary`).
+//   --flicker[=10]  after the freeze, that many further frames with the camera still (water alive), interface hidden:
+//                per pixel, grey max − min; pixels above 10/255 counted by mask, from the scene depth of the first
+//                frame: `eau` (water before the first opaque thing), `verre` (else seen through the glass box), `table`
+//                (else anything opaque). Implies --exact.
+//   --query=tier=high&taa=0   appended to the page's URL (quality tier, comparison switches).
+//   --preset=reference  the twelve sequences of R0 (roadmap-realisme-2026-12.md), gestures through the runtime.
+// Compare counts, never positions: atomicAdd fills the splash ring in a different order on every run.
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 
@@ -23,10 +36,66 @@ const args = Object.fromEntries(
 );
 const base = args.base ?? 'http://127.0.0.1:4394',
   out = path.resolve(args.out ?? 'output/realism-bench');
-const cases = (args.cases ?? 'rupture-barrage@0.45').split(',').map((spec) => {
-  const [route, at] = spec.split('@');
-  return { route, at: Number(at) };
+const flickerFrames = args.flicker === undefined ? 0 : Number(args.flicker || 10);
+const exact = args.exact !== undefined || flickerFrames > 0;
+const repeat = Math.max(1, Math.floor(Number(args.repeat ?? 1)));
+
+// Gestures, as in review-bench.mjs: [seconds, action], applied on the quantum that starts at that time.
+const impulse = (centerMetres, radiusMetres, deltaVelocityMPerSecond) => ({
+  kind: 'command',
+  command: { kind: 'impulse', centerMetres, radiusMetres, deltaVelocityMPerSecond },
 });
+const call = (method, ...params) => ({ kind: 'call', method, params });
+/** Drags body `slot` along a straight line, at its own height, from `from` to `to` (x, z) over `seconds`. */
+const tow = (slot, from, to, seconds) => ({ kind: 'tow', slot, from, to, seconds });
+const BOULDER = {
+  shape: 'sphere',
+  sizeMetres: 0.08,
+  densityKgPerM3: 2700,
+  materialId: 'granite',
+  label: { fr: 'Gros rocher', en: 'Boulder' },
+  positionMetres: [0.05, 0.3, 0],
+};
+/** R0's twelve reference sequences (roadmap-realisme-2026-12.md), each one case. */
+const PRESETS = {
+  reference: [
+    { name: 'calme-60', route: 'calme', at: 60 },
+    {
+      name: 'calme-impulsion',
+      route: 'calme',
+      at: 3,
+      actions: [[2, impulse([0, 0.1, 0], 0.03, [0, -0.5, 0])]],
+    },
+    { name: 'bille', route: 'lacher-balle', at: 1.2 },
+    { name: 'rocher', route: 'calme', at: 3, actions: [[1, call('addBody', BOULDER)]] },
+    { name: 'barrage-front', route: 'rupture-barrage', at: 0.6 },
+    { name: 'barrage-rouleau', route: 'rupture-barrage', at: 1.1 },
+    { name: 'plage', route: 'plage', at: 6 },
+    { name: 'torricelli', route: 'jets-torricelli', at: 6 },
+    { name: 'canard-remorque', route: 'canard', at: 5, actions: [[2, tow(0, [-0.1, 0], [0.1, 0], 3)]] },
+    {
+      name: 'vinaigrette',
+      route: 'vinaigrette',
+      at: 16,
+      actions: [
+        [1, call('setShake', { axis: 'x', amplitudeMetres: 0.012, frequencyHz: 2 })],
+        [4, call('setShake', null)],
+      ],
+    },
+    { name: 'goutte', route: 'goutte-apesanteur', at: 6 },
+    { name: 'vases', route: 'vases-communicants', at: 5 },
+  ],
+};
+const cases = args.preset
+  ? (PRESETS[args.preset] ??
+    (() => {
+      throw new Error(`Unknown preset ${args.preset}`);
+    })())
+  : (args.cases ?? 'rupture-barrage@0.45').split(',').map((spec) => {
+      const [route, at] = spec.split('@');
+      return { name: `${route}@${at}`, route, at: Number(at) };
+    });
+if (!exact && cases.some((c) => c.actions?.length)) throw new Error('Gestures need --exact');
 // --modes=name:{json},name:{json} (the json may hold commas: split on ",name:{" boundaries)
 const modes = [...(args.modes ?? 'base:{}').matchAll(/(\w+):(\{[^}]*\})/g)].map((m) => ({
   name: m[1],
@@ -140,7 +209,7 @@ async function measure() {
   for (let i = 0; i < diffuse.length / 8; i++) {
     const life = diffuse[i * 8 + 3];
     if (!(life > 0)) continue;
-    const kind = diffuse[i * 8 + 7];
+    const kind = Math.floor(diffuse[i * 8 + 7]); // + tag / 2
     const name =
       kind === 0 ? 'spray' : kind === 1 ? 'foam' : kind === 2 ? 'bubble' : kind === 4 ? 'mist' : 'other';
     kinds[name]++;
@@ -163,6 +232,187 @@ async function measure() {
   };
 }
 
+/**
+ * --exact, in the page: draws frames of one quantum each until `goalTick`, applying the gestures that fall due at the
+ * start of their quantum. Returns the simulated seconds reached.
+ */
+async function advance({ goalTick, actions }) {
+  const { renderer, runtime } = globalThis.__water2dDev;
+  const sim = runtime.sim,
+    quantum = sim.quantumSeconds;
+  const state = (globalThis.__benchActions ??= { done: new Set(), tows: [] });
+  let drawn = 0;
+  while (sim.completedTicks < goalTick) {
+    const tick = sim.completedTicks;
+    for (const [index, [seconds, action]] of actions.entries()) {
+      if (state.done.has(index) || Math.round(seconds / quantum) > tick) continue;
+      state.done.add(index);
+      let result;
+      if (action.kind === 'command') result = runtime.command(action.command);
+      else if (action.kind === 'call') result = runtime[action.method](...action.params);
+      else if (action.kind === 'tow') {
+        const body = (await sim.readBodies()).find((b) => b.slot === action.slot);
+        if (!body) throw new Error(`tow: no body in slot ${action.slot}`);
+        state.tows.push({
+          ...action,
+          y: body.centerMetres[1],
+          start: tick,
+          ticks: Math.round(action.seconds / quantum),
+        });
+      }
+      if (result && result.ok === false) throw new Error(`${action.method ?? action.kind}: ${result.detail}`);
+    }
+    for (const t of state.tows) {
+      const k = (tick - t.start) / t.ticks;
+      if (k > 1) continue;
+      const point =
+        k === 1 ? null : [t.from[0] + (t.to[0] - t.from[0]) * k, t.y, t.from[1] + (t.to[1] - t.from[1]) * k];
+      const moved = await sim.updateBody(t.slot, { grabMetres: point });
+      if (!moved.ok) throw new Error(`tow: ${moved.detail}`);
+    }
+    if (!runtime.benchFrame(1)) throw new Error('benchFrame refused (not paused or not ready)');
+    if (++drawn % 4 === 0) await renderer.device.queue.onSubmittedWorkDone();
+  }
+  await renderer.device.queue.onSubmittedWorkDone();
+  return runtime.status().simSeconds;
+}
+
+/** --flicker, in the page: folds one capture (PNG, base64) into the per-pixel grey range; the first one also reads the
+ * scene depth and sorts its pixels into masks. */
+async function foldCapture(b64) {
+  const { renderer, runtime } = globalThis.__water2dDev;
+  const img = new Image();
+  img.src = 'data:image/png;base64,' + b64;
+  await img.decode();
+  const w = img.width,
+    h = img.height;
+  const canvas = new OffscreenCanvas(w, h),
+    g = canvas.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, w, h).data;
+  let f = globalThis.__flicker;
+  if (!f) {
+    f = globalThis.__flicker = {
+      w,
+      h,
+      lo: new Float32Array(w * h).fill(255),
+      hi: new Float32Array(w * h).fill(0),
+      mask: new Uint8Array(w * h), // 0 background, 1 eau, 2 verre, 3 table
+    };
+    const depth = renderer.sceneDepth,
+      device = renderer.device;
+    const dw = depth.width,
+      dh = depth.height,
+      bytesPerRow = Math.ceil((dw * 8) / 256) * 256;
+    const buffer = device.createBuffer({
+      size: bytesPerRow * dh,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    const encoder = device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture: depth }, { buffer, bytesPerRow }, [dw, dh]);
+    device.queue.submit([encoder.finish()]);
+    await buffer.mapAsync(GPUMapMode.READ);
+    const d = new Float32Array(buffer.getMappedRange().slice(0));
+    buffer.destroy();
+    // Camera rays: the inverse of view·projection, unprojected at two depths.
+    const cv = document.querySelector('canvas.liquid-workshop-canvas');
+    const m = runtime.camera.matrices(cv.clientWidth / cv.clientHeight).viewProj;
+    const inv = invert4(m),
+      eye = [...runtime.camera.eye];
+    const tank = runtime.options.scene.tank,
+      glass = tank.wallThicknessMetres,
+      lo = tank.bounds.min.map((v) => v - glass),
+      hi = [tank.bounds.max[0] + glass, tank.bounds.max[1], tank.bounds.max[2] + glass];
+    const unproject = (x, y, z) => {
+      const v = [0, 1, 2, 3].map((r) => inv[r] * x + inv[4 + r] * y + inv[8 + r] * z + inv[12 + r]);
+      return [v[0] / v[3], v[1] / v[3], v[2] / v[3]];
+    };
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const row = Math.min(dh - 1, Math.floor(((y + 0.5) * dh) / h)),
+          column = Math.min(dw - 1, Math.floor(((x + 0.5) * dw) / w));
+        const i = row * (bytesPerRow / 4) + column * 2;
+        const opaque = d[i],
+          water = d[i + 1];
+        let kind = 0;
+        if (water < 1e5 && water <= opaque) kind = 1;
+        else {
+          const nx = ((x + 0.5) / w) * 2 - 1,
+            ny = 1 - ((y + 0.5) / h) * 2;
+          const a = unproject(nx, ny, 0.2),
+            b = unproject(nx, ny, 0.8);
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+          const dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len, (b[2] - a[2]) / len];
+          let near = -Infinity,
+            far = Infinity;
+          for (let k = 0; k < 3; k++) {
+            const t0 = (lo[k] - eye[k]) / dir[k],
+              t1 = (hi[k] - eye[k]) / dir[k];
+            near = Math.max(near, Math.min(t0, t1));
+            far = Math.min(far, Math.max(t0, t1));
+          }
+          if (near < far && far > 0 && near < opaque) kind = 2;
+          else if (opaque < 1e5) kind = 3;
+        }
+        f.mask[y * w + x] = kind;
+      }
+  }
+  for (let i = 0; i < w * h; i++) {
+    const grey = 0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2];
+    if (grey < f.lo[i]) f.lo[i] = grey;
+    if (grey > f.hi[i]) f.hi[i] = grey;
+  }
+  function invert4(a) {
+    const out = new Float64Array(16);
+    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = a;
+    const b00 = a00 * a11 - a01 * a10,
+      b01 = a00 * a12 - a02 * a10,
+      b02 = a00 * a13 - a03 * a10,
+      b03 = a01 * a12 - a02 * a11,
+      b04 = a01 * a13 - a03 * a11,
+      b05 = a02 * a13 - a03 * a12,
+      b06 = a20 * a31 - a21 * a30,
+      b07 = a20 * a32 - a22 * a30,
+      b08 = a20 * a33 - a23 * a30,
+      b09 = a21 * a32 - a22 * a31,
+      b10 = a21 * a33 - a23 * a31,
+      b11 = a22 * a33 - a23 * a32;
+    const det = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+    out[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det;
+    out[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+    out[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det;
+    out[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+    out[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det;
+    out[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+    out[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det;
+    out[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+    out[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det;
+    out[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+    out[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
+    out[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+    out[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
+    out[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+    out[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
+    out[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+    return out;
+  }
+}
+
+/** --flicker, in the page: pixels whose grey range exceeds 10/255, per mask, and the mask sizes. */
+function flickerCounts() {
+  const f = globalThis.__flicker;
+  const names = ['fond', 'eau', 'verre', 'table'];
+  const counts = Object.fromEntries(names.map((n) => [n, 0])),
+    sizes = Object.fromEntries(names.map((n) => [n, 0]));
+  for (let i = 0; i < f.w * f.h; i++) {
+    const name = names[f.mask[i]];
+    sizes[name]++;
+    if (f.hi[i] - f.lo[i] > 10) counts[name]++;
+  }
+  delete globalThis.__flicker;
+  return { verre: counts.verre, table: counts.table, eau: counts.eau, fond: counts.fond, pixels: sizes };
+}
+
 const lockPath = defaultLockPath(),
   mission = `realism-bench:${process.pid}`;
 if (!acquire(lockPath, mission, { ttlMinutes: 60 }).ok) {
@@ -179,74 +429,199 @@ const browser = await chromium.launch({
   ],
 });
 const results = [];
+/** Numeric leaves of a row, flattened (`whitewater.bubble`, `flicker.table`…), for the medians. */
+const numbers = (row, prefix = '', out = {}) => {
+  for (const [key, value] of Object.entries(row)) {
+    if (['at', 'run', 'dims', 'voxelMm'].includes(key)) continue;
+    if (typeof value === 'number') out[prefix + key] = value;
+    else if (value && typeof value === 'object' && !Array.isArray(value))
+      numbers(value, `${prefix}${key}.`, out);
+  }
+  return out;
+};
+const median = (values) => {
+  const v = [...values].sort((a, b) => a - b),
+    m = v.length >> 1;
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+};
+const summarise = () => {
+  const groups = new Map();
+  for (const row of results) {
+    const key = `${row.name}|${row.mode}`;
+    if (!groups.has(key))
+      groups.set(key, { name: row.name, route: row.route, at: row.at, mode: row.mode, rows: [] });
+    groups.get(key).rows.push(row);
+  }
+  return [...groups.values()].map(({ rows, ...group }) => {
+    const fields = {};
+    for (const row of rows)
+      for (const [key, value] of Object.entries(numbers(row))) (fields[key] ??= []).push(value);
+    return {
+      ...group,
+      runs: rows.length,
+      fields: Object.fromEntries(
+        Object.entries(fields).map(([key, values]) => {
+          const mid = median(values);
+          const spread =
+            values.length > 1 && mid ? (Math.max(...values) - Math.min(...values)) / Math.abs(mid) : 0;
+          return [key, { median: mid, spread: Math.round(spread * 1e4) / 1e4, values }];
+        }),
+      ),
+    };
+  });
+};
 try {
-  for (const { route, at } of cases)
-    for (const mode of modes) {
-      const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => {
-        if (m.type() === 'error' || (m.type() === 'warning' && /Invalid|validation/i.test(m.text())))
-          errors.push(m.text().slice(0, 200));
-      });
-      await page.goto(`${base}/?gpuProfile=1&calm=0#/play/${route}`);
-      await page.waitForFunction(() => !!globalThis.__water2dDev?.runtime?.status, undefined, {
-        timeout: 120_000,
-      });
-      await page.evaluate(
-        ({ switches, camera }) => {
-          const dev = globalThis.__water2dDev;
-          Object.assign(dev.renderer, switches);
-          if (camera) {
-            Object.assign(dev.runtime.camera, camera);
-            dev.runtime.zoom(1);
+  for (const { name, route, at, actions = [] } of cases)
+    for (const mode of modes)
+      for (let run = 0; run < repeat; run++) {
+        const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        page.on('console', (m) => {
+          if (m.type() === 'error' || (m.type() === 'warning' && /Invalid|validation/i.test(m.text())))
+            errors.push(m.text().slice(0, 200));
+        });
+        const query =
+          (exact ? '?gpuProfile=1&calm=0&paused=1&dynamicScale=0' : '?gpuProfile=1&calm=0') +
+          (args.query ? `&${args.query}` : '');
+        await page.goto(`${base}/${query}#/play/${route}`);
+        await page.waitForFunction(
+          (exact) => {
+            const runtime = globalThis.__water2dDev?.runtime;
+            return exact
+              ? runtime?.status?.().phase === 'ready' && runtime.timeControl?.paused
+              : !!runtime?.status;
+          },
+          exact,
+          { timeout: 120_000 },
+        );
+        // --exact: the camera is the bench's. The product frames the tank around the interface, whose layout settles at
+        // its own pace; the first run of a case saves its camera in <out>/<name>-camera.json, later runs (and later
+        // invocations with the same --out) reuse it.
+        let camera = args.camera ? JSON.parse(args.camera) : null;
+        const cameraFile = path.join(out, `${name.replace(/[^\w@.-]/g, '_')}-camera.json`);
+        if (exact && !camera) {
+          if (existsSync(cameraFile)) camera = JSON.parse(readFileSync(cameraFile, 'utf8'));
+          else {
+            await page.waitForTimeout(1500);
+            camera = await page.evaluate(() => {
+              const c = globalThis.__water2dDev.runtime.camera;
+              return { target: [...c.target], distance: c.distance, yaw: c.yaw, pitch: c.pitch };
+            });
+            mkdirSync(out, { recursive: true });
+            writeFileSync(cameraFile, JSON.stringify(camera));
           }
-        },
-        { switches: mode.switches, camera: args.camera ? JSON.parse(args.camera) : null },
-      );
-      const sim = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().simSeconds);
-      // Cost over 1,5 s of live water, then the freeze lands on the same quantum in every mode: paused a little before,
-      // then stepped one quantum at a time.
-      while ((await sim()) < at - 1.75) await page.waitForTimeout(20);
-      await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
-      const frames0 = await page.evaluate(() => globalThis.__water2dDev.renderer.frameIndex ?? null);
-      while ((await sim()) < at - 0.25) await page.waitForTimeout(10);
-      const profile = await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
-      const frames1 = await page.evaluate(() => globalThis.__water2dDev.renderer.frameIndex ?? null);
-      await page.evaluate(() => globalThis.__water2dDev.runtime.setTime({ paused: true }));
-      while ((await sim()) < at - 1e-6) {
-        const before = await sim();
-        await page.evaluate(() => globalThis.__water2dDev.runtime.step());
-        while ((await sim()) === before) await page.waitForTimeout(5);
+        }
+        await page.evaluate(
+          ({ switches, camera }) => {
+            const dev = globalThis.__water2dDev;
+            Object.assign(dev.renderer, switches);
+            if (camera) {
+              Object.assign(dev.runtime.camera, camera);
+              dev.runtime.zoom(1);
+            }
+          },
+          { switches: mode.switches, camera },
+        );
+        if (flickerFrames)
+          await page.addStyleTag({
+            content:
+              'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }',
+          });
+        const sim = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().simSeconds);
+        const frameIndex = () => page.evaluate(() => globalThis.__water2dDev.renderer.frameIndex ?? null);
+        let profile, frames0, frames1;
+        if (exact) {
+          // Every frame drawn by the bench, one quantum each: the same frames on every run.
+          const quantum = await page.evaluate(() => globalThis.__water2dDev.runtime.sim.quantumSeconds);
+          const to = (seconds) =>
+            page.evaluate(advance, { goalTick: Math.max(0, Math.round(seconds / quantum)), actions });
+          await to(at - 1.75);
+          await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
+          frames0 = await frameIndex();
+          await to(at - 0.25);
+          profile = await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
+          frames1 = await frameIndex();
+          await to(at);
+        } else {
+          // Cost over 1,5 s of live water, then the freeze lands on the same quantum in every mode: paused a little
+          // before, then stepped one quantum at a time.
+          while ((await sim()) < at - 1.75) await page.waitForTimeout(20);
+          await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
+          frames0 = await frameIndex();
+          while ((await sim()) < at - 0.25) await page.waitForTimeout(10);
+          profile = await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
+          frames1 = await frameIndex();
+          await page.evaluate(() => globalThis.__water2dDev.runtime.setTime({ paused: true }));
+          while ((await sim()) < at - 1e-6) {
+            const before = await sim();
+            await page.evaluate(() => globalThis.__water2dDev.runtime.step());
+            while ((await sim()) === before) await page.waitForTimeout(5);
+          }
+          await page.waitForTimeout(400);
+        }
+        const data = await page.evaluate(measure);
+        if (args.shots !== undefined) {
+          mkdirSync(out, { recursive: true });
+          await page
+            .locator('canvas')
+            .first()
+            .screenshot({ path: path.join(out, `${name}--${mode.name}${repeat > 1 ? `--${run}` : ''}.png`) });
+        }
+        let flicker;
+        if (flickerFrames) {
+          // The water lives on, camera still: one capture per bench frame.
+          const canvas = page.locator('canvas.liquid-workshop-canvas');
+          for (let i = 0; i < flickerFrames; i++) {
+            await page.evaluate(async () => {
+              const { renderer, runtime } = globalThis.__water2dDev;
+              runtime.benchFrame(1);
+              await renderer.device.queue.onSubmittedWorkDone();
+            });
+            const png = await canvas.screenshot();
+            await page.evaluate(foldCapture, png.toString('base64'));
+          }
+          flicker = await page.evaluate(flickerCounts);
+        }
+        const render = (profile?.kernels ?? []).filter((k) => k.label.startsWith('render'));
+        const renderMs = render.reduce((sum, k) => sum + k.ms, 0);
+        const frames = frames0 !== null && frames1 !== null ? frames1 - frames0 : null;
+        const row = {
+          name,
+          route,
+          at,
+          mode: mode.name,
+          run,
+          exact,
+          ...data,
+          ...(flicker ? { flicker } : {}),
+          renderMsTotal: Math.round(renderMs * 100) / 100,
+          renderMsPerFrame: frames ? Math.round((renderMs / frames) * 100) / 100 : null,
+          errors,
+        };
+        results.push(row);
+        console.log(JSON.stringify(row));
+        await page.close();
       }
-      await page.waitForTimeout(400);
-      const data = await page.evaluate(measure);
-      if (args.shots !== undefined) {
-        mkdirSync(out, { recursive: true });
-        await page
-          .locator('canvas')
-          .first()
-          .screenshot({ path: path.join(out, `${route}@${at}--${mode.name}.png`) });
-      }
-      const render = (profile?.kernels ?? []).filter((k) => k.label.startsWith('render'));
-      const renderMs = render.reduce((sum, k) => sum + k.ms, 0);
-      const frames = frames0 !== null && frames1 !== null ? frames1 - frames0 : null;
-      const row = {
-        route,
-        at,
-        mode: mode.name,
-        ...data,
-        renderMsTotal: Math.round(renderMs * 100) / 100,
-        renderMsPerFrame: frames ? Math.round((renderMs / frames) * 100) / 100 : null,
-        errors,
-      };
-      results.push(row);
-      console.log(JSON.stringify(row));
-      await page.close();
-    }
 } finally {
   await browser.close();
   release(lockPath, mission);
   mkdirSync(out, { recursive: true });
-  writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
+  const summary = summarise();
+  writeFileSync(path.join(out, 'results.json'), JSON.stringify({ rows: results, summary }, null, 2));
+  if (repeat > 1)
+    for (const group of summary) {
+      const keep = [
+        'whitewater.bubble',
+        'whitewater.foam',
+        'whitewater.spray',
+        'flicker.table',
+        'flicker.verre',
+        'flicker.eau',
+      ];
+      const line = keep
+        .filter((k) => group.fields[k])
+        .map((k) => `${k} ${group.fields[k].median} (±${(group.fields[k].spread * 50).toFixed(1)} %)`);
+      console.log(`${group.name} ${group.mode}: ${line.join(', ')}`);
+    }
 }

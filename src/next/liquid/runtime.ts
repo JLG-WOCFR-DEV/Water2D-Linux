@@ -258,6 +258,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private frameHandle = 0;
   private last = 0;
   private debt = 0;
+  /** R15: frames drawn only on a bench's request (`benchFrame`). */
+  private benchDriven = false;
   private pendingSteps = 0;
   private drag: {
     tool: LiquidTool;
@@ -667,6 +669,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         ...(!rewind.ok ? { capabilities: APIC_RUNTIME_CAPABILITIES.filter((c) => c !== 'rewind') } : {}),
       });
       if (this.disposed || this.status().phase !== 'ready') return;
+      // R15, development only: start paused, so that a bench advances quantum by quantum from tick 0 (realism-bench --exact).
+      if (import.meta.env.DEV && new URLSearchParams(location.search).get('paused') === '1')
+        this.setTime({ paused: true });
       this.last = performance.now();
       const document = this.options.canvas.ownerDocument;
       const visibilityChanged = () => {
@@ -817,6 +822,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.fields = sim.gravityFields();
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
+    renderer.simTick = sim.completedTicks;
     renderer.stepSeconds = quanta * sim.quantumSeconds; // splashes follow simulated time: frozen in pause, slowed by the rate
     // O3: calm water drawn flat (01-density.wgsl `levelled`); an action brings the splatted surface back within 0.6 s.
     const columnsDescribeSurface =
@@ -1121,6 +1127,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   private loop(now: number): void {
     if (this.disposed || this.current.phase !== 'ready' || !this.sim) return;
+    if (this.benchDriven) {
+      this.frameHandle = requestAnimationFrame((next) => this.loop(next));
+      return;
+    }
     const elapsed = Math.max(0, (now - this.last) / 1000);
     this.last = now;
     if (elapsed > 0.001 && elapsed < 0.25) {
@@ -2358,6 +2368,31 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.pendingSteps++;
     this.invalidatePausedFrame();
     return success(undefined);
+  }
+  /**
+   * R15, benches only (realism-bench --exact): renders one frame now, advancing `quanta` quanta, and hands the frames
+   * over to the bench for good (the animation loop stops drawing). Every frame is then one the bench asked for, so the
+   * TAA jitter, the post grain and the splash draws repeat from one run to the next, whatever the machine's pace.
+   * Keeps the scene's opening, which a user's step cancels: its actions land at the same ticks as in a live run.
+   */
+  benchFrame(quanta: number): boolean {
+    if (!this.sim || !this.renderer || !this.timeControl.paused || this.current.phase !== 'ready')
+      return false;
+    if (!this.benchDriven) {
+      // Whatever the page drew while it settled (a number of frames that depends on its pace) leaves no trace, and the
+      // framing no longer follows the layout: the camera is the bench's.
+      this.renderer.resetTemporal();
+      this.renderer.restartFrameCount();
+      this.cameraMoved = true;
+    }
+    this.benchDriven = true;
+    this.renderFrame(Math.max(0, Math.floor(quanta)));
+    if (quanta > 0)
+      this.publish({
+        tick: this.sim.completedTicks,
+        simSeconds: this.sim.completedTicks * this.sim.quantumSeconds,
+      });
+    return true;
   }
   private trackGesturePromise<T>(promise: Promise<T>): Promise<T> {
     if (this.activeGesture) this.activeGesture.pending.push(promise);

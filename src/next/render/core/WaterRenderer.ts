@@ -243,6 +243,9 @@ export class WaterRenderer {
   private frameIndex = 0;
   /** Simulated seconds advanced since the previous frame (quanta x quantum); 0 freezes splashes, e.g. while paused. */
   stepSeconds = 0;
+  /** R15: simulation quantum reached by this frame; seeds the splash randomness so a given simulated instant draws the
+   * same spray whatever the frame rate (it followed the frame count: 650 to 726 bubbles at the same instant). */
+  simTick = 0;
   /** Diffuse spray, foam and bubbles; the solver droplets are always drawn. */
   splashes = true;
   /** F2 comparison switch: false draws no object (the solver still has them), to isolate what they cost. */
@@ -1063,7 +1066,7 @@ export class WaterRenderer {
       [this.sun[0] / sun, this.sun[1] / sun, this.sun[2] / sun, 0],
       [this.selectedSlot, ...this.selectionAccent],
       [...this.shapes.field],
-      [this.stepSeconds, (this.frameIndex * 7919) % 1_000_003, DIFFUSE_CAPACITY, this.splashes ? 1 : 0],
+      [this.stepSeconds, (this.simTick * 7919) % 1_000_003, DIFFUSE_CAPACITY, this.splashes ? 1 : 0],
       [...gravity, fields.length],
       [...this.tankMotion.offsetMetres, this.tankMotion.angleRadians],
       this.sunLight ? [...this.sunLight, 1] : [0, 0, 0, 0],
@@ -2387,6 +2390,12 @@ export class WaterRenderer {
     return this.jetTargets;
   }
 
+  /** R15, benches only: restarts the frame count (post grain) and the TAA jitter, so that the frames a bench draws repeat
+   * from one run to the next whatever was drawn before it took over (with `resetTemporal`). */
+  restartFrameCount(): void {
+    this.frameIndex = 0;
+    if (this.taaState) this.taaState.index = 0;
+  }
   private ensureTaa(width: number, height: number): NonNullable<WaterRenderer['taaState']> {
     const current = this.taaState;
     if (current && current.width === width && current.height === height) return current;
@@ -2597,7 +2606,8 @@ export class WaterRenderer {
       label: 'water scene depth',
       size: [width, height],
       format: 'rg32float',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      // COPY_SRC: read back by realism-bench --flicker (R15), which sorts the pixels into glass, table and water.
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
     });
     return this.sceneDepth;
   }

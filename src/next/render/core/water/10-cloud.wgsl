@@ -15,7 +15,7 @@ fn fineInCloud(radius: f32) -> bool { return F.nozzleFlange.w > 0.5 && radius < 
 fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
   let i = diffuseLiveRead[live];
   let d = diffuseRead[i];
-  if (d.pos.w <= 0.0 || d.vel.w != 2.0 || !fineInCloud(bubbleRadius(i))) { return hidden(); }
+  if (d.pos.w <= 0.0 || diffuseKind(d) != 2.0 || !fineInCloud(bubbleRadius(diffuseTag(d)))) { return hidden(); }
   let puff = min(CLOUD_PUFF * F.particle.w, CLOUD_PUFF_MAX);
   var out: SpriteOut;
   out.uv = spriteCorner(v);

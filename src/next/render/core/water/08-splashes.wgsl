@@ -46,8 +46,14 @@ const BUBBLE_AIR = 0.15; // s²/m²
 const ENTRAINMENT_ONSET = 0.8; // m/s, impact speed below which a plunging jet drags no air down
 const MAX_BUBBLES_PER_ENTRY = 8u;
 // Entrained bubbles are millimetric, 0.35 to 2.2 mm in radius, most of them under 0.5 mm; a bubble's radius follows its
-// ring slot. MEAN_BUBBLE_VOLUME is kept fixed so impact entrainment counts stay calibrated.
-fn bubbleRadius(slot: u32) -> f32 { let h = hash1(slot * 31u); return 0.00035 * pow(2.2 / 0.35, h * h * h); }
+// tag. MEAN_BUBBLE_VOLUME is kept fixed so impact entrainment counts stay calibrated.
+fn bubbleRadius(tag: u32) -> f32 { let h = hash1(tag * 31u); return 0.00035 * pow(2.2 / 0.35, h * h * h); }
+// R15: each particle carries its own random tag, drawn at birth from the particle of water that spawned it, in the
+// fraction of its kind (vel.w = kind + tag / 2). Its size, radius, lace and lifetimes follow the tag; they followed its
+// ring slot, which atomicAdd hands out in a different order on every run, so the same instant drew other bubbles.
+fn diffuseKind(d: Diffuse) -> f32 { return floor(d.vel.w); }
+fn diffuseTag(d: Diffuse) -> u32 { return u32(fract(d.vel.w) * 1048576.0); }
+fn bornTag(seed: u32) -> f32 { return 0.499 * hash1(seed * 2654435761u + 977u); }
 const MEAN_BUBBLE_VOLUME = 1.38e-8; // m³
 // Terminal rise speed in still water (m/s) under gravity g: Stokes drag for the fine ones, the 0.23 m/s plateau of
 // millimetre bubbles in tap water (Clift, Grace & Weber 1978, "Bubbles, Drops, and Particles", ch. 7), joined harmonically.
@@ -139,7 +145,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
     if (eddy > 0.0 && hash1(seed + 7u) < EDDY_RATE * eddy * perCell * dt) {
       let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
       let jitter = vec3f(hash1(seed + 8u), hash1(seed + 9u), hash1(seed + 10u)) - 0.5;
-      diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, 1.0 + 1.5 * hash1(seed + 11u)), vec4f(fluidVelocity(p), 2.0));
+      diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, 1.0 + 1.5 * hash1(seed + 11u)), vec4f(fluidVelocity(p), 2.0 + bornTag(seed + 17u)));
     }
   }
   // R12: an air pocket the moving water has closed over (under a plunging roller, behind a splash falling back) breaks
@@ -156,7 +162,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
       for (var k = 0u; k < count; k++) {
         let s = seed + 40u + 8u * k;
         let jitter = vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5;
-        diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(pocket.xyz + jitter * 1.6 * F.volumeMin.w, 0.8 + 2.2 * hash1(s + 4u)), vec4f(flow * (0.6 + 0.4 * hash1(s + 5u)), 2.0));
+        diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(pocket.xyz + jitter * 1.6 * F.volumeMin.w, 0.8 + 2.2 * hash1(s + 4u)), vec4f(flow * (0.6 + 0.4 * hash1(s + 5u)), 2.0 + bornTag(s + 6u)));
       }
     }
   }
@@ -166,7 +172,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
     if (tear > 0.0 && hash1(seed + 12u) < MIST_RATE * tear * perCell * dt) {
       let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
       let jitter = vec3f(hash1(seed + 13u), hash1(seed + 14u), hash1(seed + 15u)) - 0.5;
-      diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, MIST_LIFE * (0.6 + 0.4 * hash1(seed + 16u))), vec4f(v * 0.3, 4.0));
+      diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, MIST_LIFE * (0.6 + 0.4 * hash1(seed + 16u))), vec4f(v * 0.3, 4.0 + bornTag(seed + 18u)));
     }
   }
   if (energy <= 0.0 && crest <= 0.0) { return; }
@@ -182,7 +188,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
       let jitter = vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5;
       // Spread over the stretch of its path under the surface and about a cell across; carried down by the plunge.
       let spot = p - v * dt * 0.5 * hash1(s + 4u) + jitter * F.particle.w;
-      diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(spot, 1.0 + 2.0 * hash1(s + 5u)), vec4f(v * (0.2 + 0.5 * hash1(s + 6u)), 2.0));
+      diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(spot, 1.0 + 2.0 * hash1(s + 5u)), vec4f(v * (0.2 + 0.5 * hash1(s + 6u)), 2.0 + bornTag(s + 7u)));
     }
     return;
   }
@@ -200,7 +206,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
   let jitter = vec3f(hash1(seed + 1u), hash1(seed + 2u), hash1(seed + 3u)) - 0.5;
   let life = select(select(0.8 + 0.8 * hash1(seed + 4u), foamLife(hash1(seed + 4u)), kind == 1.0), 1.0 + 2.0 * hash1(seed + 4u), kind == 2.0);
-  diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, life), vec4f(v * (0.9 + 0.2 * hash1(seed + 5u)) + jitter * 0.3 * speed, kind));
+  diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, life), vec4f(v * (0.9 + 0.2 * hash1(seed + 5u)) + jitter * 0.3 * speed, kind + bornTag(seed + 6u)));
 }
 
 // How much a particle stands on a breaking crest, 0 to 1: in the surface layer, running fast out of it (its velocity at
@@ -237,7 +243,8 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   var v = d.vel.xyz;
   let rho = density(p);
   let up = upAxis(p);
-  var kind = d.vel.w;
+  var kind = diffuseKind(d);
+  let tag = diffuseTag(d);
   // Bubbles cannot survive in empty air or inside solid obstacles (a receding wave or plunging splash drops rho).
   if (kind == 2.0 && (rho < 0.45 || insideObstacle(p, 0.0) >= 0)) { d.pos.w = 0.0; }
   // A bubble rising into the surface layer bursts (one just dragged under, still going down, is not surfacing). In clean
@@ -245,14 +252,14 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // raft at the impact; a jet drags some of these flecks back under, which keeps its plume fed in a shallow pool.
   if (kind == 2.0 && rho < 0.68 && dot(v, up) > 0.0 && freeSurfaceAir(p, waterNormal(p))) {
     let slot = atomicAdd(&popCount, 1u);
-    if (slot < POP_CAPACITY) { pops[slot] = vec4f(p, bubbleRadius(id.x)); }
-    kind = 1.0; d.pos.w = foamLife(hash1(id.x * 19u + u32(F.diffuse.y)));
+    if (slot < POP_CAPACITY) { pops[slot] = vec4f(p, bubbleRadius(tag)); }
+    kind = 1.0; d.pos.w = foamLife(hash1(tag * 19u + u32(F.diffuse.y)));
   }
   // Foam the flow drags well under the surface (about a voxel down: the density, 0.5 at the surface and 1 in the bulk,
   // past 0.92) and still going down is air carried down, not foam: it
   // goes on as bubbles, seen through the water, which rise and burst back into foam (Ihmsen et al. 2012 class their
   // particles by depth the same way). A breaking wave thus shows its whitewater instead of foam hidden under it.
-  if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(id.x * 23u)); }
+  if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(tag * 23u)); }
   // Bubbles keep their own motion until they burst, even while a plunge carries them down through the surface layer.
   var lostFoam = false;
   if (kind == 4.0) {
@@ -277,7 +284,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   } else if (kind != 2.0 && rho < 0.3) {
     v = (v + gravityAt(p) * dt) * (1.0 - 0.4 * dt);
   } else if (kind != 2.0 && rho < 0.8) {
-    if (kind == 0.0) { kind = 1.0; d.pos.w = foamLife(hash1(id.x * 29u + u32(F.diffuse.y))); }
+    if (kind == 0.0) { kind = 1.0; d.pos.w = foamLife(hash1(tag * 29u + u32(F.diffuse.y))); }
     let n = waterNormal(p);
     let flow = fluidVelocity(p);
     v = mix(v, flow - n * dot(flow, n), 1.0 - exp(-9.0 * dt));
@@ -285,10 +292,10 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     if (kind == 0.0) { kind = 2.0; }
     // Each bubble rises at the speed of its radius; from about a millimetre up its path zigzags (a millimetre or two at
     // about 7 Hz), its remaining life, spent at 0.6 per second, serving as its clock.
-    let radius = bubbleRadius(id.x);
+    let radius = bubbleRadius(tag);
     let rise = bubbleRise(radius, length(gravityAt(p)));
     let side = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
-    let phase = d.pos.w * 73.0 + 6.283 * hash1(id.x * 7u);
+    let phase = d.pos.w * 73.0 + 6.283 * hash1(tag * 7u);
     let wobble = (side * sin(phase) + cross(up, side) * 0.5 * cos(phase)) * 0.3 * rise * smoothstep(0.0008, 0.002, radius);
     v = mix(v, fluidVelocity(p) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
   }
@@ -303,7 +310,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   // A bubble keeps its whole radius inside the glass; mist dissipates before reaching the panes so puffs never poke out.
-  let margin = select(select(0.002, max(0.002, bubbleRadius(id.x)), kind == 2.0), 0.012, kind == 4.0);
+  let margin = select(select(0.002, max(0.002, bubbleRadius(tag)), kind == 2.0), 0.012, kind == 4.0);
   let lo = F.tankMin.xyz + margin;
   let hi = vec3f(F.tankMax.x, select(F.tankMax.y + 0.3, F.tankMax.y, kind == 4.0), F.tankMax.z) - margin;
   if (any(p < lo) || any(p > hi)) {
@@ -314,7 +321,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let decay = select(select(1.0, select(1.0, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && kind == 0.0) { d.pos.w = 0.0; }
-  d.vel = vec4f(v, kind);
+  d.vel = vec4f(v, kind + fract(d.vel.w));
   diffuse[id.x] = d;
   if (d.pos.w > 0.0) {
     if (kind == 1.0) { diffuseLive[atomicAdd(&diffuseDraw[1], 1u)] = id.x; }
@@ -426,18 +433,19 @@ fn dropletSprite(drop: Drop, v: u32, lens: f32) -> SpriteOut {
 }
 @vertex
 fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
-  let i = diffuseLiveRead[live]; // the ring slot: its hashes (size, radius, lace) stay those of the slot
+  let i = diffuseLiveRead[live]; // the ring slot
   let d = diffuseRead[i];
   if (d.pos.w <= 0.0) { return hidden(); }
-  let kind = d.vel.w;
+  let kind = diffuseKind(d);
+  let tag = diffuseTag(d); // size, radius and lace follow the particle, not its slot
   // A foam disc lying in the surface covers less of the screen than a camera-facing patch did; keep it tight to waves.
-  var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
+  var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(tag * 31u));
   // Mist spreads gently as it ages (3 to 8 mm radius), small enough to stay inside the glass.
-  if (kind == 4.0) { size = (0.003 + 0.005 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(i * 31u)); }
+  if (kind == 4.0) { size = (0.003 + 0.005 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(tag * 31u)); }
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;
-  out.foam = vec2f(97.0 * hash1(i * 13u), d.pos.w);
+  out.foam = vec2f(97.0 * hash1(tag * 13u), d.pos.w);
   if (kind == 1.0) {
     // Foam lies on the water: a disc in the surface's tangent plane, seen edge-on at grazing angles, not a ball facing
     // the camera. Its fragments then sit at their own depth, interpolated from the corners.
@@ -456,7 +464,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
   if (kind == 2.0) {
     // A bubble at its own radius, flattened along the vertical from a millimetre or so as real ones are. One smaller than
     // a pixel and a half is drawn that wide, fainter by what it lacks (w), so a cloud of fine bubbles reads as a haze.
-    let radius = bubbleRadius(i);
+    let radius = bubbleRadius(tag);
     let view = (F.view * vec4f(d.pos.xyz, 1.0)).xyz;
     let drawn = max(radius, 1.5 * 2.0 * -view.z / (F.proj[1][1] * F.viewport.y));
     let vertical = (F.view * vec4f(upAxis(d.pos.xyz), 0.0)).xy;
