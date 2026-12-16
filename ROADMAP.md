@@ -4,6 +4,8 @@
 
 Base de départ `cca425ae` (cycle Neon v27 N1–N6 livré, artefact v27 vérifié 40/40). Objectif : faire disparaître les signatures visuelles typiques de l'APIC (surface gélatineuse, contours mercure, eau qui colle aux vitres, jets en billes, lames déchirées, scintillement TAA, sauts d'interface huile/eau). Plan détaillé, critères de sortie et garde-fous : [roadmap-realisme-2026-12.md](docs/refonte-2026-10/roadmap-realisme-2026-12.md).
 
+**Suite, à exécuter maintenant** : [R15 à R24, fiches détaillées](docs/refonte-2026-10/roadmap-realisme-2-2026-12.md) (16 décembre). D'abord R19, les gouttes d'éclaboussure soudées en plaques ou invisibles.
+
 | Vague | Chantiers | Responsable | Point de contrôle |
 | --- | --- | --- | --- |
 | **1 · Socle & gains rapides** | **R0** Banc 12 séquences · **R6** Fix `buildOilColumns` (huile/eau) · **R7** Tension superficielle équilibrée | Neon + Opus | 0 saut huile/eau, Laplace & Rayleigh `< 10 %`, banc R0 reproductible |

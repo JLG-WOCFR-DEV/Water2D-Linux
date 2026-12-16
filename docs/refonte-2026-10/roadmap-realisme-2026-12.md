@@ -4,6 +4,9 @@
 
 **Objectif** : éliminer les signatures visuelles typiques d'une simulation particulaire APIC (surface gélatineuse, contours mercure, eau qui colle aux vitres, colliers de perles sur les jets, déchirure brutale des lames, scintillement temporel, sauts d'interface huile/eau) sans casser la physique qualifiée (24 défis, rembobinage bit-exact, budget 60 i/s à 65 k sur M4).
 
+> **Suite (16 décembre)** : [deuxième partie, R15 à R24](roadmap-realisme-2-2026-12.md). Elle corrige plusieurs conclusions de la
+> vague 3 et passe devant ce qui reste ici (R11-B devient R21, R14 dépend de R20 et R23).
+
 ---
 
 ## Principes directeurs

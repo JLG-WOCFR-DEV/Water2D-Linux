@@ -170,3 +170,19 @@ On compare le bac au repos à 2,9 s, ménisque à 0 puis à 1, sur cinq vues. On
 - **Défaut non retenu, côté air.** Vu d'en haut le long d'une vitre, le ménisque reflète le mur de la pièce sur sa
   bande de 9 mm, qui s'élargit vers la caméra. En incidence rasante, une petite pente suffit à changer ce que l'eau
   reflète, comme sur un vrai ménisque vu le long du verre. Je le garde.
+
+## 16 décembre : corrections après contre-vérification
+
+Une relecture avant d'écrire la [suite de la feuille de route](../roadmap-realisme-2-2026-12.md) contredit plusieurs points
+de ce journal. Les passages d'origine restent plus haut, pour mémoire.
+
+- **Gouttes qui coulent : faux.** Aucune ne descend sur les captures à 2, 4, 6 et 9 s. Dans `glassBeads`, le point de départ se
+  calcule depuis le pixel dessiné (`startV = uv.y + …`) : la goutte n'a pas de position. À refaire avec un état (R17).
+- **Séchage : plus long que dit.** 18 s est la constante de temps. La moitié des perles restent vers 25 s, les
+  dernières partent vers 70 s, d'un coup.
+- **Poches d'air : mauvais endroit.** Sur `rupture-barrage`, 260 des 304 voxels retenus communiquent avec l'air libre. La
+  hausse de 23 % des bulles et de 19 % de l'écume à 1,5 s tient sur quatre passages, mais elle ne marque pas des poches
+  enfermées. À refaire sur la grille du solveur (R18).
+- **Lames déchirées (R11-A) : à rejuger.** Une partie des plaques vues à 0,7 s vient de la couche `screenJets`, qui
+  soude les gouttes éparses (R19). La mesure des trous et des composantes, faite sur la densité, n'est pas touchée.
+- **Bande brune du ménisque : confirmée.** Une pente de 0,04 dévie le rayon de 7 mm sur 18 cm d'eau.

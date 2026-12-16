@@ -1,0 +1,90 @@
+diff --git i/src/next/render/core/WaterRenderer.ts w/src/next/render/core/WaterRenderer.ts
+index b11b9a3b..a6207cbe 100644
+--- i/src/next/render/core/WaterRenderer.ts
++++ w/src/next/render/core/WaterRenderer.ts
+@@ -2035,7 +2035,7 @@ export class WaterRenderer {
+       sprites.setBindGroup(0, group(this.pipelines.foamShade, [[48, foamView]]));
+       sprites.draw(3);
+     }
+-    if (!jetTiles) {
++    {
+       const droplets = this.pipelines.droplets;
+       sprites.setPipeline(droplets);
+       sprites.setBindGroup(
+diff --git i/src/next/render/core/water/08-splashes.wgsl w/src/next/render/core/water/08-splashes.wgsl
+index b482a8ea..a6c9a665 100644
+--- i/src/next/render/core/water/08-splashes.wgsl
++++ w/src/next/render/core/water/08-splashes.wgsl
+@@ -391,10 +391,31 @@ fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32) -> vec4f {
+   let radius = roundRadius * (1.0 - 0.4 * drop.crowd * halfLength / (maxStretch * roundRadius));
+   return vec4f(axis, radius, halfLength / radius);
+ }
++// Share of a detached particle drawn in the joined surface of 11-jets: a stream's crowded particles; the rest, spray and
++// lone drops, stays a bead of its own.
++fn streamShare(drop: Drop) -> f32 {
++  var share = 0.0;
++  for (var j = 0u; j < jetCount(); j++) {
++    let r = F.jets[2u * j].w;
++    if (r <= 0.0) { continue; }
++    var nearest = 1e9;
++    var a = F.jets[2u * j].xyz;
++    for (var i = 1u; i <= 24u; i++) {
++      let t = f32(i) * 0.05;
++      let b = F.jets[2u * j].xyz + F.jets[2u * j + 1u].xyz * t + 0.5 * F.gravity.xyz * t * t;
++      let edge = b - a;
++      nearest = min(nearest, distance(drop.centre, a + edge * clamp(dot(drop.centre - a, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0)));
++      a = b;
++    }
++    share = max(share, 1.0 - smoothstep(r + F.particle.w, r + 2.0 * F.particle.w, nearest));
++  }
++  return share;
++}
+ @vertex
+ fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+   let drop = detachedDrop(i);
+-  if (drop.fade <= 0.0) { return hidden(); }
++  let alone = drop.fade * (1.0 - streamShare(drop));
++  if (alone <= 0.0) { return hidden(); }
+   let capsule = dropCapsule(drop, DROP_EXPOSURE, DROP_MAX_STRETCH);
+   let axis = capsule.xy; let radius = capsule.z; let stretch = capsule.w;
+   let view = (F.view * vec4f(drop.centre, 1.0)).xyz;
+@@ -402,7 +423,7 @@ fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) ->
+   let offset = (axis * corner.x * (1.0 + stretch) + vec2f(-axis.y, axis.x) * corner.y) * radius;
+   var out: SpriteOut;
+   out.clip = F.proj * vec4f(view + vec3f(offset, 0.0), 1.0); out.uv = vec2f(corner.x * (1.0 + stretch), corner.y);
+-  out.style = vec4f(3.0, drop.fade, distance(drop.centre, F.eye.xyz), drop.crowd); out.world = drop.centre; out.normal = vec3f(axis, stretch);
++  out.style = vec4f(3.0, alone, distance(drop.centre, F.eye.xyz), drop.crowd); out.world = drop.centre; out.normal = vec3f(axis, stretch);
+   return out;
+ }
+ @vertex
+diff --git i/src/next/render/core/water/11-jets.wgsl w/src/next/render/core/water/11-jets.wgsl
+index a7c7cbf7..55a9b7a7 100644
+--- i/src/next/render/core/water/11-jets.wgsl
++++ w/src/next/render/core/water/11-jets.wgsl
+@@ -28,10 +28,11 @@ const JET_MAX_STRETCH = 8.0;     // radii (visual choice)
+ fn selectJetParticles(@builtin(global_invocation_id) id: vec3u) {
+   if (id.x >= u32(F.absorb.w)) { return; }
+   let drop = detachedDrop(id.x);
+-  if (drop.fade <= 0.0) { return; }
++  let joined = drop.fade * streamShare(drop);
++  if (joined <= 0.0) { return; }
+   let slot = atomicAdd(&jetDraw[1], 1u);
+   if (slot == 0u) { atomicStore(&jetDraw[9], 1u); }
+-  jetParticlesOut[slot] = JetParticle(vec4f(drop.centre, drop.fade), vec4f(drop.velocity, drop.crowd));
++  jetParticlesOut[slot] = JetParticle(vec4f(drop.centre, joined), vec4f(drop.velocity, drop.crowd));
+ }
+ fn jetTileIndex(tile: vec2i) -> u32 { return u32(tile.x) + u32(tile.y) * u32((i32(F.viewport.x) + JET_TILE - 1) / JET_TILE); }
+ // A tile or one of its eight neighbours holds a capsule: the smoothing (less than a tile in reach) can reach this pixel.
+@@ -167,7 +168,11 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
+   // crossed.
+   let crossed = min(thickness, 4.0 * radius);
+   let entering = refract(-v, n, 1.0 / WATER_IOR);
+-  let bent = normalize(-v + 2.0 * (entering + v) * select(0.0, 1.0, dot(entering, entering) > 0.0));
++  // The back face mirrors the front one about the screen plane: a round drop bends the ray twice, a flat sheet (whose
++  // faces are parallel) not at all. Past the critical angle the ray keeps its direction inside the water.
++  let back = normalize((F.invView * vec4f(nView.xy, -nView.z, 0.0)).xyz);
++  let leaving = refract(entering, -back, WATER_IOR);
++  let bent = select(entering, leaving, dot(leaving, leaving) > 0.0);
+   let depths = textureLoad(sceneDepth, pixel, 0).xy;
+   let seen = length(p);
+   let background = min(depths.x, depths.y);
