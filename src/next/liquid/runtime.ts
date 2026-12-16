@@ -837,6 +837,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (renderer.vizMode === 'pressure' || this.probe) sim.encodePressureExport(encoder);
     renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
+    renderer.streams = this.streams(); // R19: where detached particles join into one stream surface
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     renderer.boxBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
@@ -1741,6 +1742,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         intensity: 1,
       }));
   }
+  /** R19: every active emitter's flight, vertical pours included (shape only, no light). */
+  private streams(): WaterRenderer['streams'] {
+    return (this.sim?.jets() ?? [])
+      .filter((jet) => jet.active)
+      .slice(0, MAX_JETS)
+      .map((jet) => ({
+        nozzleMetres: [...jet.positionMetres] as V3,
+        velocityMPerSecond: [...jet.velocityMPerSecond] as V3,
+        radiusMetres: jet.radiusMetres,
+        intensity: 0,
+      }));
+  }
   /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
   setTap(fraction: number | null): void {
     this.invalidatePausedFrame();
@@ -1813,6 +1826,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (renderer.vizMode === 'pressure') sim.encodePressureExport(encoder);
       renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
       renderer.jets = this.litJets();
+      renderer.streams = this.streams();
       renderer.waveMaker = sim.waveMaker();
       renderer.render(
         encoder,

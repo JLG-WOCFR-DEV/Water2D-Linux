@@ -1,5 +1,5 @@
 import { WATER_SHADER, waterShaderLocation } from './water';
-import { integrateJetPaths, JET_PATH_POINTS } from './jetPaths';
+import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
@@ -53,6 +53,8 @@ const LOOK = {
 /** P10: nozzles drawn and jets lit at once (the solver's four emitters, water/*.wgsl MAX_JETS). */
 export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
+/** 11-jets.wgsl jetDraw: capsules (5 words), padding, full-screen passes (4), lone drops (5), padding. */
+const JET_DRAW_BYTES = 80;
 /** P18: fixed boxes drawn at once (the solver's limit, water/*.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 8;
 /** M1: object slots whose look the frame carries (two vec4 each, liquid/solidLooks.ts packBodyLooks). */
@@ -173,6 +175,8 @@ export class WaterRenderer {
   private readonly jetDrawDefaults: GPUBuffer;
   private jetTiles: GPUBuffer | null = null;
   private jetParticles: GPUBuffer | null = null;
+  /** R19: the detached particles away from every stream, drawn one by one. */
+  private dropParticles: GPUBuffer | null = null;
   private jetTargets: {
     width: number;
     height: number;
@@ -189,6 +193,9 @@ export class WaterRenderer {
     cloud: GPUTexture;
   } | null = null;
   private readonly jetPaths: GPUBuffer;
+  /** R19: the flight paths of every active emitter (`streams`), same layout as `jetPaths`. */
+  private readonly streamPaths: GPUBuffer;
+  private streamPathKey = '';
   private readonly oilDraws: GPUBuffer;
   private readonly oilDrawDefaults: GPUBuffer;
   /** R1 ripples: drops of the frame (count, then x, z, radius, dent), object poses, parameters; field and kicks per tank. */
@@ -339,6 +346,9 @@ export class WaterRenderer {
   }[] = [];
   /** P8 Colladon, P10 nozzles: lit jets (nozzle, initial velocity, radius, light intensity), MAX_JETS at most. */
   jets: readonly { nozzleMetres: V3; velocityMPerSecond: V3; radiusMetres: number; intensity: number }[] = [];
+  /** R19: every active emitter (vertical pours included, light ignored), MAX_JETS at most: the detached particles along
+   * their paths are drawn as one smooth stream, the others as lone drops. */
+  streams: readonly LitJet[] = [];
   /** P10: the jet nozzles on the walls, MAX_JETS at most. */
   nozzles: readonly NozzleView[] = [];
   /** P10: the wave-maker piston (wet face offset from tank.min.x, plate thickness towards the wall), or none. */
@@ -417,6 +427,7 @@ export class WaterRenderer {
       compositeOil: GPURenderPipeline;
       capture: GPURenderPipeline;
       droplets: GPURenderPipeline;
+      dropletList: GPURenderPipeline;
       diffuse: GPURenderPipeline;
       foamSplat: GPURenderPipeline;
       foamShade: GPURenderPipeline;
@@ -472,6 +483,11 @@ export class WaterRenderer {
       size: JET_PATH_FLOATS * 4,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
+    this.streamPaths = device.createBuffer({
+      label: 'water stream paths',
+      size: JET_PATH_FLOATS * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
     this.emptyBodies = device.createBuffer({
       label: 'water no bodies',
       size: 8 * 80,
@@ -524,16 +540,20 @@ export class WaterRenderer {
     device.queue.writeBuffer(this.spriteIndices, 0, new Uint16Array([0, 1, 2, 0, 2, 5]));
     this.jetDraw = device.createBuffer({
       label: 'water jet draw',
-      size: 48,
+      size: JET_DRAW_BYTES,
       usage:
         GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.jetDrawDefaults = device.createBuffer({
       label: 'water jet draw defaults',
-      size: 48,
+      size: JET_DRAW_BYTES,
       usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
     });
-    device.queue.writeBuffer(this.jetDrawDefaults, 0, new Uint32Array([6, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0]));
+    device.queue.writeBuffer(
+      this.jetDrawDefaults,
+      0,
+      new Uint32Array([6, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]),
+    );
     this.sampler = device.createSampler({
       magFilter: 'linear',
       minFilter: 'linear',
@@ -612,7 +632,7 @@ export class WaterRenderer {
       color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     };
-    const sprites = (entryPoint: 'dropletVs' | 'diffuseVs', target: GPUTextureFormat) =>
+    const sprites = (entryPoint: 'dropletVs' | 'dropletListVs' | 'diffuseVs', target: GPUTextureFormat) =>
       device.createRenderPipelineAsync({
         label: `water ${entryPoint} ${target}`,
         layout: 'auto',
@@ -798,6 +818,7 @@ export class WaterRenderer {
       composite,
       compositeOil,
       droplets,
+      dropletList,
       diffuse,
       prefilter,
       downsample,
@@ -834,6 +855,7 @@ export class WaterRenderer {
       fullscreen(HDR_FORMAT),
       fullscreen(HDR_FORMAT, 'oilCompositeFs'),
       sprites('dropletVs', HDR_FORMAT),
+      sprites('dropletListVs', HDR_FORMAT),
       sprites('diffuseVs', HDR_FORMAT),
       post('prefilterFs', HDR_FORMAT),
       post('downsampleFs', HDR_FORMAT),
@@ -874,6 +896,7 @@ export class WaterRenderer {
         compositeOil,
         capture: composite,
         droplets,
+        dropletList,
         diffuse,
         foamSplat,
         foamShade,
@@ -1201,6 +1224,17 @@ export class WaterRenderer {
         this.jetPathKey = key;
       }
     }
+    const streams = this.streams.slice(0, MAX_JETS),
+      streamKey = JSON.stringify([streams, gravity, fields, this.fieldWorld ?? tank, tank]);
+    if (streamKey !== this.streamPathKey) {
+      const paths = integrateJetPaths(streams, gravity, fields, this.fieldWorld ?? tank, tank);
+      streams.forEach((stream, j) => {
+        paths[j * 8 + 3] = 1;
+        paths[j * 8 + 7] = stream.radiusMetres;
+      });
+      this.device.queue.writeBuffer(this.streamPaths, 0, paths);
+      this.streamPathKey = streamKey;
+    }
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
@@ -1475,7 +1509,8 @@ export class WaterRenderer {
     }
     const rippleIn = (index: 0 | 1) => ripple.fields[index].createView();
     const jetParticles = this.ensureJetParticles(particles.count);
-    if (this.screenJets) encoder.copyBufferToBuffer(this.jetDrawDefaults, 0, this.jetDraw, 0, 48);
+    const dropParticles = this.screenJets ? this.ensureDropParticles(particles.count) : null;
+    if (this.screenJets) encoder.copyBufferToBuffer(this.jetDrawDefaults, 0, this.jetDraw, 0, JET_DRAW_BYTES);
     // Lot 2: updateDiffuse lists the live slots again; a paused frame keeps the last list, which is still right.
     if (this.stepSeconds > 0 && this.splashes) {
       encoder.clearBuffer(this.diffuseDraw, 4, 4);
@@ -1620,6 +1655,8 @@ export class WaterRenderer {
           [11, this.clampSampler],
           [39, { buffer: jetParticles }],
           [40, { buffer: this.jetDraw }],
+          [66, { buffer: dropParticles! }],
+          [67, { buffer: this.streamPaths }],
         ]),
       );
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
@@ -2035,14 +2072,16 @@ export class WaterRenderer {
       sprites.setBindGroup(0, group(this.pipelines.foamShade, [[48, foamView]]));
       sprites.draw(3);
     }
-    if (!jetTiles) {
-      const droplets = this.pipelines.droplets;
+    // The solver's detached particles: with R4, the lone drops listed by the jet selection (R19: the streams' particles
+    // are in the jet surface); without, every detached particle as a D1 streak.
+    {
+      const droplets = dropParticles ? this.pipelines.dropletList : this.pipelines.droplets;
       sprites.setPipeline(droplets);
       sprites.setBindGroup(
         0,
         group(droplets, [
           [0, { buffer: this.frame }],
-          [1, { buffer: particles.buffer }],
+          dropParticles ? [41, { buffer: dropParticles }] : [1, { buffer: particles.buffer }],
           [4, volume.texture.createView()],
           [5, this.sampler],
           [6, this.environment.texture.createView()],
@@ -2054,7 +2093,8 @@ export class WaterRenderer {
           [49, foamNearest],
         ]),
       );
-      sprites.drawIndexed(6, particles.count);
+      if (dropParticles) sprites.drawIndexedIndirect(this.jetDraw, 48);
+      else sprites.drawIndexed(6, particles.count);
     }
     if (this.splashes) {
       const diffuse = this.pipelines.diffuse;
@@ -2285,6 +2325,19 @@ export class WaterRenderer {
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
     return this.jetTiles;
+  }
+
+  /** R19: room for every particle to be a lone drop at once. */
+  private ensureDropParticles(count: number): GPUBuffer {
+    const size = Math.max(1, count) * 32;
+    if (this.dropParticles && this.dropParticles.size >= size) return this.dropParticles;
+    this.dropParticles?.destroy();
+    this.dropParticles = this.device.createBuffer({
+      label: 'water lone drops',
+      size,
+      usage: GPUBufferUsage.STORAGE,
+    });
+    return this.dropParticles;
   }
 
   /** R4: room for every particle to be detached at once. */
@@ -2576,6 +2629,7 @@ export class WaterRenderer {
     this.taaState = null;
     this.frame.destroy();
     this.jetPaths.destroy();
+    this.streamPaths.destroy();
     this.emptyBodies.destroy();
     this.emptyPoses.destroy();
     this.noDye.destroy();
@@ -2616,6 +2670,8 @@ export class WaterRenderer {
     this.jetDrawDefaults.destroy();
     this.jetParticles?.destroy();
     this.jetParticles = null;
+    this.dropParticles?.destroy();
+    this.dropParticles = null;
     this.jetTiles?.destroy();
     this.jetTiles = null;
     if (this.jetTargets) for (const texture of jetTextures(this.jetTargets)) texture.destroy();

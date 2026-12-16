@@ -56,4 +56,10 @@ describe('Torricelli jets', () => {
       expect(spout.massKgPerSecond).toBeLessThanOrEqual(0.5);
     }
   });
+
+  it('feeds two spouts, away from the drilled wall (R19: a third one 2.5 cm from it stopped the top jet)', () => {
+    expect(scene.emitters.map((spout) => spout.id)).toEqual(['bec-1', 'bec-2']);
+    for (const spout of scene.emitters)
+      expect(TORRICELLI_WALL_X - 2 * TORRICELLI_DX_METRES - spout.bounds.max[0]).toBeGreaterThan(0.04);
+  });
 });

@@ -1,7 +1,8 @@
 // Fontaine (B6, decision D2): recirculation. A scene with drains feeds its emitters from them: each tick, the first
 // particles found in the drain boxes (in particle order, up to each emitter's tick-quantised count) leave again from the
 // nozzles. No particle is created or parked, so the population is constant and no reservoir runs dry; a drain with too
-// little water simply gives less (the pump starves, nothing is made up later).
+// little water simply gives less (the pump starves, nothing is made up later). R19: a starving pump shares what it has
+// among its emitters in proportion to what each asks, so that the last nozzle does not run dry while the first are full.
 // Determinism: the choice is a rank in particle order, built by a fixed-order scan (per 64-particle chunk, then one
 // invocation over the chunks). No atomics, no float reduction; each particle is written by its own chunk only.
 struct PumpItem { range: vec4u, position: vec4f, velocity: vec4f } // first rank, count, directed, - | cells, w = radius | cells/s
@@ -34,16 +35,30 @@ fn drainScan() {
   for (var j = 0u; j < U.header.y; j++) { asked += U.items[j].range.y; }
   stats[0] += min(running, asked); stats[1] = running; stats[2] += asked;
 }
+// R19: the ranks of the drained particles emitter j takes this tick: [x, y). All it asks while the drains hold enough;
+// otherwise the ranks are cut in proportion to the asks (integer, the same in every invocation), all of them used.
+fn pumpShare(j: u32, available: u32, asked: u32) -> vec2u {
+  var before = 0u;
+  for (var k = 0u; k < j; k++) { before += U.items[k].range.y; }
+  let after = before + U.items[j].range.y;
+  if (available >= asked) { return vec2u(before, after); }
+  return vec2u(before * available / asked, after * available / asked);
+}
 @compute @workgroup_size(64)
 fn pump(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= U.header.w) { return; }
+  let last = U.header.w - 1u;
+  let available = chunks[U.header.w + last] + chunks[last];
+  var asked = 0u;
+  for (var j = 0u; j < U.header.y; j++) { asked += U.items[j].range.y; }
   var rank = chunks[U.header.w + id.x];
   for (var k = 0u; k < 64u; k++) {
     let i = id.x * 64u + k;
     if (i >= U.header.x || !drained(i)) { continue; }
     for (var j = 0u; j < U.header.y; j++) {
       let item = U.items[j];
-      if (rank < item.range.x || rank >= item.range.x + item.range.y) { continue; }
+      let share = pumpShare(j, available, asked);
+      if (rank < share.x || rank >= share.y) { continue; }
       // On the nozzle's disk, as the reservoir emitter places them (materials.wgsl `emit`): the jet in flight is the same.
       let seed = i * 2654435761u + U.header.z * 40503u;
       let angle = 6.28318530718 * pumpHash(seed); let radius = item.position.w * sqrt(pumpHash(seed + 1u));

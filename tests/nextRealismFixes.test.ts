@@ -47,6 +47,15 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(density).toContain('if (wetSides > 0u && wetSides * 2u >= validSides)');
   });
 
+  it('R19: joins only the particles of a stream into the jet surface, shares a starving pump between its nozzles', () => {
+    const jets = readFileSync('src/next/render/core/water/11-jets.wgsl', 'utf8');
+    const pump = readFileSync('src/next/liquid/apic/pump.wgsl', 'utf8');
+    expect(jets).toContain('let share = streamShare(drop.centre);');
+    expect(jets).toContain('dropParticlesOut[atomicAdd(&jetDraw[13], 1u)]');
+    expect(jets).toContain('let leaving = refract(entering, -back, WATER_IOR);');
+    expect(pump).toContain('return vec2u(before * available / asked, after * available / asked);');
+  });
+
   it('pours Torricelli spouts from the upper rim at realistic speed', () => {
     for (const spout of torricelliScene.emitters) {
       expect(spout.bounds.min[1]).toBeGreaterThanOrEqual(0.23);

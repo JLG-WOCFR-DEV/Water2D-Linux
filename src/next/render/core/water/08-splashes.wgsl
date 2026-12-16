@@ -395,6 +395,15 @@ fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32) -> vec4f {
 fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let drop = detachedDrop(i);
   if (drop.fade <= 0.0) { return hidden(); }
+  return dropletSprite(drop, v);
+}
+// R19: the lone drops listed by selectJetParticles (11-jets), the streams' particles left out.
+@vertex
+fn dropletListVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+  let p = jetParticles[i];
+  return dropletSprite(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, p.velocity.w), v);
+}
+fn dropletSprite(drop: Drop, v: u32) -> SpriteOut {
   let capsule = dropCapsule(drop, DROP_EXPOSURE, DROP_MAX_STRETCH);
   let axis = capsule.xy; let radius = capsule.z; let stretch = capsule.w;
   let view = (F.view * vec4f(drop.centre, 1.0)).xyz;

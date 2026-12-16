@@ -7,8 +7,14 @@
 // smoothed depth to be round. A jet is then one smooth transparent rod and a lone drop a round bead.
 struct JetParticle { centre: vec4f, velocity: vec4f } // xyz m, fade; xyz m/s, crowd
 @group(0) @binding(39) var<storage, read_write> jetParticlesOut: array<JetParticle>;
-// [0..4] indexed indirect draw of the capsules: 6, instances, 0, 0, 0; [8..11] the full-screen passes: 3, 1 when any, 0, 0.
+// [0..4] indexed indirect draw of the capsules: 6, instances, 0, 0, 0; [8..11] the full-screen passes: 3, 1 when any, 0, 0;
+// [12..16] R19: indexed indirect draw of the lone drops (droplets of 08-splashes): 6, instances, 0, 0, 0.
 @group(0) @binding(40) var<storage, read_write> jetDraw: array<atomic<u32>>;
+// R19: the detached particles away from every stream, drawn one by one as droplets (dropletListVs reads them at 41).
+@group(0) @binding(66) var<storage, read_write> dropParticlesOut: array<JetParticle>;
+// R19: the flight paths of every active emitter, as JetPaths (bounds[2j].w = 1 when stream j exists, bounds[2j + 1].w its
+// radius in m), vertical pours included: they only decide which particles join the stream surface.
+@group(0) @binding(67) var<storage, read> streamPaths: JetPaths;
 // 16-pixel screen tiles a capsule touches (1), cleared each frame: the full-screen passes skip the others.
 @group(0) @binding(47) var<storage, read_write> jetTiles: array<u32>;
 const JET_TILE = 16;
@@ -24,14 +30,41 @@ const JET_CROWN = 1.5;           // drop radii: height at which overlapping part
 const JET_LENS_REACH = 0.03;     // m, farthest the bent ray is followed to the scene behind (visual choice)
 const JET_MAX_STRETCH = 8.0;     // radii (visual choice)
 
+// R19: how much of a detached particle belongs to a stream from a nozzle, 1 within its radius and a cell, 0 beyond two
+// cells. Only those join the smoothed surface: a spray of scattered drops welded into one sheet would lose its relief,
+// hence its refraction, and draw as a flat slab (or nothing at all against a plain wall).
+fn streamShare(p: vec3f) -> f32 {
+  var share = 0.0;
+  let cell = F.particle.w;
+  for (var j = 0u; j < 4u; j++) {
+    if (streamPaths.bounds[2u * j].w < 0.5) { continue; }
+    if (any(p < streamPaths.bounds[2u * j].xyz - 2.0 * cell) || any(p > streamPaths.bounds[2u * j + 1u].xyz + 2.0 * cell)) { continue; }
+    var nearest = 1e18;
+    for (var i = 0u; i < 24u; i++) {
+      let a = streamPaths.points[j * 25u + i].xyz; let b = streamPaths.points[j * 25u + i + 1u].xyz; let edge = b - a;
+      let delta = p - (a + edge * clamp(dot(p - a, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0));
+      nearest = min(nearest, dot(delta, delta));
+    }
+    let r = streamPaths.bounds[2u * j + 1u].w;
+    share = max(share, 1.0 - smoothstep(r + cell, r + 2.0 * cell, sqrt(nearest)));
+  }
+  return share;
+}
+
 @compute @workgroup_size(64)
 fn selectJetParticles(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
   let drop = detachedDrop(id.x);
   if (drop.fade <= 0.0) { return; }
+  // Complementary fades: a drop leaving a stream passes from one drawing to the other without a jump.
+  let share = streamShare(drop.centre);
+  if (share < 1.0) {
+    dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(drop.centre, drop.fade * (1.0 - share)), vec4f(drop.velocity, drop.crowd));
+  }
+  if (share <= 0.0) { return; }
   let slot = atomicAdd(&jetDraw[1], 1u);
   if (slot == 0u) { atomicStore(&jetDraw[9], 1u); }
-  jetParticlesOut[slot] = JetParticle(vec4f(drop.centre, drop.fade), vec4f(drop.velocity, drop.crowd));
+  jetParticlesOut[slot] = JetParticle(vec4f(drop.centre, drop.fade * share), vec4f(drop.velocity, drop.crowd));
 }
 fn jetTileIndex(tile: vec2i) -> u32 { return u32(tile.x) + u32(tile.y) * u32((i32(F.viewport.x) + JET_TILE - 1) / JET_TILE); }
 // A tile or one of its eight neighbours holds a capsule: the smoothing (less than a tile in reach) can reach this pixel.
@@ -167,7 +200,11 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   // crossed.
   let crossed = min(thickness, 4.0 * radius);
   let entering = refract(-v, n, 1.0 / WATER_IOR);
-  let bent = normalize(-v + 2.0 * (entering + v) * select(0.0, 1.0, dot(entering, entering) > 0.0));
+  // R19: the back face mirrors the front one about the screen plane, so a round jet bends the ray twice and a sheet
+  // (parallel faces) shifts it without turning it. Past the critical angle the ray keeps its direction in the water.
+  let back = normalize((F.invView * vec4f(nView.xy, -nView.z, 0.0)).xyz);
+  let leaving = refract(entering, -back, WATER_IOR);
+  let bent = select(entering, leaving, dot(leaving, leaving) > 0.0);
   let depths = textureLoad(sceneDepth, pixel, 0).xy;
   let seen = length(p);
   let background = min(depths.x, depths.y);

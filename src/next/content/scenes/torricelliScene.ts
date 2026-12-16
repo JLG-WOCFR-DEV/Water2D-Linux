@@ -5,16 +5,17 @@ import { damBreakScene } from './flowScenes';
 // their bottoms 1.8, 7.2 and 12.6 cm above the floor. Each hole lets out a jet at about v = sqrt(2 g h), h the depth
 // of the hole under the surface: the deeper the hole, the faster the jet. Where it lands, R = 2 sqrt(h y) from the wall
 // (y the height of the hole), the middle hole reaches farthest here. A drain on the basin floor takes the water back to
-// three spouts above
-// the reservoir (the fountain's pump, `pump.wgsl`), which keeps its level near 18 to 19 cm.
+// two spouts above the reservoir (the fountain's pump, `pump.wgsl`), which keeps its level near 17 cm.
 // Laid on the grid of the default 65 k tier as the fountain is (journal/fontaine.md): all the water starts in the
 // reservoir and makes the cell exactly 6 mm (65 536 x (6 mm)³ / 8 = 1.769 L, 19.5 cm deep); the tank is 62 x 40 x 14
 // cells; the wall is two cells thick, six boxes around the holes, each face 0.2 mm beyond a grid plane (a cell nearly
 // full of solid traps particles). Holes of 4 x 6 cells, so the jets read at this distance; one cell makes a dotted jet
 // (journal/canard-jet.md). Measured on the GTX 1070 (10 December): the jets leave at 0.88, 0.67 and 0.40 m/s, about
-// 55 % of sqrt(2 g h) in the same order, about 0.95 L/s together. The three spouts ask 0.5 L/s each, more than that,
-// so the reservoir is fed as fast as the drain receives water: the pump starves rather than overfills. The drain keeps
-// 3 cm from the end walls.
+// 55 % of sqrt(2 g h) in the same order, about 0.95 L/s together. The spouts ask 0.5 L/s each, more than that, so the
+// reservoir is fed as fast as the drain receives water: the pump starves rather than overfills, and shares what it has
+// between them. A third spout (until 16 December) got almost nothing and dripped, drawn as a slab (R19); given its
+// share, its stream 2.5 cm from the drilled wall stopped the top jet after about 20 s. The drain keeps 3 cm from the
+// end walls.
 // Torricelli's law and the range of the jets: OpenStax / Rice University, University Physics Vol. 1, 2016, §14.6
 // « Bernoulli's Equation », https://openstax.org/books/university-physics-volume-1/pages/14-6-bernoullis-equation
 // (consulted 2026-12-10).
@@ -92,7 +93,6 @@ export const torricelliScene = {
   emitters: [
     spout('bec-1', -half.x + 0.025),
     spout('bec-2', -half.x + reservoir / 2),
-    spout('bec-3', wallMin - 0.025),
   ],
   drains: [
     {

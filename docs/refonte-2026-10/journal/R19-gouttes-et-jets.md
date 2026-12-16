@@ -1,0 +1,85 @@
+# R19 : des gouttes qui restent des gouttes (16 décembre 2026)
+
+Fiche : [R19 dans la deuxième partie de la feuille de route](../roadmap-realisme-2-2026-12.md#r19--des-gouttes-qui-restent-des-gouttes).
+Base `229ee989`, branche `fix/water-realism`. Mesures sur GTX 1070, Vulkan, 65 k, sans calme (`calm=0`). Non mesuré sur
+le M4.
+
+## Ce qui change
+
+**Seuls les filets venus d'une buse forment une surface lisse.** Jusqu'ici, la couche R4 (`screenJets`) lissait en une
+seule nappe toutes les particules sorties de la surface. Désormais, `selectJetParticles` (`11-jets.wgsl`) range chaque
+particule détachée selon sa distance à la trajectoire d'un émetteur actif :
+
+- à moins d'un rayon de filet plus une maille, elle rejoint la surface lisse ;
+- au-delà de deux mailles, elle devient une goutte isolée ;
+- entre les deux, elle est fondue dans les deux dessins, pour qu'une goutte qui quitte un filet ne saute pas d'un dessin à
+  l'autre.
+
+Les gouttes isolées vont dans une liste compacte. `dropletListVs` les dessine en capsules (le dessin D1) par un tirage
+indirect : `jetDraw` passe de 48 à 80 octets.
+
+**Toutes les trajectoires comptent.** `renderer.streams` (à côté de `renderer.jets`) liste tous les émetteurs actifs,
+versements verticaux compris. Ces derniers ne sont pas éclairés, mais ils restent des filets. Les trajectoires sont
+intégrées sur le processeur par `integrateJetPaths`, avec les champs de gravité, et ne sont recalculées que quand un
+émetteur change.
+
+**La réfraction suit les deux faces.** La face arrière d'un filet est le miroir de sa face avant. Un filet rond dévie
+donc le rayon deux fois ; une lame aux faces parallèles le décale sans le tourner. Avant, la déviation de la face avant
+était doublée : une lame déviait tout rayon hors du centre de l'écran et montrait le mur à la place de la fenêtre.
+
+**La pompe partage ce qu'elle a** (`pump.wgsl`, `pumpShare`). Quand les bondes ne recueillent pas assez d'eau, chaque
+buse reçoit sa part en proportion de sa demande, en entiers et dans le même ordre partout, donc de façon déterministe.
+Avant, les buses étaient servies dans l'ordre. Seuls les Jets de Torricelli sont concernés : ils reçoivent 59 % de ce
+qu'ils demandent. Les quatre autres scènes à pompe (Fontaines croisées, Fontaine de Colladon, Le canard sous le jet,
+Fontaine à vasques) sont toujours servies, et ce qu'elles pompent ne change pas.
+
+**Torricelli n'a plus que deux becs.** Le troisième ne recevait presque rien : 12 particules en l'air en moyenne, contre
+155 sous chacun des deux autres. Il gouttait, et ses gouttes soudées faisaient la plaque. Avec sa part de la pompe, son
+filet tombait à 2,5 cm de la paroi percée et arrêtait le jet du trou du haut vers 20 s, sur les deux passages essayés.
+Avec deux becs, la scène reste stable jusqu'à 35 s : niveau 16,7 cm au lieu de 17,1, trois jets aux trous.
+
+## Images
+
+Images figées, sans TAA ; avant à gauche, après à droite.
+
+![Rupture de barrage à 0,7 s](../revue/2026-12-16/r19-livre-rupture.jpg)
+![Jets de Torricelli à 2 s](../revue/2026-12-16/r19-livre-torricelli.jpg)
+![Fontaine à vasques à 3 s](../revue/2026-12-16/r19-livre-vasques.jpg)
+![Fontaines croisées à 1,2 s](../revue/2026-12-16/r19-livre-croisees.jpg)
+
+- **Rupture de barrage** : la gerbe était invisible devant le mur et formait une plaque brune devant la fenêtre. Elle est
+  maintenant une traînée de gouttes.
+- **Grand splash** : la colonne qui remonte de l'impact réapparaît.
+- **Fontaine à vasques** : le rideau qui tombe des vasques se voit, et les boursouflures sur leurs bords ont disparu.
+- **Torricelli** : la plaque trouée au-dessus du réservoir a disparu.
+- **Canard, Colladon, Fontaines croisées** : les jets restent des tiges de verre.
+- **En mouvement, au quart de la vitesse et avec le TAA** (rupture de 0,55 à 1 s, vasques) : pas de fantôme. Je n'ai vu ni
+  scintillement ni éclat à l'œil sur six images. Ce n'est pas une mesure.
+
+## Mesures
+
+- **Coût du rendu** (`realism-bench`, ms par image, `rupture-barrage@0.7`, quatre passages en alternance) :
+  - avant : 1,08, 1,84, 1,47 et 1,93 ;
+  - après : 1,61, 1,16, 1,43 et 1,76.
+
+  Pas d'écart au-delà du bruit. Sur `calme@3`, qui n'a pas de goutte, les deux versions se recouvrent aussi (2,54 à 3,21).
+- **Particules en l'air sous les becs de Torricelli**, de 3 à 35 s :
+  - pompe dans l'ordre : 155, 132 à 155, et 0 à 36 ;
+  - trois becs avec partage : 96/96/96 jusqu'à 3 s, puis de 44 à 91 pour chaque bec, à égalité ;
+  - deux becs : 155/155.
+- **Pompe** : rapport entre ce qui est pompé et ce qui est demandé à 4 et 10 s. Il vaut 1 pour Fontaines croisées, la
+  fontaine de Colladon, le canard et les vasques, et 0,59 pour Torricelli.
+- `npm run verify` : 130 fichiers, 961 tests, build. Aucune erreur WebGPU sur les sept scènes regardées.
+- `scripts/artifact-check.mjs` sur le paquet construit : les 40 expériences s'ouvrent, `"problems": []`.
+- `?jets=0` (tout en D1, sans la couche R4) : rupture de barrage ouverte sans erreur.
+
+## Ce qui reste
+
+- **Le dessin des gouttes D1 date d'octobre.** Une goutte n'y est qu'un reflet, sans la scène réfractée à travers elle, et
+  certaines paraissent sombres (une sur la fontaine en mouvement). C'est le point 4 de la fiche : la réfraction des perles
+  de R13.
+- **Les becs de Torricelli ne sont pas dessinés** : le filet commence dans le vide.
+- **La preuve chiffrée de la fiche n'est pas faite** : 80 % des gouttes doivent se voir à leur place. Elle attend le banc
+  de R15.
+- **Le jugement de l'utilisateur**, en mouvement surtout. L'image des éclaboussures change beaucoup, et rien n'est publié.
+- `jets-torricelli.json` est un ancien export que rien ne lit. Il garde trois becs, à 0,6 m/s.
