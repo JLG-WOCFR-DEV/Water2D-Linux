@@ -28,7 +28,11 @@
 //   --preset=environments  E1a (roadmap-environnements-2026-12.md): rest, a jump that falls back, a pebble, a corner and
 //                the tap on `debordement`; with --shots, a general view and a close-up of each. In --exact, a scene
 //                made of glass colliders also gets its water by region (`spill`: inside, over the rim, in a wall,
-//                outside, on the table).
+//                outside, on the table), with a hash of the particle positions (same hash, same water) and the bodies.
+//                Gestures: `stopTaps`, `call` (runtime method), `hold` (frames without a quantum: a pause), `rewind`
+//                (seconds back; then the actions marked `branch: 1` fall due again).
+//   --flux       E1b: every quantum, the water that crosses the sides of the glass container, by side, out and in, and
+//                below the rim (a leak). One particle snapshot a quantum: slow. Cases can ask for it (`flux: true`).
 // Compare counts, never positions: atomicAdd fills the splash ring in a different order on every run.
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -48,6 +52,7 @@ const ghostCheck = args.ghost !== undefined,
   orbit = Number(args.orbit ?? 0);
 let exact = args.exact !== undefined || flickerFrames > 0 || ghostCheck || orbit !== 0;
 const repeat = Math.max(1, Math.floor(Number(args.repeat ?? 1)));
+const flux = args.flux !== undefined;
 
 // Gestures, as in review-bench.mjs: [seconds, action], applied on the quantum that starts at that time.
 const impulse = (centerMetres, radiusMetres, deltaVelocityMPerSecond) => ({
@@ -87,6 +92,8 @@ const AQUARIUM_VIEWS = {
   'gros-plan': { target: [0.04, 0.06, 0.09], distance: 0.3, yaw: 0.45, pitch: 0.35 },
 };
 const DROP = 1; // the pebble's release, seconds
+/** Back from 3 s after the drop to 0.95 s, before it (a new branch: see `advance`). */
+const REWIND = { kind: 'rewind', seconds: 3.05 };
 const environments = () => {
   const aquarium = (name, at, actions) => ({
     name,
@@ -107,6 +114,23 @@ const environments = () => {
     aquarium('A3-coin-gauche', DROP + 3, [closeTap, [DROP, pebble(-0.058, 0.022)]]),
     aquarium('A4-versement', 10, []),
     aquarium('A4-repos', 40, []),
+    // A pause of ten seconds' worth of frames in the middle: the same water at 40 s as A4-repos.
+    aquarium('A4-pause', 40, [[20, { kind: 'hold', frames: 600 }]]),
+    // A5: the pebble, then back to before it (3 s after the drop, back to 0.95 s): a dry table, the water of A5-avant.
+    aquarium('A5-retour', DROP - 0.05, [closeTap, [DROP, pebble(0.05, 0.02)], [DROP + 3, REWIND]]),
+    // ... then played again: the journal replays the drop, the water of A2-impact+3 bit for bit.
+    aquarium('A5-rejeu', DROP + 3, [closeTap, [DROP, pebble(0.05, 0.02)], [DROP + 3, REWIND]]),
+    // ... or, still paused at 0.95 s, another drop on the other side, which cuts the recorded future: the water of
+    // A5-gauche, without a drop of the abandoned branch. (A gesture at the very tick of a replayed one adds to it: the
+    // replay has already applied the old one.)
+    aquarium('A5-autre', DROP + 3, [
+      closeTap,
+      [DROP, pebble(0.05, 0.02)],
+      [DROP + 3, REWIND],
+      [DROP - 0.05, { ...pebble(-0.05, 0.02), branch: 1 }],
+    ]),
+    aquarium('A5-gauche', DROP + 3, [closeTap, [DROP - 0.05, pebble(-0.05, 0.02)]]),
+    aquarium('A5-avant', DROP - 0.05, [closeTap]),
   ];
 };
 const PRESETS = {
@@ -289,15 +313,13 @@ async function measure() {
 
 /**
  * E1a, in the page, for a scene whose container is made of glass colliders (`world.glassColliderIds`, e.g.
- * `debordement`): the water by region, from the solver's particles (metres = origin + position × dx; retired particles,
- * w < 0, left out). `interieur` inside the walls under the rim, `surplomb` above the container's footprint over the rim,
- * `paroi` inside a wall under the rim (a leak), `exterieur` outside the footprint, of which `table` within two cells of
- * the floor. Litres at dx³/8 per particle. Null for a scene without glass colliders.
+ * `debordement`): stores the container in `globalThis.__benchGlass` (null without glass colliders), and, with `flux`,
+ * starts the tally of the water that crosses its sides (see `crossings`). The footprint is the walls' outer bounding box,
+ * the opening lies between their inner faces, the rim is their top.
  */
-async function spill() {
+function installGlass({ flux }) {
   const { runtime } = globalThis.__water2dDev;
-  const sim = runtime.sim,
-    scene = runtime.options.scene;
+  const scene = runtime.options.scene;
   const ids = new Set(scene.world.glassColliderIds ?? []);
   const walls = scene.colliders
     .filter((c) => ids.has(c.id) && c.shape.kind === 'box')
@@ -306,10 +328,9 @@ async function spill() {
         e = c.shape.halfExtentMetres;
       return { lo: p.map((v, k) => v - e[k]), hi: p.map((v, k) => v + e[k]), centre: p };
     });
-  if (!walls.length) return null;
-  // The opening: between the walls' inner faces; the footprint: their outer bounding box; the rim: their top.
-  const lo = [Infinity, 0, Infinity].map((_, k) => Math.min(...walls.map((w) => w.lo[k]))),
-    hi = [0, 0, 0].map((_, k) => Math.max(...walls.map((w) => w.hi[k])));
+  if (!walls.length) return (globalThis.__benchGlass = null);
+  const lo = [0, 1, 2].map((k) => Math.min(...walls.map((w) => w.lo[k]))),
+    hi = [0, 1, 2].map((k) => Math.max(...walls.map((w) => w.hi[k])));
   const inner = { lo: [...lo], hi: [...hi] };
   for (const k of [0, 2]) {
     // The walls across this axis (thinner along it than along the other horizontal axis), on either side.
@@ -318,8 +339,83 @@ async function spill() {
     inner.lo[k] = Math.max(lo[k], ...across.filter((w) => w.centre[k] < centre).map((w) => w.hi[k]));
     inner.hi[k] = Math.min(hi[k], ...across.filter((w) => w.centre[k] > centre).map((w) => w.lo[k]));
   }
-  const rim = hi[1],
-    floor = scene.tank.bounds.min[1];
+  const sides = () => ({ 'x-': 0, 'x+': 0, 'z-': 0, 'z+': 0 });
+  globalThis.__benchGlass = {
+    lo,
+    hi,
+    inner,
+    rim: hi[1],
+    floor: scene.tank.bounds.min[1],
+    flux: flux ? { out: sides(), in: sides(), underRim: 0, throughWall: 0, previous: null, quanta: 0 } : null,
+  };
+  return true;
+}
+
+/**
+ * E1b point 5, in the page, after each quantum of a case with glass and --flux (or `flux: true`): the segment each
+ * particle travelled during the quantum, tested against the vertical planes of the footprint's sides. A particle that
+ * enters or leaves the footprint counts once, on the side whose plane its segment meets first (ties: x before z, low
+ * before high), as `out` or `in`. `underRim`: the segment meets the side's plane below the rim (a particle that passes
+ * over the rim's edge and falls in the same quantum counts too); `throughWall`: both ends below the rim, the particle
+ * went through the glass (a leak). Rising above the rim crosses nothing. A rewind restarts the tally.
+ */
+async function crossings() {
+  const glass = globalThis.__benchGlass,
+    f = glass?.flux;
+  if (!f) return;
+  const { runtime } = globalThis.__water2dDev;
+  const sim = runtime.sim,
+    { originMetres: o, dxMetres: dx } = sim.layout;
+  const now = new Float32Array((await sim.snapshot()).particles);
+  const prev = f.previous;
+  f.previous = now;
+  f.quanta++;
+  if (!prev) return;
+  const { lo, hi } = glass;
+  const inside = (x, z) => x >= lo[0] && x <= hi[0] && z >= lo[2] && z <= hi[2];
+  const planes = [
+    ['x-', 0, lo[0]],
+    ['x+', 0, hi[0]],
+    ['z-', 2, lo[2]],
+    ['z+', 2, hi[2]],
+  ];
+  const count = Math.min(prev.length, now.length) / 20;
+  for (let i = 0; i < count; i++) {
+    if (!(prev[i * 20 + 3] >= 0) || !(now[i * 20 + 3] >= 0)) continue; // emitted or retired during the quantum
+    const a = [0, 1, 2].map((k) => o[k] + prev[i * 20 + k] * dx),
+      b = [0, 1, 2].map((k) => o[k] + now[i * 20 + k] * dx);
+    const wasIn = inside(a[0], a[2]),
+      isIn = inside(b[0], b[2]);
+    if (wasIn === isIn) continue;
+    let best = null;
+    for (const [side, k, plane] of planes) {
+      const d = b[k] - a[k];
+      if (d === 0) continue;
+      const t = (plane - a[k]) / d;
+      if (t < 0 || t > 1) continue;
+      const other = 2 - k,
+        across = a[other] + (b[other] - a[other]) * t;
+      if (across < lo[other] - 1e-9 || across > hi[other] + 1e-9) continue;
+      if (!best || t < best.t) best = { side, t };
+    }
+    if (!best) continue; // cut a corner without meeting a side within the footprint: left uncounted
+    (isIn ? f.in : f.out)[best.side]++;
+    if (a[1] + (b[1] - a[1]) * best.t < glass.rim) f.underRim++;
+    if (a[1] < glass.rim && b[1] < glass.rim) f.throughWall++;
+  }
+}
+
+/**
+ * E1a, in the page, for a scene with glass (`installGlass`): the water by region, from the solver's particles (metres =
+ * origin + position × dx; retired particles, w < 0, left out). `interieur` inside the walls under the rim, `surplomb`
+ * above the container's footprint over the rim, `paroi` inside a wall under the rim (a leak), `exterieur` outside the
+ * footprint, of which `table` within two cells of the floor. Litres at dx³/8 per particle; with --flux, the crossings.
+ */
+async function spill() {
+  const glass = globalThis.__benchGlass;
+  if (!glass) return null;
+  const sim = globalThis.__water2dDev.runtime.sim;
+  const { lo, hi, inner, rim, floor } = glass;
   const { originMetres: o, dxMetres: dx } = sim.layout;
   const p = new Float32Array((await sim.snapshot()).particles);
   const n = { interieur: 0, surplomb: 0, paroi: 0, exterieur: 0, table: 0 };
@@ -341,6 +437,13 @@ async function spill() {
     else if (inOpening) n.interieur++;
     else n.paroi++;
   }
+  // FNV-1a over the bits of every live particle's position: two runs that hold the same water hold the same hash.
+  const bits = new Uint32Array(p.buffer);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < sim.count; i++) {
+    if (!(p[i * 20 + 3] >= 0)) continue;
+    for (let k = 0; k < 3; k++) hash = Math.imul(hash ^ bits[i * 20 + k], 0x01000193) >>> 0;
+  }
   const litres = (count) => Math.round(count * (dx ** 3 / 8) * 1e3 * 1e4) / 1e4;
   return {
     particles: n,
@@ -348,6 +451,24 @@ async function spill() {
     litres: Object.fromEntries(Object.entries(n).map(([k, v]) => [k, litres(v)])),
     opening: { lo: inner.lo, hi: inner.hi, rim },
     tick: sim.completedTicks,
+    hash: hash.toString(16).padStart(8, '0'),
+    ...(glass.flux
+      ? {
+          flux: {
+            out: glass.flux.out,
+            in: glass.flux.in,
+            underRim: glass.flux.underRim,
+            throughWall: glass.flux.throughWall,
+            quanta: glass.flux.quanta,
+            outLitres: litres(Object.values(glass.flux.out).reduce((x, y) => x + y, 0)),
+            inLitres: litres(Object.values(glass.flux.in).reduce((x, y) => x + y, 0)),
+          },
+        }
+      : {}),
+    bodies: (await sim.readBodies()).map((b) => ({
+      slot: b.slot,
+      centre: b.centerMetres.map((v) => Math.round(v * 1e4) / 1e4),
+    })),
   };
 }
 
@@ -355,19 +476,52 @@ async function spill() {
  * --exact, in the page: draws frames of one quantum each until `goalTick`, applying the gestures that fall due at the
  * start of their quantum. Returns the simulated seconds reached.
  */
-async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity }) {
+async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity, finish = false }) {
   const { renderer, runtime } = globalThis.__water2dDev;
   const sim = runtime.sim,
     quantum = sim.quantumSeconds;
-  const state = (globalThis.__benchActions ??= { done: new Set(), tows: [] });
+  const state = (globalThis.__benchActions ??= { done: new Set(), tows: [], branch: 0 });
+  // A `rewind` starts a new branch: the actions of the branch after it then fall due again from the restored tick.
+  // The last advance (`finish`) waits for every action of the current branch, so a case can end before its `at` once
+  // rewound.
+  const pending = () =>
+    finish &&
+    actions.some(([, action], index) => (action.branch ?? 0) === state.branch && !state.done.has(index));
   let drawn = 0;
-  while (sim.completedTicks < goalTick) {
+  while (sim.completedTicks < goalTick || pending()) {
     const tick = sim.completedTicks;
+    let rewound = false;
     for (const [index, [seconds, action]] of actions.entries()) {
-      if (state.done.has(index) || Math.round(seconds / quantum) > tick) continue;
+      if (
+        state.done.has(index) ||
+        (action.branch ?? 0) !== state.branch ||
+        Math.round(seconds / quantum) > tick
+      )
+        continue;
       state.done.add(index);
       let result;
-      if (action.kind === 'command') result = runtime.command(action.command);
+      if (action.kind === 'rewind') {
+        result = runtime.rewind(action.seconds);
+        state.branch++;
+        state.tows.length = 0;
+        rewound = true;
+        const f = globalThis.__benchGlass?.flux;
+        if (f) {
+          const sides = () => ({ 'x-': 0, 'x+': 0, 'z-': 0, 'z+': 0 });
+          Object.assign(f, {
+            out: sides(),
+            in: sides(),
+            underRim: 0,
+            throughWall: 0,
+            previous: null,
+            quanta: 0,
+          });
+        }
+      } else if (action.kind === 'hold') {
+        // A pause: frames drawn without a quantum (the bench is always paused between its frames).
+        for (let i = 0; i < action.frames; i++) runtime.benchFrame(0);
+        await renderer.device.queue.onSubmittedWorkDone();
+      } else if (action.kind === 'command') result = runtime.command(action.command);
       else if (action.kind === 'call') result = runtime[action.method](...action.params);
       else if (action.kind === 'stopTaps')
         for (const { id } of [...sim.materials.clock.emitters]) {
@@ -385,7 +539,9 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity 
         });
       }
       if (result && result.ok === false) throw new Error(`${action.method ?? action.kind}: ${result.detail}`);
+      if (rewound) break;
     }
+    if (rewound) continue; // the restored tick's own actions are looked at again before it is advanced
     for (const t of state.tows) {
       const k = (tick - t.start) / t.ticks;
       if (k > 1) continue;
@@ -396,7 +552,8 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity 
     }
     if (tick >= orbitFromTick) runtime.camera.yaw += orbit * quantum; // --orbit: the camera turns, one step per frame
     if (!runtime.benchFrame(1)) throw new Error('benchFrame refused (not paused or not ready)');
-    if (++drawn % 4 === 0) await renderer.device.queue.onSubmittedWorkDone();
+    if (globalThis.__benchGlass?.flux) await globalThis.__benchCrossings(); // one snapshot a quantum
+    else if (++drawn % 4 === 0) await renderer.device.queue.onSubmittedWorkDone();
   }
   await renderer.device.queue.onSubmittedWorkDone();
   return runtime.status().simSeconds;
@@ -625,7 +782,7 @@ const summarise = () => {
   });
 };
 try {
-  for (const { name, route, at, actions = [], views = null } of cases)
+  for (const { name, route, at, actions = [], views = null, flux: caseFlux = false } of cases)
     for (const mode of modes)
       for (let run = 0; run < repeat; run++) {
         const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
@@ -688,13 +845,16 @@ try {
         if (exact) {
           // Every frame drawn by the bench, one quantum each: the same frames on every run.
           const quantum = await page.evaluate(() => globalThis.__water2dDev.runtime.sim.quantumSeconds);
+          await page.evaluate(`globalThis.__benchCrossings = ${crossings}`);
+          await page.evaluate(installGlass, { flux: flux || caseFlux });
           const orbitFromTick = orbit ? Math.max(0, Math.round((at - 0.5) / quantum)) : Infinity;
-          const to = (seconds) =>
+          const to = (seconds, finish = false) =>
             page.evaluate(advance, {
               goalTick: Math.max(0, Math.round(seconds / quantum)),
               actions,
               orbit,
               orbitFromTick,
+              finish,
             });
           await to(at - 1.75);
           await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
@@ -702,7 +862,7 @@ try {
           await to(at - 0.25);
           profile = await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
           frames1 = await frameIndex();
-          await to(at);
+          await to(at, true);
         } else {
           // Cost over 1,5 s of live water, then the freeze lands on the same quantum in every mode: paused a little
           // before, then stepped one quantum at a time.

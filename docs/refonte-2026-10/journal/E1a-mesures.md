@@ -99,12 +99,67 @@ sur M4 reviennent à Neon (`liquid-pace --gpu-idle`).
 - **Dans A4, le bas des rebords du plateau est taché sur leur face extérieure.** Ce mouillage est probablement dessiné
   du mauvais côté de la boîte, comme la fiche le craint pour `13-wetness.wgsl`. À vérifier avant E3.
 
+## Pause et historique (A4, A5), même jour
+
+Le bilan donne aussi une empreinte des positions de toutes les particules (`hash`, FNV-1a sur leurs bits) et la liste
+des corps. Même empreinte veut dire même eau, au bit près. Deux gestes s'ajoutent au banc :
+
+- `hold` dessine des images sans quantum, comme une pause ;
+- `rewind` appelle le retour arrière du moteur. Les gestes marqués `branch: 1` deviennent alors dus à partir du tick
+  restauré, et la mesure attend qu'ils aient tous eu lieu.
+
+| Cas | Comparé à | Résultat |
+| --- | --- | --- |
+| A4-pause : 600 images sans quantum à 20 s, mesure à 40 s | A4-repos | même empreinte (`f4d61b4e`) |
+| A5-retour : galet à 1 s, retour de 3,05 s à 4 s, mesure à 0,95 s | A5-avant, sans galet | même empreinte, aucun corps, table sèche |
+| A5-rejeu : même retour, puis lecture jusqu'à 4 s | A2-impact+3 | même empreinte (`98cc7787`), un seul galet |
+| A5-autre : même retour, galet à gauche lâché pendant la pause à 0,95 s | A5-gauche, lâché d'emblée à 0,95 s | même empreinte (`78c996fb`), un seul galet |
+
+La pause ne fait pas dériver l'eau. Le retour arrière rend une table sèche. Le rejeu redonne l'impact au bit près. Un
+autre geste ne laisse rien de la branche abandonnée.
+
+**Le modèle du produit est celui d'un magnétoscope.** Après un retour, la lecture rejoue les gestes enregistrés. Un
+nouveau geste coupe le futur enregistré à partir de son tick. Un premier essai d'A5 lâchait le second galet à 1 s, au
+tick même du galet enregistré : la lecture avait déjà rejoué l'ancien, et les deux galets coexistaient. C'est la
+sémantique voulue du journal, pas une fuite de branche. Un visiteur qui veut un autre geste le fait avant le tick de
+l'ancien. Le cas A5-autre le lâche donc pendant la pause.
+
+## Franchissements (E1b, point 5), même jour
+
+`--flux` (ou `flux: true` dans un cas) lit les particules à chaque quantum. Il teste le segment parcouru contre les plans
+verticaux des côtés de l'emprise. Une particule qui entre ou sort compte une fois, sur le côté dont elle rencontre le plan
+en premier, x avant z en cas d'égalité. Monter au-dessus du bord ne compte pas. Deux compteurs signalent les cas
+suspects :
+
+- `underRim` : le plan est rencontré sous le bord. Cela arrive aussi quand une goutte passe l'arête et tombe dans le
+  même quantum ;
+- `throughWall` : les deux bouts du segment sont sous le bord, donc la particule a traversé une vitre.
+
+Le retour arrière remet le décompte à zéro. Le banc devient plus lent, car il lit 5 Mo par quantum.
+
+Particules (une particule vaut 46,7 µL) :
+
+| Cas | Sorties x− / x+ / z− / z+ | Entrées | Sorties − entrées | Eau dehors au bilan | `underRim` | `throughWall` |
+| --- | --- | --- | --- | --- | --- | --- |
+| A2-impact+3 | 102 / 808 / 382 / 461 | 127 | 1 626 | 1 626 | 39 | 0 |
+| A3-coin-droit | 97 / 816 / 367 / 465 | 115 | 1 630 | 1 630 | 42 | — |
+| A4-versement, 10 s | 5 722 / 5 367 / 7 974 / 9 777 | 17 | 28 823 | 28 823 | 655 | 0 |
+| A5-autre, depuis le retour | 710 / 103 / 372 / 447 | 132 | 1 499 | 1 500 | 36 | — |
+
+- **Le décompte est juste.** Sorties moins entrées redonnent l'eau dehors au bilan, à la particule près. Dans A5-autre,
+  une particule n'est pas comptée : soit elle a coupé un coin sans rencontrer un côté de l'emprise, soit elle est
+  sortie dans le quantum qui suit le retour, qui n'est pas suivi.
+- **Aucune particule ne traverse une vitre.** `throughWall` vaut 0.
+- **Les passages sous le bord sont des gouttes qui passent l'arête.** Les 39 à 655 `underRim` passent l'arête en
+  tombant pendant le même quantum. Le décompte n'a pas d'effet sur la simulation : l'empreinte d'A2-impact+3 reste
+  `98cc7787`.
+- **Le galet décentré à droite fait sortir l'eau surtout par x+ (46 %),** mais aussi par les deux grandes faces z
+  (48 %). Lâché à gauche, la sortie passe par x−, symétriquement.
+- **L'eau qui sort revient peu** : 7 % rentrent dans le bac après le galet, presque rien sous le robinet.
+
 ## Reste à faire
 
-- **A4, pause et reprise.** Le banc ne met pas encore la scène en pause au milieu du cas.
-- **A5, historique.** Revenir avant le geste, rejouer, puis tenter un autre geste. Le banc n'appelle pas encore le
-  retour arrière.
-- **Bilan des flux.** Il faudra tester le segment parcouru contre les plans du bord (E1b, point 5). Le bilan actuel
-  donne la position à un instant, pas le passage.
 - **Part de Neon.** Mesurer `calme`, `grand-splash` et `debordement` par noyau et sur le M4, puis construire le pilote
-  `aquarium-table`.
+  `aquarium-table`. Le pilote doit laisser de l'air au-dessus de l'eau pour le galet.
+- **Part de Claude dans E1b, après le pilote.** Le galet saisissable, la commande « Lâcher le galet », et la lisibilité
+  du débordement en portrait.

@@ -39,7 +39,7 @@ Chemins proposés sous `src/next/` pour les nouveaux modules. Neon crée `liquid
 
 ### E1a · Mesurer avant de modifier
 
-**État au 17 décembre.** La part de Claude est faite pour A0 à A4 ([journal](journal/E1a-mesures.md)). A0 et A1 restent secs. A2 donne le même bilan sur trois passages. Aucune vitre n'est traversée. Restent la pause dans A4, l'historique d'A5 et toute la part de Neon.
+**État au 17 décembre.** La part de Claude est faite pour A0 à A5 ([journal](journal/E1a-mesures.md)), avec le décompte des franchissements d'E1b (point 5, `--flux`). A0 et A1 restent secs. A2 donne le même bilan sur trois passages. Aucune vitre n'est traversée. La pause et le retour arrière rendent la même eau au bit près, et rien ne reste de la branche abandonnée. Reste la part de Neon : coût par noyau, M4 et pilote `aquarium-table`.
 
 **Neon.** Exécuter `calme`, `grand-splash` et `debordement` en Standard. Mesurer séparément repos, premier impact et plateau rempli. Dans le banc, lire les positions en mètres après conversion depuis la grille, les codes actifs, le volume unitaire et les poses au même tick. Le [format CPU](../../src/next/liquid/apic/particleLayout.ts) comporte 20 flottants par particule. Ne pas utiliser le pas GPU de 64 octets pour parcourir cet instantané. Relever nombre actif, réserve effectivement émise, mailles, sous-pas, coût de projection, P2G, G2P, contacts, rendu et rapport temps simulé / temps réel.
 
