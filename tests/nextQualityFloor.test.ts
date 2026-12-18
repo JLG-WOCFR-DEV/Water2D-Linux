@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { raiseToMinimum } from '../src/next/liquid/tier';
 import { FULL_QUALITY_EXPERIENCES, minimumTierFor } from '../src/next/play/quality';
-import { loadExperiences } from '../src/next/play/model';
+import { experienceById, loadExperiences } from '../src/next/play/model';
 
 describe('P15 normal quality kept where the light tier is not qualified', () => {
   it('raises a light preference to the experience minimum, unless the URL or the hardware decides', () => {
@@ -13,9 +13,12 @@ describe('P15 normal quality kept where the light tier is not qualified', () => 
     expect(raiseToMinimum('default', 'default', 'garbage', 'default')).toBe('default');
   });
   it('lists only real experiences, the nine outside tolerances at 32 k, the fountain, the round bowl, the desk aquarium, the duck under the jet, the communicating vessels and the Torricelli jets', () => {
+    // The catalogue's experiences, and the three E1b bench pilots (dev builds only, out of the catalogue).
     const ids = new Set(loadExperiences().map((item) => item.id));
-    for (const id of FULL_QUALITY_EXPERIENCES) expect(ids.has(id)).toBe(true);
-    expect(FULL_QUALITY_EXPERIENCES.size).toBe(15);
+    for (const id of FULL_QUALITY_EXPERIENCES)
+      expect(ids.has(id) || experienceById(id) !== undefined).toBe(true);
+    expect([...FULL_QUALITY_EXPERIENCES].filter((id) => ids.has(id))).toHaveLength(15);
+    expect(FULL_QUALITY_EXPERIENCES.size).toBe(18);
     expect(minimumTierFor('vague-solitaire')).toBeNull(); // held for its challenge only
     expect(minimumTierFor('doigts-rayleigh')).toBe('default');
     expect(minimumTierFor('calme')).toBeNull();

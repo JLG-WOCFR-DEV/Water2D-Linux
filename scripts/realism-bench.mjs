@@ -31,6 +31,10 @@
 //                outside, on the table), with a hash of the particle positions (same hash, same water) and the bodies.
 //                Gestures: `stopTaps`, `call` (runtime method), `hold` (frames without a quantum: a pause), `rewind`
 //                (seconds back; then the actions marked `branch: 1` fall due again).
+//   --preset=pilot  E1b: the pilot `aquarium-table` (and `-moyen`, `-etroit`, narrower trays), rest and a pebble from
+//                20 cm, with --flux on; `flux.limits` counts particle-quanta within 1.5 cells of the domain's top and of its
+//                walls above the tray (artificial limits), `limitsMost` the most in one quantum, `limitsLast` at the
+//                end; `flux.peakMetres` the highest particle.
 //   --flux       E1b: every quantum, the water that crosses the sides of the glass container, by side, out and in, and
 //                below the rim (a leak). One particle snapshot a quantum: slow. Cases can ask for it (`flux: true`).
 // Compare counts, never positions: atomicAdd fills the splash ring in a different order on every run.
@@ -74,14 +78,14 @@ const BOULDER = {
 /** E1a (roadmap-environnements-2026-12.md): a pebble, dropped from rest at a fixed height (a sphere, radius 35 mm,
  * about 180 mL, granite). `debordement` is 21.6 cm high: a pebble whose shape envelope (1.8 radii, 63 mm) reaches its
  * closed top stays stuck there (centre at 16 cm: hangs; at 15 cm: falls), so it is dropped 1.6 cm above the water. */
-const pebble = (x, z) =>
+const pebble = (x, z, y = 0.15) =>
   call('addBody', {
     shape: 'sphere',
     sizeMetres: 0.035,
     densityKgPerM3: 2700,
     materialId: 'granite',
     label: { fr: 'Galet', en: 'Pebble' },
-    positionMetres: [x, 0.15, z],
+    positionMetres: [x, y, z],
   });
 /** Closes the scene's taps (their pours have generated ids). */
 const closeTap = [0, { kind: 'stopTaps' }];
@@ -133,8 +137,42 @@ const environments = () => {
     aquarium('A5-avant', DROP - 0.05, [closeTap]),
   ];
 };
+/**
+ * E1b: the pilot (aquariumTableScene.ts), the same aquarium without its tap under 28.8 cm of domain, at three tray widths.
+ * The pebble is let go 20 cm up (its envelope clears the top by 2.5 cm), its foot 6.6 cm above the water. With the
+ * crossings tally on: the water out and in by side, and the particles near the domain's walls and top.
+ */
+const PILOT_HEIGHT = 0.2;
+const pilot = () =>
+  Object.entries({
+    large: 'aquarium-table',
+    moyen: 'aquarium-table-moyen',
+    etroit: 'aquarium-table-etroit',
+  }).flatMap(([band, route]) => {
+    const tank = (name, at, actions) => ({
+      name: `P-${band}-${name}`,
+      route,
+      at,
+      actions,
+      views: AQUARIUM_VIEWS,
+      flux: true,
+    });
+    return [
+      tank('repos', 20, [[0, { kind: 'stopTaps' }]]),
+      ...[1, 3, 8].map((after) =>
+        tank(`impact+${after}`, DROP + after, [[DROP, pebble(0.05, 0.02, PILOT_HEIGHT)]]),
+      ),
+      ...(band === 'large'
+        ? [
+            tank('coin-droit', DROP + 3, [[DROP, pebble(0.058, 0.022, PILOT_HEIGHT)]]),
+            tank('coin-gauche', DROP + 3, [[DROP, pebble(-0.058, 0.022, PILOT_HEIGHT)]]),
+          ]
+        : []),
+    ];
+  });
 const PRESETS = {
   environments: environments(),
+  pilot: pilot(),
   reference: [
     { name: 'calme-60', route: 'calme', at: 60 },
     {
@@ -340,13 +378,30 @@ function installGlass({ flux }) {
     inner.hi[k] = Math.min(hi[k], ...across.filter((w) => w.centre[k] > centre).map((w) => w.lo[k]));
   }
   const sides = () => ({ 'x-': 0, 'x+': 0, 'z-': 0, 'z+': 0 });
+  // The domain's walls above the tallest other collider (a tray's rims) and its top are artificial limits.
+  const others = scene.colliders
+    .filter((c) => !ids.has(c.id) && c.shape.kind === 'box')
+    .map((c) => c.transform.position[1] + c.shape.halfExtentMetres[1]);
   globalThis.__benchGlass = {
     lo,
     hi,
     inner,
     rim: hi[1],
     floor: scene.tank.bounds.min[1],
-    flux: flux ? { out: sides(), in: sides(), underRim: 0, throughWall: 0, previous: null, quanta: 0 } : null,
+    domain: scene.tank.bounds,
+    trayTop: Math.max(scene.tank.bounds.min[1], ...others),
+    flux: flux
+      ? {
+          out: sides(),
+          in: sides(),
+          underRim: 0,
+          throughWall: 0,
+          limits: { top: 0, sides: 0 },
+          peakMetres: 0,
+          previous: null,
+          quanta: 0,
+        }
+      : null,
   };
   return true;
 }
@@ -370,6 +425,31 @@ async function crossings() {
   const prev = f.previous;
   f.previous = now;
   f.quanta++;
+  // Particles within 1.5 cells of an artificial limit (the domain's top; its sides above the tray), this quantum.
+  const { domain: d, trayTop } = glass,
+    near = 1.5 * dx;
+  let top = 0,
+    sides = 0;
+  for (let i = 0; i < now.length / 20; i++) {
+    if (!(now[i * 20 + 3] >= 0)) continue;
+    const x = o[0] + now[i * 20] * dx,
+      y = o[1] + now[i * 20 + 1] * dx,
+      z = o[2] + now[i * 20 + 2] * dx;
+    if (y > f.peakMetres) f.peakMetres = y;
+    if (y > d.max[1] - near) top++;
+    else if (
+      y > trayTop &&
+      (x < d.min[0] + near || x > d.max[0] - near || z < d.min[2] + near || z > d.max[2] - near)
+    )
+      sides++;
+  }
+  f.limits.top += top;
+  f.limits.sides += sides;
+  f.limitsMost = {
+    top: Math.max(f.limitsMost?.top ?? 0, top),
+    sides: Math.max(f.limitsMost?.sides ?? 0, sides),
+  };
+  f.limitsLast = { top, sides };
   if (!prev) return;
   const { lo, hi } = glass;
   const inside = (x, z) => x >= lo[0] && x <= hi[0] && z >= lo[2] && z <= hi[2];
@@ -459,6 +539,10 @@ async function spill() {
             in: glass.flux.in,
             underRim: glass.flux.underRim,
             throughWall: glass.flux.throughWall,
+            limits: glass.flux.limits,
+            limitsMost: glass.flux.limitsMost ?? null,
+            limitsLast: glass.flux.limitsLast ?? null,
+            peakMetres: Math.round(glass.flux.peakMetres * 1e4) / 1e4,
             quanta: glass.flux.quanta,
             outLitres: litres(Object.values(glass.flux.out).reduce((x, y) => x + y, 0)),
             inLitres: litres(Object.values(glass.flux.in).reduce((x, y) => x + y, 0)),
@@ -513,6 +597,8 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity,
             in: sides(),
             underRim: 0,
             throughWall: 0,
+            limits: { top: 0, sides: 0 },
+            peakMetres: 0,
             previous: null,
             quanta: 0,
           });

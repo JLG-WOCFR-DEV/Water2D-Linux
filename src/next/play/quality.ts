@@ -36,6 +36,9 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'canard-jet',
   'vases-communicants',
   'jets-torricelli',
+  'aquarium-table', // E1b bench pilots (aquariumTableScene.ts), as `debordement`
+  'aquarium-table-moyen',
+  'aquarium-table-etroit',
 ]);
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null =>

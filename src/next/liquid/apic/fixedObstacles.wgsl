@@ -106,6 +106,65 @@ fn solveFixedBodies() {
   }
 }
 
+// E1b (17 December): with shape dynamics, a body meets the fixed boxes by its surface samples, as it meets the tank's
+// walls (solveShapeWalls), instead of the conservative proxy above (each box grown by 1.8 radii along each axis): a
+// pebble let go over the aquarium hung 2.8 cm above the glass's rim, or was pushed back towards the middle.
+// Deepest surface sample of body i inside fixed box k: (depth, sample), depth 0 when none. Every lane must call it.
+fn deepestInFixed(lane: u32, i: u32, q: vec4f, x: vec3f, r: f32, k: u32) -> vec2f {
+  if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
+  workgroupBarrier();
+  var mine = 0.0;
+  var mineK = 0u;
+  for (var s = lane; s < SHAPE_SAMPLES; s += BODY_LANES) {
+    let penetration = -fixedBoxDistance(F.items[k], x + sampleOffset(i, q, s, r));
+    if (penetration > mine) { mine = penetration; mineK = s; }
+  }
+  if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
+  workgroupBarrier();
+  if (mine > 0.0 && bitcast<u32>(mine) == atomicLoad(&contactKey)) { atomicMin(&contactIndex, mineK); }
+  workgroupBarrier();
+  let hit = vec2f(bitcast<f32>(atomicLoad(&contactKey)), f32(atomicLoad(&contactIndex)));
+  workgroupBarrier();
+  return hit;
+}
+// The deepest sample is pushed out along the normal of the box's nearest face; restitution and friction as at a wall.
+fn solveShapeFixed(i: u32, lane: u32) {
+  var b = bodies[i]; var pose = poses[i];
+  let movable = !(b.velocity.w < 0.5 || b.props.z > 0.5);
+  let r = b.posRadius.w; let q = pose.orientation;
+  let inverseInertia = inverseInertiaWorld(pose, r);
+  var x = b.posRadius.xyz; var v = b.velocity.xyz; var w = pose.angular.xyz;
+  for (var k = 0u; k < F.counts.x; k++) {
+    if (!uniformGate(movable && fixedBoxDistance(F.items[k], x) < SHAPE_BOUND * r, lane)) { continue; }
+    let hit = deepestInFixed(lane, i, q, x, r, k);
+    if (hit.x > 0.0) {
+      let arm = sampleOffset(i, q, u32(hit.y), r);
+      let n = fixedBoxNormal(F.items[k], x + arm);
+      x += n * hit.x;
+      w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
+      let normalSpeed = dot(v + cross(w, arm), n);
+      if (normalSpeed < 0.0) {
+        let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
+        let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+        v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+        let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+        let speed = length(slip);
+        if (speed > 1e-6) {
+          let t = slip / speed;
+          let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+          v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+        }
+      }
+    }
+  }
+  b.posRadius = vec4f(x, r); b.velocity = vec4f(v, 1.0);
+  pose.angular = vec4f(w, pose.angular.w);
+  // Every lane has read bodies[i] before lane 0 replaces it.
+  workgroupBarrier();
+  if (movable && lane == 0u) { bodies[i] = b; poses[i] = pose; }
+  storageBarrier();
+}
+
 // Free-slip ghost momentum closes the truncated quadratic transfer at the stationary wall. A pressure face can
 // have nonzero open area with its centre inside the box; it still needs gravity before the pressure projection.
 // Reflection preserves tangential velocity and reverses the normal component; all sums are fixed-point integers.

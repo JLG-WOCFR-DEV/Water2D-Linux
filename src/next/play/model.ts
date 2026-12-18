@@ -4,6 +4,7 @@ import type { LiquidCapability } from '../liquid/api';
 import { runtimeFor } from '../liquid/capabilities';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
+import { AQUARIUM_TABLE_IDS } from '../content/scenes/aquariumTableScene';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { journeyRouteOf } from './journeys';
 
@@ -21,6 +22,34 @@ export function loadExperiences(): readonly ExperienceDef[] {
   const result = validateExperiences(experiencesDocument);
   if (!result.ok) throw new Error(`Invalid experiences content: ${result.detail}`);
   return result.value;
+}
+
+/**
+ * E1b: the overflowing aquarium's bench pilot (aquariumTableScene.ts), at three tray widths. Dev builds only: a bench
+ * opens it by its route; no list, card or journey shows it, and the published build does not know it.
+ */
+const BENCH_EXPERIENCES: readonly ExperienceDef[] = import.meta.env.DEV
+  ? Object.entries(AQUARIUM_TABLE_IDS).map(([band, id]) => ({
+      id,
+      tranche: 'T6',
+      title: { fr: `Aquarium sur la table, pilote (${band})`, en: `Aquarium on the table, pilot (${band})` },
+      summary: {
+        fr: 'Banc E1b : le galet et le débordement.',
+        en: 'E1b bench: the pebble and the overflow.',
+      },
+      scene: id,
+      tools: ['stir', 'time', 'orbit'],
+      requires: ['rewind'],
+      science: null,
+    }))
+  : [];
+
+/** The experience a route names: one of the catalogue, or a bench pilot in a dev build. */
+export function experienceById(id: string): ExperienceDef | undefined {
+  return (
+    loadExperiences().find((definition) => definition.id === id) ??
+    BENCH_EXPERIENCES.find((definition) => definition.id === id)
+  );
 }
 
 export function experienceRuntime(definition: ExperienceDef): 'apic' | null {
@@ -41,7 +70,9 @@ export function experienceScene(definition: ExperienceDef): SceneDoc4 {
   return (sceneId && sceneById(sceneId)) || productBaseScene();
 }
 
-const experienceIds = new Set(loadExperiences().map((definition) => definition.id));
+const experienceIds = new Set(
+  [...loadExperiences(), ...BENCH_EXPERIENCES].map((definition) => definition.id),
+);
 const playExperience = /^#\/play\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 export function routeOf(hash: string): PlayRoute {
@@ -91,7 +122,7 @@ export function pageTitle(hash: string, locale: 'fr' | 'en', workshop: string): 
   }
   const route = routeOf(hash);
   if (route.kind === 'experience') {
-    const definition = loadExperiences().find((item) => item.id === route.id);
+    const definition = experienceById(route.id);
     if (definition) return `${definition.title[locale]} · Water2D`;
   }
   if (hash === '#/styleguide') return locale === 'en' ? 'Components · Water2D' : 'Composants · Water2D';

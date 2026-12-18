@@ -35,6 +35,10 @@ node scripts/realism-bench.mjs --preset=environments --only=A2-impact+3,A0-repos
 
 ## Cas et résultats
 
+> **Correctif du 17 décembre** ([E1b](E1b-pilote.md)) : contre une vitre, le moteur traitait le galet comme un cube de
+> 1,8 rayon. Le galet des cas A2 et A3 finissait près du centre du bac, en (4,5 ; 0,9 cm) au lieu de (5,0 ; 2,0 cm). A3
+> n'était donc pas un coin. Les volumes ci-dessous valent pour ces positions et pour le moteur d'avant la correction.
+
 L'aquarium a une ouverture de 21,6 × 14,4 cm, un bord à 10,82 cm et 9,9 cm d'eau (3 067 mL). La maille fait 7,2 mm.
 Le galet est lâché à 1 s, au repos, à 15 cm de haut. Les volumes sont en mL.
 

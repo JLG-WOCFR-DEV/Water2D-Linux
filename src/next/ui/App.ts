@@ -8,7 +8,7 @@ import {
   experienceRuntime,
   experienceScene,
   experienceState,
-  loadExperiences,
+  experienceById,
   pageTitle,
   routeOf,
 } from '../play/model';
@@ -33,7 +33,7 @@ function PlayExperienceRoute({
   readonly id: string;
   readonly journey?: JourneyRoute | null;
 }) {
-  const definition = useMemo(() => loadExperiences().find((experience) => experience.id === id), [id]);
+  const definition = useMemo(() => experienceById(id), [id]);
   const scene = useMemo(() => (definition ? experienceScene(definition) : null), [definition]);
   const runtime = definition ? experienceRuntime(definition) : null;
   const soon = !definition || experienceState(definition) === 'soon';

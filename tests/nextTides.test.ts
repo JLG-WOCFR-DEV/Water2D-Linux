@@ -74,6 +74,9 @@ describe('P17 tides: the moon under the finger', () => {
 describe('P17 first views', () => {
   it('frames the eight T6 experiences, the pool and Faraday (A1, seen low), and leaves the others to the runtime', () => {
     expect(Object.keys(EXPERIENCE_VIEWS).sort()).toEqual([
+      'aquarium-table', // E1b bench pilots
+      'aquarium-table-etroit',
+      'aquarium-table-moyen',
       'courant-densite',
       'debordement',
       'feuilles-the',

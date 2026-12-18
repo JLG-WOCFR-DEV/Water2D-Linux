@@ -158,6 +158,7 @@ fn solveShapeContacts(lane: u32) {
   // A fixed eight sweeps propagate support from the floor through a stack. The workgroup atomics only pick the extreme sample: no lane-order dependence.
   for (var sweep = 0; sweep < 8; sweep++) {
     for (var i = 0u; i < P.flags.z; i++) { solveShapeWalls(i, lane); }
+    if (USE_FIXED_OBSTACLES) { for (var i = 0u; i < P.flags.z; i++) { solveShapeFixed(i, lane); } }
     for (var i = 0u; i < P.flags.z; i++) { for (var j = i + 1u; j < P.flags.z; j++) { solveShapePair(i, j, lane); } }
   }
 }

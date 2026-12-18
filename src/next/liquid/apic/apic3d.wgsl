@@ -1651,7 +1651,10 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
     if (alive) {
       b.posRadius = vec4f(x, r);
       if(USE_FIXED_OBSTACLES) {
-        let reach=select(r,SHAPE_BOUND*r,shapeOf(i)!=0u);
+        // With shape dynamics the surface meets the boxes in solveShapeFixed; this sweep only keeps the centre from
+        // tunnelling through a thin box (0.35 radius: inside every shape, the baked ones reach no nearer than 0.6
+        // radius from their origin, before any ballast offset).
+        let reach=select(select(r,SHAPE_BOUND*r,shapeOf(i)!=0u),0.35*r,USE_SHAPE_DYNAMICS);
         let contact=fixedContact(bodies[i].posRadius.xyz,x,reach);
         b.posRadius=vec4f(contact.position,r);
         let inward=dot(v,contact.normal); if(inward<0.0) { v-=inward*contact.normal; }
@@ -1666,7 +1669,6 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
   }
   if (USE_SHAPE_DYNAMICS) {
     solveShapeContacts(lane);
-    if(USE_FIXED_OBSTACLES) { if (lane == 0u) { solveFixedBodies(); } }
     return;
   }
   if (lane != 0u) { return; }

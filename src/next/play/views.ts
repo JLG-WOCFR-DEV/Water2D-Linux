@@ -39,6 +39,10 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'fontaine-vasques': { yaw: 0.42, pitch: 0.3, distance: 0.9 },
   // Débordement: three quarters from above, the aquarium and the tray around it on the desk.
   debordement: { yaw: 0.55, pitch: 0.42, distance: 0.82, target: [0, 0.04, 0] },
+  // E1b bench pilots: as `debordement`, the aquarium and its tray, the air above it in view.
+  'aquarium-table': { yaw: 0.55, pitch: 0.38, distance: 0.82, target: [0, 0.06, 0] },
+  'aquarium-table-moyen': { yaw: 0.55, pitch: 0.38, distance: 0.72, target: [0, 0.06, 0] },
+  'aquarium-table-etroit': { yaw: 0.55, pitch: 0.38, distance: 0.64, target: [0, 0.06, 0] },
   // Vases communicants: nearly from the front, both branches and the passage under the partition in view.
   'vases-communicants': { yaw: 0.18, pitch: 0.16, distance: 0.78, target: [0, 0.1, 0] },
   // Jets de Torricelli: from the front, the three jets in profile.

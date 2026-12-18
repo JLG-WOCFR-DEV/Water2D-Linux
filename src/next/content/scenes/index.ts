@@ -31,6 +31,7 @@ import { piscineNuitScene } from './piscineNuitScene';
 import { vasesScene } from './vasesScene';
 import { torricelliScene } from './torricelliScene';
 import { debordementScene } from './debordementScene';
+import { AQUARIUM_TABLE_IDS, aquariumTableScene, type AquariumTableBand } from './aquariumTableScene';
 import canardJetJson from './canard-jet.json';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
@@ -133,6 +134,16 @@ export const T3_SCENES = Object.freeze({
   'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3'),
 });
 
+/** E1b: the bench pilot of the overflowing aquarium at three tray widths (aquariumTableScene.ts); out of the catalogue. */
+export const BENCH_SCENES: Readonly<Record<string, SceneDoc4>> = Object.freeze(
+  Object.fromEntries(
+    Object.entries(AQUARIUM_TABLE_IDS).map(([band, id]) => [
+      id,
+      validatedScene(id, aquariumTableScene(band as AquariumTableBand), 'T6'),
+    ]),
+  ),
+);
+
 /** Authored scene lookup only; the caller owns the fallback for unknown experience scenes. */
 export function sceneById(id: string): SceneDoc4 | undefined {
   if (Object.hasOwn(T1_SCENES, id)) return T1_SCENES[id as GateSceneId];
@@ -140,5 +151,6 @@ export function sceneById(id: string): SceneDoc4 | undefined {
   if (Object.hasOwn(T3_SCENES, id)) return T3_SCENES[id as keyof typeof T3_SCENES];
   if (Object.hasOwn(T4_SCENES, id)) return T4_SCENES[id as keyof typeof T4_SCENES];
   if (Object.hasOwn(T5_SCENES, id)) return T5_SCENES[id as keyof typeof T5_SCENES];
-  return Object.hasOwn(T6_SCENES, id) ? T6_SCENES[id as keyof typeof T6_SCENES] : undefined;
+  if (Object.hasOwn(T6_SCENES, id)) return T6_SCENES[id as keyof typeof T6_SCENES];
+  return Object.hasOwn(BENCH_SCENES, id) ? BENCH_SCENES[id] : undefined;
 }
