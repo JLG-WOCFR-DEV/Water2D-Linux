@@ -166,11 +166,68 @@ Une cellule prend 16 octets.
 Le retour arrière du pilote prend aujourd'hui 8,5 Mio par point, 22 points, soit 188 Mio sur les 256 autorisés. Les
 trois tables y entrent. Un point de reprise gardé au lâcher (lot 5) coûterait 8,5 Mio de plus : il entre aussi.
 
+## Défaut 1 · Corrigé dans le moteur (20 décembre)
+
+GTX 1070, mêmes conditions que le lot 0. Non mesuré sur le M4. Les chiffres du lot 0 ci-dessus sont ceux d'avant.
+
+**Cause.** Le calcul de la surface libre prenait le verre pour de l'air. Les mailles collées aux vitres se croyaient donc
+à la surface à toutes les profondeurs. La correction de densité n'en retirait que l'excès, jamais le manque. Après un
+choc, les deux mailles le long du verre ne tenaient que 75 % de leur eau, et le reste montait jusqu'au bord.
+
+**Trois changements** (`apic3d.wgsl`), pour les scènes à boîtes fixes seulement :
+
+1. `levelSet` marque l'intérieur des boîtes comme solide.
+2. À plus de deux mailles sous la surface, l'eau contre une boîte est corrigée dans les deux sens. Sa densité est
+   comptée sur 27 mailles, rapportée à leur volume ouvert (`densityBesideFixed`).
+3. Au-delà de deux fois la densité de repos, chaque particule fait un petit pas qui lui est propre (`crowdDirection`).
+   Sans cela, des particules pressées sur une arête finissent au même point, et la grille les déplace ensuite toutes
+   ensemble : 190 en un point de la fontaine à vasques avec les deux premiers changements seuls (près de 9 mL). Avant
+   eux, une maille de cette scène en tenait déjà 120.
+
+Le bocal rond garde sa règle : avec la nouvelle, son eau au repos ne se calmait plus.
+
+| Pilote | Avant | Après |
+| --- | --- | --- |
+| Dehors à +1 / +3 / +8 s | 158 / 170 / 191 mL | 145 / 153 / 159 mL |
+| Dehors à +29 s | 229 mL, coule encore | 162 mL |
+| Densité des deux mailles contre la vitre, à +29 s | 0,73 / 0,78 | 0,99 / 1,00 |
+| Coin droit / gauche, +3 s | 186 / 187 mL | 173 / 171 mL |
+| Descente lente | 33 mL | 21 mL |
+| Impulsion forte | 10 mL | 5,5 mL |
+| À cheval sur la vitre | 97 mL | 77 mL |
+| Repos 60 s | 0 | 0 |
+
+Trois passages de l'impact restent identiques au bit près. Aucune particule ne traverse le verre. Nouvelles empreintes :
+initial `434a3639`, 4 s `a7104be5`, 9 s `66fd3dac`.
+
+**Autres scènes**, sans mode calme sauf mention. « Serrées » : total des particules dans les mailles qui en tiennent plus
+de 30 (cinq mailles au plus par relevé), en moyenne sur les relevés.
+
+| Scène | Avant | Après |
+| --- | --- | --- |
+| Vases, hauteur moyenne de l'eau à 25 s (54 mm attendus) | 57,2 mm | 54,4 mm |
+| Vases, avec le mode calme, 32 s | 55,8 mm | 54,2 mm |
+| Vases en Haute, dernier relevé | 54,9 mm | 53,8 mm |
+| Aquarium qui déborde, serrées | 41 | 4 |
+| Jets de Torricelli, serrées | 38 | 2 |
+| Fontaine à vasques, serrées (plus grosse maille, médiane) | 279 (121) | 164 (99) |
+| Plage, île à 25 s | | Agitation comparable, niveau à 1 mm près |
+| Bocal, Colladon, Fontaines croisées | | Mêmes bits |
+
+Le temps par pas reste comparable, en Standard comme en Haute.
+
+**Ce qui reste.**
+
+- La descente lente perd encore 21 mL alors que le bac a la place. Non expliqué.
+- Dans la fontaine, deux angles au fond de la vasque basse retiennent encore 50 à 110 particules : l'eau y pousse plus
+  fort que l'écartement.
+- Un amas de 125 particules a été vu une fois dans les Jets, avec le mode calme, à 32 s. Non suivi au-delà.
+- La couche au ras du fond reste à 0,82–0,90 de sa densité après un choc.
+
 ## Suite
 
-**Décision à prendre avant le lot 3** : corriger le défaut 1 dans le moteur. Le lot 2 (observer sans rien retirer) peut
-commencer sans attendre.
+Le défaut 1 ne bloque plus le lot 3. Le lot 2 (observer sans rien retirer) vient ensuite, et devra isoler le défaut 2.
 
 **Prochain essai rouge, lot 2** : classer un segment qui passe au-dessus du rebord du plateau (`trayExit`) sans le
 confondre avec la proximité d'une limite (`nearSide`), avec une seule destination par (pas, sous-pas, particule) et les
-bits du témoin inchangés (`72faafb6` à 4 s, `d3523e26` à 9 s).
+bits du témoin inchangés (`a7104be5` à 4 s, `66fd3dac` à 9 s).

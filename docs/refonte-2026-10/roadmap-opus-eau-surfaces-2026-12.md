@@ -4,7 +4,7 @@ Plan d’exécution du 20 décembre 2026 · Water2D · E1b, E2, E3 et prolongeme
 
 **Résultat à montrer.** Au premier geste, une vague passe le bord. Une partie retombe dans le bac, une partie s’étale sur le bois, quelques gouttes restent sur la vitre. Lorsque la vague a disparu, un filet rejoint la flaque. On peut reprendre le même galet, retrouver jusqu’à la dernière goutte l’état d’avant le geste et recommencer ailleurs. Toute l’eau visible a une origine vérifiable.
 
-**État au 20 décembre.** Lots 0 et 1 faits ([journal](journal/opus-eau-surfaces.md)). Les marges de 5 et 2,3 mm fuient seules et sont écartées. La correction de densité du solveur pousse l'eau par-dessus le bord : à corriger avant le lot 3. Prochain : lot 2.
+**État au 20 décembre.** Lots 0 et 1 faits ([journal](journal/opus-eau-surfaces.md)). Les marges de 5 et 2,3 mm fuient seules et sont écartées. Le solveur prenait le verre pour de l'air et poussait l'eau par-dessus le bord : corrigé (après l'impact, 162 mL dehors à +29 s au lieu de 229). Prochain : lot 2.
 
 **Première mission à donner à Opus**
 

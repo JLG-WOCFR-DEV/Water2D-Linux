@@ -133,7 +133,7 @@ describe('O3: a large heavy object raises the water by its volume', () => {
     const ls = wgsl.slice(wgsl.indexOf('fn levelSet'), wgsl.indexOf('fn crossingDistance'));
     const shift = wgsl.slice(wgsl.indexOf('fn applyShift'), wgsl.indexOf('fn diagnoseDivergence'));
     expect(ls).toContain('let insideBody = body.x >= 0.0 && body.y < 0.0;');
-    expect(ls).toContain('cellType[id.x] = select(0u, 3u, insideBody);');
+    expect(ls).toContain('cellType[id.x] = select(0u, 3u, insideBody || insideFixed);');
     expect(wgsl).toContain('if (!insideCells(nb) || cellType[cellIndex(nb)] == 3u) { continue; }');
     expect(shift).toContain('let distance = bodyDistance(i, shifted);');
     expect(shift).toContain('if (count > P.sim.z)');

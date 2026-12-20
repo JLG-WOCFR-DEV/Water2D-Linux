@@ -72,10 +72,31 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     }
   });
 
+  it('reads the glass as solid and separates particles pressed into one point, leaving the round bowl alone', () => {
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    const between = (from: string, to: string) =>
+      solver.slice(solver.indexOf(from), solver.indexOf(to, solver.indexOf(from)));
+    // Marked while the level set is built, before redistancing, so no false free surface runs down the panes.
+    expect(between('fn levelSet', 'fn crossingDistance')).toContain(
+      'let insideFixed = USE_FIXED_OBSTACLES && !FIXED_CAVITY && textureLoad(fixedCuts, cellOf(id.x), 0).w <= 1e-6;',
+    );
+    expect(sim).toContain("|| entry === 'levelSet'");
+    // Deep water beside the glass is corrected both ways.
+    expect(between('fn cellDensity', '@compute')).toContain(
+      'if (cellPhi(c) < -2.0) { return CellDensity(densityBesideFixed(c), true, true); }',
+    );
+    const shift = between('fn applyShift', 'fn diagnoseDivergence');
+    expect(shift).toContain('if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {');
+    expect(shift.indexOf('crowdDirection(id.x)')).toBeLessThan(shift.indexOf('fixedContact('));
+  });
+
   it('corrects excess density on all fixed-box scenes via exact open cell volume and reserves short substeps for enclosed/pinching geometries', () => {
     const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
     const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
-    expect(solver).toContain('let openVol = textureLoad(fixedCuts, c, 0).w * boxInside.x * boxInside.y * boxInside.z;');
+    expect(solver).toContain(
+      'let openVol = textureLoad(fixedCuts, c, 0).w * boxInside.x * boxInside.y * boxInside.z;',
+    );
     expect(solver).toContain('let restFixed = max(P.sim.z * openVol, 2.0);');
     expect(sim).toContain('CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null),');
     expect(sim).toContain("entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs'");

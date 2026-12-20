@@ -1579,7 +1579,7 @@ export class ApicSim3d {
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
-          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs' || entry === 'densityResidualRhs' || entry === 'classifySurface'
+          ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs' || entry === 'densityResidualRhs' || entry === 'classifySurface' || entry === 'levelSet'
             ? { 42: (this.fixedTexture ?? this.shapeField).createView() }
             : {}),
           ...(entry === 'g2p'

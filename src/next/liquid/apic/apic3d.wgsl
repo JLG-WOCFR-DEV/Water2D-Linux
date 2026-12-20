@@ -657,7 +657,11 @@ fn levelSet(@builtin(global_invocation_id) id: vec3u) {
   var body = vec2f(-1.0, 1e9);
   if (P.flags.z > 0u) { body = nearestBody(centre); }
   let insideBody = body.x >= 0.0 && body.y < 0.0;
-  cellType[id.x] = select(0u, 3u, insideBody);
+  // A fixed box is solid here too: read as air, it put a false free surface along every pane down to the floor (phi = -1
+  // in the cells against the glass at any depth), and the density correction never took those cells for deep water. The
+  // round bowl keeps its own rule, tuned with its wall read as air: marked solid, its resting water never settles.
+  let insideFixed = USE_FIXED_OBSTACLES && !FIXED_CAVITY && textureLoad(fixedCuts, cellOf(id.x), 0).w <= 1e-6;
+  cellType[id.x] = select(0u, 3u, insideBody || insideFixed);
   let w = dec(atomicLoad(&phiSum[id.x * 4u]));
   var value = PHI_FAR;
   if (w > 1e-4) {
@@ -954,6 +958,28 @@ fn openKernelWeight(c: vec3i, bodies: bool, surface: bool) -> f32 {
   }}
   return open;
 }
+// Volume of cell n that water can fill: outside the fixed boxes, inside the tank, outside the bodies (cells³).
+fn openCellVolume(n: vec3i) -> f32 {
+  if (!insideCells(n)) { return 0.0; }
+  let inside = max(min(vec3f(n) + 1.0, P.hi.xyz) - max(vec3f(n), P.lo.xyz), vec3f(0.0));
+  return textureLoad(fixedCuts, n, 0).w * inside.x * inside.y * inside.z * (1.0 - bodyFillAt(vec3f(n) + 0.5));
+}
+// Density beside a fixed box, over rest, less 1: the particles of the 27 cells around c, weighted 1-2-1 along each axis,
+// against what the same weights hold at rest in the open part of those cells. No ghost and no face kernel: exact at
+// the corners and on the slivers, and quiet enough (one particle of cell c is 1.6 %) to be read in both signs.
+fn densityBesideFixed(c: vec3i) -> f32 {
+  var held = 0.0;
+  var rest = 0.0;
+  for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
+    let n = c + vec3i(i, j, k);
+    let open = openCellVolume(n);
+    if (open <= 0.0) { continue; }
+    let w = f32((2 - abs(i)) * (2 - abs(j)) * (2 - abs(k)));
+    held += w * f32(atomicLoad(&cellCount[cellIndex(n)]));
+    rest += w * P.sim.z * open;
+  }}}
+  return held / max(rest, P.sim.z) - 1.0;
+}
 struct CellDensity { error: f32, bulk: bool, valid: bool }
 // Density error of fluid cell `index` (rho/rho0 - 1 from the six face kernels) and whether it is bulk; not valid where
 // the correction leaves the cell alone (air, solid, narrow-band core, beside a fixed box when it is not corrected).
@@ -993,6 +1019,10 @@ fn cellDensity(index: u32) -> CellDensity {
       let boxInside = max(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.0));
       let openVol = textureLoad(fixedCuts, c, 0).w * boxInside.x * boxInside.y * boxInside.z;
       if (openVol < 0.05) { return CellDensity(0.0, false, false); }
+      // Under two cells of water, both signs. With the excess alone, each stir pushed water away from the panes and
+      // nothing brought it back: after a pebble's drop in the table aquarium the two cells along the glass held 0.75 of
+      // their water, the level stood 6 mm above its volume and kept seeping over the rim.
+      if (cellPhi(c) < -2.0) { return CellDensity(densityBesideFixed(c), true, true); }
       let count = f32(atomicLoad(&cellCount[index]));
       let restFixed = max(P.sim.z * openVol, 2.0);
       return CellDensity(max((count - 2.0) / restFixed - 1.0, 0.0), false, true);
@@ -1129,6 +1159,12 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
   }
   faceShift[id.x] = vec4f(shift, 0.0);
 }
+const CROWD_STEP = 0.5; // cells per quantum, at 12 times the rest density and above
+// A direction of its own for each particle (R3 low-discrepancy sequence), in the unit cube.
+fn crowdDirection(index: u32) -> vec3f {
+  let h = vec3u(index) * vec3u(3518319155u, 2882110345u, 2360945575u);
+  return vec3f(h >> vec3u(8u)) / 8388608.0 - 1.0;
+}
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
@@ -1144,6 +1180,16 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
       if (!insideFace(n)) { continue; }
       let w = select(1.0 - f, f, vec3<bool>(o == vec3i(1)));
       delta[a] += w.x * w.y * w.z * faceShift[faceIndex(n)][a];
+    }
+  }
+  // Particles pressed together on an edge of a fixed box end up at the same point with the same velocity, and the grid
+  // then moves them as one for ever (190 of them, 9 mL of water, in one point of the tiered fountain). Past twice the
+  // rest density each takes its own small step, always the same way, until the correction above can tell them apart.
+  if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {
+    let c = vec3i(floor(p.pos.xyz));
+    if (insideCells(c)) {
+      let crowd = f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z - 2.0;
+      if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * crowdDirection(id.x); }
     }
   }
   var shifted = p.pos.xyz + delta;
