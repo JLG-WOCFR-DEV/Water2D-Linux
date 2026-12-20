@@ -35,6 +35,12 @@
 //                held 20 cm up from the start and let go at 1 s (`releaseBody`), with --flux on; `flux.limits` counts particle-quanta within 1.5 cells of the domain's top and of its
 //                walls above the tray (artificial limits), `limitsMost` the most in one quantum, `limitsLast` at the
 //                end; `flux.peakMetres` the highest particle.
+//   --preset=witness  lot 0 (roadmap-opus-eau-surfaces-2026-12.md): the wide pilot as the reference of the puddle's lots:
+//                rest, the pebble's drop read at +1, +3 and +8 s of one run (`samples`), corners, an impulse that falls
+//                back, a slow descent, a drop astride the rim, and two thinner margins filled by a tap. Each row also
+//                gets `initial` (the state before the first quantum), `margin` under the rim, `events` (ticks of the
+//                release, first contact, first exit, first water on the tray) and, with several runs, `divergence`: the
+//                first quantum where a run's water or body differs from the first run's (null: the same bits).
 //   --flux       E1b: every quantum, the water that crosses the sides of the glass container, by side, out and in, and
 //                below the rim (a leak). One particle snapshot a quantum: slow. Cases can ask for it (`flux: true`).
 // Compare counts, never positions: atomicAdd fills the splash ring in a different order on every run.
@@ -178,9 +184,68 @@ const pilot = () =>
         : []),
     ];
   });
+/**
+ * Lot 0: the witness of the puddle's lots, on the wide pilot only. The thinner margins keep the glass, the cell and the
+ * particles of the pilot: a tap adds the missing water (30.96 mL per millimetre over the fluid's 21.56 x 14.36 cm),
+ * then the water rests before the gesture. `margin` gives the margin really obtained.
+ */
+const FILL_LPS = 0.05,
+  FILLED_DROP = 10;
+const fill = (litres) => [
+  [
+    0,
+    call('pour', { materialId: 'eau', positionMetres: [-0.05, 0.12, -0.03], rateLitresPerSecond: FILL_LPS }),
+  ],
+  [litres / FILL_LPS, { kind: 'stopTaps' }],
+];
+/** The held pebble taken down to 4 cm (2 cm/s: the water has time to give way), then let go. */
+const SLOW_SECONDS = 8;
+const lowered = (from) => [
+  [from, { ...tow(0, [0.05, 0.02], [0.05, 0.02], SLOW_SECONDS), toY: 0.04 }],
+  [from + SLOW_SECONDS + 0.1, letGo],
+];
+const witness = () => {
+  const tank = (name, at, actions, options = {}) => ({
+    name: `W-${name}`,
+    route: 'aquarium-table',
+    at,
+    actions,
+    views: AQUARIUM_VIEWS,
+    flux: true,
+    ...options,
+  });
+  const placed = (x, z) => [
+    [0, holdAt(x, z)],
+    [DROP, letGo],
+  ];
+  return [
+    tank('repos', 60, [], { flux: false, samples: [1, 20] }),
+    tank('impact', DROP + 8, [[DROP, letGo]], { samples: [DROP, DROP + 1, DROP + 3] }),
+    tank('coin-droit', DROP + 3, placed(0.058, 0.022)),
+    tank('coin-gauche', DROP + 3, placed(-0.058, 0.022)),
+    tank('impulsion', DROP + 3, [[DROP, impulse([0, 0.085, 0], 0.035, [0, 1.2, 0])]]),
+    tank('lent', DROP + SLOW_SECONDS + 4, lowered(DROP), { samples: [DROP] }),
+    // Astride the right pane: the pebble's axis over the glass.
+    tank('bord', DROP + 3, placed(0.115, 0.02)),
+    ...[
+      ['marge5', 0.1375],
+      ['marge2', 0.221],
+    ].flatMap(([margin, litres]) => [
+      tank(`${margin}-impact`, FILLED_DROP + 3, [...fill(litres), [FILLED_DROP, letGo]], {
+        samples: [FILLED_DROP],
+        fluxFrom: FILLED_DROP - 0.5,
+      }),
+      tank(`${margin}-lent`, FILLED_DROP + SLOW_SECONDS + 4, [...fill(litres), ...lowered(FILLED_DROP)], {
+        samples: [FILLED_DROP],
+        fluxFrom: FILLED_DROP - 0.5,
+      }),
+    ]),
+  ];
+};
 const PRESETS = {
   environments: environments(),
   pilot: pilot(),
+  witness: witness(),
   reference: [
     { name: 'calme-60', route: 'calme', at: 60 },
     {
@@ -222,6 +287,10 @@ const allCases = args.preset
 const cases = args.only ? allCases.filter((c) => args.only.split(',').includes(c.name)) : allCases;
 if (cases.some((c) => c.actions?.length || c.views)) exact = true; // gestures land on their exact tick
 // --modes=name:{json},name:{json} (the json may hold commas: split on ",name:{" boundaries)
+if (!cases.length) {
+  console.error('No case matches');
+  process.exit(2);
+}
 const modes = [...(args.modes ?? 'base:{}').matchAll(/(\w+):(\{[^}]*\})/g)].map((m) => ({
   name: m[1],
   switches: JSON.parse(m[2]),
@@ -363,7 +432,7 @@ async function measure() {
  * starts the tally of the water that crosses its sides (see `crossings`). The footprint is the walls' outer bounding box,
  * the opening lies between their inner faces, the rim is their top.
  */
-function installGlass({ flux }) {
+function installGlass({ flux, fluxFrom = 0 }) {
   const { runtime } = globalThis.__water2dDev;
   const scene = runtime.options.scene;
   const ids = new Set(scene.world.glassColliderIds ?? []);
@@ -408,6 +477,11 @@ function installGlass({ flux }) {
           peakMetres: 0,
           previous: null,
           quanta: 0,
+          fromTick: Math.round(fluxFrom / runtime.sim.quantumSeconds), // the tally starts there (a fill before it)
+          trace: [],
+          released: null,
+          fall: null,
+          events: { release: null, contact: null, exit: null, table: null },
         }
       : null,
   };
@@ -425,11 +499,27 @@ function installGlass({ flux }) {
 async function crossings() {
   const glass = globalThis.__benchGlass,
     f = glass?.flux;
-  if (!f) return;
+  if (!f || globalThis.__water2dDev.runtime.sim.completedTicks < f.fromTick) return;
   const { runtime } = globalThis.__water2dDev;
   const sim = runtime.sim,
     { originMetres: o, dxMetres: dx } = sim.layout;
-  const now = new Float32Array((await sim.snapshot()).particles);
+  const state = await sim.snapshot();
+  const now = new Float32Array(state.particles);
+  // The run's trace: one hash of the whole particle and body records per quantum, and the first body's height and fall.
+  const body = new Float32Array(state.bodies);
+  f.trace.push([sim.completedTicks, globalThis.__benchHash(state.particles, state.bodies)]);
+  const fall = body[5] * dx;
+  // First contact: the released body's fall departs from free fall by more than 2 % of one quantum's gain.
+  if (f.released !== null && f.events.contact === null && f.fall !== null) {
+    const gain = 9.81 * sim.quantumSeconds;
+    if (sim.completedTicks > f.released + 1 && Math.abs(fall - f.fall + gain) > 0.02 * gain)
+      Object.assign(f.events, {
+        contact: sim.completedTicks,
+        contactY: o[1] + body[1] * dx,
+        contactSpeed: f.fall,
+      });
+  }
+  f.fall = fall;
   const prev = f.previous;
   f.previous = now;
   f.quanta++;
@@ -444,6 +534,12 @@ async function crossings() {
       y = o[1] + now[i * 20 + 1] * dx,
       z = o[2] + now[i * 20 + 2] * dx;
     if (y > f.peakMetres) f.peakMetres = y;
+    if (
+      f.events.table === null &&
+      y < glass.floor + 2 * dx &&
+      (x < glass.lo[0] || x > glass.hi[0] || z < glass.lo[2] || z > glass.hi[2])
+    )
+      f.events.table = sim.completedTicks;
     if (y > d.max[1] - near) top++;
     else if (
       y > trayTop &&
@@ -470,11 +566,11 @@ async function crossings() {
   const count = Math.min(prev.length, now.length) / 20;
   for (let i = 0; i < count; i++) {
     if (!(prev[i * 20 + 3] >= 0) || !(now[i * 20 + 3] >= 0)) continue; // emitted or retired during the quantum
+    const wasIn = inside(o[0] + prev[i * 20] * dx, o[2] + prev[i * 20 + 2] * dx),
+      isIn = inside(o[0] + now[i * 20] * dx, o[2] + now[i * 20 + 2] * dx);
+    if (wasIn === isIn) continue;
     const a = [0, 1, 2].map((k) => o[k] + prev[i * 20 + k] * dx),
       b = [0, 1, 2].map((k) => o[k] + now[i * 20 + k] * dx);
-    const wasIn = inside(a[0], a[2]),
-      isIn = inside(b[0], b[2]);
-    if (wasIn === isIn) continue;
     let best = null;
     for (const [side, k, plane] of planes) {
       const d = b[k] - a[k];
@@ -488,6 +584,7 @@ async function crossings() {
     }
     if (!best) continue; // cut a corner without meeting a side within the footprint: left uncounted
     (isIn ? f.in : f.out)[best.side]++;
+    if (!isIn) f.events.exit ??= sim.completedTicks;
     if (a[1] + (b[1] - a[1]) * best.t < glass.rim) f.underRim++;
     if (a[1] < glass.rim && b[1] < glass.rim) f.throughWall++;
   }
@@ -505,7 +602,8 @@ async function spill() {
   const sim = globalThis.__water2dDev.runtime.sim;
   const { lo, hi, inner, rim, floor } = glass;
   const { originMetres: o, dxMetres: dx } = sim.layout;
-  const p = new Float32Array((await sim.snapshot()).particles);
+  const state = await sim.snapshot();
+  const p = new Float32Array(state.particles);
   const n = { interieur: 0, surplomb: 0, paroi: 0, exterieur: 0, table: 0 };
   // Outside water by the side of the container it lies beyond (the farthest beyond, in metres): which face it left by.
   const faces = { 'x-': 0, 'x+': 0, 'z-': 0, 'z+': 0 };
@@ -533,8 +631,29 @@ async function spill() {
     for (let k = 0; k < 3; k++) hash = Math.imul(hash ^ bits[i * 20 + k], 0x01000193) >>> 0;
   }
   const litres = (count) => Math.round(count * (dx ** 3 / 8) * 1e3 * 1e4) / 1e4;
+  // The water's level two cells or more from the panes: per column of one cell, its height as a volume (dx/8 per
+  // particle) and its highest particle; the medians over the columns, and the margin left under the rim.
+  const columns = new Map();
+  for (let i = 0; i < sim.count; i++) {
+    if (!(p[i * 20 + 3] >= 0)) continue;
+    const x = o[0] + p[i * 20] * dx,
+      y = o[1] + p[i * 20 + 1] * dx,
+      z = o[2] + p[i * 20 + 2] * dx;
+    if (x < inner.lo[0] + 2 * dx || x > inner.hi[0] - 2 * dx) continue;
+    if (z < inner.lo[2] + 2 * dx || z > inner.hi[2] - 2 * dx) continue;
+    const key = Math.floor(p[i * 20]) * 4096 + Math.floor(p[i * 20 + 2]);
+    const column = columns.get(key) ?? [0, 0];
+    columns.set(key, [column[0] + 1, Math.max(column[1], y)]);
+  }
+  const middle = (values) => values.sort((a, b) => a - b)[values.length >> 1] ?? 0;
+  const mm = (metres) => Math.round(metres * 1e5) / 100;
+  const level = floor + (middle([...columns.values()].map((c) => c[0])) * dx) / 8,
+    top = middle([...columns.values()].map((c) => c[1]));
   return {
     particles: n,
+    total: n.interieur + n.surplomb + n.paroi + n.exterieur,
+    levelMm: { volume: mm(level), top: mm(top), margin: mm(rim - level), marginTop: mm(rim - top) },
+    state: globalThis.__benchHash(state.particles, state.bodies),
     faces,
     litres: Object.fromEntries(Object.entries(n).map(([k, v]) => [k, litres(v)])),
     opening: { lo: inner.lo, hi: inner.hi, rim },
@@ -552,6 +671,7 @@ async function spill() {
             limitsLast: glass.flux.limitsLast ?? null,
             peakMetres: Math.round(glass.flux.peakMetres * 1e4) / 1e4,
             quanta: glass.flux.quanta,
+            events: { ...glass.flux.events },
             outLitres: litres(Object.values(glass.flux.out).reduce((x, y) => x + y, 0)),
             inLitres: litres(Object.values(glass.flux.in).reduce((x, y) => x + y, 0)),
           },
@@ -562,6 +682,16 @@ async function spill() {
       centre: b.centerMetres.map((v) => Math.round(v * 1e4) / 1e4),
     })),
   };
+}
+
+/** In the page: one hash (FNV-1a over 32-bit words) of whole records, positions, velocities, affine terms and bodies. */
+function hashWords(...buffers) {
+  let hash = 0x811c9dc5;
+  for (const buffer of buffers) {
+    const words = new Uint32Array(buffer);
+    for (let i = 0; i < words.length; i++) hash = Math.imul(hash ^ words[i], 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 /**
@@ -609,6 +739,10 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity,
             peakMetres: 0,
             previous: null,
             quanta: 0,
+            trace: [],
+            released: null,
+            fall: null,
+            events: { release: null, contact: null, exit: null, table: null },
           });
         }
       } else if (action.kind === 'hold') {
@@ -616,8 +750,11 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity,
         for (let i = 0; i < action.frames; i++) runtime.benchFrame(0);
         await renderer.device.queue.onSubmittedWorkDone();
       } else if (action.kind === 'command') result = runtime.command(action.command);
-      else if (action.kind === 'call') result = runtime[action.method](...action.params);
-      else if (action.kind === 'body') result = await sim.updateBody(action.slot, action.change);
+      else if (action.kind === 'call') {
+        result = runtime[action.method](...action.params);
+        const f = globalThis.__benchGlass?.flux;
+        if (f && action.method === 'releaseBody') f.released = f.events.release = tick;
+      } else if (action.kind === 'body') result = await sim.updateBody(action.slot, action.change);
       else if (action.kind === 'stopTaps')
         for (const { id } of [...sim.materials.clock.emitters]) {
           result = runtime.stopPour(id);
@@ -629,6 +766,7 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity,
         state.tows.push({
           ...action,
           y: body.centerMetres[1],
+          toY: action.toY ?? body.centerMetres[1],
           start: tick,
           ticks: Math.round(action.seconds / quantum),
         });
@@ -641,7 +779,13 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity,
       const k = (tick - t.start) / t.ticks;
       if (k > 1) continue;
       const point =
-        k === 1 ? null : [t.from[0] + (t.to[0] - t.from[0]) * k, t.y, t.from[1] + (t.to[1] - t.from[1]) * k];
+        k === 1 && t.toY === t.y
+          ? null
+          : [
+              t.from[0] + (t.to[0] - t.from[0]) * k,
+              t.y + (t.toY - t.y) * k,
+              t.from[1] + (t.to[1] - t.from[1]) * k,
+            ];
       const moved = await sim.updateBody(t.slot, { grabMetres: point });
       if (!moved.ok) throw new Error(`tow: ${moved.detail}`);
     }
@@ -834,7 +978,8 @@ const browser = await chromium.launch({
     '--use-angle=vulkan',
   ],
 });
-const results = [];
+const results = [],
+  traces = new Map(); // per case and mode, the first run's trace
 /** Numeric leaves of a row, flattened (`whitewater.bubble`, `flicker.table`…), for the medians. */
 const numbers = (row, prefix = '', out = {}) => {
   for (const [key, value] of Object.entries(row)) {
@@ -877,7 +1022,16 @@ const summarise = () => {
   });
 };
 try {
-  for (const { name, route, at, actions = [], views = null, flux: caseFlux = false } of cases)
+  for (const {
+    name,
+    route,
+    at,
+    actions = [],
+    views = null,
+    flux: caseFlux = false,
+    fluxFrom = 0,
+    samples = null,
+  } of cases)
     for (const mode of modes)
       for (let run = 0; run < repeat; run++) {
         const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
@@ -936,12 +1090,13 @@ try {
           });
         const sim = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().simSeconds);
         const frameIndex = () => page.evaluate(() => globalThis.__water2dDev.renderer.frameIndex ?? null);
-        let profile, frames0, frames1;
+        let profile, frames0, frames1, sampled;
         if (exact) {
           // Every frame drawn by the bench, one quantum each: the same frames on every run.
           const quantum = await page.evaluate(() => globalThis.__water2dDev.runtime.sim.quantumSeconds);
           await page.evaluate(`globalThis.__benchCrossings = ${crossings}`);
-          await page.evaluate(installGlass, { flux: flux || caseFlux });
+          await page.evaluate(`globalThis.__benchHash = ${hashWords}`);
+          await page.evaluate(installGlass, { flux: flux || caseFlux, fluxFrom });
           const orbitFromTick = orbit ? Math.max(0, Math.round((at - 0.5) / quantum)) : Infinity;
           const to = (seconds, finish = false) =>
             page.evaluate(advance, {
@@ -951,6 +1106,13 @@ try {
               orbitFromTick,
               finish,
             });
+          if (samples) {
+            sampled = { initial: await page.evaluate(spill) };
+            for (const seconds of samples) {
+              await to(seconds);
+              sampled[`t${seconds}`] = await page.evaluate(spill);
+            }
+          }
           await to(at - 1.75);
           await page.evaluate(() => globalThis.__water2dDev.runtime.takeGpuProfile());
           frames0 = await frameIndex();
@@ -1036,6 +1198,18 @@ try {
             });
           }
         }
+        // Against the case's first run: the first quantum whose water or body differs.
+        const trace = exact ? await page.evaluate(() => globalThis.__benchGlass?.flux?.trace ?? null) : null;
+        let divergence;
+        if (trace?.length && repeat > 1) {
+          const key = `${name}|${mode.name}`;
+          const first = traces.get(key);
+          if (!first) traces.set(key, trace);
+          else {
+            const at = trace.findIndex(([tick, hash], i) => first[i]?.[0] !== tick || first[i][1] !== hash);
+            divergence = at >= 0 ? trace[at][0] : trace.length === first.length ? null : trace.at(-1)[0];
+          }
+        }
         const render = (profile?.kernels ?? []).filter((k) => k.label.startsWith('render'));
         const renderMs = render.reduce((sum, k) => sum + k.ms, 0);
         // The solver's share of the same window (every kernel that is not the renderer's), per frame; in --exact one
@@ -1056,6 +1230,8 @@ try {
           ...(flicker ? { flicker } : {}),
           ...(ghost ? { ghost } : {}),
           ...(water ? { spill: water } : {}),
+          ...(sampled ? { samples: sampled } : {}),
+          ...(divergence !== undefined ? { divergence } : {}),
           renderMsTotal: Math.round(renderMs * 100) / 100,
           renderMsPerFrame: frames ? Math.round((renderMs / frames) * 100) / 100 : null,
           solverMsPerFrame: frames ? Math.round((solverMs / frames) * 100) / 100 : null,
