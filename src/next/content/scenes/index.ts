@@ -135,13 +135,16 @@ export const T3_SCENES = Object.freeze({
 });
 
 /** E1b: the bench pilot of the overflowing aquarium at three tray widths (aquariumTableScene.ts); out of the catalogue. */
+// Development builds only: the published bundle carries neither the pilot's scene nor its route.
 export const BENCH_SCENES: Readonly<Record<string, SceneDoc4>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(AQUARIUM_TABLE_IDS).map(([band, id]) => [
-      id,
-      validatedScene(id, aquariumTableScene(band as AquariumTableBand), 'T6'),
-    ]),
-  ),
+  import.meta.env.DEV
+    ? Object.fromEntries(
+        Object.entries(AQUARIUM_TABLE_IDS).map(([band, id]) => [
+          id,
+          validatedScene(id, aquariumTableScene(band as AquariumTableBand), 'T6'),
+        ]),
+      )
+    : {},
 );
 
 /** Authored scene lookup only; the caller owns the fallback for unknown experience scenes. */

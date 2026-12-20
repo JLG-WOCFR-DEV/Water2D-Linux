@@ -276,6 +276,7 @@ type BodyMutation = {
 type PhysicsCommand =
   | BodyMutation
   | { kind: 'grab'; slot: number; target: Vec3 }
+  | { kind: 'release'; slot: number }
   | { kind: 'impulse'; center: Vec3; radius: number; delta: Vec3 }
   | { kind: 'gravity'; value: Vec3 }
   | { kind: 'fields'; value: readonly GravityField[] }
@@ -895,6 +896,8 @@ export class ApicSim3d {
     scene: SceneDoc4,
     tier: ApicTier = DEFAULT_TIER,
     shapes: BakedBodies | null = null,
+    /** E1b: scene bodies that start held at their place (a hand above the water), until a recorded release. */
+    heldBodyIds: ReadonlySet<string> = new Set(),
   ): Promise<Result<ApicSim3d>> {
     let layout = apicLayout(scene, tier);
     if (!layout.ok) return layout;
@@ -1007,17 +1010,20 @@ export class ApicSim3d {
       const r = body.shape.radiusMetres,
         density = body.massKg / ((4 / 3) * Math.PI * r ** 3);
       const material = scene.pbrMaterials.find((item) => item.id === body.pbrMaterialId);
-      const added = sim.addBody({
-        centerMetres: body.transform.position,
-        radiusMetres: r,
-        densityKgPerM3: density,
-        colourLinear: material
-          ? [material.baseColorLinear[0], material.baseColorLinear[1], material.baseColorLinear[2]]
-          : [0.6, 0.45, 0.3],
-        velocityMPerSecond: body.velocityMPerSecond,
-        visual: visualForMaterial(body.pbrMaterialId),
-        ...(body.pbrMaterialId ? { materialId: body.pbrMaterialId } : {}),
-      });
+      const added = sim.addBody(
+        {
+          centerMetres: body.transform.position,
+          radiusMetres: r,
+          densityKgPerM3: density,
+          colourLinear: material
+            ? [material.baseColorLinear[0], material.baseColorLinear[1], material.baseColorLinear[2]]
+            : [0.6, 0.45, 0.3],
+          velocityMPerSecond: body.velocityMPerSecond,
+          visual: visualForMaterial(body.pbrMaterialId),
+          ...(body.pbrMaterialId ? { materialId: body.pbrMaterialId } : {}),
+        },
+        heldBodyIds.has(body.id),
+      );
       if (!added.ok) {
         sim.dispose();
         return added;
@@ -3091,7 +3097,8 @@ export class ApicSim3d {
     this.device.queue.writeBuffer(this.bodyBuffer, slot * BODY_STRIDE_BYTES, record);
   }
 
-  addBody(spec: BodySpec): Result<number> {
+  /** `held`: the body starts held where it is (grab target = its centre), as after a grab; no fall until released. */
+  addBody(spec: BodySpec, held = false): Result<number> {
     if ((this.tier.densityMode ?? 'baseline') !== 'baseline') {
       return refusal('unsupported', `densityMode '${this.tier.densityMode}' is not enabled with rigid bodies yet`);
     }
@@ -3119,8 +3126,8 @@ export class ApicSim3d {
     const command: BodyMutation = {
       kind: 'body',
       slot,
-      spec: structuredClone({ ...spec, held: false }),
-      record: Array.from(this.bodyRecord(spec, false, null)),
+      spec: structuredClone({ ...spec, held }),
+      record: Array.from(this.bodyRecord(spec, held, null)),
       pose: Array.from(this.poseRecord(spec.visual ?? 0)),
     };
     const logged = this.record(command);
@@ -3218,6 +3225,26 @@ export class ApicSim3d {
       new Float32Array([...t, 12]),
     );
     return success(undefined);
+  }
+
+  /**
+   * E1b: lets a held body go where it is, with the velocity its grab gives it (a carry throws it). Only the held flag
+   * changes on the GPU, so no read-back is awaited: it falls on the next quantum, and a replay lets it go at the same
+   * tick.
+   */
+  releaseGrab(slot: number): Result<void> {
+    const spec = this.bodySpecs[slot];
+    if (!spec?.held) return refusal('invalid-input', 'Body is not held');
+    const logged = this.record({ kind: 'release', slot });
+    if (!logged.ok) return logged;
+    this.bodySpecs[slot] = { ...spec, held: false };
+    this.device.queue.writeBuffer(this.bodyBuffer, slot * BODY_STRIDE_BYTES + 40, new Float32Array([0])); // props.z
+    return success(undefined);
+  }
+
+  /** Whether a body is held, from the command state (no read-back). */
+  isHeld(slot: number): boolean {
+    return this.bodySpecs[slot]?.held === true;
   }
 
   private applyBody(command: BodyMutation): void {
@@ -3918,6 +3945,9 @@ export class ApicSim3d {
         break;
       case 'grab':
         result = this.moveGrab(command.slot, command.target);
+        break;
+      case 'release':
+        result = this.releaseGrab(command.slot);
         break;
       case 'impulse':
         result = this.impulse(command.center, command.radius, command.delta);

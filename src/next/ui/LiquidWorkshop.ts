@@ -77,6 +77,7 @@ import { applyView, EXPERIENCE_VIEWS } from '../play/views';
 import { freeArea } from '../render/core/scene/framing';
 import { bubbleFor } from './bubbles';
 import { openingFor } from '../play/openings';
+import { HELD_AT_START } from '../play/held';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
 import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
 import { probeStart } from './probe';
@@ -432,6 +433,7 @@ export type WorkshopShortcut =
   | 'next-body'
   | 'inspect-body'
   | 'remove-body'
+  | 'release-body'
   | 'deselect';
 export interface ShortcutModifiers {
   readonly metaKey?: boolean;
@@ -460,6 +462,7 @@ export function shortcutFor(
   if (key === '[') return 'previous-body';
   if (key === ']') return 'next-body';
   if (key.toLowerCase() === 'o') return 'inspect-body';
+  if (key.toLowerCase() === 'l') return 'release-body';
   if (key === 'Delete' || key === 'Backspace') return 'remove-body';
   return key === 'Escape' ? 'deselect' : null;
 }
@@ -683,6 +686,14 @@ export function LiquidWorkshop({
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
   const [hintSeen, setHintSeen] = useState(readHintSeen);
+  // E1b: a body held from the start (the pilot's pebble), its help until the first gesture of each run.
+  const heldAtStart = HELD_AT_START[authoredScene.id] ?? [];
+  const heldBody = heldAtStart.length ? (status?.bodies[0] ?? null) : null;
+  const [heldTouched, setHeldTouched] = useState(false);
+  useEffect(() => setHeldTouched(false), [runtime]);
+  useEffect(() => {
+    if (gesture) setHeldTouched(true);
+  }, [gesture]);
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
   const suppressFocusOpen = useRef<string | null>(null);
@@ -703,6 +714,9 @@ export function LiquidWorkshop({
   const canAdd = visible.includes('ball') || visible.includes('grab');
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
+  const heldAtStartRef = useRef(false);
+  heldAtStartRef.current = heldAtStart.length > 0;
+  const dropOrRetakeRef = useRef<() => void>(() => {});
   const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
   const waterDepth =
     (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) -
@@ -779,6 +793,7 @@ export function LiquidWorkshop({
       canvas: element,
       scene: sharedOnPage() ? { ...scene, bodies: [] } : scene,
       minimumTier: minimumTierFor(authoredScene.id),
+      heldBodies: heldAtStart,
     });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     instance.setViewAngles(EXPERIENCE_VIEWS[authoredScene.id]?.portrait);
@@ -1242,6 +1257,19 @@ export function LiquidWorkshop({
     notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
     return null;
   };
+  /** E1b « Lâcher le galet »; once it has fallen, the same button takes it back in hand before the drop (rewind window),
+   * or starts the experience again beyond it. */
+  const dropOrRetake = () => {
+    const instance = runtimeRef.current;
+    if (!instance || !heldBody) return;
+    setHeldTouched(true);
+    if (heldBody.held) {
+      if (instance.releaseBody(heldBody.id).ok) {
+        if (selectedRef.current) selectBody(null); // the panel would hide the impact
+      } else notify(text(inspectorCopy.refusedHint));
+    } else if (!instance.retakeBody().ok) restart();
+  };
+  dropOrRetakeRef.current = dropOrRetake;
   const restart = () => {
     activeDose.current = null;
     setBox({ widthFraction: 1, depthFraction: 1 });
@@ -1412,7 +1440,8 @@ export function LiquidWorkshop({
     tour: tourActive && !!step,
     reserveDry,
     paceOffer: !!suggestedTier,
-    hintPending: !hintSeen,
+    hintPending: !hintSeen && !heldAtStart.length,
+    releasePending: !!heldBody?.held && !heldTouched,
   });
 
   // A message (toast) sits above whatever stands over the bar: the bubble when there is one, else the bar itself. It
@@ -1526,8 +1555,10 @@ export function LiquidWorkshop({
         event.preventDefault();
         return;
       }
+      if (shortcut === 'release-body' && (!heldAtStartRef.current || event.repeat)) return;
       event.preventDefault();
-      if (shortcut === 'step') instance.step();
+      if (shortcut === 'release-body') dropOrRetakeRef.current();
+      else if (shortcut === 'step') instance.step();
       else if (shortcut === 'wave') makeWave();
       else if (shortcut === 'add-ball') {
         if (instance.status().bodies.length >= LIQUID_LIMITS.maxBodies)
@@ -1746,9 +1777,11 @@ export function LiquidWorkshop({
     if (phase === 'end' && pointerTool === 'grab') {
       const origin = pressOrigin.current.get(event.pointerId),
         id = grabbed.current.get(event.pointerId);
+      // E1b: a tap on a body held from the start keeps it in hand without opening its panel over the impact.
       if (
         id &&
         origin &&
+        !heldAtStartRef.current &&
         Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) < DRAG_THRESHOLD_PX
       )
         selectBody(id);
@@ -2057,6 +2090,17 @@ export function LiquidWorkshop({
                 { type: 'button', class: 'ui-button ui-quiet', onClick: endTour },
                 text(liquidWorkshopCopy.tourSkip),
               ),
+        ),
+      ),
+    bubble === 'release' &&
+      h(
+        'div',
+        { class: 'liquid-gesture-hint liquid-release-hint', role: 'note' },
+        h('p', null, text(liquidWorkshopCopy.releaseHint)),
+        h(
+          'button',
+          { type: 'button', class: 'ui-button ui-primary', 'aria-keyshortcuts': 'L', onClick: dropOrRetake },
+          text(liquidWorkshopCopy.releasePebble),
         ),
       ),
     bubble === 'hint' &&
@@ -2383,6 +2427,28 @@ export function LiquidWorkshop({
               'span',
               { class: 'ui-tool-label' },
               text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive),
+            ),
+          ),
+        heldAtStart.length > 0 &&
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'liquid-release',
+              'aria-keyshortcuts': 'L',
+              title: text(liquidWorkshopCopy.releaseHint),
+              disabled: !ready || !heldBody,
+              onClick: dropOrRetake,
+            },
+            h(Icon, { name: heldBody && !heldBody.held ? 'hand' : 'gravity' }),
+            h(
+              'span',
+              { class: 'ui-tool-label' },
+              text(
+                heldBody && !heldBody.held
+                  ? liquidWorkshopCopy.retakePebble
+                  : liquidWorkshopCopy.releasePebble,
+              ),
             ),
           ),
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),

@@ -29,6 +29,25 @@ export const AQUARIUM_TABLE_IDS = {
   etroit: 'aquarium-table-etroit',
 } as const satisfies Record<AquariumTableBand, string>;
 const GLASS_OUTER_CELLS = { x: 17, z: 12 };
+/**
+ * E1b point 4: the pebble, held 20 cm above the desk (10 cm above the water) until a recorded release: grabbed and let
+ * go, or « Lâcher le galet » (`play/held.ts`); it never falls by itself at load. Granite, radius 35 mm (about 180 mL
+ * once under water), off centre as in the bench's first drop.
+ */
+export const AQUARIUM_TABLE_PEBBLE = {
+  id: 'galet',
+  positionMetres: [0.05, 0.2, 0.02],
+  radiusMetres: 0.035,
+  densityKgPerM3: 2700,
+} as const;
+const GRANITE = {
+  id: 'granite',
+  baseColorLinear: [0.1946178304415758, 0.18116424424986022, 0.16826940018969075, 1],
+  roughness: 0.82,
+  metalness: 0,
+  ior: 1.5,
+  transmission: 0,
+};
 
 const box = (id: string, centre: number[], half: number[]) => ({
   id,
@@ -59,6 +78,24 @@ export function aquariumTableScene(band: AquariumTableBand): SceneDoc4 {
       box('plateau-arriere', [0, RIM_HALF_HEIGHT, -hz + rimHalf], [across, RIM_HALF_HEIGHT, rimHalf]),
       box('plateau-avant', [0, RIM_HALF_HEIGHT, hz - rimHalf], [across, RIM_HALF_HEIGHT, rimHalf]),
     ],
+    bodies: [
+      {
+        id: AQUARIUM_TABLE_PEBBLE.id,
+        shape: { kind: 'sphere', radiusMetres: AQUARIUM_TABLE_PEBBLE.radiusMetres },
+        transform: {
+          position: [...AQUARIUM_TABLE_PEBBLE.positionMetres],
+          orientation: [0, 0, 0, 1],
+          scale: [1, 1, 1],
+        },
+        friction: 0.5,
+        massKg:
+          (AQUARIUM_TABLE_PEBBLE.densityKgPerM3 * 4 * Math.PI * AQUARIUM_TABLE_PEBBLE.radiusMetres ** 3) / 3,
+        pbrMaterialId: GRANITE.id,
+        velocityMPerSecond: [0, 0, 0],
+        angularVelocityRadPerSecond: [0, 0, 0],
+      },
+    ],
+    pbrMaterials: [...base.pbrMaterials.filter((material) => material.id !== GRANITE.id), GRANITE],
     emitters: [],
   } as unknown as SceneDoc4;
 }

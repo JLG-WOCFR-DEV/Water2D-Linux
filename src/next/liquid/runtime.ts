@@ -212,6 +212,8 @@ export interface LiquidRuntimeOptions {
   readonly look?: WaterLook;
   /** P15: the experience is not qualified below this tier; a lighter preference is raised to it (not a URL `?tier=`). */
   readonly minimumTier?: LiquidTier | null;
+  /** E1b: ids of the scene's bodies that start held where they stand; « Lâcher » (`releaseBody`) lets them fall. */
+  readonly heldBodies?: readonly string[];
 }
 
 /** O3: seconds over which calm water drawn flat goes back to the splatted surface after an action. */
@@ -266,8 +268,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     x: number;
     y: number;
     point: V3 | null;
-    grabbed?: { slot: number; depth: number };
+    /** `offset`: from the grabbed point to the body's centre, kept while carrying (the body does not jump to the
+     * pointer); `held`: it was already held (E1b: a body held at start), so a tap without a move keeps it held. */
+    grabbed?: { slot: number; depth: number; offset: Vec3; held: boolean; from: Vec2; moved: boolean };
   } | null = null;
+  /** E1b: the timeline just before the latest release of a held body (`retakeBody`). */
+  private releaseCursor: TimelineCursor | null = null;
   private bodyStates: BodyState[] = [];
   /** Materials of the object slots the renderer's looks were last packed for (M1). */
   private lookKey = '';
@@ -546,7 +552,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.context = context;
       // A4: the renderer compiles and fetches its maps while the baked shapes arrive; the solver needs them first.
       const [created, renderer] = await Promise.all([
-        loadBakedBodies().then((shapes) => ApicSim3d.create(device, this.options.scene, solverTier, shapes)), // duck, cube and pebble couple with their shapes (S2); null keeps spheres
+        // duck, cube and pebble couple with their shapes (S2); null keeps spheres; E1b: some start held
+        loadBakedBodies().then((shapes) =>
+          ApicSim3d.create(device, this.options.scene, solverTier, shapes, new Set(this.options.heldBodies)),
+        ),
         WaterRenderer.create(device, format),
       ]).finally(() => compilation?.stop());
       if (created.ok)
@@ -1226,7 +1235,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         sizeMetres: body.radiusMetres,
         massKg: body.massKg,
         densityKgPerM3: body.densityKgPerM3,
-        held: body.held,
+        held: this.sim?.isHeld(body.slot) ?? body.held, // the command state: a read-back may predate a release
         kind: BODY_KINDS[body.visual] ?? 'ball',
         ...(body.materialId ? { materialId: body.materialId } : {}),
         ...(body.label ? { label: body.label } : {}),
@@ -1355,21 +1364,33 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           const t = -b - Math.sqrt(disc);
           if (t > 0 && (!best || t < best.depth)) best = { slot: body.slot, depth: t };
         }
-        if (best) {
+        const body = best && this.bodyStates.find((state) => state.slot === best!.slot);
+        if (best && body) {
           if (!this.activeGesture) this.openGesture('move', 'pointer');
-          this.drag.grabbed = best;
-          void this.trackGesturePromise(
-            this.sim.updateBody(best.slot, {
-              grabMetres: origin.map((o, i) => o + direction[i] * best!.depth) as unknown as Vec3,
-            }),
-          );
+          const hit = origin.map((o, i) => o + direction[i] * best!.depth);
+          this.drag.grabbed = {
+            ...best,
+            offset: body.centerMetres.map((c, i) => c - hit[i]) as unknown as Vec3,
+            held: body.held,
+            from: [css[0], css[1]],
+            moved: false,
+          };
+          // A body already held (E1b) stays where it is until it moves: a late read-back would pull it back.
+          if (!body.held)
+            void this.trackGesturePromise(this.sim.updateBody(best.slot, { grabMetres: body.centerMetres }));
         }
       }
       return;
     }
     if (event.phase === 'end' || event.phase === 'cancel') {
-      if (this.drag?.grabbed)
-        void this.trackGesturePromise(this.sim.updateBody(this.drag.grabbed.slot, { grabMetres: null }));
+      const grabbed = this.drag?.grabbed;
+      // A tap on a body held from the start (E1b) keeps it held: only a carry lets it go.
+      if (grabbed && (grabbed.moved || !grabbed.held)) {
+        this.releaseCursor = this.sim.cursor?.() ?? null;
+        // At once when the body is held; else its grab is still being read back, and the release follows it.
+        if (this.sim.releaseGrab(grabbed.slot).ok) this.publishHeld();
+        else void this.trackGesturePromise(this.sim.updateBody(grabbed.slot, { grabMetres: null }));
+      }
       this.drag = null;
       if (this.activeGesture?.owner === 'pointer') this.closeGesture('pointer');
       return;
@@ -1387,9 +1408,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
     if (drag.grabbed) {
       const { origin, direction } = this.ray(css),
-        tank = this.options.scene.tank.bounds;
+        tank = this.options.scene.tank.bounds,
+        grabbed = drag.grabbed;
+      grabbed.moved ||= Math.hypot(css[0] - grabbed.from[0], css[1] - grabbed.from[1]) >= 6;
       const target = origin
-        .map((o, i) => o + direction[i] * drag.grabbed!.depth)
+        .map((o, i) => o + direction[i] * grabbed.depth + grabbed.offset[i])
         .map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as Vec3;
       this.sim.moveGrab(drag.grabbed.slot, target);
       return;
@@ -2303,6 +2326,53 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!slot.ok) return slot;
     this.invalidatePausedFrame();
     void this.trackGesturePromise(this.sim!.updateBody(slot.value, { lift: true }));
+    return success(undefined);
+  }
+
+  /** E1b « Lâcher le galet »: a held body falls from where it is, as at the end of a carry; recorded, so a rewind
+   * replays it. */
+  releaseBody(id: string): Result<void> {
+    this.takeOver();
+    const state = this.ready();
+    if (!state.ok || !this.sim) return state;
+    if (this.activeGesture) return refusal('busy', 'Finish the active gesture first');
+    const before = this.sim.cursor?.() ?? null;
+    this.openGesture('move', 'api');
+    const released = this.sim.releaseGrab(slotOf(id));
+    this.closeGesture('api');
+    if (!released.ok) return released;
+    this.releaseCursor = before;
+    this.invalidatePausedFrame();
+    this.publishHeld();
+    return released;
+  }
+  /** The held flags of the published bodies, from the command state: a button follows a release or a retake at once,
+   * without waiting for the next read-back. */
+  private publishHeld(): void {
+    const sim = this.sim;
+    if (!sim) return;
+    const bodies = this.current.bodies.map((body) => ({ ...body, held: sim.isHeld(slotOf(body.id)) }));
+    if (bodies.some((body, i) => body.held !== this.current.bodies[i].held)) this.publish({ bodies });
+  }
+  /**
+   * E1b: back to just before the latest release of a held body, the body in hand again and the water as it was; what
+   * followed is dropped (a new branch). Refused once that instant has left the rewind window (10 s).
+   */
+  retakeBody(): Result<void> {
+    this.takeOver();
+    const state = this.ready();
+    if (!state.ok || !this.sim) return state;
+    const sim = this.sim,
+      cursor = this.releaseCursor;
+    if (!cursor || typeof sim.restoreCursor !== 'function' || !sim.canRestoreCursor(cursor))
+      return refusal('invalid-input', 'No release within the rewind window');
+    if (this.activeGesture) return refusal('busy', 'Finish the active gesture first');
+    const restored = sim.restoreCursor(cursor, { keepBound: true });
+    if (!restored.ok) return restored;
+    sim.commitUndoBound(); // the release and what followed are cut now, not replayed when time runs again
+    this.releaseCursor = null;
+    this.afterTimeTravel();
+    this.publishHeld();
     return success(undefined);
   }
 

@@ -38,7 +38,7 @@ const BENCH_EXPERIENCES: readonly ExperienceDef[] = import.meta.env.DEV
         en: 'E1b bench: the pebble and the overflow.',
       },
       scene: id,
-      tools: ['stir', 'time', 'orbit'],
+      tools: ['stir', 'grab', 'time', 'orbit'],
       requires: ['rewind'],
       science: null,
     }))

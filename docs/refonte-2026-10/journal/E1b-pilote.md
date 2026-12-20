@@ -112,18 +112,62 @@ machine n'était pas réservé.
 [impact +8 s, gros plan](../revue/2026-12-17/E1b-pilote-impact-8--gros-plan.jpg) ·
 [coin droit +3 s, gros plan](../revue/2026-12-17/E1b-pilote-coin-droit--gros-plan.jpg)
 
+## Point 4 : le galet en main (18 décembre)
+
+Base `f9facd34`. Le galet fait désormais partie de la scène : granite, 3,5 cm de rayon, tenu à (5 ; 20 ; 2) cm dès le
+chargement. Il ne tombe jamais seul.
+
+- **Tenu au départ.** `play/held.ts` nomme les objets d'une scène qui naissent tenus. Le moteur les crée avec la cible de
+  prise sur leur centre (`ApicSim3d.addBody(spec, held)`), dans l'état initial du retour arrière.
+- **Saisir.** On l'attrape et on le déplace à la souris ou au doigt, puis on le relâche : il tombe avec la vitesse que
+  le geste lui donne. Un appui sans glisser le garde en main et n'ouvre pas son panneau, qui cacherait l'impact. Pour
+  tous les objets, la prise garde maintenant l'écart entre le point saisi et le centre : l'objet ne saute plus de son
+  rayon vers le pointeur.
+- **Lâcher sans relecture.** Le lâcher est une commande à part, enregistrée (`release`). Elle met à zéro le seul
+  drapeau « tenu » sur le GPU : le galet tombe au quantum suivant, et un rejeu le lâche au même tick. Avant, un lâcher
+  attendait la relecture de l'objet. Sous charge, en headless sur la GTX 1070, elle arrivait 0,6 à 3 s plus tard, et la
+  relecture de la prise pouvait ramener le galet à son point de départ. L'état « tenu » affiché vient lui aussi des
+  commandes, pas de la relecture.
+- **« Lâcher le galet ».** Un bouton de la barre d'outils et la touche L. Après la chute, le même bouton devient
+  « Reprendre le galet ». Il revient à l'instant d'avant le lâcher, galet en main et eau comme avant, et coupe la suite
+  (nouvelle branche). Au-delà des 10 s du retour arrière, il relance l'expérience : 17 s en headless sur la GTX 1070,
+  le temps de recompiler.
+- **Aide.** Une bulle dit quoi faire avec le galet et propose « Lâcher le galet ». Elle disparaît au premier geste et
+  revient à chaque relance. L'aide générale des gestes ne s'affiche pas sur le pilote.
+- **Portrait** (390 × 844). Le verre occupe les pixels 368 à 481 en hauteur. L'aide commence à 607, la barre d'outils
+  à 736, l'en-tête finit à 70 : le pied de la vitre et la zone d'impact restent visibles.
+- **Hors version publiée.** La scène du pilote et la liste des objets tenus n'existent qu'en développement. Le paquet
+  publié ne garde que des identifiants, dans les cadrages et la liste de qualité, et les textes du bouton.
+
+Vérification headless dans la vraie page, en 1280 × 800 et en 390 × 844 : appui, glisser-lâcher, reprise, touche L,
+relance au-delà de 10 s. Banc avec le galet tenu, lâché à 1 s par `releaseBody` :
+
+| Cas | Avant (galet ajouté à 1 s) | Galet tenu puis lâché |
+| --- | --- | --- |
+| Repos 20 s | sec | sec, galet resté à 20 cm |
+| Impact +3 s, eau sortie | 172 mL | 170 mL |
+| Coin droit +3 s | 195 mL | 186 mL |
+| Coin gauche +3 s | 188 mL | 187 mL |
+| Traversée du verre | 0 | 0 |
+| Pire quantum contre les limites | 649 | 662 |
+
+Les bits changent, puisque le galet existe dès le départ et que le lâcher n'écrit plus tout l'objet. Les volumes
+restent les mêmes à 1 % près pour l'impact. Les coins droit et gauche, placés par la prise avant le lâcher, sont
+maintenant symétriques à 0,5 % près (3,6 % avant).
+
 ## Banc
 
 - `--preset=pilot` contient, pour chaque largeur, le repos et l'impact à +1, +3 et +8 s. La largeur `large` a aussi les
-  deux coins.
+  deux coins. Le galet de la scène est lâché à 1 s par `releaseBody`. Pour les coins, la prise le déplace d'abord à
+  (± 5,8 ; 2,2) cm.
 - `flux.limits` compte les particules près des limites artificielles, en particules-quanta.
 - `limitsMost` donne le pire quantum, `limitsLast` l'état à la fin.
 - `flux.peakMetres` donne la hauteur de la particule la plus haute.
 
 ## Reste
 
-- **Part de Claude** (point 4) : le galet saisissable, « Lâcher le galet » au clavier, la lisibilité en portrait, et
-  l'aide qui disparaît après le premier geste.
+- **Reprendre au-delà de 10 s** : la relance recompile tout. Un point de reprise gardé au moment du lâcher rendrait
+  la reprise immédiate à toute heure.
 - **La marge de 5 mm** (deuxième essai du point 2). Monter l'eau change la maille. Abaisser le bord de 4 mm le sort de
   la grille. Le plan le plus proche laisse 2,3 mm de marge.
 - **Qualification sur le M4**, et le coût par noyau.

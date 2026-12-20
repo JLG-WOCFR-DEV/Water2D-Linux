@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { BENCH_SCENES, sceneById } from '../src/next/content/scenes';
 import { debordementScene } from '../src/next/content/scenes/debordementScene';
-import { AQUARIUM_TABLE_IDS, aquariumTableScene } from '../src/next/content/scenes/aquariumTableScene';
+import {
+  AQUARIUM_TABLE_IDS,
+  AQUARIUM_TABLE_PEBBLE,
+  aquariumTableScene,
+} from '../src/next/content/scenes/aquariumTableScene';
+import { HELD_AT_START } from '../src/next/play/held';
 import { apicLayout, DEFAULT_TIER } from '../src/next/liquid/apic/layout';
 import { experienceById, loadExperiences, routeOf } from '../src/next/play/model';
 
@@ -40,6 +45,25 @@ describe('E1b bench pilot: the aquarium on the table', () => {
       expect(scene.colliders).toHaveLength(8);
     }
     expect(aquariumTableScene('etroit').tank.bounds.max[0]).toBeCloseTo((17 + 3 + 2) * DX, 9);
+  });
+
+  it('holds its granite pebble 10 cm above the water, clear of the glass, until a release', () => {
+    for (const id of Object.values(AQUARIUM_TABLE_IDS)) {
+      const scene = BENCH_SCENES[id];
+      expect(HELD_AT_START[id]).toEqual([AQUARIUM_TABLE_PEBBLE.id]);
+      expect(scene.bodies).toHaveLength(1);
+      const [pebble] = scene.bodies;
+      expect(pebble.id).toBe(AQUARIUM_TABLE_PEBBLE.id);
+      expect(pebble.pbrMaterialId).toBe('granite');
+      expect(scene.pbrMaterials.some((material) => material.id === 'granite')).toBe(true);
+      const r = pebble.shape.kind === 'sphere' ? pebble.shape.radiusMetres : 0;
+      expect(pebble.massKg).toBeCloseTo(2700 * (4 / 3) * Math.PI * r ** 3, 9);
+      const [, y] = pebble.transform.position;
+      const water = scene.initialFluidRegions![0].bounds.max[1];
+      // The baked pebble reaches 1.6 radii from its centre: above the water and the rim, under the domain's top.
+      expect(y - 1.6 * r - water).toBeGreaterThan(0.04);
+      expect(y + 1.6 * r).toBeLessThan(scene.tank.bounds.max[1]);
+    }
   });
 
   it('opens by its route in a dev build, out of the catalogue', () => {

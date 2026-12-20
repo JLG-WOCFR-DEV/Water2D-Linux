@@ -31,8 +31,8 @@
 //                outside, on the table), with a hash of the particle positions (same hash, same water) and the bodies.
 //                Gestures: `stopTaps`, `call` (runtime method), `hold` (frames without a quantum: a pause), `rewind`
 //                (seconds back; then the actions marked `branch: 1` fall due again).
-//   --preset=pilot  E1b: the pilot `aquarium-table` (and `-moyen`, `-etroit`, narrower trays), rest and a pebble from
-//                20 cm, with --flux on; `flux.limits` counts particle-quanta within 1.5 cells of the domain's top and of its
+//   --preset=pilot  E1b: the pilot `aquarium-table` (and `-moyen`, `-etroit`, narrower trays), rest and its pebble,
+//                held 20 cm up from the start and let go at 1 s (`releaseBody`), with --flux on; `flux.limits` counts particle-quanta within 1.5 cells of the domain's top and of its
 //                walls above the tray (artificial limits), `limitsMost` the most in one quantum, `limitsLast` at the
 //                end; `flux.peakMetres` the highest particle.
 //   --flux       E1b: every quantum, the water that crosses the sides of the glass container, by side, out and in, and
@@ -143,6 +143,10 @@ const environments = () => {
  * crossings tally on: the water out and in by side, and the particles near the domain's walls and top.
  */
 const PILOT_HEIGHT = 0.2;
+/** E1b point 4: the pilot's pebble (slot 0) starts held at (0.05, 0.20, 0.02); `body` awaits `sim.updateBody`; it is
+ * let go as by « Lâcher le galet » (`runtime.releaseBody`, at once, no read-back). */
+const holdAt = (x, z) => ({ kind: 'body', slot: 0, change: { grabMetres: [x, PILOT_HEIGHT, z] } });
+const letGo = call('releaseBody', 'body-0');
 const pilot = () =>
   Object.entries({
     large: 'aquarium-table',
@@ -159,13 +163,17 @@ const pilot = () =>
     });
     return [
       tank('repos', 20, [[0, { kind: 'stopTaps' }]]),
-      ...[1, 3, 8].map((after) =>
-        tank(`impact+${after}`, DROP + after, [[DROP, pebble(0.05, 0.02, PILOT_HEIGHT)]]),
-      ),
+      ...[1, 3, 8].map((after) => tank(`impact+${after}`, DROP + after, [[DROP, letGo]])),
       ...(band === 'large'
         ? [
-            tank('coin-droit', DROP + 3, [[DROP, pebble(0.058, 0.022, PILOT_HEIGHT)]]),
-            tank('coin-gauche', DROP + 3, [[DROP, pebble(-0.058, 0.022, PILOT_HEIGHT)]]),
+            tank('coin-droit', DROP + 3, [
+              [0, holdAt(0.058, 0.022)],
+              [DROP, letGo],
+            ]),
+            tank('coin-gauche', DROP + 3, [
+              [0, holdAt(-0.058, 0.022)],
+              [DROP, letGo],
+            ]),
           ]
         : []),
     ];
@@ -609,6 +617,7 @@ async function advance({ goalTick, actions, orbit = 0, orbitFromTick = Infinity,
         await renderer.device.queue.onSubmittedWorkDone();
       } else if (action.kind === 'command') result = runtime.command(action.command);
       else if (action.kind === 'call') result = runtime[action.method](...action.params);
+      else if (action.kind === 'body') result = await sim.updateBody(action.slot, action.change);
       else if (action.kind === 'stopTaps')
         for (const { id } of [...sim.materials.clock.emitters]) {
           result = runtime.stopPour(id);

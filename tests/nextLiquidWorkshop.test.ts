@@ -61,6 +61,8 @@ describe('liquid workshop pure model', () => {
       [']', 'next-body'],
       ['o', 'inspect-body'],
       ['O', 'inspect-body'],
+      ['l', 'release-body'],
+      ['L', 'release-body'],
       ['Delete', 'remove-body'],
       ['Backspace', 'remove-body'],
       ['Escape', 'deselect'],

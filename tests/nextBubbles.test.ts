@@ -15,6 +15,8 @@ describe('A3 one bubble at a time', () => {
   it('puts an empty reservoir before the quality offer, and the offer before the gesture hint', () => {
     expect(bubbleFor({ ...base, reserveDry: true, paceOffer: true, hintPending: true })).toBe('reserve');
     expect(bubbleFor({ ...base, paceOffer: true, hintPending: true })).toBe('pace');
+    expect(bubbleFor({ ...base, releasePending: true, hintPending: true })).toBe('release'); // E1b pebble
+    expect(bubbleFor({ ...base, paceOffer: true, releasePending: true })).toBe('pace');
     expect(bubbleFor({ ...base, hintPending: true })).toBe('hint');
     expect(bubbleFor(base)).toBeNull();
   });

@@ -295,6 +295,13 @@ export const liquidWorkshopCopy = {
     fr: 'Glissez dans l’eau pour l’agiter, saisissez un objet pour le lancer, glissez autour du bac pour tourner.',
     en: 'Drag in the water to stir it, grab an object to throw it, drag around the tank to turn.',
   },
+  // E1b : le galet tenu au-dessus de l'aquarium pilote (play/held.ts).
+  releasePebble: { fr: 'Lâcher le galet', en: 'Drop the pebble' },
+  retakePebble: { fr: 'Reprendre le galet', en: 'Pick the pebble up again' },
+  releaseHint: {
+    fr: 'Saisissez le galet pour le placer, relâchez-le pour qu’il tombe. Ou « Lâcher le galet », touche L.',
+    en: 'Grab the pebble to place it, let go and it falls. Or « Drop the pebble », key L.',
+  },
   pinchHint: {
     fr: 'Deux doigts : écartez pour zoomer, déplacez pour tourner.',
     en: 'Two fingers: spread to zoom, move to turn.',
