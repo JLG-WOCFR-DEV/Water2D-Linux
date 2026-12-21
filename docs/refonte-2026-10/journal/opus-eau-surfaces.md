@@ -344,3 +344,30 @@ Mesures sur GTX 1070 / Vulkan (`calm=0`, `spill=off`, galet descendu de `160 mm`
 - **Aucune erreur générale de conservation** : `activeDelta = 0` sur 100 % des ticks et des quatre scénarios.
 - **Cause locale identifiée** : dès que l'immersion du galet (`180 mL` → `+5,0 mm` physiques, niveau passant de `97,4 mm` à `100,5–103,5 mm`) fait entrer la surface dans la dernière maille sous le rebord (`< 1 dx = 7,2 mm` sous `108,2 mm`), la surélévation locale de l'anneau périphérique contre le verre atteint `110,3–111,6 mm` (`+7 à +10 mm` au-dessus du centre) et entretient un suintement lent (`5–13 cm/s`) même galet immobile — exactement le même seuil de `< 1 dx` observé au lot 0 sur les marges de `5 mm` et `2,3 mm`.
 - **Suite** : limite documentée ; la conservation de masse étant exacte, on peut engager **05–06 (`F2a/F2b` + `A1`)**, le premier transfert conservatif GPU vers le plateau.
+
+
+---
+
+## A1 (Lot 3) · Transfert conservatif GPU vers le plateau et reprise sans perte (21 décembre 2026)
+
+### Implémentation (opt-in `?spill=transfer` en dev sur `aquarium-table`, mode normal inchangé)
+
+- `src/next/liquid/spill/mode.ts` : `?spill=transfer` active le mode `'transfer'` uniquement sur `aquarium-table` en développement (`observe` par défaut, `off` partout ailleurs).
+- `src/next/liquid/apic/spillTransfer.wgsl` + `SpillTransfer` (`src/next/liquid/apic/spillObserver.ts`) + `src/next/liquid/apic/ApicSim3d.ts` :
+  - Préconditions A1 vérifiées avant allocation (eau douce, gravité verticale, sans pompe/robinet/bonde).
+  - Réservation atomique de capacité (`atomicCompareExchangeWeak` ≤ `SPILL_CELL_MAX_UNITS`) **avant** tout retrait de particule ; dépôt de quantité de mouvement tangentielle bornée (`±4 m/s`) ; retraite unique (`pos = (0, 10000, 0, -1)`, `codes[i] = 0`, `overflow[4]--`).
+  - Reprise sans perte : les 3 tampons de `SpillTransfer` (`volume`, `momentum`, `counters`, ~`134 Ko` par jalon) sont inclus dans `ApicSim3d.rewindSources()`.
+
+### Vérification GPU (`scripts/spill-transfer-check.mjs`, GTX 1070 / Vulkan — Apple M4 / Metal à qualifier)
+
+| Instant | Particules actives | Plateau (part. / mL / cellules) | Sorties rebord (part. / mL) | Cellules bloquées | Refus (cap. / bloq.) | Résidu (unités) | Empreinte `volume` |
+| --- | ---: | ---: | ---: | :---: | :---: | :---: | :---: |
+| `t = 0,0 s` | `65 740` | `0` / `0,00` / `0` | `0` / `0,00` | `0` | `0 / 0` | **`0`** | `1a7cf3c5` |
+| `t = 1,5 s` | `65 162` | `381` / `17,78` / `309` | `197` / `9,19` | `0` | `0 / 0` | **`0`** | `2b76efc5` |
+| `t = 2,0 s` | `63 054` | `2 020` / `94,25` / `997` | `666` / `31,07` | `0` | `0 / 0` | **`0`** | `cd20cbc5` |
+| `t = 3,0 s` | `62 573` | `2 501` / `116,69` / `1 152` | `666` / `31,07` | `0` | `0 / 0` | **`0`** | `f6775fc5` |
+| `t = 4,0 s` | `62 466` | `2 608` / `121,68` / `1 181` | `666` / `31,07` | `0` | `0 / 0` | **`0`** | `adfb13c5` |
+| `rewound@2` | `63 054` | `2 020` / `94,25` / `997` | `666` / `31,07` | `0` | `0 / 0` | **`0`** | **`cd20cbc5`** (bit-exact) |
+| `replayed@4` | `62 466` | `2 608` / `121,68` / `1 181` | `666` / `31,07` | `0` | `0 / 0` | **`0`** | **`adfb13c5`** (bit-exact) |
+
+- Zéro erreur console/WebGPU, compteurs indépendants et sommes par cellules strictement égaux (`tableUnitsCounterMatch: true`, `exitedCounterMatch: true`), résidu **`0` unité** à tous les instants et après rembobinage/rejeu.

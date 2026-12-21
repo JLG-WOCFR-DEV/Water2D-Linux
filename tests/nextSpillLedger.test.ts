@@ -256,15 +256,18 @@ describe('The desk of the pilot (lot 1)', () => {
     });
   });
 
-  it('observes the wide pilot, and is off everywhere else', () => {
+  it('observes the wide pilot, allows dev ?spill=transfer only there, and is off everywhere else', () => {
     expect(spillModeOf('aquarium-table')).toBe('observe');
     expect(spillModeOf('aquarium-table', '?spill=off')).toBe('off');
+    expect(spillModeOf('aquarium-table', '?spill=transfer')).toBe('transfer');
     for (const id of [
       ...Object.keys(BENCH_SCENES).filter((name) => name !== 'aquarium-table'),
       'debordement',
       'x',
-    ])
+    ]) {
       expect(spillModeOf(id)).toBe('off');
+      expect(spillModeOf(id, '?spill=transfer')).toBe('off');
+    }
     expect(sceneById('debordement')).toBeDefined();
   });
 });

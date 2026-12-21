@@ -7,7 +7,7 @@ import {
   PARTICLE_STRIDE_BYTES,
   SNAPSHOT_PARTICLE_STRIDE_BYTES,
 } from './particleLayout';
-import type { SpillObserver, SpillReading } from './spillObserver';
+import type { SpillObserver, SpillReading, SpillTransfer, SpillTransferReading } from './spillObserver';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
 import {
@@ -503,6 +503,7 @@ export class ApicSim3d {
 
   private spill: {
     readonly observer: SpillObserver;
+    readonly transfer: SpillTransfer | null;
     readonly traceShader: (solver: string) => string;
   } | null = null;
 
@@ -1035,11 +1036,12 @@ export class ApicSim3d {
         return added;
       }
     }
-    // Lot 2: spilled water. Development builds only, and only in the scenes spill/mode.ts names; nothing exists elsewhere.
+    // Lot 2 / A1: spilled water. Development builds only, and only in the scenes spill/mode.ts names; nothing exists elsewhere.
     if (import.meta.env.DEV) {
       const { spillModeOf } = await import('../spill/mode');
-      if (spillModeOf(scene.id) !== 'off') {
-        const observer = await sim.installSpillObserver();
+      const mode = spillModeOf(scene.id);
+      if (mode !== 'off') {
+        const observer = await sim.installSpillObserver(mode);
         if (!observer.ok) {
           sim.dispose();
           return observer;
@@ -1275,15 +1277,36 @@ export class ApicSim3d {
     }
   }
 
-  /** Lot 2: see spillObserver.ts. Before `compile`, which builds its kernels. */
-  private async installSpillObserver(): Promise<Result<void>> {
+  /** Lot 2 / A1: see spillObserver.ts. Before `compile`, which builds its kernels. */
+  private async installSpillObserver(mode: 'observe' | 'transfer'): Promise<Result<void>> {
     if (!import.meta.env.DEV) return success(undefined); // keeps the imports below out of the published bundle
-    const [{ SpillObserver, spillTraceShader }, { spillGeometry }] = await Promise.all([
-      import('./spillObserver'),
-      import('../spill/impacts'),
-    ]);
+    const [{ SpillObserver, SpillTransfer, spillTraceShader }, { spillGeometry }, { tableSurface }] =
+      await Promise.all([
+        import('./spillObserver'),
+        import('../spill/impacts'),
+        import('../spill/surface'),
+      ]);
     const geometry = spillGeometry(this.scene, this.layout);
     if (!geometry.ok) return geometry;
+    let transfer: SpillTransfer | null = null;
+    if (mode === 'transfer') {
+      const g = this.scene.gravityMPerSecond2;
+      if (
+        this.materials.physics ||
+        this.matter.salinity ||
+        this.scene.emitters.length > 0 ||
+        this.scene.drains.length > 0 ||
+        g[0] !== 0 ||
+        g[2] !== 0 ||
+        g[1] >= 0
+      ) {
+        return refusal('unsupported', 'A1 spill transfer requires fresh water, vertical gravity, and no pumps');
+      }
+      const surface = tableSurface(this.scene, { cellMetres: this.layout.dxMetres / 2 });
+      if (!surface.ok) return surface;
+      this.materials.population = true; // enables USE_POPULATION so retired particles (pos.w < 0) stay inactive
+      transfer = new SpillTransfer(this.device, surface.value, this.count);
+    }
     this.spill = {
       observer: new SpillObserver(
         this.device,
@@ -1292,6 +1315,7 @@ export class ApicSim3d {
         geometry.value,
         this.layout,
       ),
+      transfer,
       traceShader: spillTraceShader,
     };
     return success(undefined);
@@ -1301,6 +1325,10 @@ export class ApicSim3d {
     return this.spill && !this.disposed
       ? this.spill.observer.read(this.ticks, this.tier.substepsPerQuantum)
       : null;
+  }
+  /** A1 (Lot 3): integer table surface stock, momentum, and transfer/refusal counters; null unless in `transfer` mode. */
+  async readSpillTransfer(): Promise<SpillTransferReading | null> {
+    return this.spill?.transfer && !this.disposed ? this.spill.transfer.read() : null;
   }
   private async compile(): Promise<Result<void>> {
     const module = this.device.createShaderModule({
@@ -2132,6 +2160,14 @@ export class ApicSim3d {
         'spillTrace',
       );
       await this.spill.observer.compile();
+      if (this.spill.transfer) {
+        await this.spill.transfer.compile(
+          this.particles,
+          this.spill.observer.records,
+          this.materials.codes,
+          this.materials.overflow,
+        );
+      }
     }
     this.groups.set(
       'surfaceHeight',
@@ -2906,6 +2942,7 @@ export class ApicSim3d {
           if (calm[q].amount > 0) run('massLevel', 'massLevel', ...columns);
         }
         shared.pass?.end();
+        this.spill?.transfer?.commit(encoder, this.count);
         this.materials.removeOverflow(encoder);
       }
       if (this.matter.active) {
@@ -3857,6 +3894,7 @@ export class ApicSim3d {
       this.materials.codes,
       this.materials.overflow,
       ...(this.band?.physicalBuffers() ?? []),
+      ...(this.spill?.transfer?.checkpointBuffers() ?? []),
     ];
   }
   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
@@ -4455,6 +4493,7 @@ export class ApicSim3d {
     this.band?.dispose();
     this.tileCompaction?.dispose();
     this.spill?.observer.dispose();
+    this.spill?.transfer?.dispose();
     this.objectives?.dispose();
   }
 }

@@ -6,8 +6,11 @@ import {
   type SpillCounts,
   type SpillGeometry,
 } from '../spill/impacts';
+import type { SpillSurface } from '../spill/types';
+import unitsShader from '../spill/units.wgsl?raw';
 import { PARTICLE_STRIDE_BYTES } from './particleLayout';
 import observerShader from './spillObserver.wgsl?raw';
+import transferShader from './spillTransfer.wgsl?raw';
 
 /**
  * Lot 2: spillTrace, g2pParticle up to its marker, run again on a copy of the particles taken before g2p, on the same
@@ -48,7 +51,7 @@ export interface SpillReading {
 /** The buffers and passes of a scene in `observe`; nothing exists in any other scene. */
 export class SpillObserver {
   readonly traced: GPUBuffer;
-  private readonly records: GPUBuffer;
+  readonly records: GPUBuffer;
   private readonly counters: GPUBuffer;
   private readonly geometryBuffer: GPUBuffer;
   private readonly stamp: GPUBuffer;
@@ -171,5 +174,154 @@ export class SpillObserver {
       this.stamps,
     ])
       buffer?.destroy();
+  }
+}
+
+export interface SpillTransferReading {
+  readonly dims: readonly [number, number];
+  readonly cellMetres: number;
+  readonly originMetres: readonly [number, number];
+  readonly transferredParticles: number;
+  readonly tableUnits: number;
+  readonly exitedParticles: number;
+  readonly exitedUnits: number;
+  readonly refusedCapacity: number;
+  readonly refusedBlocked: number;
+  readonly volume: Uint32Array;
+  readonly momU: Int32Array;
+  readonly momV: Int32Array;
+  readonly blocked: Uint8Array;
+}
+
+/** A1 (Lot 3): conservative GPU transfer from APIC particles into integer table surface cells or permanent exit. */
+export class SpillTransfer {
+  private readonly params: GPUBuffer;
+  private readonly blockedBuf: GPUBuffer;
+  private readonly volumeBuf: GPUBuffer;
+  private readonly momBuf: GPUBuffer;
+  private readonly counters: GPUBuffer;
+  private pipeline: GPUComputePipeline | null = null;
+  private group: GPUBindGroup | null = null;
+
+  constructor(
+    private readonly device: GPUDevice,
+    readonly surface: SpillSurface,
+    count: number,
+  ) {
+    const cells = surface.dims[0] * surface.dims[1];
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    const make = (label: string, size: number, usage = storage) =>
+      device.createBuffer({ label: `spill transfer ${label}`, size, usage });
+    this.params = make('params', 32, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    const pData = new ArrayBuffer(32);
+    new Float32Array(pData, 0, 4).set([surface.originMetres[0], surface.originMetres[2], surface.cellMetres, 0]);
+    new Uint32Array(pData, 16, 4).set([surface.dims[0], surface.dims[1], count, 0]);
+    device.queue.writeBuffer(this.params, 0, pData);
+
+    this.blockedBuf = make('blocked', cells * 4);
+    device.queue.writeBuffer(this.blockedBuf, 0, Uint32Array.from(surface.blocked));
+    this.volumeBuf = make('volume', cells * 4);
+    this.momBuf = make('momentum', cells * 8);
+    this.counters = make('counters', 32);
+  }
+
+  async compile(
+    particles: GPUBuffer,
+    records: GPUBuffer,
+    codes: GPUBuffer,
+    overflow: GPUBuffer,
+  ): Promise<void> {
+    const module = this.device.createShaderModule({
+      label: 'spill transfer',
+      code: `${unitsShader}\n${transferShader}`,
+    });
+    this.pipeline = await this.device.createComputePipelineAsync({
+      label: 'spill transfer',
+      layout: 'auto',
+      compute: { module, entryPoint: 'spillTransfer' },
+    });
+    const buffers = [
+      this.params,
+      particles,
+      records,
+      codes,
+      overflow,
+      this.blockedBuf,
+      this.volumeBuf,
+      this.momBuf,
+      this.counters,
+    ];
+    this.group = this.device.createBindGroup({
+      layout: this.pipeline.getBindGroupLayout(0),
+      entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })),
+    });
+  }
+
+  commit(encoder: GPUCommandEncoder, count: number): void {
+    const pass = encoder.beginComputePass({ label: 'spillTransfer' });
+    pass.setPipeline(this.pipeline!);
+    pass.setBindGroup(0, this.group!);
+    pass.dispatchWorkgroups(Math.ceil(count / 64));
+    pass.end();
+  }
+
+  /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
+  checkpointBuffers(): GPUBuffer[] {
+    return [this.volumeBuf, this.momBuf, this.counters];
+  }
+
+  restart(encoder: GPUCommandEncoder): void {
+    encoder.clearBuffer(this.volumeBuf);
+    encoder.clearBuffer(this.momBuf);
+    encoder.clearBuffer(this.counters);
+  }
+
+  async read(): Promise<SpillTransferReading> {
+    const sources = [this.counters, this.volumeBuf, this.momBuf];
+    const staging = sources.map((source) =>
+      this.device.createBuffer({
+        size: source.size,
+        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+      }),
+    );
+    try {
+      const encoder = this.device.createCommandEncoder();
+      sources.forEach((source, i) => encoder.copyBufferToBuffer(source, 0, staging[i], 0, source.size));
+      this.device.queue.submit([encoder.finish()]);
+      await Promise.all(staging.map((buffer) => buffer.mapAsync(GPUMapMode.READ)));
+      const [cRaw, vRaw, mRaw] = staging.map((buffer) => buffer.getMappedRange().slice(0));
+      const c = new Uint32Array(cRaw);
+      const volume = new Uint32Array(vRaw);
+      const momInterleaved = new Int32Array(mRaw);
+      const cells = volume.length;
+      const momU = new Int32Array(cells);
+      const momV = new Int32Array(cells);
+      for (let i = 0; i < cells; i++) {
+        momU[i] = momInterleaved[i * 2];
+        momV[i] = momInterleaved[i * 2 + 1];
+      }
+      return {
+        dims: this.surface.dims,
+        cellMetres: this.surface.cellMetres,
+        originMetres: [this.surface.originMetres[0], this.surface.originMetres[2]],
+        transferredParticles: c[0],
+        tableUnits: c[1],
+        exitedParticles: c[2],
+        exitedUnits: c[3],
+        refusedCapacity: c[4],
+        refusedBlocked: c[5],
+        volume,
+        momU,
+        momV,
+        blocked: this.surface.blocked,
+      };
+    } finally {
+      for (const buffer of staging) buffer.destroy();
+    }
+  }
+
+  dispose(): void {
+    for (const buffer of [this.params, this.blockedBuf, this.volumeBuf, this.momBuf, this.counters])
+      buffer.destroy();
   }
 }
