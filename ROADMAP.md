@@ -1,5 +1,16 @@
 # Water2D — feuille de route
 
+## Atelier · Créativité, graphisme, performance et architecture · 20 décembre 2026
+
+[Plan transversal et fiches d’exécution](docs/refonte-2026-10/roadmap-atelier-2026-12.md) · Sur la branche de réalisme,
+les lots Opus 0 et 1 sont intégrés et le lot 2 reste local. Reprendre par le témoin et le transfert de deux gouttes
+(A0–A2), puis faire juger deux lâchers du galet et le reflux sur la plage. Le plan précise les extractions de code,
+les budgets GPU et les contrats de calcul inspirés de Rattle. L’accueil et la publication restent inchangés.
+
+## Opus · Du lâcher du galet à la dernière goutte · 20 décembre 2026
+
+[Plan d’exécution détaillé pour Opus](docs/refonte-2026-10/roadmap-opus-eau-surfaces-2026-12.md) · Suite du pilote E1b. Commencer par reproduire le lâcher du galet tenu et vérifier sur CPU la conservation de 10 mL. Suivre ensuite l’eau qui franchit le plateau jusqu’à la flaque, y compris pendant le retour arrière. Première revue au lot 6 sur le bois, puis filets sur les vitres, perles et commandes. Garder l’accueil actuel pendant les essais.
+
 ## Environnements · E1 à E8 · 16 décembre 2026
 
 [Fiches d’exécution pour Claude et Neon](docs/refonte-2026-10/roadmap-environnements-2026-12.md) · Proposition à partir de `7798737b`. Première livraison visée, un galet fait déborder le bac et l’eau reste sur le bureau. L’atelier actuel reste accessible pendant les essais. Les expériences de référence gardent leurs conditions initiales.
@@ -11,7 +22,7 @@
 | E5–E6 · Verre | Paroi cylindrique ouverte, contact et capillarité | Réfraction, fond épais et ménisque | Valider le verre immobile avant de l’incliner |
 | E7–E8 · Versement | Paroi mobile, transvasement et drainage | Prise en main, carafe, glaçon et évier | Qualifier chaque démonstration séparément |
 
-Commencer par les deux missions de démarrage de la fiche. Conserver le travail R15–R24 en cours, notamment R16 et R17. Les anciennes mentions des défis sont historiques depuis leur retrait.
+Pour reprendre le pilote après E1b, suivre le plan Opus ci-dessus. La fiche E1–E8 reste la référence pour la répartition des travaux et les autres environnements. Les anciennes mentions des défis sont historiques depuis leur retrait.
 
 ## Cycle suivant · « Water Realism » (R0 · R6–R14) · 15 décembre 2026
 
