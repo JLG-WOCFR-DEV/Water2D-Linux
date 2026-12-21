@@ -1,0 +1,36 @@
+// Contrats Rattle (.rt) des invariants numériques d'APIC / Water2D :
+// 1. Indexation d'une cellule 2D dans une grille MAC bornée
+// 2. Plafonnement du nombre de sous-pas par trame
+// 3. Décalage mémoire d'une particule dans son tampon GPU
+
+#[total]
+pub fn mac_cell_index(x: u32, y: u32, width: u32, height: u32) -> u32
+    requires { x < width }
+    requires { y < height }
+    requires { width ≤ 4096 }
+    requires { height ≤ 4096 }
+    ensures { result < width * height }
+{
+    y * width + x
+}
+
+#[total]
+pub fn clamp_substeps(requested: u32, max_substeps: u32) -> u32
+    requires { 0 < max_substeps }
+    ensures { result ≤ max_substeps }
+    ensures { requested ≤ max_substeps → result ≡ requested }
+    ensures { max_substeps < requested → result ≡ max_substeps }
+{
+    if requested < max_substeps { requested } else { max_substeps }
+}
+
+#[total]
+pub fn particle_byte_offset(index: u32, stride: u32, capacity: u32) -> u32
+    requires { index < capacity }
+    requires { 0 < stride }
+    requires { stride ≤ 256 }
+    requires { capacity ≤ 1048576 }
+    ensures { result < capacity * stride }
+{
+    index * stride
+}

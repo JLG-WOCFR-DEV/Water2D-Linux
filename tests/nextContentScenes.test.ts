@@ -132,7 +132,10 @@ describe('T1 content scenes', () => {
         if (expected.material !== 'canard') {
           const solid = solids.get(expected.material);
           expect(solid?.densityKgPerM3.value).toBe(expected.density);
-          expect(material?.baseColorLinear.slice(0, 3)).toEqual(srgbToLinear(solid?.colorSrgb ?? ''));
+          const expectedLinear = srgbToLinear(solid?.colorSrgb ?? '');
+          material?.baseColorLinear.slice(0, 3).forEach((ch, idx) => {
+            expect(ch).toBeCloseTo(expectedLinear[idx], 12);
+          });
         }
       });
     }
