@@ -371,3 +371,26 @@ Mesures sur GTX 1070 / Vulkan (`calm=0`, `spill=off`, galet descendu de `160 mm`
 | `replayed@4` | `62 466` | `2 608` / `121,68` / `1 181` | `666` / `31,07` | `0` | `0 / 0` | **`0`** | **`adfb13c5`** (bit-exact) |
 
 - Zéro erreur console/WebGPU, compteurs indépendants et sommes par cellules strictement égaux (`tableUnitsCounterMatch: true`, `exitedCounterMatch: true`), résidu **`0` unité** à tous les instants et après rembobinage/rejeu.
+
+
+---
+
+## A2 (Étape 07) · Bande extérieure, vols balistiques GPU et atterrissages sur le bois (21 décembre 2026)
+
+### Implémentation (opt-in `?spill=transfer` en dev sur `aquarium-table`, mode normal inchangé)
+
+- `src/next/liquid/spill/flight.ts` + `tests/nextSpillFlight.test.ts` : oracle analytique CPU (`landingTimeSeconds`, `stepBallisticFlight`) vérifiant la séparation entre goutte interceptée par le rebord (`rim`) et goutte franchissant le rebord (`exit` → `flight` → `table` sur le bois), erreur `< 1e-5 m` (`<< 0,5` cellule), refus sur cellule bloquée et sortie réelle `exited` au-delà du bord ouvert.
+- `src/next/liquid/apic/spillTransfer.wgsl` + `SpillTransfer` (`src/next/liquid/apic/spillObserver.ts`) + `ApicSim3d.ts` :
+  - Grille de table étendue de **`25 cm`** au-delà du rebord (`marginMetres: 0.25`, `edge: 'open'`, `256 × 236` cellules à `3,6 mm`).
+  - Pool GPU de vols balistiques (`8 192` emplacements, `256 Ko`, groupe de liaison 1 pour rester ≤ 8 storage buffers en groupe 0) : les particules franchissant `HIT_EXIT` avancent sur le temps restant exact `dt * (1 - frac)`, puis `stepFlights` les intègre sous gravité constante avec intersection analytique exacte sur `y = 0` (et glissement d'une cellule `3,6 mm` si une goutte rase la face verticale du rebord).
+  - Tampon `flights` inclus dans `ApicSim3d.rewindSources()` pour un retour arrière bit-exact à résidu nul.
+
+### Vérification GPU (`scripts/spill-transfer-check.mjs`, GTX 1070 / Vulkan — Apple M4 / Metal à qualifier)
+
+| Instant | Actives | En vol (`flight`) | Table totale (part. / mL / cell.) | Dont sur le bois (part. / mL) | Sorties bord ouvert | Refus / Bloq. | Résidu (u.) | Empreinte `volume` |
+| --- | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
+| `t = 1,5 s` | `65 162` | **`193`** | `385` / `17,96` / `313` | `4` / `0,19` | `0` | `0 / 0` | **`0`** | `faede9c5` |
+| `t = 2,0 s` | `63 054` | `0` | `2 685` / `125,27` / `1 500` | **`665` / `31,03`** | `1` (`0,05 mL`) | `0 / 0` | **`0`** | `244731c5` |
+| `t = 4,0 s` | `62 466` | `0` | `3 273` / `152,71` / `1 684` | **`665` / `31,03`** | `1` (`0,05 mL`) | `0 / 0` | **`0`** | `e02c99c5` |
+| `rewound@2` | `63 054` | `0` | `2 685` / `125,27` / `1 500` | `665` / `31,03` | `1` | `0 / 0` | **`0`** | **`244731c5`** (bit-exact) |
+| `replayed@4` | `62 466` | `0` | `3 273` / `152,71` / `1 684` | `665` / `31,03` | `1` | `0 / 0` | **`0`** | **`e02c99c5`** (bit-exact) |

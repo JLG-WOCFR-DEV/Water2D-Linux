@@ -79,19 +79,23 @@ try {
       }
       const initialUnits = initialActive * UNITS_PER_PARTICLE;
       const activeUnits = activeParticles * UNITS_PER_PARTICLE;
-      const totalAccounted = activeUnits + tableUnitsFromCells + tr.exitedUnits;
+      const totalAccounted = activeUnits + tr.activeFlightUnits + tableUnitsFromCells + tr.exitedUnits;
       const residualUnits = initialUnits - totalAccounted;
       return {
         label,
         tick: sim.completedTicks,
         initialActive,
         activeParticles,
+        activeFlightParticles: tr.activeFlightParticles,
         transferredParticles: tr.transferredParticles,
+        deskLandedParticles: tr.deskLandedParticles,
         exitedParticles: tr.exitedParticles,
         tableUnitsFromCells,
         tableUnitsCounterMatch: tr.tableUnits === tableUnitsFromCells && tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE,
+        flightCounterMatch: tr.activeFlightUnits === tr.activeFlightParticles * UNITS_PER_PARTICLE,
         exitedCounterMatch: tr.exitedUnits === tr.exitedParticles * UNITS_PER_PARTICLE,
         tableMl: +(tr.transferredParticles * mlPerParticle).toFixed(2),
+        deskMl: +(tr.deskLandedParticles * mlPerParticle).toFixed(2),
         exitedMl: +(tr.exitedParticles * mlPerParticle).toFixed(2),
         wetCells,
         maxCellUnits,
@@ -140,11 +144,12 @@ try {
         c.residualUnits === 0 &&
         c.blockedUnits === 0 &&
         c.tableUnitsCounterMatch &&
+        c.flightCounterMatch &&
         c.exitedCounterMatch &&
         c.refusedCapacity === 0,
     ) &&
     last.transferredParticles > 500 &&
-    last.exitedParticles > 100 &&
+    last.deskLandedParticles > 100 &&
     last.wetCells > 50 &&
     report.afterRewind.residualUnits === 0 &&
     report.afterReplay.residualUnits === 0 &&

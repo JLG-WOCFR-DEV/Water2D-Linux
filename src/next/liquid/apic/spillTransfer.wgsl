@@ -1,8 +1,9 @@
-// A1 (Lot 3, docs/refonte-2026-10/roadmap-atelier-2026-12.md): conservative GPU transfer from APIC particles to
-// integer table surface cells (1 024 units/particle) or permanent exit past the tray rim.
-// Strict atomic capacity reservation BEFORE particle retirement: if a cell would exceed SPILL_CELL_MAX_UNITS,
-// the particle stays active in the solver and `refusedCapacity` increments. Never mutates anything on refusal.
-// Prepended with src/next/liquid/spill/units.wgsl at compile time.
+// A1 + A2 (Lots 3 & 4, docs/refonte-2026-10/roadmap-atelier-2026-12.md):
+// Conservative GPU transfer from APIC particles to:
+//  1) integer table surface cells inside the tray (HIT_TABLE, 1 024 units/particle), or
+//  2) ballistic flight pool past the tray rim (HIT_EXIT -> flight), which steps under constant gravity
+//     and lands analytically on the wooden desk outside the tray (table) or exits only past the open outer desk edge.
+// Strict atomic capacity reservation BEFORE debit. Prepended with src/next/liquid/spill/units.wgsl at compile time.
 
 struct Particle64 {
   pos: vec4f,
@@ -11,9 +12,17 @@ struct Particle64 {
   c0: vec4f,
   c1: vec4f,
 }
+struct Flight {
+  pos: vec3f,
+  units: u32, // 0 = inactive/landed/exited, >0 = active airborne units
+  vel: vec3f,
+  age: f32,
+}
 struct SurfaceParams {
-  origin: vec4f, // x: originX (m), y: originZ (m), z: cellMetres (m), w: unused
-  dims: vec4u,   // x: dimsU, y: dimsV, z: count, w: unused
+  origin: vec4f,    // x: originX (m), y: originZ (m), z: cellMetres (m), w: dtSubstep (s)
+  dims: vec4u,      // x: dimsU, y: dimsV, z: particleCount, w: maxFlights
+  gravity: vec4f,   // xyz: gravity (m/s^2), w: unused
+  trayBounds: vec4f, // x: outerTrayMinX (m), y: outerTrayMinZ (m), z: outerTrayMaxX (m), w: outerTrayMaxZ (m)
 }
 
 @group(0) @binding(0) var<uniform> S: SurfaceParams;
@@ -26,16 +35,21 @@ struct SurfaceParams {
 @group(0) @binding(7) var<storage, read_write> surfaceMom: array<atomic<i32>>; // interleaved [u, v] per cell
 @group(0) @binding(8) var<storage, read_write> transferCounters: array<atomic<u32>>;
 
+// Separate bind group (group 1) for the A2 ballistic flight pool so group 0 stays <= 8 storage buffers!
+@group(1) @binding(0) var<storage, read_write> flights: array<Flight>;
+
 const HIT_TABLE: u32 = 1u;
 const HIT_EXIT: u32 = 4u;
 const SPEED_LIMIT: f32 = 4.0;
 const MOM_PER_MPS: f32 = 256.0;
 
-// transferCounters indices:
-// 0: transferredParticles (to table)   1: tableUnits
-// 2: exitedParticles (past tray rim)   3: exitedUnits
-// 4: refusedCapacity                   5: refusedBlocked
-// 6: refusedAlreadyConsumed            7: reserved
+// transferCounters indices (12 u32):
+// 0: transferredParticles (to table, tray + desk)  1: tableUnits
+// 2: exitedParticles (past open outer desk edge)   3: exitedUnits
+// 4: refusedCapacity                               5: refusedBlocked
+// 6: activeFlightParticles                         7: activeFlightUnits
+// 8: flightCursor (monotonic allocated slots)      9: deskLandedParticles (landed outside tray rim on wood)
+// 10: deskLandedUnits                              11: reserved
 
 fn retireParticle(i: u32) {
   particles[i].pos = vec4f(0.0, 10000.0, 0.0, -1.0);
@@ -48,11 +62,33 @@ fn retireParticle(i: u32) {
   }
 }
 
+// Reserves `units` in `surfaceVolume[cell]` atomically; returns true on success, false if capacity would overflow.
+fn reserveCell(cell: u32, units: u32) -> bool {
+  var cur = atomicLoad(&surfaceVolume[cell]);
+  loop {
+    if (cur + units > SPILL_CELL_MAX_UNITS) {
+      atomicAdd(&transferCounters[4], 1u);
+      return false;
+    }
+    let res = atomicCompareExchangeWeak(&surfaceVolume[cell], cur, cur + units);
+    if (res.exchanged) { return true; }
+    cur = res.old_value;
+  }
+}
+
+fn depositMomentum(cell: u32, vx: f32, vz: f32, units: u32) {
+  let cvx = clamp(vx, -SPEED_LIMIT, SPEED_LIMIT);
+  let cvz = clamp(vz, -SPEED_LIMIT, SPEED_LIMIT);
+  let mu = i32(round(cvx * MOM_PER_MPS)) * i32(units);
+  let mv = i32(round(cvz * MOM_PER_MPS)) * i32(units);
+  atomicAdd(&surfaceMom[cell * 2u], mu);
+  atomicAdd(&surfaceMom[cell * 2u + 1u], mv);
+}
+
 @compute @workgroup_size(64)
 fn spillTransfer(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
   if (i >= S.dims.z) { return; }
-  // Already retired or inactive: never double-debit.
   if (particles[i].pos.w < 0.0) { return; }
 
   let base = i * 16u;
@@ -60,16 +96,36 @@ fn spillTransfer(@builtin(global_invocation_id) id: vec3u) {
   let kind = rec & 15u;
   if (kind != HIT_TABLE && kind != HIT_EXIT) { return; }
 
+  let mx = bitcast<f32>(records[base + 2u]);
+  let my = bitcast<f32>(records[base + 3u]);
+  let mz = bitcast<f32>(records[base + 4u]);
+  let vx = bitcast<f32>(records[base + 5u]);
+  let vy = bitcast<f32>(records[base + 6u]);
+  let vz = bitcast<f32>(records[base + 7u]);
+
   if (kind == HIT_EXIT) {
+    // A2: launch into ballistic flight pool with exact remaining substep time after rim crossing.
+    let slot = atomicAdd(&transferCounters[8], 1u);
+    if (slot >= S.dims.w) {
+      atomicSub(&transferCounters[8], 1u);
+      atomicAdd(&transferCounters[4], 1u);
+      return;
+    }
+    let frac = clamp(bitcast<f32>(records[base + 1u]), 0.0, 1.0);
+    let remDt = S.origin.w * (1.0 - frac);
+    let p0 = vec3f(mx, my, mz);
+    let v0 = vec3f(vx, vy, vz);
+    let g = S.gravity.xyz;
+    let p1 = p0 + v0 * remDt + 0.5 * g * remDt * remDt;
+    let v1 = v0 + g * remDt;
+    flights[slot] = Flight(p1, SPILL_UNITS_PER_PARTICLE, v1, remDt);
     retireParticle(i);
-    atomicAdd(&transferCounters[2], 1u);
-    atomicAdd(&transferCounters[3], SPILL_UNITS_PER_PARTICLE);
+    atomicAdd(&transferCounters[6], 1u);
+    atomicAdd(&transferCounters[7], SPILL_UNITS_PER_PARTICLE);
     return;
   }
 
-  // kind == HIT_TABLE: map hit metres (x, z) to surface cell (u, v).
-  let mx = bitcast<f32>(records[base + 2u]);
-  let mz = bitcast<f32>(records[base + 4u]);
+  // kind == HIT_TABLE: deposit directly into tray cell.
   let fx = (mx - S.origin.x) / S.origin.z;
   let fz = (mz - S.origin.y) / S.origin.z;
   if (fx < 0.0 || fz < 0.0) {
@@ -87,28 +143,95 @@ fn spillTransfer(@builtin(global_invocation_id) id: vec3u) {
     atomicAdd(&transferCounters[5], 1u);
     return;
   }
-
-  // Atomic capacity reservation BEFORE debit: never exceed SPILL_CELL_MAX_UNITS.
-  var cur = atomicLoad(&surfaceVolume[cell]);
-  loop {
-    if (cur + SPILL_UNITS_PER_PARTICLE > SPILL_CELL_MAX_UNITS) {
-      atomicAdd(&transferCounters[4], 1u);
-      return;
-    }
-    let res = atomicCompareExchangeWeak(&surfaceVolume[cell], cur, cur + SPILL_UNITS_PER_PARTICLE);
-    if (res.exchanged) { break; }
-    cur = res.old_value;
-  }
-
-  // Capacity reserved: deposit clamped tangential momentum and retire the particle once.
-  let vx = clamp(bitcast<f32>(records[base + 5u]), -SPEED_LIMIT, SPEED_LIMIT);
-  let vz = clamp(bitcast<f32>(records[base + 7u]), -SPEED_LIMIT, SPEED_LIMIT);
-  let mu = i32(round(vx * MOM_PER_MPS)) * i32(SPILL_UNITS_PER_PARTICLE);
-  let mv = i32(round(vz * MOM_PER_MPS)) * i32(SPILL_UNITS_PER_PARTICLE);
-  atomicAdd(&surfaceMom[cell * 2u], mu);
-  atomicAdd(&surfaceMom[cell * 2u + 1u], mv);
-
+  if (!reserveCell(cell, SPILL_UNITS_PER_PARTICLE)) { return; }
+  depositMomentum(cell, vx, vz, SPILL_UNITS_PER_PARTICLE);
   retireParticle(i);
   atomicAdd(&transferCounters[0], 1u);
   atomicAdd(&transferCounters[1], SPILL_UNITS_PER_PARTICLE);
+}
+
+// A2: advances all active ballistic flights by one substep `dt = S.origin.w` under constant gravity,
+// landing analytically on the wooden desk plane `y = 0` or exiting past the open outer desk edge.
+@compute @workgroup_size(64)
+fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
+  let slot = id.x;
+  if (slot >= S.dims.w) { return; }
+  let f = flights[slot];
+  if (f.units == 0u) { return; }
+
+  let dt = S.origin.w;
+  let g = S.gravity.xyz;
+  let p0 = f.pos;
+  let v0 = f.vel;
+  let p1 = p0 + v0 * dt + 0.5 * g * dt * dt;
+  let v1 = v0 + g * dt;
+
+  if (p1.y > 0.0) {
+    flights[slot] = Flight(p1, f.units, v1, f.age + dt);
+    return;
+  }
+
+  // Exact analytical intercept with desk plane y = 0.
+  var tHit = 0.0;
+  if (p0.y > 0.0 && g.y < 0.0) {
+    let disc = max(0.0, v0.y * v0.y - 2.0 * g.y * p0.y);
+    tHit = clamp((-v0.y - sqrt(disc)) / g.y, 0.0, dt);
+  }
+  let hitX = p0.x + v0.x * tHit;
+  let hitZ = p0.z + v0.z * tHit;
+  let fx = (hitX - S.origin.x) / S.origin.z;
+  let fz = (hitZ - S.origin.y) / S.origin.z;
+
+  // Outside the extended desk grid -> true open-edge exit.
+  if (fx < 0.0 || fz < 0.0 || u32(floor(fx)) >= S.dims.x || u32(floor(fz)) >= S.dims.y) {
+    flights[slot].units = 0u;
+    atomicSub(&transferCounters[6], 1u);
+    atomicSub(&transferCounters[7], f.units);
+    atomicAdd(&transferCounters[2], 1u);
+    atomicAdd(&transferCounters[3], f.units);
+    return;
+  }
+
+  var u = u32(floor(fx));
+  var v = u32(floor(fz));
+  var cell = v * S.dims.x + u;
+  // A drop skimming straight down the outer face of a rim can land on its blocked footprint cell;
+  // deflect it by one cell (3.6 mm) to the nearest open wood/tray cell rather than hovering forever.
+  if (surfaceBlocked[cell] != 0u) {
+    var found = false;
+    let offsets = array<vec2i, 4>(vec2i(1, 0), vec2i(-1, 0), vec2i(0, 1), vec2i(0, -1));
+    for (var k = 0; k < 4; k++) {
+      let nu = i32(u) + offsets[k].x;
+      let nv = i32(v) + offsets[k].y;
+      if (nu >= 0 && nv >= 0 && u32(nu) < S.dims.x && u32(nv) < S.dims.y) {
+        let nc = u32(nv) * S.dims.x + u32(nu);
+        if (surfaceBlocked[nc] == 0u) {
+          u = u32(nu);
+          v = u32(nv);
+          cell = nc;
+          found = true;
+          break;
+        }
+      }
+    }
+    if (!found) {
+      atomicAdd(&transferCounters[5], 1u);
+      return;
+    }
+  }
+  if (!reserveCell(cell, f.units)) { return; }
+  depositMomentum(cell, v0.x, v0.z, f.units);
+
+  flights[slot].units = 0u;
+  atomicSub(&transferCounters[6], 1u);
+  atomicSub(&transferCounters[7], f.units);
+  atomicAdd(&transferCounters[0], 1u);
+  atomicAdd(&transferCounters[1], f.units);
+
+  // Track landings strictly outside the tray outer rim (on the wooden desk).
+  let onWood = hitX < S.trayBounds.x || hitX > S.trayBounds.z || hitZ < S.trayBounds.y || hitZ > S.trayBounds.w;
+  if (onWood) {
+    atomicAdd(&transferCounters[9], 1u);
+    atomicAdd(&transferCounters[10], f.units);
+  }
 }

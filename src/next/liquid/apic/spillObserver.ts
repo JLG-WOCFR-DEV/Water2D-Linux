@@ -185,6 +185,10 @@ export interface SpillTransferReading {
   readonly tableUnits: number;
   readonly exitedParticles: number;
   readonly exitedUnits: number;
+  readonly activeFlightParticles: number;
+  readonly activeFlightUnits: number;
+  readonly deskLandedParticles: number;
+  readonly deskLandedUnits: number;
   readonly refusedCapacity: number;
   readonly refusedBlocked: number;
   readonly volume: Uint32Array;
@@ -193,36 +197,54 @@ export interface SpillTransferReading {
   readonly blocked: Uint8Array;
 }
 
-/** A1 (Lot 3): conservative GPU transfer from APIC particles into integer table surface cells or permanent exit. */
+const MAX_SPILL_FLIGHTS = 8192;
+
+/** A1 + A2 (Lots 3 & 4): conservative GPU transfer into tray cells and ballistic flights onto the wooden desk. */
 export class SpillTransfer {
   private readonly params: GPUBuffer;
   private readonly blockedBuf: GPUBuffer;
   private readonly volumeBuf: GPUBuffer;
   private readonly momBuf: GPUBuffer;
   private readonly counters: GPUBuffer;
-  private pipeline: GPUComputePipeline | null = null;
-  private group: GPUBindGroup | null = null;
+  private readonly flightsBuf: GPUBuffer;
+  private transferPipe: GPUComputePipeline | null = null;
+  private flightPipe: GPUComputePipeline | null = null;
+  private transferGroup0: GPUBindGroup | null = null;
+  private transferGroup1: GPUBindGroup | null = null;
+  private flightGroup0: GPUBindGroup | null = null;
+  private flightGroup1: GPUBindGroup | null = null;
 
   constructor(
     private readonly device: GPUDevice,
     readonly surface: SpillSurface,
     count: number,
+    dtSubstep: number,
+    gravity: Vec3,
+    trayBounds: readonly [number, number, number, number],
   ) {
     const cells = surface.dims[0] * surface.dims[1];
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     const make = (label: string, size: number, usage = storage) =>
       device.createBuffer({ label: `spill transfer ${label}`, size, usage });
-    this.params = make('params', 32, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-    const pData = new ArrayBuffer(32);
-    new Float32Array(pData, 0, 4).set([surface.originMetres[0], surface.originMetres[2], surface.cellMetres, 0]);
-    new Uint32Array(pData, 16, 4).set([surface.dims[0], surface.dims[1], count, 0]);
+    this.params = make('params', 64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    const pData = new ArrayBuffer(64);
+    new Float32Array(pData, 0, 4).set([
+      surface.originMetres[0],
+      surface.originMetres[2],
+      surface.cellMetres,
+      dtSubstep,
+    ]);
+    new Uint32Array(pData, 16, 4).set([surface.dims[0], surface.dims[1], count, MAX_SPILL_FLIGHTS]);
+    new Float32Array(pData, 32, 4).set([gravity[0], gravity[1], gravity[2], 0]);
+    new Float32Array(pData, 48, 4).set([...trayBounds]);
     device.queue.writeBuffer(this.params, 0, pData);
 
     this.blockedBuf = make('blocked', cells * 4);
     device.queue.writeBuffer(this.blockedBuf, 0, Uint32Array.from(surface.blocked));
     this.volumeBuf = make('volume', cells * 4);
     this.momBuf = make('momentum', cells * 8);
-    this.counters = make('counters', 32);
+    this.counters = make('counters', 48);
+    this.flightsBuf = make('flights', MAX_SPILL_FLIGHTS * 32);
   }
 
   async compile(
@@ -232,48 +254,84 @@ export class SpillTransfer {
     overflow: GPUBuffer,
   ): Promise<void> {
     const module = this.device.createShaderModule({
-      label: 'spill transfer',
+      label: 'spill transfer and flight',
       code: `${unitsShader}\n${transferShader}`,
     });
-    this.pipeline = await this.device.createComputePipelineAsync({
-      label: 'spill transfer',
-      layout: 'auto',
-      compute: { module, entryPoint: 'spillTransfer' },
-    });
-    const buffers = [
-      this.params,
-      particles,
-      records,
-      codes,
-      overflow,
-      this.blockedBuf,
-      this.volumeBuf,
-      this.momBuf,
-      this.counters,
+    const [transferPipe, flightPipe] = await Promise.all([
+      this.device.createComputePipelineAsync({
+        label: 'spill transfer',
+        layout: 'auto',
+        compute: { module, entryPoint: 'spillTransfer' },
+      }),
+      this.device.createComputePipelineAsync({
+        label: 'spill stepFlights',
+        layout: 'auto',
+        compute: { module, entryPoint: 'stepFlights' },
+      }),
+    ]);
+    this.transferPipe = transferPipe;
+    this.flightPipe = flightPipe;
+
+    const g0Entries: [number, GPUBuffer][] = [
+      [0, this.params],
+      [1, particles],
+      [2, records],
+      [3, codes],
+      [4, overflow],
+      [5, this.blockedBuf],
+      [6, this.volumeBuf],
+      [7, this.momBuf],
+      [8, this.counters],
     ];
-    this.group = this.device.createBindGroup({
-      layout: this.pipeline.getBindGroupLayout(0),
-      entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })),
+    this.transferGroup0 = this.device.createBindGroup({
+      layout: transferPipe.getBindGroupLayout(0),
+      entries: g0Entries.map(([binding, buffer]) => ({ binding, resource: { buffer } })),
+    });
+    this.transferGroup1 = this.device.createBindGroup({
+      layout: transferPipe.getBindGroupLayout(1),
+      entries: [{ binding: 0, resource: { buffer: this.flightsBuf } }],
+    });
+
+    const f0Entries: [number, GPUBuffer][] = [
+      [0, this.params],
+      [5, this.blockedBuf],
+      [6, this.volumeBuf],
+      [7, this.momBuf],
+      [8, this.counters],
+    ];
+    this.flightGroup0 = this.device.createBindGroup({
+      layout: flightPipe.getBindGroupLayout(0),
+      entries: f0Entries.map(([binding, buffer]) => ({ binding, resource: { buffer } })),
+    });
+    this.flightGroup1 = this.device.createBindGroup({
+      layout: flightPipe.getBindGroupLayout(1),
+      entries: [{ binding: 0, resource: { buffer: this.flightsBuf } }],
     });
   }
 
   commit(encoder: GPUCommandEncoder, count: number): void {
-    const pass = encoder.beginComputePass({ label: 'spillTransfer' });
-    pass.setPipeline(this.pipeline!);
-    pass.setBindGroup(0, this.group!);
+    const pass = encoder.beginComputePass({ label: 'spillTransfer and stepFlights' });
+    pass.setPipeline(this.transferPipe!);
+    pass.setBindGroup(0, this.transferGroup0!);
+    pass.setBindGroup(1, this.transferGroup1!);
     pass.dispatchWorkgroups(Math.ceil(count / 64));
+    pass.setPipeline(this.flightPipe!);
+    pass.setBindGroup(0, this.flightGroup0!);
+    pass.setBindGroup(1, this.flightGroup1!);
+    pass.dispatchWorkgroups(Math.ceil(MAX_SPILL_FLIGHTS / 64));
     pass.end();
   }
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
   checkpointBuffers(): GPUBuffer[] {
-    return [this.volumeBuf, this.momBuf, this.counters];
+    return [this.volumeBuf, this.momBuf, this.counters, this.flightsBuf];
   }
 
   restart(encoder: GPUCommandEncoder): void {
     encoder.clearBuffer(this.volumeBuf);
     encoder.clearBuffer(this.momBuf);
     encoder.clearBuffer(this.counters);
+    encoder.clearBuffer(this.flightsBuf);
   }
 
   async read(): Promise<SpillTransferReading> {
@@ -310,6 +368,10 @@ export class SpillTransfer {
         exitedUnits: c[3],
         refusedCapacity: c[4],
         refusedBlocked: c[5],
+        activeFlightParticles: c[6],
+        activeFlightUnits: c[7],
+        deskLandedParticles: c[9],
+        deskLandedUnits: c[10],
         volume,
         momU,
         momV,
@@ -321,7 +383,14 @@ export class SpillTransfer {
   }
 
   dispose(): void {
-    for (const buffer of [this.params, this.blockedBuf, this.volumeBuf, this.momBuf, this.counters])
+    for (const buffer of [
+      this.params,
+      this.blockedBuf,
+      this.volumeBuf,
+      this.momBuf,
+      this.counters,
+      this.flightsBuf,
+    ])
       buffer.destroy();
   }
 }

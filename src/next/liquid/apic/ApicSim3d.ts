@@ -1302,10 +1302,30 @@ export class ApicSim3d {
       ) {
         return refusal('unsupported', 'A1 spill transfer requires fresh water, vertical gravity, and no pumps');
       }
-      const surface = tableSurface(this.scene, { cellMetres: this.layout.dxMetres / 2 });
+      // A2: extend the desk surface 25 cm beyond the tray outer rim so ballistic drops land on open wood.
+      const surface = tableSurface(this.scene, {
+        cellMetres: this.layout.dxMetres / 2,
+        marginMetres: 0.25,
+        edge: 'open',
+      });
       if (!surface.ok) return surface;
       this.materials.population = true; // enables USE_POPULATION so retired particles (pos.w < 0) stay inactive
-      transfer = new SpillTransfer(this.device, surface.value, this.count);
+      const o = this.layout.originMetres;
+      const dx = this.layout.dxMetres;
+      const trayBounds: [number, number, number, number] = [
+        o[0] + geometry.value.exitLo[0] * dx,
+        o[2] + geometry.value.exitLo[1] * dx,
+        o[0] + geometry.value.exitHi[0] * dx,
+        o[2] + geometry.value.exitHi[1] * dx,
+      ];
+      transfer = new SpillTransfer(
+        this.device,
+        surface.value,
+        this.count,
+        this.dtSubstep,
+        this.scene.gravityMPerSecond2,
+        trayBounds,
+      );
     }
     this.spill = {
       observer: new SpillObserver(
