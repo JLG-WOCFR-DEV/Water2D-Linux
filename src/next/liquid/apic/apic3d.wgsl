@@ -1294,6 +1294,7 @@ fn g2pParticle(index: u32) {
     var sumOld = 0.0;
     var total = 0.0;
     var row = vec3f(0.0);
+    var lever = vec3f(0.0); var gaps = false;
     var ghostLo = slipLo; var ghostHi = slipHi;
     if (USE_WAVE_MAKER || wallSlip > 0.0) { ghostLo[a] = 0; ghostHi[a] = i32(P.dims[a]); }
     for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
@@ -1328,13 +1329,18 @@ fn g2pParticle(index: u32) {
           }
         }
       }
-      if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }
+      if ((u32(f.w) & (1u << u32(a))) == 0u) { gaps = true; continue; }
       let w = W.w[i].x * W.w[j].y * W.w[k].z;
       sum += w * f[a];
       sumOld += w * oldValue;
       row += w * f[a] * (vec3f(n) + 0.5 - shift - p.pos.xyz);
+      if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) { lever += w * (vec3f(n) + 0.5 - shift - p.pos.xyz); }
       total += w;
     }}}
+    // Beside an edge of a fixed box some ghost nodes have no value. The moment of the remaining weights is then not zero,
+    // and a plain fall read as a gradient: the drop's affine term fed its speed and the speed the term, and a lone drop
+    // on the pane shot back up at 2 m/s. The mean is taken out; with every node present this would change nothing.
+    if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
     if (total > 1e-6) { v[a] = sum / total + flip * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
@@ -1376,6 +1382,7 @@ fn g2pParticle(index: u32) {
   if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
+  // [spill trace] spillObserver.ts replays everything above on a copy: the path before any contact with a fixed solid.
   var bounded = clampInside(x);
   if (USE_WAVE_MAKER) { bounded.x = select(max(x.x, W.z + 0.001), bounded.x, x.x > particleHi().x - 0.001); }
   if(USE_FIXED_OBSTACLES) {

@@ -86,6 +86,10 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(between('fn cellDensity', '@compute')).toContain(
       'if (cellPhi(c) < -2.0) { return CellDensity(densityBesideFixed(c), true, true); }',
     );
+    // Missing ghost nodes at an edge must not read a plain fall as a gradient.
+    expect(between('fn g2pParticle', 'fn accumulateBodyForces')).toContain(
+      'if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }',
+    );
     const shift = between('fn applyShift', 'fn diagnoseDivergence');
     expect(shift).toContain('if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {');
     expect(shift.indexOf('crowdDirection(id.x)')).toBeLessThan(shift.indexOf('fixedContact('));

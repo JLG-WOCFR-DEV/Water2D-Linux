@@ -256,8 +256,14 @@ describe('The desk of the pilot (lot 1)', () => {
     });
   });
 
-  it('is off for every scene so far', () => {
-    for (const id of [...Object.keys(BENCH_SCENES), 'debordement', 'inconnue'])
+  it('observes the wide pilot, and is off everywhere else', () => {
+    expect(spillModeOf('aquarium-table')).toBe('observe');
+    expect(spillModeOf('aquarium-table', '?spill=off')).toBe('off');
+    for (const id of [
+      ...Object.keys(BENCH_SCENES).filter((name) => name !== 'aquarium-table'),
+      'debordement',
+      'x',
+    ])
       expect(spillModeOf(id)).toBe('off');
     expect(sceneById('debordement')).toBeDefined();
   });

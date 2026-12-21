@@ -224,10 +224,94 @@ Le temps par pas reste comparable, en Standard comme en Haute.
 - Un amas de 125 particules a été vu une fois dans les Jets, avec le mode calme, à 32 s. Non suivi au-delà.
 - La couche au ras du fond reste à 0,82–0,90 de sa densité après un choc.
 
+## Lot 2 · Où l'eau arrive vraiment (20 décembre)
+
+GTX 1070, pilote large, Standard. Non mesuré sur le M4. Rien ne change à l'image, aucune eau n'est déplacée.
+
+```sh
+node scripts/spill-check.mjs --base=<url> --case=all     # une minute par cas environ
+```
+
+### Comment
+
+| Fichier | Rôle |
+| --- | --- |
+| `spill/impacts.ts` | Géométrie du bac, du plateau et de ses rebords. Première surface rencontrée par un trajet : la référence, sur CPU |
+| `apic/spillObserver.wgsl` | Le même calcul sur GPU |
+| `apic/spillObserver.ts` | Les tampons et la passe qui retrouve le trajet |
+| `spill/mode.ts` | Le pilote large est en `observe`. `?spill=off` le coupe |
+
+- **Le trajet avant contact.** Une passe à part rejoue `g2pParticle`, jusqu'à un repère placé avant les contacts, sur une
+  copie des particules. Elle est construite à partir du texte du solveur : les deux ne peuvent pas diverger. Les noyaux du
+  solveur ne sont pas modifiés, et les deux variantes (`g2p`, `g2pSorted`) sont couvertes sans liaison de plus.
+- **Une seule destination** par particule et par sous-pas : table, vitre, rebord, sortie du plateau ou limite du domaine.
+  Deux surfaces touchées en même temps : la table d'abord, puis les boîtes dans l'ordre de la scène.
+- **Arriver ou reposer.** Une particule déjà au contact repose, elle n'arrive pas. La première arrivée de chacune est
+  gardée avec son sous-pas, son point et sa vitesse.
+- **Sortie du plateau** : franchir vers l'extérieur, au-dessus du rebord, un plan placé une demi-maille avant la paroi du
+  domaine.
+- **Après un retour arrière**, les totaux repartent de zéro. Une goutte déjà posée est alors recomptée comme une
+  arrivée : à régler au lot 5, quand cet état entrera dans les points de reprise.
+- Rien n'est chargé dans la version publiée.
+
+### Preuves
+
+- **Mêmes bits** avec et sans observation, à chaque relevé des six cas (impact, deux coins, bord, descente lente, retour
+  arrière).
+- **GPU et CPU d'accord** sur les contacts de ces relevés, environ 62 000. 29 cas limites sont comptés à part : le
+  dernier chiffre d'un flottant y décide si le trajet touche tout juste la surface.
+- Aucune fuite à travers le verre, aucun contact refusé.
+- Aucune bande de plancher perdue : la grille de la flaque couvre le plancher libre à 0,6 % près. Le masque par centre de
+  cellule suffit donc, un masque plus prudent perdrait 3,6 mm tout autour du verre.
+
+### Ce que l'eau fait vraiment
+
+| Geste (relevé) | Eau dehors | Posée sur le plateau | Passée par-dessus le rebord du plateau |
+| --- | --- | --- | --- |
+| Impact, +3 s | 154 mL | 124 mL | 28 mL |
+| Impact, +8 s | 158 mL | 130 mL | 28 mL |
+| Coin droit / gauche, +3 s | 173 / 166 mL | 155 / 152 mL | 15 / 12 mL |
+| À cheval sur la vitre, +3 s | 74 mL | 73 mL | 0 |
+
+Chaque goutte est classée d'après sa première destination. Elle peut ensuite bouger : celles qui passent le rebord
+retombent sur le plateau, puisque le domaine s'arrête là.
+
+**À savoir pour le lot 3.**
+
+- **18 % de l'eau de l'impact central quitte le plateau.** Aujourd'hui les parois invisibles du domaine l'arrêtent en
+  plein vol et elle retombe le long du rebord. Il lui faut une destination, le bois au-delà.
+- Environ 2 % de l'eau dehors n'a ni touché la table ni quitté le plateau (60 particules à +3 s) : elle vole encore, ou
+  elle repose sur de l'eau déjà là. Le transfert devra comparer la goutte au niveau de la flaque, pas au plancher nu.
+- 4 % des colonnes mouillées font plus d'une maille d'épaisseur, 16 mm au plus : le modèle mince y serait faux.
+- L'ancien repère (« près d'une limite ») compte 76 000 voisinages à +3 s pour 731 sorties réelles.
+
+## Défaut 2 · Corrigé (20 décembre)
+
+Descendre le galet à 4 cm/s reproduit la goutte : seule, à 1,2 mm du verre, elle tombe, freine et repart à 2,2 m/s.
+
+**Cause.** Elle est près d'une arête verticale du verre. Une partie des points de grille dans le verre n'y a pas de valeur
+et `g2p` les saute. La vitesse moyenne restait juste, mais le terme affine était calculé comme si tous les points étaient
+là : une simple chute y devenait un gradient. Ce gradient nourrit la vitesse, qui le nourrit à son tour.
+
+**Correction** (`apic3d.wgsl`) : quand des points manquent, la moyenne est retirée avant de calculer le gradient. Plus aucune
+relance dans les trois essais (descentes à 2 et 4 cm/s, impact).
+
+Après les deux corrections :
+
+| Pilote | Dehors |
+| --- | --- |
+| Impact +1 / +3 / +8 s | 146 / 154 / 158 mL |
+| Coin droit / gauche, +3 s | 173 / 166 mL |
+| Descente lente | 20 mL |
+| Impulsion / à cheval | 6,5 / 74 mL |
+| Repos 60 s | 0 |
+
+Trois passages identiques au bit près. Empreintes : initial `434a3639`, 4 s `c439cb02`, 9 s `98782be1`. Bocal, Grand splash
+et Colladon gardent leurs bits. Vases, plage, île, jets et débordement sont équivalents. La fontaine à vasques a un peu plus
+de particules serrées (212 contre 163 après le défaut 1, 279 à l'origine).
+
 ## Suite
 
-Le défaut 1 ne bloque plus le lot 3. Le lot 2 (observer sans rien retirer) vient ensuite, et devra isoler le défaut 2.
-
-**Prochain essai rouge, lot 2** : classer un segment qui passe au-dessus du rebord du plateau (`trayExit`) sans le
-confondre avec la proximité d'une limite (`nearSide`), avec une seule destination par (pas, sous-pas, particule) et les
-bits du témoin inchangés (`a7104be5` à 4 s, `66fd3dac` à 9 s).
+**Prochain essai rouge, lot 3** : l'eau quitte le solveur une seule fois, arrive dans la flaque, et le total ne bouge pas
+d'une unité. Premier cas : une goutte qui tombe sur le plancher libre, puis une autre qui passe par-dessus le rebord du
+plateau et doit atterrir sur le bois. Témoin sans transfert : `c439cb02` à 4 s, `98782be1` à 9 s.

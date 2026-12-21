@@ -7,6 +7,7 @@ import {
   PARTICLE_STRIDE_BYTES,
   SNAPSHOT_PARTICLE_STRIDE_BYTES,
 } from './particleLayout';
+import type { SpillObserver, SpillReading } from './spillObserver';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
 import {
@@ -498,6 +499,11 @@ export class ApicSim3d {
     capacity: number;
     labels: string[];
     pending: string[];
+  } | null = null;
+
+  private spill: {
+    readonly observer: SpillObserver;
+    readonly traceShader: (solver: string) => string;
   } | null = null;
 
   private constructor(
@@ -1029,6 +1035,17 @@ export class ApicSim3d {
         return added;
       }
     }
+    // Lot 2: spilled water. Development builds only, and only in the scenes spill/mode.ts names; nothing exists elsewhere.
+    if (import.meta.env.DEV) {
+      const { spillModeOf } = await import('../spill/mode');
+      if (spillModeOf(scene.id) !== 'off') {
+        const observer = await sim.installSpillObserver();
+        if (!observer.ok) {
+          sim.dispose();
+          return observer;
+        }
+      }
+    }
     const compiled = await sim.compile();
     if (!compiled.ok) {
       sim.dispose();
@@ -1258,6 +1275,33 @@ export class ApicSim3d {
     }
   }
 
+  /** Lot 2: see spillObserver.ts. Before `compile`, which builds its kernels. */
+  private async installSpillObserver(): Promise<Result<void>> {
+    if (!import.meta.env.DEV) return success(undefined); // keeps the imports below out of the published bundle
+    const [{ SpillObserver, spillTraceShader }, { spillGeometry }] = await Promise.all([
+      import('./spillObserver'),
+      import('../spill/impacts'),
+    ]);
+    const geometry = spillGeometry(this.scene, this.layout);
+    if (!geometry.ok) return geometry;
+    this.spill = {
+      observer: new SpillObserver(
+        this.device,
+        this.particles,
+        this.materials.capacity,
+        geometry.value,
+        this.layout,
+      ),
+      traceShader: spillTraceShader,
+    };
+    return success(undefined);
+  }
+  /** Lot 2: what the particles met in the last substep, and the totals; null in a scene that does not observe. */
+  async readSpill(): Promise<SpillReading | null> {
+    return this.spill && !this.disposed
+      ? this.spill.observer.read(this.ticks, this.tier.substepsPerQuantum)
+      : null;
+  }
   private async compile(): Promise<Result<void>> {
     const module = this.device.createShaderModule({
       label: 'apic3d',
@@ -1475,6 +1519,21 @@ export class ApicSim3d {
             compute: { module, entryPoint: 'g2pSorted', constants },
           });
       }
+    if (this.spill) {
+      const traceModule = this.device.createShaderModule({
+        label: 'apic3d with the spill trace',
+        code: this.spill.traceShader(
+          particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader,
+        ),
+      });
+      for (const [name, constants] of g2pConstants)
+        if (!name.includes('.wave'))
+          request('spillTrace' + name.slice(3), {
+            label: `apic spill trace ${name}`,
+            layout: 'auto',
+            compute: { module: traceModule, entryPoint: 'spillTrace', constants },
+          });
+    }
     computePipeline('weightPressure', {
       label: 'variable density coefficients',
       layout: 'auto',
@@ -2055,6 +2114,25 @@ export class ApicSim3d {
         },
         'g2pSorted',
       );
+    if (this.spill) {
+      bind(
+        'g2p',
+        'spillTrace',
+        {
+          0: P,
+          1: this.spill.observer.traced,
+          3: b.cellCount,
+          4: b.faceVel,
+          7: b.cellType,
+          8: b.phi,
+          10: B,
+          12: b.faceVelOld,
+          ...shape,
+        },
+        'spillTrace',
+      );
+      await this.spill.observer.compile();
+    }
     this.groups.set(
       'surfaceHeight',
       this.device.createBindGroup({
@@ -2522,6 +2600,7 @@ export class ApicSim3d {
       this.device.queue.writeBuffer(this.calmUpload, 0, data);
     }
     this.calmNow = calm[quanta - 1];
+    this.spill?.observer.prepare(this.ticks, quanta, steps, this.count);
     if (this.fixedNear && !this.fixedNearReady) {
       const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
         d = this.layout.dims;
@@ -2624,7 +2703,7 @@ export class ApicSim3d {
             (this.materials.physics && entry === 'project' ? '.materials' : '') +
             (waving && WAVE_ENTRIES.includes(entry) ? '.wave' : '');
           dispatch(
-            entry.startsWith('mg.') ? key : entry,
+            entry.startsWith('mg.') || key === 'spillTrace' ? key : entry,
             this.pipelines.get(pipelineBase + suffix)!,
             this.groups.get(key + suffix)!,
             groups,
@@ -2773,8 +2852,17 @@ export class ApicSim3d {
             Math.ceil((d[2] + 1) / 4),
           );
         }
+        if (this.spill) {
+          shared.pass?.end();
+          shared.pass = null;
+          this.spill.observer.copyBefore(encoder, q * steps + s, this.count);
+        }
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
+        if (this.spill) {
+          run('g2p', 'spillTrace', particleGroups, 1, 'spillTrace');
+          this.spill.observer.observe(dispatch, this.count);
+        }
         if (captureSubstep) {
           shared.pass?.end();
           shared.pass = null;
@@ -4036,6 +4124,7 @@ export class ApicSim3d {
     this.rewindSources().forEach((b, i) => encoder.copyBufferToBuffer(point.buffers[i], 0, b, 0, b.size));
     this.matter.gather(encoder);
     this.materials.gather(encoder);
+    this.spill?.observer.restart(encoder, point.tick);
     this.device.queue.submit([encoder.finish()]);
     this.replaySequence = point.sequence;
     this.replayToCursor(target);
@@ -4365,6 +4454,7 @@ export class ApicSim3d {
     this.vorticity?.dispose();
     this.band?.dispose();
     this.tileCompaction?.dispose();
+    this.spill?.observer.dispose();
     this.objectives?.dispose();
   }
 }

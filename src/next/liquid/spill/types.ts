@@ -39,7 +39,8 @@ export interface ImpactId {
 export interface ImpactCandidate extends ImpactId {
   /** Share of the substep's path travelled at the hit, 0 to 1. */
   readonly fraction: number;
-  readonly contact: 'table' | 'pane' | 'rim' | 'limit';
+  /** `exit`: over the tray's rim and out; `limit`: the edge of the simulated domain, never a surface. */
+  readonly contact: 'table' | 'pane' | 'rim' | 'exit' | 'limit';
   readonly surfaceId: string | null;
   readonly pointMetres: Vec3;
   readonly velocityMPerSecond: Vec3;
