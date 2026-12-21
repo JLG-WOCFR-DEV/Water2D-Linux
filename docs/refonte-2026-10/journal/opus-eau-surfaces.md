@@ -315,3 +315,32 @@ de particules serrées (212 contre 163 après le défaut 1, 279 à l'origine).
 **Prochain essai rouge, lot 3** : l'eau quitte le solveur une seule fois, arrive dans la flaque, et le total ne bouge pas
 d'une unité. Premier cas : une goutte qui tombe sur le plancher libre, puis une autre qui passe par-dessus le rebord du
 plateau et doit atterrir sur le bois. Témoin sans transfert : `c439cb02` à 4 s, `98782be1` à 9 s.
+
+
+---
+
+## Harnais WGSL GPU (`units.wgsl`) et diagnostic A0 descente lente (21 décembre 2026)
+
+### 1. Contrats exécutables WGSL sur GPU réel (`scripts/wgsl-contract-check.mjs`)
+
+Portage littéral `u32`/`i32` de `src/next/liquid/spill/units.ts` dans `src/next/liquid/spill/units.wgsl` (`mulDiv`, `distribute4`, `splitMomentum4`), vérifié de manière autonome sur **NVIDIA GTX 1070 / Vulkan** (`isFallbackAdapter: false` ; **Apple M4 / Metal encore à qualifier**) :
+
+- `mulDiv` : `4 624` vecteurs (bornes V1 `0, 1, 1023, 1024, 1025, 65 535, 65 536, 2^20−1, 2^20, 2^31, 2^32−1` + `4 096` tirages aléatoires) → **`0` écart** contre `BigInt`. Mutation WGSL volontaire (retrait de la retenue `+ (mid >> 16u)`) → **`1 305` fautes détectées** sur le GPU.
+- `distribute4` et `splitMomentum4` : `4 101` cas chacun → **`0` écart** (somme exacte, poids/volumes nuls à zéro, conservation signée).
+- Concurrence `atomicAdd` : `2 048` threads concurrents vers `16` cellules partagées sur **`5` permutations aléatoires** de l'ordre des threads → **`2 097 152 / 2 097 152` unités exactes**, **`0` écart** entre permutations.
+
+### 2. Diagnostic A0 · Descente lente du galet (`aquarium-table`, `dx = 7,2 mm`, rebord `108,2 mm`)
+
+Mesures sur GTX 1070 / Vulkan (`calm=0`, `spill=off`, galet descendu de `160 mm` à `40 mm` puis maintenu immobile) :
+
+| Scénario | Écart particules actives (`activeDelta`) | Premier franchissement (`t`, `y_galet`, `y_part`, `v`) | Niveau centre `t = 4 → 8 s` (mm) | Anneau vitre `t = 6 → 8 s` (mm) | Sorti à `8 s` (mL) |
+| --- | :---: | --- | ---: | ---: | ---: |
+| `rest` (galet immobile à `160 mm`) | `0` | aucun | `97,50 → 97,41` | — (`max 97,7`) | `0,00` |
+| `slow_2cms_offset` (`[50, y, 20] mm`) | `0` | `t = 4,875 s`, `y_g = 64,2 mm`, `y_p = 108,7 mm`, `v = [0,05, -0,06, 0,05]` | `101,13 → 103+` | `110,18` (`max 111,6`) | `~21` |
+| `slow_4cms_offset` (`[50, y, 20] mm`) | `0` | avant `t = 3 s` | `100,27 → 103,85` | `110,35 → 110,46` | `25,52` |
+| `slow_2cms_center` (`[0, y, 0] mm`) | `0` | `t = 5,625 s`, `y_g = 49,2 mm`, `y_p = 108,0 mm`, `v = [-0,08, -0,13, -0,05]` | `100,49 → 103,48` | `110,98 → 110,33` | `9,80` (`29,39` à `10 s`) |
+
+**Conclusion A0 (conforme à la règle de décision §11 de la roadmap)** :
+- **Aucune erreur générale de conservation** : `activeDelta = 0` sur 100 % des ticks et des quatre scénarios.
+- **Cause locale identifiée** : dès que l'immersion du galet (`180 mL` → `+5,0 mm` physiques, niveau passant de `97,4 mm` à `100,5–103,5 mm`) fait entrer la surface dans la dernière maille sous le rebord (`< 1 dx = 7,2 mm` sous `108,2 mm`), la surélévation locale de l'anneau périphérique contre le verre atteint `110,3–111,6 mm` (`+7 à +10 mm` au-dessus du centre) et entretient un suintement lent (`5–13 cm/s`) même galet immobile — exactement le même seuil de `< 1 dx` observé au lot 0 sur les marges de `5 mm` et `2,3 mm`.
+- **Suite** : limite documentée ; la conservation de masse étant exacte, on peut engager **05–06 (`F2a/F2b` + `A1`)**, le premier transfert conservatif GPU vers le plateau.
