@@ -33,7 +33,7 @@ export function ProbeHandle({
   const move = useMemo(
     () =>
       latestPerFrame(
-        (point: Vec3) => runtime?.setPressureProbe(clampProbe(point, tank)),
+        (point: Vec3) => runtime?.setPressureProbe(clampProbe(point, runtime.liveTankBounds?.() ?? tank)),
         (callback) => requestAnimationFrame(callback),
         (id) => cancelAnimationFrame(id),
       ),
@@ -53,10 +53,17 @@ export function ProbeHandle({
         const rect = canvas.getBoundingClientRect(),
           origin = main.getBoundingClientRect(),
           at = runtime.screenPoint(point);
-        for (const element of [handle.current, label.current]) {
-          element.style.visibility = at ? '' : 'hidden';
-          if (at)
-            element.style.transform = `translate(${rect.left - origin.left + at[0]}px, ${rect.top - origin.top + at[1]}px)`;
+        handle.current.style.visibility = at ? '' : 'hidden';
+        label.current.style.visibility = at ? '' : 'hidden';
+        if (at) {
+          const px = rect.left - origin.left + at[0];
+          const py = rect.top - origin.top + at[1];
+          handle.current.style.transform = `translate(${px}px, ${py}px)`;
+          const labelWidth = label.current.offsetWidth || 160;
+          const flipLeft = at[0] + 26 + labelWidth + 8 > rect.width && at[0] - 26 - labelWidth >= 8;
+          label.current.style.transform = flipLeft
+            ? `translate(${px - 26}px, ${py}px) translateX(-100%)`
+            : `translate(${px + 26}px, ${py}px)`;
         }
       }
       frame = requestAnimationFrame(loop);

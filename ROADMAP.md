@@ -1,5 +1,11 @@
 # Water2D — feuille de route
 
+## Atelier · Créativité, graphisme, performance et architecture · 20 décembre 2026
+
+[Plan transversal et fiches d’exécution](docs/refonte-2026-10/roadmap-atelier-2026-12.md) · Sur la branche de réalisme,
+les lots Opus 0 à 2 sont intégrés et la base est réunie avec la sonde, la pause et la boîte. Reprendre par le témoin et le transfert de deux gouttes
+(A0–A2), puis faire juger deux lâchers du galet et le reflux sur la plage. Le plan précise les extractions de code,
+les budgets GPU et les contrats de calcul inspirés de Rattle. L’accueil et la publication restent inchangés.
 ## Opus · Du lâcher du galet à la dernière goutte · 20 décembre 2026
 
 [Plan d’exécution détaillé pour Opus](docs/refonte-2026-10/roadmap-opus-eau-surfaces-2026-12.md) · Suite du pilote E1b. Commencer par reproduire le lâcher du galet tenu et vérifier sur CPU la conservation de 10 mL. Suivre ensuite l’eau qui franchit le plateau jusqu’à la flaque, y compris pendant le retour arrière. Première revue au lot 6 sur le bois, puis filets sur les vitres, perles et commandes. Garder l’accueil actuel pendant les essais.

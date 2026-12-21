@@ -617,12 +617,12 @@ export function LiquidWorkshop({
     if (runtime && status?.phase === 'ready' && journeyInitialView?.levelMarks)
       runtime.setView?.({ levelMarks: true });
   }, [runtime, status?.phase, journeyInitialView?.levelMarks]);
-  // Lot 2: the pressure probe (View menu); a new runtime (quality change, reload) gets it back once ready.
+  // Lot 2: the pressure probe (View menu); a new runtime (quality change, reload, scene change) gets it back once ready.
   const [probeOn, setProbeOn] = useState(false);
   useEffect(() => {
     if (runtime && status?.phase === 'ready' && probeOn && !runtime.pressureProbe)
-      runtime.setPressureProbe(probeStart(scene.tank.bounds));
-  }, [runtime, status?.phase, probeOn, scene.tank.bounds]);
+      runtime.setPressureProbe(probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions));
+  }, [runtime, status?.phase, probeOn, scene.tank.bounds, scene.initialFluidRegions]);
   const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
     setView(next);
@@ -2315,7 +2315,9 @@ export function LiquidWorkshop({
           },
           probeOn,
           onProbeChange: (on: boolean) => {
-            runtime?.setPressureProbe(on ? probeStart(scene.tank.bounds) : null);
+            runtime?.setPressureProbe(
+              on ? probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions) : null,
+            );
             setProbeOn(on);
           },
         }),
@@ -2482,6 +2484,7 @@ export function LiquidWorkshop({
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),
     probeOn &&
+      ready &&
       h(ProbeHandle, {
         active: true,
         runtime,
