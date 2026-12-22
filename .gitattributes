@@ -1,0 +1,2 @@
+# Sources stay LF on every system: several tests compare multi-line source text.
+* text=auto eol=lf

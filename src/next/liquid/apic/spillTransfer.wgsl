@@ -63,17 +63,19 @@ fn retireParticle(i: u32) {
 }
 
 // Reserves `units` in `surfaceVolume[cell]` atomically; returns true on success, false if capacity would overflow.
+// The refusal leaves by `break`: Naga (Firefox) rejects a function whose last statement is a loop left only by `return`.
 fn reserveCell(cell: u32, units: u32) -> bool {
   var cur = atomicLoad(&surfaceVolume[cell]);
   loop {
     if (cur + units > SPILL_CELL_MAX_UNITS) {
       atomicAdd(&transferCounters[4], 1u);
-      return false;
+      break;
     }
     let res = atomicCompareExchangeWeak(&surfaceVolume[cell], cur, cur + units);
     if (res.exchanged) { return true; }
     cur = res.old_value;
   }
+  return false;
 }
 
 fn depositMomentum(cell: u32, vx: f32, vz: f32, units: u32) {

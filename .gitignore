@@ -6,6 +6,7 @@ test-results/
 coverage/
 .DS_Store
 .tmp/
+formal/naga/target/
 
 # RF-01: new campaign artifacts stay local. Existing metadata is preserved.
 /output/*

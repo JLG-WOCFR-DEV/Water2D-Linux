@@ -1,0 +1,11 @@
+[package]
+name = "water-naga"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Validation Naga, sans GPU, des modules WGSL assemblés par formal/check-shaders.ts."
+
+[dependencies]
+naga = { version = "30.0.2", features = ["wgsl-in"] }
+
+[workspace]

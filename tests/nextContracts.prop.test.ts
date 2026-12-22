@@ -51,7 +51,8 @@ describe('propriétés next/contracts (fast-check)', () => {
 
   it('sameRevision : réflexivité et symétrie', async () => {
     const revArb = fc.record({
-      ownerId: fc.string({ minLength: 1, maxLength: 12 }),
+      // A blank owner is refused by validRevision (checked below).
+      ownerId: fc.string({ minLength: 1, maxLength: 12 }).filter((id) => id.trim() !== ''),
       deviceGeneration: fc.integer({ min: 0, max: 10 }),
       epoch: fc.integer({ min: 0, max: 10 }),
       revision: fc.integer({ min: 0, max: 100 }),
@@ -61,6 +62,7 @@ describe('propriétés next/contracts (fast-check)', () => {
       fc.property(revArb, revArb, (a, b) => {
         expect(sameRevision(a, a)).toBe(true);
         expect(sameRevision(a, b)).toBe(sameRevision(b, a));
+        expect(sameRevision({ ...a, ownerId: ' ' }, { ...a, ownerId: ' ' })).toBe(false);
       }),
       { numRuns: 200 },
     );

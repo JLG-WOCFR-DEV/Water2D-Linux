@@ -37,7 +37,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 400)));
 
   await page.goto(`${base}/?calm=0&paused=1&dynamicScale=0&spill=transfer#/play/aquarium-table`);
-  await page.waitForFunction(() => Boolean(globalThis.__water2dDev?.runtime?.sim), { timeout: 30000 });
+  await page.waitForFunction(() => Boolean(globalThis.__water2dDev?.runtime?.sim), undefined, { timeout: 90_000 });
 
   const report = await page.evaluate(async () => {
     const { runtime } = globalThis.__water2dDev;

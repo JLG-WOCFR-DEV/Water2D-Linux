@@ -58,7 +58,8 @@ Sur Linux, les bancs sans fenêtre utilisent le shell Chromium de Playwright ave
 
 | Script | Effet |
 | --- | --- |
-| `npm run verify` | Lint (`oxlint`), typage (`tsc`), tests unitaires (`vitest`), build (`vite build`) |
+| `npm run verify` | Lint (`oxlint`), typage (`tsc`), contrats Rattle, shaders (Naga), tests unitaires (`vitest`), build (`vite build`) |
+| `npm run verify:shaders` | Valide avec Naga, sans GPU, tous les modules WGSL tels que l'application les assemble (demande Rust) |
 | `npm run liquid:suite` | Suite liquide de référence sur GPU, sous verrou GPU |
 | `npm run liquid:smoke` | Ouvre des expériences, vérifie l'absence d'erreur et capture l'image |
 | `node scripts/build-artifact.mjs` | Construit le paquet statique autonome dans `output/artifact/` |
