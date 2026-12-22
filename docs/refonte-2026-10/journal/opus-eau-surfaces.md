@@ -394,3 +394,64 @@ Mesures sur GTX 1070 / Vulkan (`calm=0`, `spill=off`, galet descendu de `160 mm`
 | `t = 4,0 s` | `62 466` | `0` | `3 273` / `152,71` / `1 684` | **`665` / `31,03`** | `1` (`0,05 mL`) | `0 / 0` | **`0`** | `e02c99c5` |
 | `rewound@2` | `63 054` | `0` | `2 685` / `125,27` / `1 500` | `665` / `31,03` | `1` | `0 / 0` | **`0`** | **`244731c5`** (bit-exact) |
 | `replayed@4` | `62 466` | `0` | `3 273` / `152,71` / `1 684` | `665` / `31,03` | `1` | `0 / 0` | **`0`** | **`e02c99c5`** (bit-exact) |
+
+---
+
+<a id="a3a"></a>
+
+## A3a · La flaque s'étale puis s'arrête (22 décembre 2026)
+
+Jusqu'ici l'eau tombée restait dans la cellule où elle avait atterri. Elle coule maintenant, dans le plateau et sur le
+bois. Toujours en développement seulement (`?spill=transfer` sur `aquarium-table`), et **pas encore dessinée** : c'est G1a.
+
+### La loi
+
+`src/next/liquid/spill/spread.ts` : une nappe d'une cellule d'épaisseur, en entiers de 32 bits. À chaque sous-pas,
+
+1. la différence de niveau pousse l'eau, la viscosité la freine d'autant plus que la nappe est mince ;
+2. chaque face propose un seul volume, le même vu des deux côtés, puis `transport` (lot 1) le déplace sans rien perdre ;
+3. le bord tient tant que l'eau n'y dépasse pas 2,2 mm, vitesse comprise. Un creux du contour se remplit avant une pointe.
+
+Il n'y a ni recul du bord ni mémoire du bois mouillé (A3b). La hauteur de bord et le freinage de 1,5 par seconde sont
+choisis à l'œil dans la plage de l'eau sur du vernis, pas mesurés.
+
+Sur le GPU : `apic/spillSpread.wgsl`, quatre passes et une recopie, encodées par `apic/spillSpread.ts` après les vols.
+Rien n'y survit d'un sous-pas à l'autre, donc aucun nouvel état dans les points de reprise. Le compteur 12 donne l'eau qui
+coule par-dessus le bord du bureau.
+
+### Vérifications (GTX 1070, Vulkan)
+
+`node scripts/spill-spread-check.mjs`, 25 s, sans serveur à lancer : il exécute la classe du produit et la loi TypeScript
+dans la même page.
+
+- Mêmes cellules, mêmes vitesses et mêmes compteurs à chaque sous-pas, sur trois cas (jets entre des boîtes avec bord
+  ouvert, cellules pleines, arrivée oblique dans un bac fermé). Un shader volontairement faussé est repéré dans les trois.
+- 10 000 sous-pas sur la grille du bureau, deux fois chacun, bits identiques :
+
+| Versé | Aire finale | Épaisseur la plus forte | Centre déplacé | Unités perdues | Bouge encore sur la dernière seconde |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 mL | 6,4 cm² | 1,58 mm | 0,001 cellule | 0 | 0 unité |
+| 5 mL | 41,6 cm² | 1,22 mm | 0 | 0 | 0 unité |
+| 10 mL | 85,1 cm² | 1,19 mm | 0 | 0 | 0 unité |
+
+`spill-transfer-check` dans l'atelier : résidu nul à chaque instant, 152,71 mL sortis à 4 s comme avant, reprise à 2 s et
+rejeu jusqu'à 4 s identiques au bit près, vitesses comprises (le contrôle ne les comparait pas). Après le lâcher du galet,
+la flaque du bureau est une nappe étirée dans le sens de la chute, entourée de gouttes.
+
+Coût : 0,45 ms par quantum de 1/120 s. La scène entière en demande 9,7 (8,6 sans aucun suivi de l'eau renversée) pour 8,3
+disponibles : elle tournait déjà sous le temps réel sur cette carte. À traiter avant d'en faire l'accueil.
+
+### Erreurs trouvées en route
+
+- La limite de vitesse, prise axe par axe, envoyait l'eau plus vite en diagonale : flaque en trèfle. Elle porte sur la
+  norme.
+- Un volume lancé vers la droite dérivait vers la gauche. Le test lance maintenant l'eau dans trois directions et leurs opposées.
+- Le lissage arrondi vers le bas laissait une cellule sur deux plus haute pour toujours : un damier de 12 unités sur 400,
+  invisible dans les bilans, visible dès qu'un reflet passera dessus. Arrondi vers le haut, il reste sous 2 unités.
+
+### Limites
+
+- L'eau arrêtée garde une vitesse enregistrée de 3 à 6 mm/s, équilibrée par une pente infime. Aucun volume ne bouge :
+  G1a ne doit pas dessiner de mouvement à partir de cette vitesse.
+- Une goutte de 47 µL occupe jusqu'à cinq cellules : son contour demandera un lissage au dessin.
+- Rien n'est mesuré sur le M4, ni en qualité Haute.

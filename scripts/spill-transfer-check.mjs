@@ -91,11 +91,11 @@ try {
         deskLandedParticles: tr.deskLandedParticles,
         exitedParticles: tr.exitedParticles,
         tableUnitsFromCells,
-        tableUnitsCounterMatch: tr.tableUnits === tableUnitsFromCells && tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE,
+        tableUnitsCounterMatch: tr.tableUnits === tableUnitsFromCells && tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE - tr.runOffUnits,
         flightCounterMatch:
           tr.activeFlightUnits === tr.activeFlightParticles * UNITS_PER_PARTICLE &&
           tr.pooledFlightUnits === tr.activeFlightUnits,
-        exitedCounterMatch: tr.exitedUnits === tr.exitedParticles * UNITS_PER_PARTICLE,
+        exitedCounterMatch: tr.exitedUnits === tr.exitedParticles * UNITS_PER_PARTICLE + tr.runOffUnits,
         tableMl: +(tr.transferredParticles * mlPerParticle).toFixed(2),
         deskMl: +(tr.deskLandedParticles * mlPerParticle).toFixed(2),
         exitedMl: +(tr.exitedParticles * mlPerParticle).toFixed(2),
@@ -106,6 +106,7 @@ try {
         refusedBlocked: tr.refusedBlocked,
         residualUnits,
         volumeHash: hashU32(tr.volume),
+        momentumHash: hashU32(tr.momU) + hashU32(tr.momV),
       };
     };
 
@@ -155,7 +156,8 @@ try {
     last.wetCells > 50 &&
     report.afterRewind.residualUnits === 0 &&
     report.afterReplay.residualUnits === 0 &&
-    report.afterReplay.volumeHash === last.volumeHash;
+    report.afterReplay.volumeHash === last.volumeHash &&
+    report.afterReplay.momentumHash === last.momentumHash;
   if (!ok) process.exit(1);
 } finally {
   await browser.close();

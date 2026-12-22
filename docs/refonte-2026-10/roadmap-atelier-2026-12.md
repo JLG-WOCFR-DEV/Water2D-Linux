@@ -34,7 +34,7 @@ en partie : des bancs demandent encore une fenêtre et comptent sur le réglage 
 
 | Rang | Travail | Contenu | Terminé quand | Effort proposé |
 | --- | --- | --- | --- | --- |
-| 1 | **A3a** · La flaque s'étale | Flux entre cellules de `spill/surface.ts` porté sur le GPU, sans mémoire humide | 1, 5 et 10 mL : 10 000 pas sans perte, barycentre à moins d'une cellule, rejeu identique au bit près | 2–3 j |
+| 1 ✓ | **A3a** · La flaque s'étale ([fait le 22 décembre](journal/opus-eau-surfaces.md#a3a)) | Flux entre cellules de `spill/surface.ts` porté sur le GPU, sans mémoire humide | 1, 5 et 10 mL : 10 000 pas sans perte, barycentre à moins d'une cellule, rejeu identique au bit près | 2–3 j |
 | 2 | **G1a** · La flaque se voit | Contour, reflet et assombrissement du bois lus dans la grille de hauteur ; gouttes en vol dessinées comme les autres | À chaque image, eau dessinée et eau comptée sont aux mêmes cellules. Témoin sans flaque inchangé | 2–3 j |
 | 3 | **S1** · Le bord qui suinte | Le galet descendu à 2 ou 4 cm/s fait sortir 10 à 29 mL. Comparer trois essais séparés : niveau de départ plus bas, maille plus fine au bord, seuil de sortie sur la vitesse normale | Descente à 2 cm/s : moins de 1 mL dehors. L'impact garde son volume sorti à 5 % près | 1–2 j |
 | 4 | **Revue du bureau** | Deux lâchers, centre puis coin, avec la vraie flaque | Verdict de l'utilisateur. Décide si l'aquarium ouvert devient l'accueil | — |
@@ -873,7 +873,7 @@ est limité, finir le bureau et sa qualification avant d’engager le travail de
 | 05 ✓ | F2a et F2b, ordre des passes et retrait unique sur grille synthétique | 03, 04 | 1–3 j | Même résultat hors transfert, rejet atomique vérifié |
 | 06 ✓ | A1, premier dépôt sur plateau dans le pilote large | 05 | 2–3 j | Stock exact et disparition unique à l’image de diagnostic |
 | 07 ✓ | A2, bande extérieure, vols et atterrissages | 06 | 2–4 j | Franchissement et vraie arrivée sur bois, aucune paroi fictive |
-| 08 | A3, transport dense puis mémoire de mouillage si nécessaire | 07 | 3–5 j | Mouvement puis arrêt, conservation et obstacles |
+| 08 (A3a ✓) | A3, transport dense puis mémoire de mouillage si nécessaire | 07 | 3–5 j | Mouvement puis arrêt, conservation et obstacles |
 | 09 | F3 et A4, reprise épinglée et bifurcation | 06 puis 08 pour la validation complète | 2–4 j | État identique à 30 s, budget tenu et mesures de reprise |
 | 10 | G0 et G1, test de table synthétique et préparation de la revue | 03, décision O1 pour toute couche nouvelle | 2–4 j | Position, matière et intégration à travers le verre |
 | 11 | G2, C1, U1 et U2, deuxième essai accessible | 08, 09, 10 | 2–4 j | Deux gestes complets et revue du bureau |

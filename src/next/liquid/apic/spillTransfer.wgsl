@@ -50,6 +50,7 @@ const MOM_PER_MPS: f32 = 256.0;
 // 6: activeFlightParticles                         7: activeFlightUnits
 // 8: flightCursor (places used at least once)      9: deskLandedParticles (landed outside tray rim on wood)
 // 10: deskLandedUnits                              11: places given back, waiting in the stack
+// 12: units run off the desk by spillSpread.wgsl, counted in 3 as well
 
 const FREE_STACK: u32 = 16u;
 const NO_SLOT: u32 = 0xffffffffu;

@@ -6,10 +6,12 @@ import {
   type SpillCounts,
   type SpillGeometry,
 } from '../spill/impacts';
+import { spreadLaw } from '../spill/spread';
 import type { SpillSurface } from '../spill/types';
 import unitsShader from '../spill/units.wgsl?raw';
 import { PARTICLE_STRIDE_BYTES } from './particleLayout';
 import observerShader from './spillObserver.wgsl?raw';
+import { SpillSpread } from './spillSpread';
 import transferShader from './spillTransfer.wgsl?raw';
 
 /**
@@ -191,6 +193,8 @@ export interface SpillTransferReading {
   readonly activeFlightUnits: number;
   readonly deskLandedParticles: number;
   readonly deskLandedUnits: number;
+  /** Units the puddle lost over the edge of the desk; `exitedUnits` counts them too. */
+  readonly runOffUnits: number;
   readonly refusedCapacity: number;
   readonly refusedBlocked: number;
   readonly volume: Uint32Array;
@@ -204,7 +208,7 @@ const MAX_SPILL_FLIGHTS = 8192;
 /** Storage buffers bound by `spillTransfer`, over its two groups. */
 export const SPILL_TRANSFER_BUFFERS = 9;
 
-/** A1 + A2 (Lots 3 & 4): conservative GPU transfer into tray cells and ballistic flights onto the wooden desk. */
+/** A1 + A2 + A3a: conservative GPU transfer into tray cells, ballistic flights onto the wooden desk, then its flow. */
 export class SpillTransfer {
   private readonly params: GPUBuffer;
   private readonly blockedBuf: GPUBuffer;
@@ -212,6 +216,7 @@ export class SpillTransfer {
   private readonly momBuf: GPUBuffer;
   private readonly counters: GPUBuffer;
   private readonly flightsBuf: GPUBuffer;
+  private readonly spread: SpillSpread;
   private transferPipe: GPUComputePipeline | null = null;
   private flightPipe: GPUComputePipeline | null = null;
   private transferGroup0: GPUBindGroup | null = null;
@@ -250,6 +255,17 @@ export class SpillTransfer {
     this.momBuf = make('momentum', cells * 8);
     this.counters = make('counters', 64 + MAX_SPILL_FLIGHTS * 4); // spillTransfer.wgsl: 16 counts, then the free places
     this.flightsBuf = make('flights', MAX_SPILL_FLIGHTS * 32);
+    this.spread = new SpillSpread(
+      device,
+      surface,
+      spreadLaw({
+        dxMetres: surface.cellMetres * 2, // installSpillObserver: half a cell of the solver
+        cellMetres: surface.cellMetres,
+        stepSeconds: dtSubstep,
+        gravity: -gravity[1],
+      }),
+      { blocked: this.blockedBuf, volume: this.volumeBuf, momentum: this.momBuf, counters: this.counters },
+    );
   }
 
   async compile(
@@ -273,6 +289,7 @@ export class SpillTransfer {
         layout: 'auto',
         compute: { module, entryPoint: 'stepFlights' },
       }),
+      this.spread.compile(),
     ]);
     this.transferPipe = transferPipe;
     this.flightPipe = flightPipe;
@@ -325,6 +342,7 @@ export class SpillTransfer {
     pass.setBindGroup(1, this.flightGroup1!);
     pass.dispatchWorkgroups(Math.ceil(MAX_SPILL_FLIGHTS / 64));
     pass.end();
+    this.spread.encode(encoder);
   }
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
@@ -371,6 +389,7 @@ export class SpillTransfer {
         activeFlightUnits: c[7],
         deskLandedParticles: c[9],
         deskLandedUnits: c[10],
+        runOffUnits: c[12],
         volume,
         momU,
         momV,
@@ -382,6 +401,7 @@ export class SpillTransfer {
   }
 
   dispose(): void {
+    this.spread.dispose();
     for (const buffer of [
       this.params,
       this.blockedBuf,
