@@ -1,0 +1,3 @@
+# Same perimeter as vitest.config.ts. `npm test` adds --isolate: one file at a time, each with fresh globals and modules.
+[test]
+root = "tests"

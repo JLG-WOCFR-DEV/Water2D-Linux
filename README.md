@@ -58,7 +58,9 @@ Sur Linux, les bancs sans fenêtre utilisent le shell Chromium de Playwright ave
 
 | Script | Effet |
 | --- | --- |
-| `npm run verify` | Lint (`oxlint`), typage (`tsc`), contrats Rattle, shaders (Naga), tests unitaires (`vitest`), build (`vite build`) |
+| `npm run verify` | Lint (`oxlint`), typage (`tsc`), contrats Rattle, shaders (Naga), tests unitaires (`bun test`), build (`vite build`) |
+| `npm test` | Tests unitaires avec Bun (1.5 ou plus récent, `bun upgrade`), un fichier à la fois et isolé |
+| `npm run test:vitest` | Les mêmes tests avec Vitest, plus lents : à lancer sans Bun, ou pour vérifier qu'un échec ne vient pas de Bun |
 | `npm run verify:shaders` | Valide avec Naga, sans GPU, tous les modules WGSL tels que l'application les assemble (demande Rust) |
 | `npm run liquid:suite` | Suite liquide de référence sur GPU, sous verrou GPU |
 | `npm run liquid:smoke` | Ouvre des expériences, vérifie l'absence d'erreur et capture l'image |

@@ -44,5 +44,10 @@ it('keeps position, velocity, diagnostic and material bits, including signed zer
   for (let i = 0; i < 2; i++)
     for (const j of [0, 1, 2, 3, 4, 5, 6, 7, 11, 15, 19])
       expect(restored[i * 20 + j]).toBe(snapshot[i * 20 + j]);
-  expect(packParticles(restored.buffer)).toEqual(packed);
+  // Compared as words: a NaN payload is part of the contract, and Bun's toEqual calls two equal Float32Array holding NaN different.
+  const words = (p: typeof packed) => [
+    new Uint32Array(p.particles),
+    new Uint32Array(p.scalars.buffer, p.scalars.byteOffset, p.scalars.length),
+  ];
+  expect(words(packParticles(restored.buffer))).toEqual(words(packed));
 });
