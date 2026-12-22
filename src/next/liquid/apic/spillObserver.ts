@@ -6,8 +6,10 @@ import {
   type SpillCounts,
   type SpillGeometry,
 } from '../spill/impacts';
+import type { DeskWaterView } from '../../render/core/deskWater';
 import { spreadLaw } from '../spill/spread';
 import type { SpillSurface } from '../spill/types';
+import { unitLitres } from '../spill/units';
 import unitsShader from '../spill/units.wgsl?raw';
 import { PARTICLE_STRIDE_BYTES } from './particleLayout';
 import observerShader from './spillObserver.wgsl?raw';
@@ -343,6 +345,21 @@ export class SpillTransfer {
     pass.dispatchWorkgroups(Math.ceil(MAX_SPILL_FLIGHTS / 64));
     pass.end();
     this.spread.encode(encoder);
+  }
+
+  /** G1a: what the renderer reads to draw this water. */
+  deskWater(): DeskWaterView {
+    const { originMetres, cellMetres, dims } = this.surface;
+    return {
+      volume: this.volumeBuf,
+      blocked: this.blockedBuf,
+      flights: this.flightsBuf,
+      flightSlots: MAX_SPILL_FLIGHTS,
+      originMetres: [originMetres[0], originMetres[2]],
+      cellMetres,
+      dims,
+      unitMetres: unitLitres(cellMetres * 2) / 1000 / cellMetres ** 2,
+    };
   }
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */

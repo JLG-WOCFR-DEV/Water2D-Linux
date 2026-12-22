@@ -7,6 +7,7 @@ import {
   PARTICLE_STRIDE_BYTES,
   SNAPSHOT_PARTICLE_STRIDE_BYTES,
 } from './particleLayout';
+import type { DeskWaterView } from '../../render/core/deskWater';
 import type { SpillObserver, SpillReading, SpillTransfer, SpillTransferReading } from './spillObserver';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
@@ -1375,6 +1376,10 @@ export class ApicSim3d {
     return this.spill && !this.disposed
       ? this.spill.observer.read(this.ticks, this.tier.substepsPerQuantum)
       : null;
+  }
+  /** G1a: the water on the desk to draw; null in a scene whose water stays in its tank. */
+  deskWaterView(): DeskWaterView | null {
+    return this.spill?.transfer?.deskWater() ?? null;
   }
   /** A1 (Lot 3): integer table surface stock, momentum, and transfer/refusal counters; null unless in `transfer` mode. */
   async readSpillTransfer(): Promise<SpillTransferReading | null> {

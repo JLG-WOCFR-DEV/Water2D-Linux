@@ -854,6 +854,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.streams = this.streams(); // R19: where detached particles join into one stream surface
+    renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
@@ -1909,6 +1910,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
       renderer.jets = this.litJets();
       renderer.streams = this.streams();
+      renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
       renderer.waveMaker = sim.waveMaker();
       renderer.render(
         encoder,

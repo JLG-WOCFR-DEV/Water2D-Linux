@@ -37,7 +37,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 400)));
 
   await page.goto(`${base}/?calm=0&paused=1&dynamicScale=0&spill=transfer#/play/aquarium-table`);
-  await page.waitForFunction(() => Boolean(globalThis.__water2dDev?.runtime?.sim), { timeout: 30000 });
+  await page.waitForFunction(() => Boolean(globalThis.__water2dDev?.runtime?.sim), null, { timeout: 90000 });
 
   const report = await page.evaluate(async () => {
     const { runtime } = globalThis.__water2dDev;
@@ -91,7 +91,9 @@ try {
         deskLandedParticles: tr.deskLandedParticles,
         exitedParticles: tr.exitedParticles,
         tableUnitsFromCells,
-        tableUnitsCounterMatch: tr.tableUnits === tableUnitsFromCells && tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE - tr.runOffUnits,
+        tableUnitsCounterMatch:
+          tr.tableUnits === tableUnitsFromCells &&
+          tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE - tr.runOffUnits,
         flightCounterMatch:
           tr.activeFlightUnits === tr.activeFlightParticles * UNITS_PER_PARTICLE &&
           tr.pooledFlightUnits === tr.activeFlightUnits,

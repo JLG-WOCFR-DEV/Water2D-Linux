@@ -455,3 +455,60 @@ disponibles : elle tournait déjà sous le temps réel sur cette carte. À trait
   G1a ne doit pas dessiner de mouvement à partir de cette vitesse.
 - Une goutte de 47 µL occupe jusqu'à cinq cellules : son contour demandera un lissage au dessin.
 - Rien n'est mesuré sur le M4, ni en qualité Haute.
+
+<a id="g1a"></a>
+
+## G1a · La flaque se voit (22 décembre 2026)
+
+Rang 2 de la [feuille de route](../roadmap-atelier-2026-12.md). Toujours réservé au développement
+(`?spill=transfer` sur `aquarium-table`).
+
+### Ce qui est dessiné
+
+`water/14-desk-water.wgsl` lit, là où le rayon touche le bois, les cellules mêmes que le solveur compte. Rien n'est copié ni
+gardé d'une image à l'autre.
+
+- **Contour** : là où la moitié de l'eau des cellules voisines est présente, lissé sur deux cellules. Une ligne droite
+  reste sur le bord des cellules, une cellule seule donne une goutte ronde. Le bord monte à 40° environ sur 4 mm.
+- **Bois mouillé** : plus sombre, la lumière étant renvoyée vers lui par la surface de l'eau. Le chêne numérisé est traité
+  comme un bois à pores ouverts (choix à l'œil, `DESK_SOAK`). Il est vu déplacé, à travers l'eau.
+- **Reflet** : la fenêtre, la lampe, le soleil, et le rebord du plateau, qui cache la fenêtre à son pied. Les objets
+  posés dans l'aquarium n'y sont pas.
+- **Gouttes en vol** : ajoutées à la liste des gouttes seules, donc dessinées comme avant d'avoir franchi le rebord.
+
+### Le temps de compilation, divisé par deux pour toutes les scènes
+
+La première version faisait passer la compilation du rendu de 20 à 94 s, dans toutes les scènes. Un shader recopie une
+fonction à chaque appel, et « ce qu'on voit hors du bac » était appelé à treize endroits dans un programme et seize dans l’autre. Les rayons notent maintenant leur
+sortie et le dehors n'est calculé qu'une fois, à la fin. Un test garde cet appel unique.
+
+| GTX 1070, sans cache du pilote | Avant | Première version | Maintenant |
+| --- | ---: | ---: | ---: |
+| Les deux plus longs programmes, lancés ensemble | 20 et 17 s | 94 et 72 s | **10 et 9 s** |
+| Scène « Calme » prête | 24 à 28 s | — | **14 s** |
+
+Le pilote garde ensuite le résultat : le gain porte sur la première ouverture. Rien n'est mesuré sur le M4 ni sous Safari.
+
+### Vérifications (GTX 1070, Vulkan)
+
+- `node scripts/desk-water-check.mjs`, vu de dessus à 2,5 et 5 s : les 2 109 et 2 115 cellules mouillées changent l'image,
+  les 40 400 cellules sèches non (trois pixels au plus, d'un niveau sur 255, attribués au halo des reflets) ; 194 gouttes en
+  vol, 194 dans la liste. Après 3 s de retour arrière et rejeu, le bureau est identique au bit près. Dessinée trois cellules à
+  côté (`--mutant`), la flaque fait échouer le contrôle.
+- Sept scènes comparées à la version d'avant sur 614 400 pixels : 1 à 25 pixels diffèrent, d'un ou deux niveaux. « Le canard
+  sous le jet » en a une centaine, mais ses images diffèrent aussi d'un lancement à l'autre sans rien changer. Trois scènes
+  en vue sans vitres : 0 à 2 pixels.
+- Coût d'une image de 1 600 × 900, sans simulation : « Calme » 5,5 ms, « Bocal rond » 4,4 ms, comme avant ; le bureau avec sa
+  flaque 8,1 ms, contre 8,0.
+
+### Erreurs trouvées en route
+
+- Noter la sortie du rayon dans une grosse structure coûtait 0,7 ms par image ; trois vecteurs ne coûtent rien.
+- Le bocal perdait 0,7 ms : l'ombre d'un bac rectangulaire y était calculée puis jetée. Elle ne l'est plus.
+- Deux captures d'une même image diffèrent par le lissage dans le temps : le contrôle remet ce lissage à zéro.
+
+### Limites
+
+- Le contour avance par cellules de 3,6 mm : de très près, il reste un peu dentelé.
+- Pas de bois encore humide derrière une flaque qui se retire (A3b).
+- L'aspect est à juger par l'utilisateur ; rien n'est mesuré sur le M4.

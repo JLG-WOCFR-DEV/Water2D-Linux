@@ -14,6 +14,7 @@ import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
 import { emptyTapMesh, loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
 import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
+import type { DeskWaterView } from './deskWater';
 import { heightSurfaceSupported } from './surfaceMetrics';
 
 /**
@@ -86,7 +87,8 @@ const FRAME_FLOATS =
   4 +
   4 +
   3 * 4 + // O3: level marks and their scales
-  4; // O3: calm water drawn flat
+  4 + // O3: calm water drawn flat
+  8; // G1a: the grid of the water spilled on the desk
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -158,6 +160,9 @@ export class WaterRenderer {
   private readonly tableSampler: GPUSampler;
   private readonly emptyBodies: GPUBuffer;
   private readonly emptyPoses: GPUBuffer;
+  private readonly emptyDesk: GPUBuffer;
+  /** G1a: the water spilled on the desk (14-desk-water.wgsl); null where a scene keeps its water in its tank. */
+  deskWater: DeskWaterView | null = null;
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
   /** Development `?gpuProfile=1` only: timestamps for each pass, from the solver's profiler (labels `render.*`). */
@@ -440,6 +445,7 @@ export class WaterRenderer {
       cloudSplat: GPURenderPipeline;
       cloudShade: GPURenderPipeline;
       selectJets: GPUComputePipeline;
+      deskFlights: GPUComputePipeline;
       jetDepth: GPURenderPipeline;
       jetThickness: GPURenderPipeline;
       jetFilterX: GPURenderPipeline;
@@ -502,6 +508,11 @@ export class WaterRenderer {
     this.emptyPoses = device.createBuffer({
       label: 'water no poses',
       size: 8 * 80,
+      usage: GPUBufferUsage.STORAGE,
+    });
+    this.emptyDesk = device.createBuffer({
+      label: 'water no desk water',
+      size: 16,
       usage: GPUBufferUsage.STORAGE,
     });
     this.diffuse = device.createBuffer({
@@ -804,8 +815,9 @@ export class WaterRenderer {
       cloudSplatPipeline,
       cloudShadePipeline,
     ]);
-    const [selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await Promise.all([
+    const [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await Promise.all([
       compute('selectJetParticles'),
+      compute('listDeskFlights'),
       jetRaster('jetDepthFs'),
       jetRaster('jetThicknessFs'),
       jetPass('jetFilterXFs', jetFilterTargets),
@@ -913,6 +925,7 @@ export class WaterRenderer {
         cloudSplat,
         cloudShade,
         selectJets,
+        deskFlights,
         jetDepth,
         jetThickness,
         jetFilterX,
@@ -1223,6 +1236,12 @@ export class WaterRenderer {
       ],
       viewAt + 20,
     );
+    const desk = this.deskWater;
+    if (desk)
+      data.set(
+        [...desk.originMetres, desk.cellMetres, ...desk.dims, desk.unitMetres, desk.flightSlots],
+        viewAt + 24,
+      );
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {
@@ -1683,6 +1702,19 @@ export class WaterRenderer {
         );
         compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
       }
+      if (this.deskWater) {
+        compute.setPipeline(this.pipelines.deskFlights);
+        compute.setBindGroup(
+          0,
+          group(this.pipelines.deskFlights, [
+            [0, { buffer: this.frame }],
+            [40, { buffer: this.jetDraw }],
+            [66, { buffer: dropParticles! }],
+            [70, { buffer: this.deskWater.flights }],
+          ]),
+        );
+        compute.dispatchWorkgroups(Math.ceil(this.deskWater.flightSlots / 64));
+      }
     }
     if (this.materials) {
       compute.setPipeline(this.pipelines.oil);
@@ -1969,6 +2001,8 @@ export class WaterRenderer {
             [33, { buffer: this.rippleUniform }],
             [34, causticMap.createView()],
             [38, ripple.slopes.createView()],
+            [68, { buffer: this.deskWater?.volume ?? this.emptyDesk }],
+            [69, { buffer: this.deskWater?.blocked ?? this.emptyDesk }],
             // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several
             // liquids stopped at their first frame from 10 to 12 December), and the plain one has no oil columns.
             ...((oil
@@ -2631,6 +2665,7 @@ export class WaterRenderer {
 
   dispose(): void {
     this.disposed = true;
+    this.emptyDesk.destroy();
     this.volume?.accumulator.destroy();
     this.volume?.anisoAcc.destroy();
     this.volume?.blur.forEach((buffer) => buffer.destroy());

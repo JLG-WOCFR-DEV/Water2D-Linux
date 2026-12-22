@@ -70,6 +70,8 @@ struct Frame {
                                  // z = R8 anisotropic surface max ratio (0 = off / isotropic baseline, e.g. 2.5 = Yu & Turk),
                                  // w = bench flags: 1 = R13 wet glass film on the side panes (13-wetness), 2 = R12 air pockets (08-splashes),
                                  // plus 8 x R13 meniscus slope a/w in thousandths (07-ripples meniscusNormal; 0 = off)
+  deskWater: vec4f,              // G1a: grid of the water spilled on the desk (14-desk-water)
+  deskCells: vec4f,
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;
