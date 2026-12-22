@@ -3,8 +3,6 @@
   display: grid;
   gap: 4px;
   width: 320px;
-  max-height: calc(100dvh - var(--liquid-dock-clear, 96px) - 80px);
-  overflow-y: auto;
   padding: 8px;
 }
 .liquid-force {
@@ -497,8 +495,10 @@
     inset: -10px;
     border-radius: 50%;
   }
-  .liquid-nozzle-remove::after {
-    inset: -10px;
+  /* Clear of the handle: their rings overlapped, and a finger on the handle could take the nozzle off. */
+  .liquid-nozzle-remove {
+    top: -26px;
+    left: 42px;
   }
 }
 /* Lot 2: the pressure probe, a small gauge dragged in the water, and its reading. */

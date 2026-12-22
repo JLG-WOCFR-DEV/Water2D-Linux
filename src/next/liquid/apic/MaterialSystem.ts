@@ -1,6 +1,7 @@
 import shader from './materials.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
 import pumpShader from './pump.wgsl?raw';
+import type { Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { LIQUID_LIMITS, type LiquidEvent, type PourRequest } from '../api';
 import { toCells, type ApicLayout } from './layout';
@@ -322,7 +323,12 @@ export class MaterialSystem {
     }
     return result;
   }
-  prepare(tick: number, quanta: number) {
+  /** `stepBox` moves the resizable box's walls by one quantum, given what it pours, and says where they are. */
+  prepare(
+    tick: number,
+    quanta: number,
+    stepBox?: (poured: number) => { readonly active: boolean; readonly lo: Vec3; readonly hi: Vec3 },
+  ) {
     this.preparedEmissions = [];
     if (!this.clock.emitter) return Array<number>(quanta).fill(0);
     if (quanta > MAX_BATCH) throw new Error('Emission batch exceeds 8192 ticks');
@@ -334,13 +340,17 @@ export class MaterialSystem {
     const counts: number[] = [];
     for (let q = 0; q < quanta; q++) {
       const emissions = this.clock.nextAll(tick + q);
-      counts.push(emissions.reduce((sum, e) => sum + e.count, 0));
+      const poured = emissions.reduce((sum, e) => sum + e.count, 0),
+        box = stepBox?.(poured);
+      counts.push(poured);
       this.preparedEmissions[q] = [];
       for (let j = 0; j < emissions.length; j++) {
         const { first, count, emitter } = emissions[j];
         if (!count) continue;
-        const p = toCells(this.layout, emitter.positionMetres),
+        const p = toCells(this.layout, emitter.positionMetres) as [number, number, number],
           offset = (q * slots + j) * 12;
+        // A wall that came in past the tap: the stream falls just inside it, not behind the glass.
+        if (box?.active) for (const a of [0, 2]) p[a] = Math.min(box.hi[a] - 1, Math.max(box.lo[a] + 1, p[a]));
         // Default P7 tap: 1 cm of fall gives v = sqrt(2 g h). Directed nozzles supply their physical velocity.
         const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0],
           speed = Math.hypot(...velocity),
@@ -443,11 +453,11 @@ export class MaterialSystem {
   }
   gather(encoder: GPUCommandEncoder) {
     encoder.clearBuffer(this.sums);
-    this.run(encoder, 'scatterMaterials', this.capacity);
+    this.run(encoder, 'scatterMaterials', this.clock.highWater);
     this.run(encoder, 'resolveMaterials', this.grid.size / 16);
   }
   removeOverflow(encoder: GPUCommandEncoder) {
-    if (this.openTop) this.run(encoder, 'removeOverflow', this.capacity);
+    if (this.openTop) this.run(encoder, 'removeOverflow', this.clock.highWater);
   }
   /** Opens or closes the rim during the simulation. Leaving water is then counted per particle, as for a pour. */
   setOpenTop(open: boolean) {

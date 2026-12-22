@@ -191,6 +191,7 @@ export default function LightPanel({ light, tankBounds, disabled, apply }: Light
             style: `--swatch:${swatch.hex}`,
             title: text(swatch.label),
             'aria-label': text(swatch.label),
+            'aria-pressed': index === swatchIndex,
             disabled,
             onClick: () => tintLastOrSelect(index),
           }),

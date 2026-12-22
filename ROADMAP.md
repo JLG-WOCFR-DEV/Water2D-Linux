@@ -1,5 +1,12 @@
 # Water2D — feuille de route
 
+## Point du 22 décembre 2026
+
+[Bilan et corrections](docs/refonte-2026-10/journal/bilan-2026-12-22.md) ·
+[Ordre révisé des travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md#0-point-au-22-décembre-et-ordre-révisé).
+Étapes 01 à 07 faites, la 02 en partie. Ensuite : étaler l'eau débordée, la dessiner, supprimer le suintement du bord, puis faire juger le
+bureau. La qualification sur le M4 suit cette revue.
+
 ## Atelier · Créativité, graphisme, performance et architecture · 20 décembre 2026
 
 [Plan transversal et fiches d’exécution](docs/refonte-2026-10/roadmap-atelier-2026-12.md) · Sur la branche de réalisme,

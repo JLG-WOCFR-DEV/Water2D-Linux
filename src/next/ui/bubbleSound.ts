@@ -22,7 +22,7 @@ export class BubbleSound {
     return this.context !== null && this.context.state === 'running';
   }
 
-  /** Starts (from a user gesture) and subscribes; a second call is harmless. */
+  /** Starts (from a user gesture) and listens to this runtime, in place of the one before it. */
   async enable(
     subscribe: (listener: (events: readonly LiquidEvent[]) => void) => () => void,
   ): Promise<boolean> {
@@ -34,7 +34,8 @@ export class BubbleSound {
       this.master.gain.value = 0.5;
       this.master.connect(this.context.destination);
     }
-    this.detach ??= subscribe((events) => this.play(events));
+    this.detach?.();
+    this.detach = subscribe((events) => this.play(events));
     return this.enabled;
   }
   async disable(): Promise<void> {

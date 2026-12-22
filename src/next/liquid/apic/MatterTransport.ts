@@ -23,6 +23,8 @@ export class MatterTransport {
   salinity: boolean;
   population = false;
   private capacity = 0;
+  /** Slots ever filled: the passes stop there, the reserve behind them is empty. */
+  private used = 0;
   active: boolean;
   private readonly sums: GPUBuffer;
   private readonly mass: GPUBuffer;
@@ -162,8 +164,9 @@ export class MatterTransport {
   get pendingCount(): number {
     return this.pending.length;
   }
-  enablePopulation(capacity: number): void {
+  enablePopulation(capacity: number, used: number): void {
     this.capacity = capacity;
+    this.used = used;
     if (!this.population) {
       this.device.queue.writeBuffer(this.params, 12, new Uint32Array([capacity]));
       this.population = true;
@@ -196,7 +199,7 @@ export class MatterTransport {
     pass.setBindGroup(0, this.groups.get(key)!);
     pass.dispatchWorkgroups(
       Math.ceil(
-        (entry === 'resolve' ? this.grid.size / 16 : this.population ? this.capacity : this.count) / 64,
+        (entry === 'resolve' ? this.grid.size / 16 : this.population ? this.used : this.count) / 64,
       ),
     );
     pass.end();

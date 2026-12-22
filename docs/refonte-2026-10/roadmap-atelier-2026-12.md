@@ -17,6 +17,54 @@ lame, le reflux et le rythme. Ensemble, ces deux expériences donnent un critèr
 transfert d’eau. Garder l’observateur comme instrument de référence. Emprunter à Rattle les contrats arithmétiques et la
 séparation entre une spécification lisible et ses versions rapides. Aucun compilateur supplémentaire dans le produit.
 
+## 0. Point au 22 décembre et ordre révisé
+
+[Bilan détaillé](journal/bilan-2026-12-22.md). Les étapes 01 à 07 du §11 sont faites, sauf la 02, faite
+en partie : des bancs demandent encore une fenêtre et comptent sur le réglage global qui la leur refuse. Cette section prime sur l'ordre du
+§11 ; les fiches qu'elle cite restent la description du travail.
+
+**Trois constats changent l'ordre.**
+
+1. L'eau qui franchit le rebord est comptée à l'unité près, mais elle disparaît de l'image. Tant qu'on ne la dessine
+   pas, personne ne peut juger le bureau. Le dessin passe avant la reprise longue et les perles.
+2. La relecture a trouvé des erreurs de reprise là où un état changeait hors du journal. Toute nouvelle grandeur (hauteur
+   de flaque, mémoire humide) entre dans le journal et dans `time-travel-check` le jour où elle est créée.
+3. Les résolutions multigrille prennent 57 à 68 % du temps profilé du solveur. Les petites passes n'offrent plus de gain
+   mesurable : ne plus y consacrer de chantier.
+
+| Rang | Travail | Contenu | Terminé quand | Effort proposé |
+| --- | --- | --- | --- | --- |
+| 1 | **A3a** · La flaque s'étale | Flux entre cellules de `spill/surface.ts` porté sur le GPU, sans mémoire humide | 1, 5 et 10 mL : 10 000 pas sans perte, barycentre à moins d'une cellule, rejeu identique au bit près | 2–3 j |
+| 2 | **G1a** · La flaque se voit | Contour, reflet et assombrissement du bois lus dans la grille de hauteur ; gouttes en vol dessinées comme les autres | À chaque image, eau dessinée et eau comptée sont aux mêmes cellules. Témoin sans flaque inchangé | 2–3 j |
+| 3 | **S1** · Le bord qui suinte | Le galet descendu à 2 ou 4 cm/s fait sortir 10 à 29 mL. Comparer trois essais séparés : niveau de départ plus bas, maille plus fine au bord, seuil de sortie sur la vitesse normale | Descente à 2 cm/s : moins de 1 mL dehors. L'impact garde son volume sorti à 5 % près | 1–2 j |
+| 4 | **Revue du bureau** | Deux lâchers, centre puis coin, avec la vraie flaque | Verdict de l'utilisateur. Décide si l'aquarium ouvert devient l'accueil | — |
+| 5 | **M4** · Qualification | Les contrôles du bilan, puis cadence de l'atelier, du débordement et du pilote. Reprendre les cadences d'O2 : le plafond de trois images en attente peut changer les chiffres affichés | Tableau publié par scène, échecs compris | 1 j sur la machine |
+| 6 | **P2a** · Pression | D'abord relever combien d'itérations servent avant l'arrêt sur la tolérance. Ensuite, un seul essai : lancer les itérations déjà convergées avec zéro groupe (lancement indirect) au lieu de noyaux qui sortent aussitôt | Gain médian ≥ 5 % sur le quantum complet, état identique au bit près sur cinq scènes | 1–3 j |
+| 7 | **S2** · Restes d'eau en bloc | Amas de la fontaine à vasques et couche du fond trop peu dense après un choc, suivis dans le temps | Amas divisé par deux sans changer le débit ; densité du fond au-dessus de 0,95 cinq secondes après le choc | 2–3 j |
+| 8 | **U4** · Ne plus perdre sa composition | Redémarrage et changement de qualité reposent les objets, la lumière et les forces par les commandes du lien partagé | Trois objets retrouvés à leur place après chaque changement | 1–2 j |
+| 9 | **U5** · Tout faire au clavier | Remuer, tourner et zoomer au clavier ; contraste d'au moins 4,5 pour 1 sur les vitres de l'interface | `workshop-ui-check` étendu, contraste mesuré sur les 40 scènes | 1–2 j |
+| 10 | **A4, A3b, A5, C2** | Reprise à 30 s, trace humide, film sur la vitre, plage | Critères de leurs fiches | Voir §11 |
+
+Rang 6 : la résolution part déjà de la pression précédente et s'arrête sur une tolérance, mais les noyaux suivants restent
+lancés. N5 a montré qu'une passe accélérée de 43 % pouvait ralentir le quantum : mesurer le quantum complet, GPU libre.
+
+**Décisions qui reviennent à l'utilisateur.** Verdict O1 sur l'image. Un seul réglage de qualité au lieu de deux (tiroir
+et panneau des performances) ; proposition : garder celui du panneau. Un lien « Atelier libre » dans le catalogue.
+Vocabulaire du robinet (« Fermer » ou « Couper ») et de la matière (« Densité » ou « Masse volumique »).
+
+**Porte de sortie de chaque rang**, sur cette machine, sans fenêtre et un banc GPU à la fois :
+
+```sh
+npm run verify
+node scripts/time-travel-check.mjs --base=<url>
+node scripts/workshop-ui-check.mjs --base=<url>
+node scripts/spill-flight-check.mjs
+node scripts/spill-transfer-check.mjs --base=<url>
+```
+
+Un contrôle nouveau doit d'abord échouer sur la version précédente. Une source servie ne se modifie pas pendant un banc :
+Vite recharge la page et fausse le résultat.
+
 ## 1. Mode d’emploi et arbitrages
 
 [État du pilote](#base) · [Créativité](#creativite) · [Simulation](#simulation) · [Graphisme](#graphisme) ·
@@ -818,13 +866,13 @@ est limité, finir le bureau et sa qualification avant d’engager le travail de
 
 | Ordre | Contenu d’une modification ou d’un petit groupe cohérent | Dépend de | Effort proposé | Critère pour la garder |
 | --- | --- | --- | --- | --- |
-| 01 | Identifier le lot 2 complet, réunir la base et réconcilier la sonde, la pause et la boîte | État Git vérifié | 0,5–1 j | Contrôles locaux et six cas rejouables |
-| 02 | Sécuriser le banc headless, les mesures numériques et le contrôle de charge Linux | 01 | 1–2 j | Aucun chemin de capture invoqué, adaptateur attesté |
-| 03 | V1, bornes, mutations et scénarios d’arêtes. Inventaire F1 sans modifier la physique | 01 | 1–2 j | Une faute volontaire par famille détectée |
-| 04 | Diagnostic A0 de descente lente, référence P0 et série de la fontaine | 02 | 1–2 j | Première sortie localisée, cause prouvée ou hypothèses restantes explicites |
-| 05 | F2a et F2b, ordre des passes et retrait unique sur grille synthétique | 03, 04 | 1–3 j | Même résultat hors transfert, rejet atomique vérifié |
-| 06 | A1, premier dépôt sur plateau dans le pilote large | 05 | 2–3 j | Stock exact et disparition unique à l’image de diagnostic |
-| 07 | A2, bande extérieure, vols et atterrissages | 06 | 2–4 j | Franchissement et vraie arrivée sur bois, aucune paroi fictive |
+| 01 ✓ | Identifier le lot 2 complet, réunir la base et réconcilier la sonde, la pause et la boîte | État Git vérifié | 0,5–1 j | Contrôles locaux et six cas rejouables |
+| 02 (partiel) | Sécuriser le banc headless, les mesures numériques et le contrôle de charge Linux | 01 | 1–2 j | Aucun chemin de capture invoqué, adaptateur attesté |
+| 03 ✓ | V1, bornes, mutations et scénarios d’arêtes. Inventaire F1 sans modifier la physique | 01 | 1–2 j | Une faute volontaire par famille détectée |
+| 04 ✓ | Diagnostic A0 de descente lente, référence P0 et série de la fontaine | 02 | 1–2 j | Première sortie localisée, cause prouvée ou hypothèses restantes explicites |
+| 05 ✓ | F2a et F2b, ordre des passes et retrait unique sur grille synthétique | 03, 04 | 1–3 j | Même résultat hors transfert, rejet atomique vérifié |
+| 06 ✓ | A1, premier dépôt sur plateau dans le pilote large | 05 | 2–3 j | Stock exact et disparition unique à l’image de diagnostic |
+| 07 ✓ | A2, bande extérieure, vols et atterrissages | 06 | 2–4 j | Franchissement et vraie arrivée sur bois, aucune paroi fictive |
 | 08 | A3, transport dense puis mémoire de mouillage si nécessaire | 07 | 3–5 j | Mouvement puis arrêt, conservation et obstacles |
 | 09 | F3 et A4, reprise épinglée et bifurcation | 06 puis 08 pour la validation complète | 2–4 j | État identique à 30 s, budget tenu et mesures de reprise |
 | 10 | G0 et G1, test de table synthétique et préparation de la revue | 03, décision O1 pour toute couche nouvelle | 2–4 j | Position, matière et intégration à travers le verre |
@@ -838,7 +886,15 @@ Si la descente lente révèle une erreur générale de conservation, la traiter 
 d’écoulement local avec masse conservée, poursuivre le transfert en documentant la limite. A5, A6, U3, les autres
 expériences et V2 sont des décisions ultérieures, hors de cette estimation.
 
-### Première mission prête à transmettre
+### Prochaine mission (22 décembre)
+
+> Pars de `fix/water-realism`. Porte sur le GPU l'étalement de `spill/surface.ts` : flux sortants calculés sur un état
+> figé, bornés par le stock, restes répartis dans un ordre fixe, écriture dans une seconde grille. Écris d'abord l'essai
+> qui compare 10 mL au modèle CPU cellule par cellule, et vois-le échouer. Ajoute la grille aux points de reprise le même
+> jour. Quand le bilan est exact, dessine la flaque à partir de cette grille, sans jamais déplacer d'eau dans le rendu.
+> Garde le mode normal identique au bit près et la mémoire humide pour plus tard.
+
+### Première mission (20 décembre, faite)
 
 > Repars du worktree qui contient le lot 2 complet. Vérifie sa base et les corrections locales du dossier principal.
 > Reproduis W-impact trois fois puis les six cas de l’observateur, sans fenêtre et sans capture. Établis le coût de

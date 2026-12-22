@@ -21,7 +21,8 @@ describe('O3: the workshop chunk split', () => {
     expect(valueImports(workshop, '../liquid/runtime')).toHaveLength(0);
     expect(valueImports(app, '../liquid/runtime')).toHaveLength(0);
     expect(workshop).toContain('loadRuntime().then(');
-    expect(app.match(/preloadEngine\(\);\n\s+void import\('\.\/LiquidWorkshop'\)/g)).toHaveLength(2);
+    expect(app).toMatch(/preloadEngine\(\);\n\s+import\('\.\/LiquidWorkshop'\)\.then\(/);
+    expect(app.match(/= useWorkshop\(/g)).toHaveLength(2); // the free workshop and the experiences
   });
 
   it('fetches the parts only some visits show when they first appear', () => {

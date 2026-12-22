@@ -4,7 +4,7 @@
 // and aimed, one stopped on its own), an attractor dragged under the finger, with a rewind after each force.
 // Captures and a JSON report in --out. Usage:
 // node scripts/forces-check.mjs [--base http://127.0.0.1:4199] [--out output/p10/forces]
-import { chromium } from 'playwright';
+import { launchHeadless } from './headless-gpu.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
@@ -294,8 +294,8 @@ async function run(browser) {
       await page.waitForTimeout(3000);
       const text = await summary(page),
         count = await grips(page).count();
-      // The second nozzle keeps flowing and is now the first in the list.
-      if (count !== 1 || !/buse 1 fort/.test(text) || /buse 2/.test(text) || /à l’arrêt/.test(text))
+      // The second nozzle keeps flowing, and its name: a nozzle is not renamed when another one goes.
+      if (count !== 1 || !/buse 2 fort/.test(text) || /buse 1/.test(text) || /à l’arrêt/.test(text))
         throw new Error(`one nozzle left expected: ${count}, ${text}`);
       return { removedAt };
     });
@@ -329,7 +329,7 @@ async function run(browser) {
               ? /Jet d’eau : buse 1 fort, réserve/
               : t < at.removed
                 ? /buse 1 fort, buse 2 fort/
-                : /Jet d’eau : buse 1 fort, réserve/;
+                : /Jet d’eau : buse 2 fort, réserve/;
       if (expected && !expected.test(text))
         throw new Error(`at ${t} s (changes ${JSON.stringify(at)}): ${text}`);
       return { ...rewound, changes: at };
@@ -454,7 +454,7 @@ try {
     process.exitCode = 3;
   } else {
     locked = true;
-    browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
+    browser = await launchHeadless();
     await run(browser);
     report.valid =
       report.steps.every((s) => s.ok) &&

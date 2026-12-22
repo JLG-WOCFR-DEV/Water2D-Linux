@@ -185,6 +185,8 @@ export interface SpillTransferReading {
   readonly tableUnits: number;
   readonly exitedParticles: number;
   readonly exitedUnits: number;
+  /** Units in the air, recounted from the pool itself. */
+  readonly pooledFlightUnits: number;
   readonly activeFlightParticles: number;
   readonly activeFlightUnits: number;
   readonly deskLandedParticles: number;
@@ -197,7 +199,10 @@ export interface SpillTransferReading {
   readonly blocked: Uint8Array;
 }
 
+/** Drops in the air at once, not in all: a landed drop gives its place back. */
 const MAX_SPILL_FLIGHTS = 8192;
+/** Storage buffers bound by `spillTransfer`, over its two groups. */
+export const SPILL_TRANSFER_BUFFERS = 9;
 
 /** A1 + A2 (Lots 3 & 4): conservative GPU transfer into tray cells and ballistic flights onto the wooden desk. */
 export class SpillTransfer {
@@ -243,7 +248,7 @@ export class SpillTransfer {
     device.queue.writeBuffer(this.blockedBuf, 0, Uint32Array.from(surface.blocked));
     this.volumeBuf = make('volume', cells * 4);
     this.momBuf = make('momentum', cells * 8);
-    this.counters = make('counters', 48);
+    this.counters = make('counters', 64 + MAX_SPILL_FLIGHTS * 4); // spillTransfer.wgsl: 16 counts, then the free places
     this.flightsBuf = make('flights', MAX_SPILL_FLIGHTS * 32);
   }
 
@@ -327,15 +332,8 @@ export class SpillTransfer {
     return [this.volumeBuf, this.momBuf, this.counters, this.flightsBuf];
   }
 
-  restart(encoder: GPUCommandEncoder): void {
-    encoder.clearBuffer(this.volumeBuf);
-    encoder.clearBuffer(this.momBuf);
-    encoder.clearBuffer(this.counters);
-    encoder.clearBuffer(this.flightsBuf);
-  }
-
   async read(): Promise<SpillTransferReading> {
-    const sources = [this.counters, this.volumeBuf, this.momBuf];
+    const sources = [this.counters, this.volumeBuf, this.momBuf, this.flightsBuf];
     const staging = sources.map((source) =>
       this.device.createBuffer({
         size: source.size,
@@ -347,7 +345,7 @@ export class SpillTransfer {
       sources.forEach((source, i) => encoder.copyBufferToBuffer(source, 0, staging[i], 0, source.size));
       this.device.queue.submit([encoder.finish()]);
       await Promise.all(staging.map((buffer) => buffer.mapAsync(GPUMapMode.READ)));
-      const [cRaw, vRaw, mRaw] = staging.map((buffer) => buffer.getMappedRange().slice(0));
+      const [cRaw, vRaw, mRaw, fRaw] = staging.map((buffer) => buffer.getMappedRange().slice(0));
       const c = new Uint32Array(cRaw);
       const volume = new Uint32Array(vRaw);
       const momInterleaved = new Int32Array(mRaw);
@@ -368,6 +366,7 @@ export class SpillTransfer {
         exitedUnits: c[3],
         refusedCapacity: c[4],
         refusedBlocked: c[5],
+        pooledFlightUnits: new Uint32Array(fRaw).reduce((sum, word, i) => sum + (i % 8 === 3 ? word : 0), 0),
         activeFlightParticles: c[6],
         activeFlightUnits: c[7],
         deskLandedParticles: c[9],

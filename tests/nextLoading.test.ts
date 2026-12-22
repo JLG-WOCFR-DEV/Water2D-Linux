@@ -73,16 +73,16 @@ it('shows GPU-unavailable before loading and hides after ready', () => {
 import { describe as describeFault, it as itFault, expect as expectFault } from 'vitest';
 describeFault('P15 typed GPU faults', () => {
   itFault(
-    'sends a missing WebGPU, adapter, device or context to the no-GPU page, and a lost device to retry',
+    'tells a browser without WebGPU from a card that refuses, and sends a lost device to retry',
     () => {
       const fault = (errorCode: string) => ({ phase: 'fault', errorCode }) as never;
       for (const code of [
-        'webgpu-unavailable',
         'adapter-unavailable',
         'device-request-failed',
         'context-unavailable',
       ])
-        expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'gpu-unavailable' });
+        expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'gpu-refused' });
+      expectFault(loadingView(fault('webgpu-unavailable'), null, null, true)).toEqual({ kind: 'gpu-unavailable' });
       for (const code of ['device-lost', 'gpu-error', 'initialization-failed'])
         expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'fault' });
     },

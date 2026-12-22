@@ -180,6 +180,9 @@ const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => (/^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1);
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
 const MAX_QUANTA_PER_FRAME = 4;
+const SURFACE_READ_MS = 100;
+/** One being drawn, one ready behind it, and one for the late answer of the browser: the card never waits. */
+const MAX_FRAMES_IN_FLIGHT = 3;
 /**
  * A4: share of the loading bar per stage. Compiling the pipelines is most of the wait (journal/A4.md): it spans
  * PIPELINE_RANGE and advances with each pipeline compiled; finding the GPU, building the scene and the first frame are short.
@@ -311,6 +314,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   };
   private smoothedFrameMs = 16.67;
   private gpuDoneTimestamps: number[] = [];
+  /** Frames submitted that the card has not finished. */
+  private framesInFlight = 0;
   /** Gravity fields in force (scene, then `setFields`); the interface aims stirs at the water ball they make. */
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
@@ -335,6 +340,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     smoothedPa: number | null;
   } | null = null;
   private surfacePolling = false;
+  private surfaceReadAt = -Infinity;
   /** O2, development only (`?gpuProfile=1`): solver dispatch timings, summed by label, and the last read rows. */
   private gpuProfile: {
     reading: boolean;
@@ -709,13 +715,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
     this.invalidatePausedFrame();
     const dpr = Math.min(Math.max(devicePixelRatio, 1), 2);
-    const query = new URLSearchParams(globalThis.location?.search ?? ''),
-      override = query.get('renderScale');
-    this.renderScale = renderScaleFor(dpr, override);
-    const forced = Number(override ?? NaN) > 0 && Number(override) <= 1;
-    if (forced || query.get('dynamicScale') === '0') this.dynamicScale = null;
-    else if (this.dynamicScale) this.dynamicScale.reset(this.renderScale);
-    else this.dynamicScale = new DynamicRenderScale(this.renderScale);
+    this.devicePixelRatio = dpr;
+    this.applyRenderScale(dpr);
     this.size = {
       width: Math.max(1, Math.round(cssWidth * dpr)),
       height: Math.max(1, Math.round(cssHeight * dpr)),
@@ -857,6 +858,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
     if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
+    if (liveBounds && this.tapFraction !== null)
+      renderer.tap = tapPlacement(liveBounds, this.options.scene.tank.wallThicknessMetres, this.tapFraction); // on the rim that moves
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
     const materials = sim.bodyMaterials(),
@@ -889,7 +892,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const readSurface =
       !this.surfacePolling &&
       heightSurfaceSupported(this.renderGravity) &&
-      (quanta > 0 || this.surfaceSnapshotTick !== surfaceTick);
+      (quanta > 0 || this.surfaceSnapshotTick !== surfaceTick) &&
+      // Only drops, ink and the probe read it: ten times a second while the water runs, at once in pause.
+      (quanta === 0 || this.probe !== null || performance.now() - this.surfaceReadAt >= SURFACE_READ_MS);
     if (readSurface) {
       const layout = textureCopyLayout(...surface.dims);
       this.surfaceReadback ??= device.createBuffer({
@@ -903,11 +908,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         [...surface.dims],
       );
       this.surfacePolling = true;
+      this.surfaceReadAt = performance.now();
     }
     const probeRead = this.encodeProbe(encoder, sim);
     device.queue.submit([encoder.finish()]);
     if (probeRead) void this.readProbe(probeRead);
+    this.framesInFlight++;
+    const done = () => void this.framesInFlight--;
     void device.queue.onSubmittedWorkDone().then(() => {
+      done();
       if (this.disposed) return;
       const doneAt = performance.now();
       this.gpuDoneTimestamps.push(doneAt);
@@ -915,7 +924,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       while (this.gpuDoneTimestamps.length > 0 && this.gpuDoneTimestamps[0] < cutoff) {
         this.gpuDoneTimestamps.shift();
       }
-    });
+    }, done);
     if (import.meta.env.DEV && this.gpuProfile) this.readGpuProfile();
     this.objectiveFrame++;
     this.pollObjectives();
@@ -1124,7 +1133,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     probe.style.cssText = 'display:none;color:var(--ui-accent, currentColor)';
     this.options.canvas.parentElement?.append(probe);
     pixel.width = pixel.height = 1;
-    const context = pixel.getContext('2d')!,
+    const context = pixel.getContext('2d', { willReadFrequently: true })!,
       media = matchMedia('(prefers-color-scheme: dark)');
     const update = () => {
       context.clearRect(0, 0, 1, 1);
@@ -1151,6 +1160,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private loop(now: number): void {
     if (this.disposed || this.current.phase !== 'ready' || !this.sim) return;
     if (this.benchDriven) {
+      this.frameHandle = requestAnimationFrame((next) => this.loop(next));
+      return;
+    }
+    // The card is late: no frame is added to its queue, or gestures, objects and picture would fall seconds behind. The
+    // time goes on counting, so that the adaptive scale and the pace see the real interval between two frames.
+    if (this.framesInFlight >= MAX_FRAMES_IN_FLIGHT) {
       this.frameHandle = requestAnimationFrame((next) => this.loop(next));
       return;
     }
@@ -1381,16 +1396,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         const body = best && this.bodyStates.find((state) => state.slot === best!.slot);
         if (best && body) {
           if (!this.activeGesture) this.openGesture('move', 'pointer');
+          // The command state: the read-back may still say « held » for an object just thrown, whose catch it would lose.
+          const held = this.sim.isHeld(best.slot);
           const hit = origin.map((o, i) => o + direction[i] * best!.depth);
           this.drag.grabbed = {
             ...best,
             offset: body.centerMetres.map((c, i) => c - hit[i]) as unknown as Vec3,
-            held: body.held,
+            held,
             from: [css[0], css[1]],
             moved: false,
           };
           // A body already held (E1b) stays where it is until it moves: a late read-back would pull it back.
-          if (!body.held)
+          if (!held)
             void this.trackGesturePromise(this.sim.updateBody(best.slot, { grabMetres: body.centerMetres }));
         }
       }
@@ -1687,6 +1704,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderScale: spec.renderScale ?? this.graphicsSpec.renderScale,
       fineSurface: spec.fineSurface ?? this.graphicsSpec.fineSurface,
     };
+    const before = this.graphicsSpec;
     this.graphicsSpec = next;
     this.invalidatePausedFrame();
     if (this.renderer) {
@@ -1700,15 +1718,30 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // The round bowl keeps the solver-resolution surface: finer, its moving water read crumpled against the sphere.
       this.renderer.surfaceDetail = !bowl && next.fineSurface ? 2 : 1;
     }
-    if (next.renderScale === 'auto') {
-      const dpr = Math.max(1, window.devicePixelRatio || 1);
-      const ceiling = Math.min(1, 1 / dpr);
-      this.dynamicScale = new DynamicRenderScale(ceiling);
-      this.setRenderScale(ceiling);
-    } else if (Number.isFinite(next.renderScale)) {
+    if (next.renderScale !== before.renderScale || !this.scaleApplied) this.applyRenderScale();
+  }
+  private devicePixelRatio = 1;
+  private scaleApplied = false;
+  /**
+   * The one place that sets the traced scale: `?renderScale=` and `?dynamicScale=0` (benches) first, then the scale the
+   * user fixed, which a resize keeps, else the automatic one, from one pixel per CSS pixel downwards.
+   */
+  private applyRenderScale(dpr = this.devicePixelRatio): void {
+    this.scaleApplied = true;
+    const query = new URLSearchParams(globalThis.location?.search ?? ''),
+      override = query.get('renderScale'),
+      forced = Number(override ?? NaN) > 0 && Number(override) <= 1,
+      chosen = this.graphicsSpec.renderScale;
+    if (!forced && typeof chosen === 'number' && Number.isFinite(chosen)) {
       this.dynamicScale = null;
-      this.setRenderScale(Math.max(0.4, Math.min(1, next.renderScale)));
+      this.setRenderScale(Math.max(0.4, Math.min(1, chosen)));
+      return;
     }
+    const ceiling = renderScaleFor(dpr, override);
+    if (forced || query.get('dynamicScale') === '0') this.dynamicScale = null;
+    else if (this.dynamicScale) this.dynamicScale.reset(ceiling);
+    else this.dynamicScale = new DynamicRenderScale(ceiling);
+    this.setRenderScale(ceiling);
   }
   /** O3 expert mode. */
   simulation(): SimulationState | null {
@@ -1816,18 +1849,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.tapFraction = fraction;
     // A4: the model is fetched by the scenes that place a tap, from the first call (often before the renderer exists).
     if (fraction !== null) {
-      if (this.renderer) void this.renderer.loadTap();
+      if (this.renderer) void this.renderer.loadTap().then(() => this.invalidatePausedFrame());
       else void fetchTapVertices();
     }
     if (this.renderer)
       this.renderer.tap =
         fraction === null
           ? null
-          : tapPlacement(
-              this.options.scene.tank.bounds,
-              this.options.scene.tank.wallThicknessMetres,
-              fraction,
-            );
+          : tapPlacement(this.liveTankBounds(), this.options.scene.tank.wallThicknessMetres, fraction);
     // The spout stands above the rim: the default framing looks a little higher so the tap is in view.
     const tank = this.options.scene.tank.bounds,
       raised = (tank.min[1] + tank.max[1]) / 2 + 0.02;
@@ -1840,11 +1869,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   tapOutlet(): Vec3 | null {
     return this.tapFraction === null
       ? null
-      : tapPlacement(
-          this.options.scene.tank.bounds,
-          this.options.scene.tank.wallThicknessMetres,
-          this.tapFraction,
-        ).outletMetres;
+      : tapPlacement(this.liveTankBounds(), this.options.scene.tank.wallThicknessMetres, this.tapFraction)
+          .outletMetres;
   }
   async captureImage(): Promise<Result<Blob>> {
     const ready = this.ready();
@@ -2633,6 +2659,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.objectiveResult = null;
     this.bodyStates = [];
     this.drag = null;
+    this.calmLevel = this.sim!.calmAmount; // else a splash redone over calm water is drawn flat until it plays again
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0;
     this.pendingSteps = 0;
@@ -2646,8 +2673,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.pace?.reset();
     this.renderGravity = this.sim!.gravity();
     this.fields = this.sim!.gravityFields();
+    // An object added after the instant gone back to leaves the list at once; the read-back brings the others up to date.
+    const kept = this.current.bodies.filter((body) => this.sim!.hasBody(slotOf(body.id)));
     this.publish({
       ...(this.pace ? { pace: this.pace.status() } : {}),
+      ...(kept.length < this.current.bodies.length ? { bodies: kept } : {}),
       tick: this.sim!.completedTicks,
       simSeconds: this.sim!.completedTicks * this.sim!.quantumSeconds,
       pour: this.sim!.pourState(),

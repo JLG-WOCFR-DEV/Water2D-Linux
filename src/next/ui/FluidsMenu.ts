@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import liquidsCatalog from '../content/liquids.json';
 import type { DyePigment, PhysicsVizMode } from '../liquid/api';
 import type { PourMaterial } from './LiquidWorkshop';
@@ -131,22 +131,6 @@ export function FluidsMenu({
   onTogglePhaseViz,
 }: FluidsMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && details.current) {
-        details.current.open = false;
-        setOpen(false);
-        details.current.querySelector<HTMLElement>('summary')?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
 
   const active = pouring || viz === 'phases';
   const rateMlps = Math.round(rateLps * 1000);
@@ -157,7 +141,6 @@ export function FluidsMenu({
       ref: details,
       class: 'liquid-menu liquid-fluids-menu',
       'data-active': active ? 'true' : undefined,
-      onToggle: (event: Event) => setOpen((event.currentTarget as HTMLDetailsElement).open),
     },
     h(
       'summary',
@@ -357,7 +340,6 @@ export function FluidsMenu({
       h(MenuCloseButton, {
         onClose: () => {
           if (details.current) details.current.open = false;
-          setOpen(false);
         },
       }),
     ),

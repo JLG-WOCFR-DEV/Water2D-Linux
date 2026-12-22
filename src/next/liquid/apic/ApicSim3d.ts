@@ -47,6 +47,7 @@ import {
   compareCursors,
   REWIND_JOURNAL_BUDGET,
   rewindPlan,
+  REWIND_SECONDS,
   TickJournal,
   type TimelineCursor,
 } from './rewind';
@@ -63,6 +64,7 @@ import {
   DEFAULT_BOX_FRACTIONS,
   stepResizableBox,
   type BoxFractions,
+  type BoxStepOutput,
 } from './resizableBox';
 import { calmFactors, LIVE, type CalmFactors } from './calm';
 import { patchTuning, tuningFromTier, type SolverTuning, type SolverTuningPatch } from './tuning';
@@ -93,6 +95,8 @@ const PARAM_BYTES = 10 * 16;
 /** O3: quanta whose calm factors one batch can upload (calm.ts); the emission batch has the same bound. */
 const MAX_CALM_QUANTA = 8192;
 const CALM_OFFSET_BYTES = 9 * 16;
+/** The box's walls in Params (lo, hi, wallVel), one record per quantum: a replay moves them as the first run did. */
+const BOX_BYTES = 3 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
 const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
 const MATTER_ENTRIES = ['applyImpulses', 'g2p'];
@@ -286,11 +290,14 @@ type PhysicsCommand =
   | { kind: 'waveMaker'; value: WaveMakerSpec | null }
   | { kind: 'waveMakerPulse'; value: WaveMakerPulseSpec }
   | { kind: 'overflow'; value: boolean }
+  | { kind: 'box'; value: BoxControl }
   | { kind: 'rotation'; value: number }
   | { kind: 'dye'; value: DyeRequest }
   | { kind: 'pour'; value: PourRequest }
   | { kind: 'stopPour'; id: string }
   | { kind: 'tuning'; value: SolverTuning };
+/** The resizable box as commanded: where the walls go, and the water it was fitted to (particles, used slots). */
+type BoxControl = { target: BoxFractions; water: number; slots: number };
 type ControlState = {
   bodySpecs: ((BodySpec & { held: boolean }) | null)[];
   bodySlots: number;
@@ -304,6 +311,8 @@ type ControlState = {
   lastActivityTick?: number;
   /** O3: live solver settings (tuning.ts, expert mode); absent in older snapshots. */
   tuning?: SolverTuning;
+  /** The resizable box and where its walls are on their way; absent in older snapshots. */
+  box?: BoxControl & { current: BoxFractions };
 };
 type RewindState = {
   control: ControlState;
@@ -396,6 +405,8 @@ export class ApicSim3d {
   private readonly motion: TankMotionClock;
   private readonly waveMakerClock: WaveMakerClock;
   private boxTarget: BoxFractions = DEFAULT_BOX_FRACTIONS;
+  private boxWater = { particles: 0, slots: 0 };
+  private boxUpload: GPUBuffer | null = null;
   private boxCurrent: BoxFractions = DEFAULT_BOX_FRACTIONS;
   private liveLo: Vec3;
   private liveHi: Vec3;
@@ -468,6 +479,7 @@ export class ApicSim3d {
   private band: NarrowBand | null = null;
   private tileCompaction: TileCompaction | null = null;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
+  private readonly sceneHeldSlots = new Set<number>();
   private readonly liquidDensity: number;
   private bodySlots = 0;
   private readonly pipelines = new Map<string, GPUComputePipeline>();
@@ -1035,6 +1047,7 @@ export class ApicSim3d {
         sim.dispose();
         return added;
       }
+      if (heldBodyIds.has(body.id)) sim.sceneHeldSlots.add(added.value);
     }
     // Lot 2 / A1: spilled water. Development builds only, and only in the scenes spill/mode.ts names; nothing exists elsewhere.
     if (import.meta.env.DEV) {
@@ -1217,17 +1230,29 @@ export class ApicSim3d {
     return this.liveFields;
   }
   setBox(spec: Partial<BoxFractions>): void {
-    this.lastActivityTick = this.ticks; // moving a wall is an action on the water (calm.ts)
-    const requested = clampBoxFractions({
-      widthFraction: spec.widthFraction ?? this.boxTarget.widthFraction,
-      depthFraction: spec.depthFraction ?? this.boxTarget.depthFraction,
-    });
-    this.boxTarget = fitBoxToWater(
+    const target = fitBoxToWater(
       this.layout,
-      requested,
+      clampBoxFractions({
+        widthFraction: spec.widthFraction ?? this.boxTarget.widthFraction,
+        depthFraction: spec.depthFraction ?? this.boxTarget.depthFraction,
+      }),
       this.activeCount / PARTICLES_PER_CELL,
       this.materials.openTop,
     );
+    // The fitted walls are journaled, not the request: the count they were fitted to is read back, never replayed.
+    const value: BoxControl = { target, water: this.activeCount, slots: this.count };
+    if (this.record({ kind: 'box', value }).ok) this.applyBox(value);
+  }
+  private applyBox(value: BoxControl): void {
+    this.boxTarget = { ...value.target };
+    this.boxWater = { particles: value.water, slots: value.slots };
+  }
+  private useBoxStep(step: BoxStepOutput): void {
+    this.boxCurrent = step.current;
+    this.liveLo = step.lo;
+    this.liveHi = step.hi;
+    this.liveWallVel = step.wallVel;
+    this.liveTank = step.tankBounds;
   }
   box(): BoxFractions {
     return this.boxTarget;
@@ -1280,8 +1305,11 @@ export class ApicSim3d {
   /** Lot 2 / A1: see spillObserver.ts. Before `compile`, which builds its kernels. */
   private async installSpillObserver(mode: 'observe' | 'transfer'): Promise<Result<void>> {
     if (!import.meta.env.DEV) return success(undefined); // keeps the imports below out of the published bundle
-    const [{ SpillObserver, SpillTransfer, spillTraceShader }, { spillGeometry }, { tableSurface }] =
-      await Promise.all([
+    const [
+      { SpillObserver, SpillTransfer, SPILL_TRANSFER_BUFFERS, spillTraceShader },
+      { spillGeometry },
+      { tableSurface },
+    ] = await Promise.all([
         import('./spillObserver'),
         import('../spill/impacts'),
         import('../spill/surface'),
@@ -1290,6 +1318,8 @@ export class ApicSim3d {
     if (!geometry.ok) return geometry;
     let transfer: SpillTransfer | null = null;
     if (mode === 'transfer') {
+      if (this.device.limits.maxStorageBuffersPerShaderStage < SPILL_TRANSFER_BUFFERS)
+        return refusal('unsupported', `Spill transfer binds ${SPILL_TRANSFER_BUFFERS} storage buffers`);
       const g = this.scene.gravityMPerSecond2;
       if (
         this.materials.physics ||
@@ -2302,7 +2332,8 @@ export class ApicSim3d {
     if (!logged.ok) return logged;
     if (open) this.leaveBand();
     this.materials.setOpenTop(open);
-    if (!open) this.setBox(this.boxTarget); // closed again: the box may no longer be smaller than its water
+    // Closed again: the box may no longer be smaller than its water. A replay reads this from its own `box` command.
+    if (!open && !this.replaying && this.boxTarget !== DEFAULT_BOX_FRACTIONS) this.setBox({});
     return success(undefined);
   }
   get overflowOpen(): boolean {
@@ -2428,7 +2459,7 @@ export class ApicSim3d {
         return logged;
       }
       this.leaveBand();
-      if (!this.materials.recirculating) this.matter.enablePopulation(this.materials.capacity); // a pump creates no particle
+      if (!this.materials.recirculating) this.matter.enablePopulation(this.materials.capacity, this.count); // a pump creates no particle
       if (request.materialId === 'eau-salee') {
         this.matter.salinity = true;
         this.matter.active = true;
@@ -2499,7 +2530,11 @@ export class ApicSim3d {
    * tank shaking or spinning, the piston moving, a held object, a wall on its way) counts as an action; the factors
    * follow from the ticks since the last one. Evaluated per quantum, so batch sizes never change the result.
    */
-  private calmSchedule(quanta: number, emissions: readonly number[], boxMoving: boolean): CalmFactors[] {
+  private calmSchedule(
+    quanta: number,
+    emissions: readonly number[],
+    boxMoving: readonly boolean[],
+  ): CalmFactors[] {
     const held = this.bodySpecs.some((body) => body?.held === true);
     const out: CalmFactors[] = [];
     for (let q = 0; q < quanta; q++) {
@@ -2507,7 +2542,7 @@ export class ApicSim3d {
         piston = this.waveMakerClock.at(tick);
       const driven =
         held ||
-        boxMoving ||
+        boxMoving[q] ||
         (emissions[q] ?? 0) > 0 ||
         this.motion.omega !== 0 ||
         this.motion.active(tick) ||
@@ -2577,8 +2612,31 @@ export class ApicSim3d {
   ): void {
     if (this.disposed) throw new Error('ApicSim3d disposed');
     if (quanta === 0) return; // no completed time: keep queued impulses and the pending change of frame
-    const emissions = this.materials.prepare(this.ticks, quanta);
-    if (this.materials.population) this.matter.enablePopulation(this.materials.capacity);
+    // One step of the walls per quantum, whatever the batch: the replay of a moving wall gives back the same water.
+    const boxSteps: BoxStepOutput[] = [];
+    let slots = this.count;
+    const stepBox = (poured: number): BoxStepOutput => {
+      slots += poured;
+      // Water poured in a squeezed box pushes its walls back: closed, it never gets smaller than its water.
+      if (poured > 0 && (this.boxTarget.widthFraction < 1 || this.boxTarget.depthFraction < 1))
+        this.boxTarget = fitBoxToWater(
+          this.layout,
+          this.boxTarget,
+          (this.boxWater.particles + slots - this.boxWater.slots) / PARTICLES_PER_CELL,
+          this.materials.openTop,
+        );
+      const step = stepResizableBox(
+        this.layout,
+        boxSteps.at(-1)?.current ?? this.boxCurrent,
+        this.boxTarget,
+        this.quantumSeconds,
+      );
+      boxSteps.push(step);
+      return step;
+    };
+    const emissions = this.materials.prepare(this.ticks, quanta, stepBox);
+    while (boxSteps.length < quanta) stepBox(0);
+    if (this.materials.population) this.matter.enablePopulation(this.materials.capacity, this.count);
     const paint = this.matter.uploadPaint();
     const moving = this.motion.active(this.ticks) || this.pendingDeltaOmega !== 0;
     const steps = this.tier.substepsPerQuantum;
@@ -2631,20 +2689,28 @@ export class ApicSim3d {
       );
       this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
     }
-    const boxMoving =
-      this.boxCurrent.widthFraction !== this.boxTarget.widthFraction ||
-      this.boxCurrent.depthFraction !== this.boxTarget.depthFraction;
-    const boxStep = stepResizableBox(
-      this.layout,
-      this.boxCurrent,
-      this.boxTarget,
-      quanta * this.quantumSeconds,
-    );
-    this.boxCurrent = boxStep.current;
-    this.liveLo = boxStep.lo;
-    this.liveHi = boxStep.hi;
-    this.liveWallVel = boxStep.wallVel;
-    this.liveTank = boxStep.tankBounds;
+    const boxMoving = boxSteps.map((step) => step.wallVel.slice(0, 3).some((v) => v !== 0));
+    const boxChanges = boxSteps.some((step) => step.active);
+    if (boxChanges) {
+      const size = quanta * BOX_BYTES;
+      if (!this.boxUpload || this.boxUpload.size < size) {
+        this.boxUpload?.destroy();
+        this.boxUpload = this.device.createBuffer({
+          label: 'resizable box walls',
+          size,
+          usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+        });
+      }
+      const data = new Float32Array(size / 4);
+      boxSteps.forEach((step, q) =>
+        data.set(
+          [...step.lo, this.layout.originMetres[1], ...step.hi, this.layout.dxMetres, ...step.wallVel],
+          (q * BOX_BYTES) / 4,
+        ),
+      );
+      this.device.queue.writeBuffer(this.boxUpload, 0, data);
+    }
+    this.useBoxStep(boxSteps[quanta - 1]);
     this.writeParams(impulses.length);
     const calm = this.calmSchedule(quanta, emissions, boxMoving);
     const calming = calm.some((factors) => factors.amount > 0);
@@ -2681,6 +2747,11 @@ export class ApicSim3d {
       if (calming)
         for (const params of this.params)
           encoder.copyBufferToBuffer(this.calmUpload, q * 16, params, CALM_OFFSET_BYTES, 16);
+      if (boxChanges)
+        for (const params of this.params) {
+          encoder.copyBufferToBuffer(this.boxUpload!, q * BOX_BYTES, params, 16, 32); // lo, hi
+          encoder.copyBufferToBuffer(this.boxUpload!, q * BOX_BYTES + 32, params, 128, 16); // wallVel
+        }
       for (let s = 0; s < this.tier.substepsPerQuantum; s++) {
         if (this.materials.physics) this.materials.gather(encoder);
         if (s > 0 && this.matter.salinity) this.matter.gather(encoder);
@@ -2975,7 +3046,8 @@ export class ApicSim3d {
       // again with them, and every stream was seen one quantum of flight away from its nozzle.
       this.materials.emit(encoder, q, emissions[q]);
       if (emissions[q] && this.matter.salinity) this.matter.gather(encoder);
-      if (this.materials.population || this.matter.salinity) this.materials.gather(encoder);
+      // The mixtures' densities and colours: plain water has none, however many of its particles come and go.
+      if (this.materials.physics || this.matter.salinity) this.materials.gather(encoder);
       this.ticks++;
     }
     this.updateBandDisplay(encoder);
@@ -3441,6 +3513,11 @@ export class ApicSim3d {
     return out;
   }
 
+  /** Whether the slot holds an object as of the current (possibly rewound) state, known before any read-back. */
+  hasBody(slot: number): boolean {
+    return !!this.bodySpecs[slot];
+  }
+
   /** Material of each slot as of the current (possibly rewound) state; null for an empty slot or no material. */
   bodyMaterials(): (string | null)[] {
     return Array.from({ length: MAX_BODIES }, (_, slot) => this.bodySpecs[slot]?.materialId ?? null);
@@ -3883,6 +3960,12 @@ export class ApicSim3d {
       ...(this.band ? { band: this.band.state() } : {}),
       lastActivityTick: this.lastActivityTick,
       tuning: this.tuning,
+      box: {
+        target: this.boxTarget,
+        water: this.boxWater.particles,
+        slots: this.boxWater.slots,
+        current: this.boxCurrent,
+      },
     });
   }
   private restoreControls(control: ControlState): void {
@@ -3901,6 +3984,13 @@ export class ApicSim3d {
     this.band?.restore(control.band);
     this.pendingImpulses = structuredClone(control.impulses);
     this.lastActivityTick = control.lastActivityTick ?? this.ticks;
+    const { current = DEFAULT_BOX_FRACTIONS, ...box } = control.box ?? {
+      target: DEFAULT_BOX_FRACTIONS,
+      water: 0,
+      slots: 0,
+    };
+    this.applyBox(box);
+    this.useBoxStep(stepResizableBox(this.layout, current, current, this.quantumSeconds));
     if (control.tuning) this.applyTuning(structuredClone(control.tuning));
     else this.writeParams(0);
   }
@@ -3929,6 +4019,7 @@ export class ApicSim3d {
       plan = rewindPlan(
         sources.reduce((sum, b) => sum + b.size, 0),
         budget,
+        Math.round(REWIND_SECONDS / this.quantumSeconds),
       );
     if (!plan.ok) return plan;
     this.replaySequence = 0;
@@ -4074,6 +4165,7 @@ export class ApicSim3d {
     if (cut) {
       this.truncateTo(cut);
       h.onBranch?.();
+      this.releaseOrphans('slot' in command ? command.slot : -1);
     }
     const appended = h.journal.append(this.ticks, command);
     if (appended.ok) {
@@ -4081,6 +4173,14 @@ export class ApicSim3d {
       h.head = { tick: this.ticks, nextSequence: h.journal.sequence };
     }
     return appended;
+  }
+  /**
+   * A new action after a rewind into the middle of a carry cuts the recorded release: nobody holds the object any more,
+   * so it is let go here. Bodies the scene itself holds up (E1b) and the one the action is about are left alone.
+   */
+  private releaseOrphans(ownSlot: number): void {
+    for (let slot = 0; slot < this.bodySlots; slot++)
+      if (slot !== ownSlot && this.isHeld(slot) && !this.sceneHeldSlots.has(slot)) this.releaseGrab(slot);
   }
   private applyCommand(command: PhysicsCommand): void {
     this.lastActivityTick = this.ticks; // replayed object commands do not pass through `record` (calm.ts)
@@ -4115,6 +4215,9 @@ export class ApicSim3d {
         break;
       case 'overflow':
         result = this.setOverflow(command.value);
+        break;
+      case 'box':
+        this.applyBox(command.value);
         break;
       case 'shake':
         result = this.setShake(command.value);
@@ -4185,6 +4288,10 @@ export class ApicSim3d {
     this.spill?.observer.restart(encoder, point.tick);
     this.device.queue.submit([encoder.finish()]);
     this.replaySequence = point.sequence;
+    // Read by the renderer; a target right on a checkpoint replays no quantum that would set it.
+    this.calmNow = this.tuning.calm.enabled
+      ? calmFactors(this.ticks - 1 - this.lastActivityTick, this.quantumSeconds, this.dtSubstep, this.tuning.calm)
+      : LIVE;
     this.replayToCursor(target);
     this.materials.drainEvents();
     this.tileCompaction?.resetPrevMask();
@@ -4430,7 +4537,7 @@ export class ApicSim3d {
     this.pendingDeltaOmega = state.deltaOmega ?? 0;
     if (!state.control) this.pendingImpulses = [];
     if (state.materials) this.materials.restore(state.materials);
-    if (this.materials.population) this.matter.enablePopulation(this.materials.capacity);
+    if (this.materials.population) this.matter.enablePopulation(this.materials.capacity, this.count);
     this.matter.restore(state.matter);
     const encoder = this.device.createCommandEncoder({ label: 'restored matter volume' });
     // A previous future may have used more reserve slots. Their contents are outside this snapshot's prefix.
@@ -4461,6 +4568,7 @@ export class ApicSim3d {
     this.history?.points.forEach((p) => p.buffers.forEach((b) => b.destroy()));
     this.history = null;
     this.pressureOut?.destroy();
+    this.boxUpload?.destroy();
     this.pressureOut = null;
     for (const buffer of [
       this.particles,

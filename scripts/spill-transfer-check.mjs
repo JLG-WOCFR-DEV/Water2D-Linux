@@ -79,7 +79,7 @@ try {
       }
       const initialUnits = initialActive * UNITS_PER_PARTICLE;
       const activeUnits = activeParticles * UNITS_PER_PARTICLE;
-      const totalAccounted = activeUnits + tr.activeFlightUnits + tableUnitsFromCells + tr.exitedUnits;
+      const totalAccounted = activeUnits + tr.pooledFlightUnits + tableUnitsFromCells + tr.exitedUnits;
       const residualUnits = initialUnits - totalAccounted;
       return {
         label,
@@ -92,7 +92,9 @@ try {
         exitedParticles: tr.exitedParticles,
         tableUnitsFromCells,
         tableUnitsCounterMatch: tr.tableUnits === tableUnitsFromCells && tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE,
-        flightCounterMatch: tr.activeFlightUnits === tr.activeFlightParticles * UNITS_PER_PARTICLE,
+        flightCounterMatch:
+          tr.activeFlightUnits === tr.activeFlightParticles * UNITS_PER_PARTICLE &&
+          tr.pooledFlightUnits === tr.activeFlightUnits,
         exitedCounterMatch: tr.exitedUnits === tr.exitedParticles * UNITS_PER_PARTICLE,
         tableMl: +(tr.transferredParticles * mlPerParticle).toFixed(2),
         deskMl: +(tr.deskLandedParticles * mlPerParticle).toFixed(2),

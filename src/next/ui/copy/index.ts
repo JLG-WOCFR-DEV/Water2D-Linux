@@ -45,6 +45,17 @@ export const loadingCopy = {
     fr: 'Utilisez un navigateur récent : Chrome, Edge ou Safari. Mettez-le à jour si la simulation ne démarre pas.',
     en: 'Use a recent browser: Chrome, Edge, or Safari. Update it if the simulation does not start.',
   }, // explique quoi faire (navigateur récent, Chrome/Edge/Safari récent)
+  gpuRefusedTitle: { fr: 'La carte graphique n’a pas répondu', en: 'The graphics card did not answer' },
+  gpuRefusedBody: {
+    fr: 'Rechargez la page. Si cela continue, redémarrez le navigateur et vérifiez que l’accélération matérielle est activée.',
+    en: 'Reload the page. If this goes on, restart the browser and check that hardware acceleration is on.',
+  }, // le navigateur convient, la carte ou son pilote ont refusé
+  reload: { fr: 'Recharger la page', en: 'Reload the page' },
+  chunkTitle: { fr: 'L’atelier n’a pas pu être chargé', en: 'The workshop could not be loaded' },
+  chunkBody: {
+    fr: 'La connexion a été coupée, ou une nouvelle version vient d’être publiée. Rechargez la page.',
+    en: 'The connection was lost, or a new version has just been published. Reload the page.',
+  }, // code de l'interface introuvable
   faultTitle: { fr: "La simulation s'est arrêtée", en: 'The simulation has stopped' }, // la simulation s'est arrêtée en cours de route
   faultBody: {
     fr: 'Un souci est survenu pendant la simulation. Vous pouvez réessayer.',
@@ -223,8 +234,7 @@ export const liquidWorkshopCopy = {
     en: 'Poured water does not flow back into the reservoir.',
   },
   overflowed: { fr: 'Débordé', en: 'Overflowed' }, // volume sorti du bac, en mL
-  soundOn: { fr: 'Son', en: 'Sound' },
-  soundOff: { fr: 'Muet', en: 'Muted' },
+  sound: { fr: 'Son', en: 'Sound' },
   soundHint: {
     fr: 'Écoutez les bulles : chacune sonne à sa fréquence de Minnaert, plus aiguë quand elle est petite.',
     en: 'Listen to the bubbles: each rings at its Minnaert frequency, higher when smaller.',

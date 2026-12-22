@@ -11,6 +11,7 @@ export const BOX_MIN_FRACTION = 0.42;
 export const BOX_MAX_FRACTION = 1.0;
 export const BOX_MIN_INTERIOR_CELLS = 6;
 export const BOX_MAX_WALL_SPEED_M_PER_S = 0.85;
+/** Per 1/60 s, so that the walls go as fast whatever the quantum and the frame rate. */
 export const BOX_MAX_STEP_CELLS = 0.85;
 
 export interface BoxFractions {
@@ -129,7 +130,7 @@ export function stepResizableBox(
   }
   const dx = layout.dxMetres;
   const maxStepCells = Math.min(
-    BOX_MAX_STEP_CELLS,
+    BOX_MAX_STEP_CELLS * Math.min(1, dtSeconds * 60),
     (BOX_MAX_WALL_SPEED_M_PER_S * Math.max(dtSeconds, 1e-4)) / dx,
   );
   const spanX = Math.max(layout.hi[0] - layout.lo[0], 1);

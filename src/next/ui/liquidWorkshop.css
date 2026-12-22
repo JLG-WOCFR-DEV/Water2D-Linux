@@ -91,6 +91,10 @@
   translate: var(--menu-shift, 0px) 0;
   display: grid;
   min-width: 200px;
+  /* The room above the bar, however many rows it wraps onto; below the banner. A taller panel scrolls. */
+  max-height: calc(100dvh - var(--liquid-dock-clear, 96px) - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border: 1px solid color-mix(in oklch, var(--ui-line) 72%, rgb(255 255 255 / 28%));
   border-radius: 14px;
@@ -117,9 +121,6 @@
 /* Light: presets in two rows, then live sliders (value read on the right of each label). */
 .liquid-light-panel {
   width: 316px;
-  max-height: calc(100dvh - 148px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   gap: 6px;
   padding: 10px;
 }
@@ -312,6 +313,12 @@
 }
 .liquid-tray button {
   touch-action: none;
+}
+/* Too low for the whole list: a vertical stroke scrolls it, an object is then dragged sideways or added by a tap. */
+@media (max-height: 580px) {
+  .liquid-tray button {
+    touch-action: pan-y;
+  }
 }
 .liquid-drag-ghost {
   position: fixed;
@@ -689,8 +696,6 @@
 }
 .liquid-view-panel {
   min-width: 268px;
-  max-height: calc(100dvh - 110px);
-  overflow-y: auto;
   padding: 10px;
   gap: 6px;
   color: var(--ui-text);
@@ -1074,8 +1079,6 @@
 }
 .liquid-fluids-panel {
   width: 288px;
-  max-height: calc(100dvh - 148px);
-  overflow-y: auto;
   padding: 12px;
   gap: 10px;
   color: var(--ui-text);
@@ -1298,4 +1301,21 @@
 .liquid-menu-close:hover,
 .liquid-menu-close:focus-visible {
   background: color-mix(in oklch, var(--ui-accent) 18%, var(--ui-surface));
+}
+
+/* A finger needs 44 px (PRODUCT.md); the mouse keeps the compact panels. */
+@media (pointer: coarse) {
+  .liquid-perf-chip,
+  .liquid-perf-pills > button,
+  .liquid-menu-options .liquid-perf-pills > button,
+  .liquid-menu-options .liquid-view-modes > button {
+    min-height: 44px;
+  }
+  .liquid-menu-options .liquid-light-swatch {
+    flex-basis: 40px;
+    width: 40px;
+    max-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
 }

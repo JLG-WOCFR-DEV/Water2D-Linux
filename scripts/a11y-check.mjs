@@ -1,5 +1,5 @@
 // P15 accessibility audit in a real headed Chromium: axe-core (WCAG 2.1 A/AA + best practice) on the key screens.
-import { chromium } from 'playwright';
+import { launchHeadless } from './headless-gpu.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
@@ -18,7 +18,7 @@ if (!lock.ok) {
   process.exit(3);
 }
 const results = [];
-const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
+const browser = await launchHeadless();
 const screens = [
   { name: 'atelier-tour', url: '/#/atelier', clear: true },
   { name: 'accueil', url: '/#/play' },
@@ -41,8 +41,13 @@ const screens = [
     waitMs: 420_000,
   },
 ];
+// --only=name,name: the empty reserve alone takes several minutes.
+const only = process.argv
+  .find((arg) => arg.startsWith('--only='))
+  ?.slice(7)
+  .split(',');
 try {
-  for (const screen of screens) {
+  for (const screen of screens.filter(({ name }) => !only || only.includes(name))) {
     const context = await browser.newContext({
       viewport: screen.phone ? { width: 375, height: 812 } : { width: 1280, height: 800 },
       isMobile: !!screen.phone,

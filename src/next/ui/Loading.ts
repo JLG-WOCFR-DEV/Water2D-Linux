@@ -22,17 +22,14 @@ export interface LoadingProps {
   readonly fault?: boolean;
 }
 
-const GPU_ABSENT = new Set([
-  'webgpu-unavailable',
-  'adapter-unavailable',
-  'device-request-failed',
-  'context-unavailable',
-]);
+/** WebGPU is there but the card, its driver or the canvas refused: another browser is not the answer, a reload may be. */
+const GPU_REFUSED = new Set(['adapter-unavailable', 'device-request-failed', 'context-unavailable']);
 
 export type LoadingView =
   | { kind: 'progress'; stageText: I18n; percent: number; announce: boolean }
   | { kind: 'fault' }
   | { kind: 'gpu-unavailable' }
+  | { kind: 'gpu-refused' }
   | { kind: 'hidden' };
 
 const stageCopy = {
@@ -55,11 +52,16 @@ export function loadingView(
 ): LoadingView {
   if (!gpuAvailable) return { kind: 'gpu-unavailable' };
   if (status?.phase === 'ready') return { kind: 'hidden' };
-  // P15: the runtime names its failure; a missing WebGPU, adapter, device or canvas context is not something a retry fixes.
+  // P15: the runtime names its failure.
   if (status?.phase === 'fault')
-    return status.errorCode && GPU_ABSENT.has(status.errorCode)
-      ? { kind: 'gpu-unavailable' }
-      : { kind: 'fault' };
+    return {
+      kind:
+        status.errorCode === 'webgpu-unavailable'
+          ? 'gpu-unavailable'
+          : status.errorCode && GPU_REFUSED.has(status.errorCode)
+            ? 'gpu-refused'
+            : 'fault',
+    };
   const stageText = stageCopy[progress?.stage ?? 'adapter'];
   return {
     kind: 'progress',
@@ -115,23 +117,39 @@ export function Loading(props: LoadingProps): VNode | null {
 
   useEffect(() => {
     if (view.kind === 'fault') document.getElementById('loading-fault-title')?.focus();
+    else if (view.kind !== 'progress') document.getElementById('loading-gpu-title')?.focus();
   }, [view.kind]);
 
   if (view.kind === 'hidden') return null;
   const background = props.posterUrl ? { backgroundImage: `url("${props.posterUrl}")` } : undefined;
-  if (view.kind === 'gpu-unavailable') {
+  if (view.kind === 'gpu-unavailable' || view.kind === 'gpu-refused') {
+    const refused = view.kind === 'gpu-refused';
     return h(
       'div',
       { class: 'loading-view', style: background },
       h(
         'section',
         { class: 'loading-panel', 'aria-labelledby': 'loading-gpu-title' },
-        h('h1', { id: 'loading-gpu-title', tabIndex: -1 }, localized(loadingCopy.gpuUnavailableTitle)),
-        h('p', null, localized(loadingCopy.gpuUnavailableBody)),
         h(
-          'a',
-          { class: 'ui-button ui-secondary', href: props.backHref },
-          localized(loadingCopy.backToExperiences),
+          'h1',
+          { id: 'loading-gpu-title', tabIndex: -1 },
+          localized(refused ? loadingCopy.gpuRefusedTitle : loadingCopy.gpuUnavailableTitle),
+        ),
+        h('p', null, localized(refused ? loadingCopy.gpuRefusedBody : loadingCopy.gpuUnavailableBody)),
+        h(
+          'div',
+          { class: 'loading-actions' },
+          refused &&
+            h(
+              'button',
+              { class: 'ui-button ui-primary', type: 'button', onClick: () => location.reload() },
+              localized(loadingCopy.reload),
+            ),
+          h(
+            'a',
+            { class: 'ui-button ui-secondary', href: props.backHref },
+            localized(loadingCopy.backToExperiences),
+          ),
         ),
       ),
     ) as VNode;

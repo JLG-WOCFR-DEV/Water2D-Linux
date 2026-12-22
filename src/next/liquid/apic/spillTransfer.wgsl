@@ -16,7 +16,7 @@ struct Flight {
   pos: vec3f,
   units: u32, // 0 = inactive/landed/exited, >0 = active airborne units
   vel: vec3f,
-  age: f32,
+  age: f32,   // seconds since the crossing; < 0 for a drop just launched: minus what is left of its substep
 }
 struct SurfaceParams {
   origin: vec4f,    // x: originX (m), y: originZ (m), z: cellMetres (m), w: dtSubstep (s)
@@ -35,7 +35,7 @@ struct SurfaceParams {
 @group(0) @binding(7) var<storage, read_write> surfaceMom: array<atomic<i32>>; // interleaved [u, v] per cell
 @group(0) @binding(8) var<storage, read_write> transferCounters: array<atomic<u32>>;
 
-// Separate bind group (group 1) for the A2 ballistic flight pool so group 0 stays <= 8 storage buffers!
+// Ninth storage buffer of `spillTransfer` (the limit counts every group): SpillTransfer refuses a device with 8.
 @group(1) @binding(0) var<storage, read_write> flights: array<Flight>;
 
 const HIT_TABLE: u32 = 1u;
@@ -43,13 +43,36 @@ const HIT_EXIT: u32 = 4u;
 const SPEED_LIMIT: f32 = 4.0;
 const MOM_PER_MPS: f32 = 256.0;
 
-// transferCounters indices (12 u32):
+// transferCounters indices (16 u32, then one word per flight: the stack of places given back):
 // 0: transferredParticles (to table, tray + desk)  1: tableUnits
 // 2: exitedParticles (past open outer desk edge)   3: exitedUnits
 // 4: refusedCapacity                               5: refusedBlocked
 // 6: activeFlightParticles                         7: activeFlightUnits
-// 8: flightCursor (monotonic allocated slots)      9: deskLandedParticles (landed outside tray rim on wood)
-// 10: deskLandedUnits                              11: reserved
+// 8: flightCursor (places used at least once)      9: deskLandedParticles (landed outside tray rim on wood)
+// 10: deskLandedUnits                              11: places given back, waiting in the stack
+
+const FREE_STACK: u32 = 16u;
+const NO_SLOT: u32 = 0xffffffffu;
+// `spillTransfer` only takes places and `stepFlights` only gives them back, in two dispatches: the stack is never pushed
+// and popped at once, so the word read after the exchange is settled.
+fn takeFlight() -> u32 {
+  var free = atomicLoad(&transferCounters[11]);
+  while (free > 0u) {
+    let res = atomicCompareExchangeWeak(&transferCounters[11], free, free - 1u);
+    if (res.exchanged) { return atomicLoad(&transferCounters[FREE_STACK + free - 1u]); }
+    free = res.old_value;
+  }
+  let fresh = atomicAdd(&transferCounters[8], 1u);
+  if (fresh < S.dims.w) { return fresh; }
+  atomicSub(&transferCounters[8], 1u);
+  return NO_SLOT;
+}
+fn endFlight(slot: u32, units: u32) {
+  flights[slot].units = 0u;
+  atomicSub(&transferCounters[6], 1u);
+  atomicSub(&transferCounters[7], units);
+  atomicStore(&transferCounters[FREE_STACK + atomicAdd(&transferCounters[11], 1u)], slot);
+}
 
 fn retireParticle(i: u32) {
   particles[i].pos = vec4f(0.0, 10000.0, 0.0, -1.0);
@@ -104,21 +127,17 @@ fn spillTransfer(@builtin(global_invocation_id) id: vec3u) {
   let vz = bitcast<f32>(records[base + 7u]);
 
   if (kind == HIT_EXIT) {
-    // A2: launch into ballistic flight pool with exact remaining substep time after rim crossing.
-    let slot = atomicAdd(&transferCounters[8], 1u);
-    if (slot >= S.dims.w) {
-      atomicSub(&transferCounters[8], 1u);
+    // A2: off the tray at the point and date of the crossing. The rest of the substep is flown by stepFlights, which runs
+    // next in the same commit: flown here too, it would count twice and miss a landing in between.
+    let slot = takeFlight();
+    if (slot == NO_SLOT) {
       atomicAdd(&transferCounters[4], 1u);
       return;
     }
-    let frac = clamp(bitcast<f32>(records[base + 1u]), 0.0, 1.0);
-    let remDt = S.origin.w * (1.0 - frac);
-    let p0 = vec3f(mx, my, mz);
-    let v0 = vec3f(vx, vy, vz);
-    let g = S.gravity.xyz;
-    let p1 = p0 + v0 * remDt + 0.5 * g * remDt * remDt;
-    let v1 = v0 + g * remDt;
-    flights[slot] = Flight(p1, SPILL_UNITS_PER_PARTICLE, v1, remDt);
+    let left = S.origin.w * (1.0 - clamp(bitcast<f32>(records[base + 1u]), 0.0, 1.0));
+    // The record's speed is the one at the end of the substep, gravity included.
+    let v0 = vec3f(vx, vy, vz) - S.gravity.xyz * left;
+    flights[slot] = Flight(vec3f(mx, my, mz), SPILL_UNITS_PER_PARTICLE, v0, -max(left, 1e-9));
     retireParticle(i);
     atomicAdd(&transferCounters[6], 1u);
     atomicAdd(&transferCounters[7], SPILL_UNITS_PER_PARTICLE);
@@ -159,7 +178,9 @@ fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
   let f = flights[slot];
   if (f.units == 0u) { return; }
 
-  let dt = S.origin.w;
+  let fresh = f.age < 0.0;
+  let dt = select(S.origin.w, -f.age, fresh);
+  let age = select(f.age, 0.0, fresh) + dt;
   let g = S.gravity.xyz;
   let p0 = f.pos;
   let v0 = f.vel;
@@ -167,7 +188,7 @@ fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
   let v1 = v0 + g * dt;
 
   if (p1.y > 0.0) {
-    flights[slot] = Flight(p1, f.units, v1, f.age + dt);
+    flights[slot] = Flight(p1, f.units, v1, age);
     return;
   }
 
@@ -184,9 +205,7 @@ fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
 
   // Outside the extended desk grid -> true open-edge exit.
   if (fx < 0.0 || fz < 0.0 || u32(floor(fx)) >= S.dims.x || u32(floor(fz)) >= S.dims.y) {
-    flights[slot].units = 0u;
-    atomicSub(&transferCounters[6], 1u);
-    atomicSub(&transferCounters[7], f.units);
+    endFlight(slot, f.units);
     atomicAdd(&transferCounters[2], 1u);
     atomicAdd(&transferCounters[3], f.units);
     return;
@@ -222,9 +241,7 @@ fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
   if (!reserveCell(cell, f.units)) { return; }
   depositMomentum(cell, v0.x, v0.z, f.units);
 
-  flights[slot].units = 0u;
-  atomicSub(&transferCounters[6], 1u);
-  atomicSub(&transferCounters[7], f.units);
+  endFlight(slot, f.units);
   atomicAdd(&transferCounters[0], 1u);
   atomicAdd(&transferCounters[1], f.units);
 
