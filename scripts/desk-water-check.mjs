@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // G1a: the water drawn on the desk is the water counted there. On the live wide pilot, seen from above, the same frame is
 // taken with and without that water, and every cell of the desk grid is looked up in the picture:
-//   - a cell that holds water changes the picture at its centre, a cell away from any water leaves it as it was;
+//   - a cell that holds water changes the picture at its centre, a cell away from any water, on the desk or on its way
+//     down in front of it, leaves it as it was but for the bloom of the puddle's highlights (two levels of 255 at most);
 //   - in flight, the drops' list holds one more drop per flight counted;
 //   - after a rewind the desk is, bit for bit, the one of the first pass.
 // --mutant draws the water three cells off: the check must then fail.
@@ -77,6 +78,25 @@ try {
     await to(1.5);
     const flying = (await sim.readSpillTransfer()).activeFlightParticles,
       listed = (await picture(true)).drops - (await picture(false)).drops;
+    /** Where the drops still in the air are drawn. */
+    const dropsInAir = async (project) => {
+      const pool = sim.spill.transfer.flightsBuf,
+        staging = device.createBuffer({
+          size: pool.size,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+      const encoder = device.createCommandEncoder();
+      encoder.copyBufferToBuffer(pool, 0, staging, 0, pool.size);
+      device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const at = new Float32Array(staging.getMappedRange().slice(0)),
+        units = new Uint32Array(at.buffer),
+        drops = [];
+      staging.destroy();
+      for (let i = 0; i < at.length; i += 8)
+        if (units[i + 3] > 0) drops.push(project([at[i], at[i + 1], at[i + 2], 1]));
+      return drops;
+    };
     const compare = async (seconds) => {
       await to(seconds);
       above();
@@ -93,7 +113,12 @@ try {
         const at = (y * width + x) * 4;
         return Math.max(...[0, 1, 2].map((k) => Math.abs(shown.data[at + k] - hidden.data[at + k])));
       };
-      const count = { wet: 0, wetSeen: 0, dry: 0, dryChanged: 0, dryMost: 0 };
+      const project = (p) => {
+        const clip = apply(m.proj, apply(m.view, p));
+        return [(clip[0] / clip[3] / 2 + 0.5) * width, (0.5 - clip[1] / clip[3] / 2) * height];
+      };
+      const drops = await dropsInAir(project);
+      const count = { wet: 0, wetSeen: 0, dry: 0, dryBloom: 0, dryChanged: 0 };
       const missed = [],
         changed = [],
         cells = [];
@@ -106,9 +131,7 @@ try {
             1,
           ];
           if (Math.abs(p[0]) < 0.25 && Math.abs(p[2]) < 0.22) continue; // the tray, its rims and the glass above it
-          const clip = apply(m.proj, apply(m.view, p));
-          const x = Math.floor((clip[0] / clip[3] / 2 + 0.5) * width),
-            y = Math.floor((0.5 - clip[1] / clip[3] / 2) * height);
+          const [x, y] = project(p).map(Math.floor);
           if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1) continue;
           cells.push((y * width + x) * 4);
           let near = 0;
@@ -121,11 +144,11 @@ try {
             count.wet++;
             if (difference(x, y) > 0) count.wetSeen++;
             else if (missed.length < 5) missed.push([u, v, held]);
-          } else if (!near) {
+          } else if (!near && !drops.some(([dx, dy]) => Math.hypot(dx - x, dy - y) < 12)) {
             count.dry++;
-            if (difference(x, y) > 0) {
+            if (difference(x, y) > 0) count.dryBloom++;
+            if (difference(x, y) > 2) {
               count.dryChanged++;
-              count.dryMost = Math.max(count.dryMost, difference(x, y));
               if (changed.length < 5) changed.push([u, v, difference(x, y)]);
             }
           }
@@ -161,10 +184,13 @@ try {
     errors.length === 0 &&
     report.flying > 20 &&
     report.listed === report.flying &&
-    // One level on a few dry pixels is the bloom of the puddle's highlights.
     [report.early, report.late].every(
       (c) =>
-        c.wet > 500 && c.wetSeen >= 0.98 * c.wet && c.dry > 10000 && c.dryChanged <= 20 && c.dryMost <= 1,
+        c.wet > 500 &&
+        c.wetSeen >= 0.98 * c.wet &&
+        c.dry > 10000 &&
+        c.dryChanged === 0 &&
+        c.dryBloom < 0.01 * c.dry,
     ) &&
     report.afterRewind.landed < report.afterRewind.ticks &&
     report.afterRewind.changed === 0;

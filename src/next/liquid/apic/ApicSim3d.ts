@@ -13,6 +13,8 @@ import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
 import {
   fixedGeometry,
+  glassBoxMask,
+  LIVELY_METRES_PER_SECOND,
   fixedDistance,
   fixedFractions,
   fixedFluidVolume,
@@ -453,6 +455,8 @@ export class ApicSim3d {
   /** O2: g2p can read particles in block order (needs a ninth storage buffer in its stage). */
   private readonly sortedG2p: boolean;
   private readonly fixedGeometry: readonly FixedBox[];
+  /** S1: the upright glass panes among them, one bit each. */
+  private readonly glassBoxes: number;
   private readonly shapes: BakedBodies | null;
   private readonly divergenceBuffer: GPUBuffer;
   private readonly sortBuffers: Record<
@@ -532,6 +536,7 @@ export class ApicSim3d {
   ) {
     this.layout = layout;
     this.fixedGeometry = boxes;
+    this.glassBoxes = glassBoxMask(scene, boxes);
     this.tier = tier;
     this.tuning = tuningFromTier(tier);
     this.cells = layout.dims[0] * layout.dims[1] * layout.dims[2];
@@ -1404,6 +1409,8 @@ export class ApicSim3d {
         USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
         CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null),
         FIXED_CAVITY: Number(this.fixedGeometry.some((box) => box.cavity === true)),
+        GLASS_BOXES: this.glassBoxes,
+        LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
       };
       // The grid ghosts serve every g2p but the piston's, whose ghost sampling clamps to the moving paddle.
       const ghosts: Record<string, number> =

@@ -228,11 +228,25 @@ const FIXED_GHOST_REACH = 3.0;
 @group(0) @binding(46) var fixedGhostOld: texture_3d<f32>;
 @group(0) @binding(47) var fixedGhostOut: texture_storage_3d<rgba32float, write>;
 @group(0) @binding(48) var fixedGhostOldOut: texture_storage_3d<rgba32float, write>;
+// S1 (22 December): the glass panes among the boxes, one bit each (glassBoxMask, fixedObstacles.ts).
+override GLASS_BOXES: u32 = 0u;
+// Within a cell of a pane's top and a cell and a half of its side: a node there is nearer to the top face, but the
+// particles that read it stand beside the pane. Mirrored across the top it gave them the opposite of the water's vertical
+// speed, and the brim held them up: water hung there, climbed, and crossed a drop at a time. It is mirrored across the
+// side, as the nodes below it are. Left without a value, these nodes sent jets up the glass at 4 m/s.
+const BRIM_DEPTH = vec2f(1.0,1.5);
 struct FixedGhost { velocity: f32, oldVelocity: f32, valid: bool }
 fn fixedGhostAt(node: vec3i, a: i32, near: vec2f) -> FixedGhost {
   let point=vec3f(node)+0.5-0.5*axisUnit(a);
-  let normal=fixedBoxNormal(F.items[u32(near.x)],point);
-  let reflected=fixedGridSample(point-2.0*near.y*normal);
+  let box=F.items[u32(near.x)];
+  var normal=fixedBoxNormal(box,point); var depth=near.y;
+  if((GLASS_BOXES&(1u<<u32(near.x)))!=0u) {
+    let local=fixedLocal(box,point); let q=abs(local)-box.extent.xyz; let side=select(0,2,q.z>q.x);
+    if(q.y>-BRIM_DEPTH.x && q[side]>-BRIM_DEPTH.y) {
+      normal=fixedWorld(box,axisUnit(side)*select(-1.0,1.0,local[side]>=0.0)); depth=q[side];
+    }
+  }
+  let reflected=fixedGridSample(point-2.0*depth*normal);
   var required=1u<<u32(a);
   if(abs(normal[a])>1e-6) {for(var b=0;b<3;b++) {if(abs(normal[b])>1e-6) {required|=1u<<u32(b);}}}
   return FixedGhost(reflect(reflected.velocity,normal)[a],reflect(reflected.oldVelocity,normal)[a],(reflected.valid&required)==required);

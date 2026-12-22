@@ -1270,9 +1270,19 @@ fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
   if (USE_POPULATION && (index == UNBINNED || inactive(index))) { return; }
   g2pParticle(index);
 }
+// S1: in cells/s, the speed from which water between glass panes gets the whole FLIP share (LIVELY_METRES_PER_SECOND,
+// fixedObstacles.ts); 0 elsewhere, where every particle has it.
+override LIVELY_SPEED: f32 = 0.0;
+const SLOW_FLIP = 0.1;
 fn g2pParticle(index: u32) {
   var p = loadParticle(index);
-  let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz)))) * P.calm.y;
+  var flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
+  if (LIVELY_SPEED > 0.0) {
+    // Never 0 in the call below: a smoothstep between equal bounds is an error even where this branch is not taken.
+    let lively = max(LIVELY_SPEED, 1.0);
+    flip = mix(min(flip, SLOW_FLIP), flip, smoothstep(0.25 * lively, lively, length(p.vel.xyz)));
+  }
+  flip *= P.calm.y;
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var slipLo = vec3i(0); var slipHi = vec3i(0);

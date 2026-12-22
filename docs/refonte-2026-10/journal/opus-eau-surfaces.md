@@ -512,3 +512,64 @@ Le pilote garde ensuite le résultat : le gain porte sur la première ouverture.
 - Le contour avance par cellules de 3,6 mm : de très près, il reste un peu dentelé.
 - Pas de bois encore humide derrière une flaque qui se retire (A3b).
 - L'aspect est à juger par l'utilisateur ; rien n'est mesuré sur le M4.
+
+<a id="s1"></a>
+
+## S1 · Le bord ne suinte plus (22 décembre)
+
+Un galet descendu à 2 cm/s dans l'aquarium du bureau laisse l'eau 3 mm sous le bord. Elle en sortait quand même, goutte à
+goutte : 28 mL en dix secondes. Il n'en sort plus.
+
+### Les deux causes
+
+1. **Le bord portait l'eau.** Le solveur donne aux nœuds situés dans le verre une vitesse image de l'eau voisine. Près de
+   l'arête, cette image était prise par rapport au *dessus* de la vitre : l'eau collée au verre lisait donc une vitesse
+   verticale inverse de la sienne. Elle restait suspendue, grimpait, puis passait. L'image se prend maintenant par rapport au
+   *côté*, comme plus bas sur la vitre (`fixedGhostAt`, vitres seulement).
+2. **L'eau au repos bouillonnait.** En qualité Standard, la correction de densité entretient des remous de 3 cm/s le long du
+   verre, parce que les particules gardent 70 % de leur propre vitesse. Entre des vitres, l'eau lente (moins de 7,5 cm/s) n'en
+   garde plus que 10 % ; l'eau vive, à partir de 30 cm/s, garde tout.
+
+La première correction seule ramène la fuite à 0,1 mL à 12 s, mais 6 mL à 30 s. Il faut les deux.
+
+### Mesures (GTX 1070, qualité Standard)
+
+| Eau sortie | Avant | Maintenant |
+| --- | ---: | ---: |
+| Galet à 2 cm/s, à 14 s (`spill-check --case=suinte`) | 32,3 mL | **0 mL** |
+| Galet à 2 cm/s, tenu immobile, à 30 s | — | 0 mL |
+| Galet à 4 cm/s, à 24 s | — | 0 mL |
+| Galet lâché de haut, moyenne de cinq endroits, à 4 s | 134,8 mL | 130,8 mL (−3 %) |
+| « L'aquarium qui déborde », robinet ouvert, à 8 s | 1 089 mL | 988 mL |
+
+Sous le robinet, l'eau s'élève un peu plus au-dessus du bord avant de passer : 3,42 L restent dedans à 16 s, contre 3,36.
+
+- Les autres expériences ne changent pas : état identique au bit près après 180 pas sur « Calme », les vases communicants, la
+  fontaine à vasques, le canard, l'île et le bocal.
+- Le temps par pas de « L'aquarium qui déborde » n'a pas bougé (12,2 ms avant et après, carte graphique partagée).
+- `spill-check` a un cas `suinte` : moins de 1 mL dehors en 14 s. L'ancien code y échoue.
+
+### Essais écartés
+
+- **Retenir l'eau lente au bord**, à la hauteur d'un ménisque : 16 mL à 10 s, et une dalle d'eau tenue au-dessus du vide.
+- **Priver de valeur les nœuds de l'arête** : jets à 4 m/s le long du verre.
+- **Moins de vitesse propre partout** (20 %) : 0 mL, mais un galet lâché projette 21 % d'eau en moins.
+- **Moins de vitesse propre près du bord seulement** : 14 mL à 30 s.
+- **Compter les particules près de la surface**, comme pour l'eau calmée : le bac se fige à 1 mm/s et la surface devient lisse,
+  mais une colonne se tasse contre le verre et part d'un coup, jusqu'à 4 m/s. Piste à reprendre avec S2.
+
+### Erreurs trouvées en route
+
+- `smoothstep` entre deux bornes nulles est une erreur de compilation, même dans une branche jamais prise : toutes les scènes
+  *sans* vitre refusaient de démarrer, et `npm run verify` ne le voyait pas. Trouvé en comparant les autres scènes.
+- `desk-water-check` prenait une goutte en vol devant le bois sec pour une flaque mal dessinée. Il écarte ces points et ne
+  tolère que le halo des reflets (deux niveaux sur 255) ; dessinée à côté, la flaque le fait toujours échouer.
+
+### Limites
+
+- Un galet tenu à la main sans bouger plus de 30 s finit par faire sortir quelques gouttes (5 mL à 36 s). Lâché, l'eau se
+  calme : une seule goutte en 70 s.
+- Tant que l'eau n'est pas calmée, sa surface reste plus bosselée qu'avant et 3 à 4 mm trop basse.
+- Sous le galet posé au fond, une poche noire se voit encore. Elle existait déjà.
+- L'arête des autres boîtes fixes (vases, fontaines, île) garde l'ancienne image. Rien n'est mesuré sur le M4 ni en qualité
+  Haute.

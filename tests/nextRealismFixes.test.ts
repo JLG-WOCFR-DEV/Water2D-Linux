@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sceneById } from '../src/next/content/scenes';
+import { aquariumTableScene } from '../src/next/content/scenes/aquariumTableScene';
+import { debordementScene } from '../src/next/content/scenes/debordementScene';
 import { torricelliScene } from '../src/next/content/scenes/torricelliScene';
 import { needsFixedBoxSubsteps } from '../src/next/liquid/apic/ApicSim3d';
-import { fixedGeometry } from '../src/next/liquid/apic/fixedObstacles';
+import { fixedGeometry, glassBoxMask } from '../src/next/liquid/apic/fixedObstacles';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
 import { WATER_SHADER } from '../src/next/render/core/water';
 
@@ -18,6 +20,29 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
       'if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
     );
     expect(fixed).toContain('if(openCeiling()) { hi.y=i32(P.dims.y)-2; }');
+  });
+
+  it('mirrors the brim of the glass panes across their side, and only theirs (S1)', () => {
+    const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
+    expect(fixed).toContain('if(q.y>-BRIM_DEPTH.x && q[side]>-BRIM_DEPTH.y) {');
+    expect(fixed).toContain('let reflected=fixedGridSample(point-2.0*depth*normal);');
+    for (const scene of [debordementScene, aquariumTableScene('large')]) {
+      const layout = apicLayout(scene, TIERS.default);
+      if (!layout.ok) throw new Error(layout.detail);
+      const boxes = fixedGeometry(scene, layout.value);
+      if (!boxes.ok) throw new Error(boxes.detail);
+      const mask = glassBoxMask(scene, boxes.value);
+      const glass = scene.world.glassColliderIds ?? [];
+      expect(glass.length).toBeGreaterThan(0);
+      scene.colliders.forEach((collider, i) =>
+        expect((mask >> i) & 1).toBe(Number(glass.includes(collider.id))),
+      );
+    }
+    const torricelli = apicLayout(torricelliScene, TIERS.default);
+    if (!torricelli.ok) throw new Error(torricelli.detail);
+    const boxes = fixedGeometry(torricelliScene, torricelli.value);
+    if (!boxes.ok) throw new Error(boxes.detail);
+    expect(glassBoxMask(torricelliScene, boxes.value)).toBe(0);
   });
 
   it('spreads pumped and poured particles along the quantum travel segment to prevent discrete stream pulses', () => {
