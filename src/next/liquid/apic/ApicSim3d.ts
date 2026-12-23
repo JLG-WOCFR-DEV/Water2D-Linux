@@ -54,6 +54,7 @@ import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
+import { GlowField, type GlowFieldSpec, type GlowView } from './GlowField';
 import { MatterTransport, type DyeVolumeView } from './MatterTransport';
 import { matterConfig, seedMatter, SALT_DIFFUSIVITY } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
@@ -2370,6 +2371,36 @@ export class ApicSim3d {
   get dyeActive(): boolean {
     return this.matter.active;
   }
+  private glow: GlowField | null = null;
+  /**
+   * K2: water that lights up where it moves (GlowField.ts), for the display only. Asked for once, before the rewind starts
+   * recording. The narrow band keeps its particles in another order: not supported there.
+   */
+  async enableGlow(spec: GlowFieldSpec): Promise<Result<void>> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (this.glow || this.history) return refusal('busy', 'The glow must be enabled once, before the rewind');
+    if (this.band) return refusal('unsupported', 'The glow is not supported with the narrow band');
+    const glow = new GlowField(this.device, this.layout, this.materials.capacity, this.quantumSeconds, spec);
+    try {
+      await glow.compile(this.particles, this.materials.codes);
+    } catch (error) {
+      glow.dispose();
+      return refusal('faulted', String(error));
+    }
+    if (this.disposed) {
+      glow.dispose();
+      return refusal('disposed', 'APIC solver is disposed');
+    }
+    glow.timings = this.timing;
+    this.glow = glow;
+    const encoder = this.device.createCommandEncoder({ label: 'initial glow volume' });
+    glow.publish(encoder);
+    this.device.queue.submit([encoder.finish()]);
+    return success(undefined);
+  }
+  glowView(): GlowView | null {
+    return this.glow?.view() ?? null;
+  }
   readMatterCells() {
     return this.matter.readCells();
   }
@@ -2976,8 +3007,10 @@ export class ApicSim3d {
       this.materials.emit(encoder, q, emissions[q]);
       if (emissions[q] && this.matter.salinity) this.matter.gather(encoder);
       if (this.materials.population || this.matter.salinity) this.materials.gather(encoder);
+      this.glow?.advance(encoder);
       this.ticks++;
     }
+    this.glow?.publish(encoder);
     this.updateBandDisplay(encoder);
     this.pendingDeltaOmega = 0;
     const profiler = this.profiler;
@@ -3026,6 +3059,7 @@ export class ApicSim3d {
     };
     this.matter.timings = timing;
     this.materials.timings = timing;
+    if (this.glow) this.glow.timings = timing;
     this.timing = timing;
     return success(undefined);
   }
@@ -3915,6 +3949,7 @@ export class ApicSim3d {
       this.materials.overflow,
       ...(this.band?.physicalBuffers() ?? []),
       ...(this.spill?.transfer?.checkpointBuffers() ?? []),
+      ...(this.glow ? [this.glow.excitation] : []),
     ];
   }
   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
@@ -4182,6 +4217,7 @@ export class ApicSim3d {
     this.rewindSources().forEach((b, i) => encoder.copyBufferToBuffer(point.buffers[i], 0, b, 0, b.size));
     this.matter.gather(encoder);
     this.materials.gather(encoder);
+    this.glow?.publish(encoder);
     this.spill?.observer.restart(encoder, point.tick);
     this.device.queue.submit([encoder.finish()]);
     this.replaySequence = point.sequence;
@@ -4355,6 +4391,7 @@ export class ApicSim3d {
       matter: this.matter.save(),
       materials: await this.materials.snapshot(),
       control: this.controls(),
+      glow: this.glow ? await read(this.glow.excitation) : undefined,
     };
   }
 
@@ -4369,6 +4406,7 @@ export class ApicSim3d {
     readonly materials?: Awaited<ReturnType<MaterialSystem['snapshot']>>;
     readonly control?: ControlState;
     readonly band?: { pool: ArrayBuffer; buffers: ArrayBuffer[] };
+    readonly glow?: ArrayBuffer;
   }): Result<void> {
     const count = state.materials?.clock.highWater ?? this.count;
     if (
@@ -4448,6 +4486,12 @@ export class ApicSim3d {
       );
     this.matter.gather(encoder);
     this.materials.gather(encoder);
+    if (this.glow) {
+      const { excitation } = this.glow;
+      if (state.glow?.byteLength === excitation.size) this.device.queue.writeBuffer(excitation, 0, state.glow);
+      else encoder.clearBuffer(excitation); // a state saved without the glow: dark water
+      this.glow.publish(encoder);
+    }
     this.updateBandDisplay(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
@@ -4506,6 +4550,7 @@ export class ApicSim3d {
     this.surfaceTexture.destroy();
     this.massLevelTexture.destroy();
     this.matter.dispose();
+    this.glow?.dispose();
     this.materials.dispose();
     this.geometryWeights.destroy();
     this.surfaceTension?.dispose();

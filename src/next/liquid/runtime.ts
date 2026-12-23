@@ -14,6 +14,7 @@ import {
 import { apparentCss } from './apparentPosition';
 import {
   MAX_JETS,
+  PLANKTON_GLOW,
   WaterRenderer,
   tankToRoom,
   type LevelMarksSpec,
@@ -90,6 +91,7 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
+import { GLOW_DECAY_SECONDS, GLOW_RANGES } from './apic/GlowField';
 import { matterConfig } from './apic/matter';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
 import {
@@ -619,6 +621,22 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           16,
           Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)),
         );
+      // K1, K2, a trial behind `?glow=1`: water that lights up where it moves, in a dark room (applyLight).
+      const query = new URLSearchParams(location.search);
+      if (query.get('glow') === '1') {
+        // K2: the light rides with the water. `glowTrigger=strain` and `glowTau=0.4` for comparison.
+        const trigger = query.get('glowTrigger') === 'strain' ? 'strain' : 'speed';
+        const glowing = await this.sim.enableGlow({
+          trigger,
+          range: GLOW_RANGES[trigger],
+          decaySeconds: Math.min(10, Math.max(0.05, Number(query.get('glowTau')) || GLOW_DECAY_SECONDS)),
+          colorLinear: PLANKTON_GLOW.colorLinear,
+          radiancePerMetre: PLANKTON_GLOW.radiancePerMetre,
+        });
+        if (this.disposed || this.status().phase === 'fault') return;
+        if (glowing.ok) renderer.glow = PLANKTON_GLOW;
+        else console.warn(`Glow not available: ${glowing.detail}`);
+      }
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
       applyLight(renderer, this.lightSpec);
       renderer.diorama = this.viewSpec.diorama || renderer.deskFloor; // the desk scene has no tank to draw
@@ -848,6 +866,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
+    renderer.glowField = sim.glowView(); // K2
     // Lot 1: the solver's pressure, copied only while View → Pressure or the probe looks at it.
     if (renderer.vizMode === 'pressure' || this.probe) sim.encodePressureExport(encoder);
     renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
@@ -1879,6 +1898,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.tankMotion = this.tankMotion();
       renderer.dye = sim.dyeActive ? sim.dyeView() : null;
       renderer.materials = sim.materialsActive ? sim.materialView() : null;
+      renderer.glowField = sim.glowView();
       if (renderer.vizMode === 'pressure') sim.encodePressureExport(encoder);
       renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
       renderer.jets = this.litJets();
@@ -2737,15 +2757,16 @@ export function blackbodyLinear(kelvin: number): V3 {
 }
 function applyLight(renderer: WaterRenderer, light: LightSpec): void {
   const { sun } = light;
-  const night = light.ambiance === 'night';
+  const dark = renderer.glow !== null; // K1: the glow is only seen in a dark room, whatever the scene's light
+  const night = dark || light.ambiance === 'night';
   renderer.sun = sunDirection(sun.azimuthDeg, sun.elevationDeg);
   renderer.sunLight =
-    sun.intensity > 0
+    sun.intensity > 0 && !dark
       ? (blackbodyLinear(sun.colorTemperatureK).map((v) => v * sun.intensity) as unknown as V3)
       : null;
   renderer.roomMood = {
     nightAmount: night ? 1 : 0,
-    roomLamp: night && light.roomLamp !== false ? 1 : 0,
+    roomLamp: night && !dark && light.roomLamp !== false ? 1 : 0,
     windowGlow: 1,
   };
   renderer.waterLights = (light.waterLights ?? []).map((item) => ({

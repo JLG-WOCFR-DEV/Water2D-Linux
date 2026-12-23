@@ -70,6 +70,8 @@ struct Frame {
                                  // z = R8 anisotropic surface max ratio (0 = off / isotropic baseline, e.g. 2.5 = Yu & Turk),
                                  // w = bench flags: 1 = R13 wet glass film on the side panes (13-wetness), 2 = R12 air pockets (08-splashes),
                                  // plus 8 x R13 meniscus slope a/w in thousandths (07-ripples meniscusNormal; 0 = off)
+  glow: vec4f,                   // K1 glowing plankton (08-splashes glowSource): linear colour, radiance per metre of fully lit water (0 = off)
+  glowRange: vec4f,              // K1: speed where spray starts to light and where it is full (m/s), gain of drops and of foam
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;
@@ -116,6 +118,8 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 @group(0) @binding(24) var oilColumns: texture_2d<f32>;
 // Two indirect draws, plain then oil. Column writers agree on the same integer counts (no reduction order).
 @group(0) @binding(26) var<storage, read_write> oilDraws: array<atomic<u32>>;
+// K2: light of the water per solver cell, 0 to 1 (liquid/apic/glow.wgsl; the solver's grid: origin and cell of F.particle).
+@group(0) @binding(68) var glowVolume: texture_3d<f32>;
 @group(0) @binding(20) var tapColour: texture_2d<f32>;
 @group(0) @binding(21) var tapDepth: texture_2d<f32>;
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }

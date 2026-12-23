@@ -95,13 +95,25 @@ fn waterLightCount() -> u32 { return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMo
 fn waterLightSource(i: u32, p: vec3f) -> vec3f {
   let posKind = F.waterLights[3u * i];
   let axisSize = F.waterLights[3u * i + 1u];
-  if (posKind.w > 1.5) {
+  if (posKind.w == 2.0) {
     let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
     let halfLen = max(axisSize.w, 0.02);
     let proj = clamp(dot(p - posKind.xyz, axis), -halfLen, halfLen);
     return posKind.xyz + axis * proj;
   }
   return posKind.xyz;
+}
+
+// K2: the glowing water as one lamp (kind 3, written by glow.wgsl gatherLamp): a ball of light of radius axisSize.w that
+// sends colInt.rgb (radiance x m2) in every direction. Irradiance over pi, as the other lights; dimmed by the water when
+// the lit point is in it. Neither its image (waterLightHit) nor its halo: the water's own light is already there.
+fn glowLampLight(i: u32, p: vec3f, n: vec3f, wrap: f32, inWater: bool) -> vec3f {
+  let size = F.waterLights[3u * i + 1u].w;
+  let delta = F.waterLights[3u * i].xyz - p;
+  let d2 = dot(delta, delta);
+  let facing = max(dot(n, delta) * inverseSqrt(max(d2, 1e-6)), 0.0) * (1.0 - wrap) + wrap;
+  let water = select(vec3f(1.0), exp(-F.absorb.rgb * sqrt(d2)), inWater);
+  return F.waterLights[3u * i + 2u].rgb * water * facing / (PI * (d2 + size * size + 1e-5));
 }
 
 // Lightweight underwater LED/neon diffuse illumination using only uniform F (safe in sprite/cloud/foam passes).
@@ -113,6 +125,7 @@ fn waterLightsSimple(p: vec3f, n: vec3f) -> vec3f {
     let posKind = F.waterLights[3u * i];
     let colInt = F.waterLights[3u * i + 2u];
     if (colInt.w <= 0.001) { continue; }
+    if (posKind.w > 2.5) { acc += glowLampLight(i, p, n, 0.35, true); continue; }
     let src = waterLightSource(i, p);
     let delta = src - p;
     let d2 = dot(delta, delta);
@@ -135,6 +148,7 @@ fn waterLightsDiffuse(p: vec3f, n: vec3f, inWater: bool) -> vec3f {
     let posKind = F.waterLights[3u * i];
     let colInt = F.waterLights[3u * i + 2u];
     if (colInt.w <= 0.001) { continue; }
+    if (posKind.w > 2.5) { acc += glowLampLight(i, p, n, 0.0, inWater); continue; }
     let src = waterLightSource(i, p);
     let delta = src - p;
     let d2 = dot(delta, delta);
@@ -156,7 +170,7 @@ fn waterLightsSpec(p: vec3f, n: vec3f, v: vec3f, alpha: f32) -> vec3f {
   for (var i = 0u; i < count; i++) {
     let posKind = F.waterLights[3u * i];
     let colInt = F.waterLights[3u * i + 2u];
-    if (colInt.w <= 0.001) { continue; }
+    if (colInt.w <= 0.001 || posKind.w > 2.5) { continue; } // K2: the glow is too wide a source for a highlight
     let src = waterLightSource(i, p);
     let delta = src - p;
     let d2 = dot(delta, delta);
@@ -203,7 +217,7 @@ fn waterLightHit(ro: vec3f, rd: vec3f) -> WaterLightHit {
     let posKind = F.waterLights[3u * i];
     let axisSize = F.waterLights[3u * i + 1u];
     let colInt = F.waterLights[3u * i + 2u];
-    if (colInt.w <= 0.001) { continue; }
+    if (colInt.w <= 0.001 || posKind.w > 2.5) { continue; }
     if (posKind.w > 1.5) {
       let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
       let halfLen = max(axisSize.w, 0.02);
@@ -255,7 +269,7 @@ fn waterLightVolumeGlow(ro: vec3f, rd: vec3f, travelled: f32) -> vec3f {
     let posKind = F.waterLights[3u * i];
     let axisSize = F.waterLights[3u * i + 1u];
     let colInt = F.waterLights[3u * i + 2u];
-    if (colInt.w <= 0.001) { continue; }
+    if (colInt.w <= 0.001 || posKind.w > 2.5) { continue; }
     var d = 1e6;
     if (posKind.w > 1.5) {
       let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
@@ -555,7 +569,7 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
       }
       // Subtle coloured glow spilling out through the tank glass onto the oak table when underwater LEDs/neons are on.
       if (waterLightCount() > 0u) {
-        colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * 0.42;
+        colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * select(0.42, 1.0, glowing());
       }
       // Sunlit / bright-room caustics refracted through the tank water & glass onto the oak table beside the tank shadow.
       if (nightAmount() < 0.5 && F.floorTiles.w > 0.0 && !bowl()) {
@@ -869,6 +883,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
       if (waterLightCount() > 0u) { colour += throughput * waterLightVolumeGlow(origin, direction, travelled); }
+      if (glowing()) { colour += throughput * glowAlong(origin, direction, travelled, transmission); }
       if (vizMode() > 0u) {
         let viz = vizVolume(origin, direction, travelled);
         colour += throughput * viz.rgb * viz.a;
@@ -986,6 +1001,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
+      if (glowing()) { colour += throughput * glowAlong(origin, direction, travelled, transmission); }
       throughput *= transmission;
     } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
     if (t >= 0.0) {
