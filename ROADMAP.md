@@ -1,5 +1,21 @@
 # Water2D — feuille de route
 
+## Cuve lumineuse · L'eau qui s'allume quand elle bouge · 23 décembre 2026
+
+[Fiches K0 à K8](docs/refonte-2026-10/roadmap-cuve-lumineuse-2026-12.md) · Demande de l'utilisateur d'après une
+[vidéo de labo de fluides sous UE5](https://youtu.be/jJFPIuu9tuo), à refaire dans le navigateur avec notre solveur. La nuit,
+une cuve de verre ronde, une eau noire qui luit sous le geste puis s'éteint, un jet au centre, un débordement sur la table.
+
+| Étape | Contenu | Point de contrôle |
+| --- | --- | --- |
+| **1 · Effet** | K0 banc, K1 lueur selon la vitesse dans un bac existant (`?glow=1`) | Verdict sur l'image avant d'aller plus loin |
+| **2 · Geste** | K3 pinceau (pousser, jaillir, tourbillon, attirer), K2 lumière qui dure et suit l'eau | Physique identique avec et sans lumière, retour arrière exact |
+| **3 · Cuve** | K4 cylindre ouvert (réalise E5 en plus large), K5 débordement après A3 | Aucune fuite ni entassement, bilan d'eau nul |
+| **4 · Entrée** | K6 cadence, K7 expérience « La mer qui s'allume » | 60 i/s en Standard sur le M4 (cible, pas exigée sur la GTX 1070), décision de l'utilisateur |
+
+Les étapes 1 et 2 sont indépendantes du bureau et peuvent avancer en parallèle. L'étape 08 (A3, la flaque qui s'étale) reste la
+suite de l'atelier et conditionne K5. La verrerie à assembler (K8) attend un cycle séparé.
+
 ## Atelier · Créativité, graphisme, performance et architecture · 20 décembre 2026
 
 [Plan transversal et fiches d’exécution](docs/refonte-2026-10/roadmap-atelier-2026-12.md) · Sur la branche de réalisme,

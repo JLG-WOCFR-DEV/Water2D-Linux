@@ -13,6 +13,9 @@
   publication, `node scripts/artifact-check.mjs` ouvre les 40 expériences du paquet ; `scripts/first-minute-check.mjs`
   déroule la première minute. Plus de bouton Partager ni de bibliothèque : on ne retrouve pas sa composition.
 
+- **Cuve lumineuse** (proposée le 23 décembre, demande de l'utilisateur, rien de codé) : [fiches K0 à K8](docs/refonte-2026-10/roadmap-cuve-lumineuse-2026-12.md).
+  Commencer par K0 et K1 (lueur selon la vitesse, `?glow=1`, bac existant), puis attendre le verdict. A3 reste la suite
+  de l'atelier.
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
