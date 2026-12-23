@@ -97,7 +97,7 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
     expect(bodies).toContain('fn obstacleSignedDist(i: u32, p: vec3f) -> f32');
     expect(bodies).toContain('insideObstacle(p + cand * 0.0006, -0.0001) < 0');
-    expect(bodies).toContain('if (sk.y > max(sk.x, 0.0) && sk.x <= exitT + 1.5e-3 && sk.y > exitT)');
+    expect(bodies).toContain('if (span.y > max(span.x, 0.0) && span.x <= out.t + 5e-4 && span.y > out.t)');
     expect(density).toContain('fn bodyIndexAt(p: vec3f) -> i32');
     expect(density).toContain('if (wetSides > 0u && wetSides * 2u >= validSides)');
   });

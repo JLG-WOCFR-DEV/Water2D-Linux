@@ -12,6 +12,7 @@ struct DeskWater {
   normal: vec3f, // out of the water
 }
 fn deskWaterOn() -> bool { return F.deskWater.w > 0.5; }
+const DESK_BEAD = 0.0009; // m
 const DESK_FULL_FILM = 0.0002; // m: a cell with less counts for less in the outline, which so moves on without steps
 // The cells' share around a point, each spread over two cells by a round bump: the water's outline is where half of the
 // open cells' share is wet. That is the side of the cells along a straight edge, and a disc of about 0.3 cell for a lone one;
@@ -67,27 +68,40 @@ fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
   let hollow = sqrt(1.0 - inside);
   let profile = 1.0 - hollow * (1.0 - inside);
   let rise = 1.5 * hollow * 2.0 * shareSlope * select(0.0, 1.0, inside > 0.0 && inside < 1.0);
-  let tilt = (meanLevel * rise + meanSlope * profile) / F.deskWater.z;
+  // Water on wood gathers rather than thins out: the rim of the thinnest drop still stands DESK_BEAD high.
+  let tilt = (max(meanLevel, DESK_BEAD) * rise + meanSlope * profile) / F.deskWater.z;
   return DeskWater(cover, meanLevel * profile, normalize(vec3f(-tilt.x, 1.0, -tilt.y)));
 }
-// What stands on the desk and hides the room from the puddle's mirror: the tray's rims, in shadeObstacle's plain colour
-// (w: 1 where one is met). The glass walls let the room through; the objects behind them are left out.
-fn deskMirror(p: vec3f, direction: vec3f) -> vec4f {
+// What stands on the desk between the puddle and the room it mirrors: the tray's rims, in shadeObstacle's plain colour
+// (`hidden` 1 where one is met), and the aquarium's glass, which tints the room behind it
+// and glows with the lamps in its water. The objects are left out.
+struct DeskMirror { rim: vec3f, hidden: f32, tint: vec3f, lit: vec3f }
+fn deskMirror(p: vec3f, direction: vec3f) -> DeskMirror {
   var near = 1e9;
   var facing = vec3f(0.0);
+  var glass = 0.0;
+  var lit = vec3f(0.0);
   for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
-    if (obstacleGlass(i)) { continue; }
     let q = F.obstacles[3u * i + 2u];
     let half = F.obstacles[3u * i + 1u].xyz;
     let o = obstacleLocal(i, p); let d = quatRotate(quatConj(q), direction);
     let t = boxHit(o, d, -half, half);
-    if (t.x <= 0.0 || t.x >= t.y || t.x >= near) { continue; }
+    if (t.x <= 0.0 || t.x >= t.y) { continue; }
+    if (obstacleGlass(i)) { glass += t.y - t.x; lit = max(lit, 0.4 * glassLit(p + direction * t.x)); continue; }
+    if (t.x >= near) { continue; }
     near = t.x;
     let at = o + d * t.x;
     facing = quatRotate(q, step(half * 0.9999, abs(at)) * sign(at));
   }
-  if (near > 1e8) { return vec4f(0.0); }
-  return vec4f(vec3f(0.78, 0.66, 0.47) * diffuseLight(normalize(facing)), 1.0);
+  let tint = select(vec3f(1.0), 0.8 * exp(-GLASS_ABSORB * glass), glass > 0.0);
+  if (near > 1e8) { return DeskMirror(vec3f(0.0), 0.0, tint, lit); }
+  return DeskMirror(vec3f(0.78, 0.66, 0.47) * diffuseLight(normalize(facing)), 1.0, tint, vec3f(0.0));
+}
+// Daylight in the puddle's mirror. The panorama keeps the window at the brightness of a photograph, five times the
+// wall; the sky seen through a real one is 20 to 50 times brighter, which is what makes water on a table shine.
+const DESK_DAYLIGHT = 5.0;
+fn deskDaylight(room: vec3f) -> vec3f {
+  return room * (1.0 + (DESK_DAYLIGHT - 1.0) * smoothstep(0.35, 0.65, dot(room, vec3f(0.2126, 0.7152, 0.0722))));
 }
 // The drops between the tray and the desk have left the solver's particles: added to the lone drops' list (11-jets), they
 // go on being drawn as they were before they crossed the rim.
@@ -98,5 +112,5 @@ fn listDeskFlights(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.deskCells.z)) { return; }
   let drop = deskFlights[id.x];
   if (drop.units == 0u) { return; }
-  dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(drop.centre, 1.0), vec4f(drop.velocity, 0.0));
+  dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(shownAt(drop.centre), 1.0), vec4f(drop.velocity, 0.0));
 }

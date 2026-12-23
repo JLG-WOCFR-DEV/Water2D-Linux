@@ -28,7 +28,8 @@ try {
   const report = await page.evaluate(async (mutant) => {
     const { runtime, renderer } = globalThis.__water2dDev,
       sim = runtime.sim,
-      device = sim.device;
+      device = sim.device,
+      { shownAcross } = await import('/src/next/liquid/shownGlass.ts');
     const view = sim.deskWaterView.bind(sim);
     const real = () => {
       const water = view();
@@ -115,8 +116,10 @@ try {
         const at = (y * width + x) * 4;
         return Math.max(...[0, 1, 2].map((k) => Math.abs(shown.data[at + k] - hidden.data[at + k])));
       };
-      const project = (p) => {
-        const clip = apply(m.proj, apply(m.view, p));
+      // Beside the aquarium the water is drawn against a pane thinner than the solver's (liquid/shownGlass.ts).
+      const project = ([x, y, z, w]) => {
+        const p = [shownAcross(x, 0, renderer.glassMap), y, shownAcross(z, 1, renderer.glassMap), w],
+          clip = apply(m.proj, apply(m.view, p));
         return [(clip[0] / clip[3] / 2 + 0.5) * width, (0.5 - clip[1] / clip[3] / 2) * height];
       };
       const drops = await dropsInAir(project);

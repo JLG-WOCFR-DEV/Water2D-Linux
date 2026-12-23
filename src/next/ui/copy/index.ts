@@ -171,6 +171,7 @@ export const liquidWorkshopCopy = {
   lightMorning: { fr: 'Soleil du matin', en: 'Morning sun' },
   lightNoon: { fr: 'Soleil de midi', en: 'Midday sun' },
   lightEvening: { fr: 'Soleil du soir', en: 'Evening sun' },
+  lightLowSun: { fr: 'Soleil par la fenêtre', en: 'Sun through the window' },
   lightNight: { fr: 'Nuit · Lampe', en: 'Night · Lamp' },
   lightRoomLamp: { fr: 'Lampe de pièce', en: 'Room lamp' },
   lightWaterSection: { fr: 'Dans l’eau (néons & LEDs)', en: 'In water (neons & LEDs)' },

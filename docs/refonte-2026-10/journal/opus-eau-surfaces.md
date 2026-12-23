@@ -685,3 +685,64 @@ Les points 1 et 2 ne valent que dans les scènes à vitres (`glassColliderIds`).
 - Après un lâcher, le balancement s'éteint en une dizaine de secondes au premier endroit essayé, mais se maintient vers
   17 mm/s au quatrième (11 à 24 avant).
 - Rien n'est mesuré sur le M4.
+
+<a id="v1"></a>
+
+## V1 · Un verre qu'on voit, une flaque qui brille, une eau qui se pose (23 décembre)
+
+L'utilisateur a jugé les films de S3 : on ne voit pas le verre, la flaque se remarque peu, la surface remue encore après
+7 s. Puis, en cours de travail : bords verts, défauts de vitre, éclairage néon la nuit, néons fins « comme des pailles »,
+verre trop épais, gouttes séchées trop grosses.
+
+### Le verre
+
+- **Il réfracte.** Les rayons le traversaient en ligne droite, d'où l'aspect de gelée. Ils sont maintenant déviés à
+  l'entrée et à la sortie, et réfléchis à l'intérieur (`throughGlassObstacle`, `04-bodies.wgsl`). Les tranches deviennent
+  bleu-vert, les arêtes polies accrochent la lumière, les coins doublent ce qu'il y a derrière.
+- **Il fait 5 mm au lieu de 15.** Le solveur a besoin de deux mailles entre l'eau du dedans et celle du dehors : ses parois
+  gardent 14,8 mm. Seul le dessin change (`liquid/shownGlass.ts`) : l'espace dessiné autour du bac est resserré contre la
+  vitre, sans saut ni inversion, et rejoint celui du solveur au plateau. L'eau dehors touche donc la vitre fine.
+- **Il a servi.** Des gouttes d'eau calcaire séchées sous le bord, de moins d'un millimètre, et un voile très léger.
+
+### La flaque et la lumière
+
+- La flaque reflète la fenêtre à sa luminosité de jour, et son bord garde l'épaisseur d'une goutte posée.
+- Les aquariums s'ouvrent sous un **soleil bas venant de la fenêtre** (nouveau réglage « Soleil par la fenêtre »). L'eau
+  n'est pas teintée : en si faible épaisseur, elle n'a pas de couleur.
+- **Défaut trouvé au passage** : tous les soleils chauds étaient rouge sang. La formule de couleur (`blackbodyLinear`) attend
+  des centaines de kelvins et en recevait des milliers. « Matin » et « Soir » changent donc dans toutes les expériences.
+- **Nuit** : trois néons bleus de 5 mm de diamètre, en bas et dans les coins de la vitre arrière. Le verre conduit leur
+  lumière jusqu'à ses arêtes. Un néon ajouté à la main dans un aquarium a la même finesse.
+
+### La surface qui remuait
+
+En Haute, la correction de densité déplace l'eau sans la ralentir : ce qu'elle soulève retombe et rend de l'énergie au
+ballottement. Elle en rendait autant qu'il en perdait. Sans elle, le balancement tombait de 39 à 7,5 mm/s ; avec elle, il
+restait à 45. La Standard, qui corrige deux fois plus souvent et deux fois moins fort, se calmait au centre.
+Aucune branche de la correction ne peut être coupée seule : chaque essai aggravait le mouvement ou le niveau.
+
+L'eau lente entre des vitres perd donc 0,8 par seconde de sa vitesse, sous 75 mm/s ; rien au-dessus de 240 mm/s
+(`SLOSH_DAMPING`). C'est une compensation de l'énergie rendue, pas une correction de sa source.
+
+| Vitesse moyenne de l'eau (GTX 1070, sans la mise au calme) | Avant, à 8 s | Après, à 8 s | Eau sortie avant | Après |
+| --- | ---: | ---: | ---: | ---: |
+| Haute, galet au centre | 45 mm/s | 7 mm/s | 98 mL | 78 mL |
+| Haute, à mi-chemin | 34 mm/s | 6 mm/s | 199 mL | 181 mL |
+| Haute, vers le coin | 29 mm/s | 6 mm/s | 128 mL | 100 mL |
+| Standard, vers le coin | 43 mm/s | 3 mm/s | 102 mL | 84 mL |
+
+### Contrôles
+
+- `still-tank-check.mjs` a un cas de plus, `drop` : 5 mm/s à 8 s, 15 au plus.
+- `spill-check.mjs` (cinq cas) et `desk-water-check.mjs` passent. Ce dernier cherche l'eau là où elle est dessinée : 100 % des
+  cellules mouillées sont vues, et la version volontairement fausse échoue.
+- Neuf autres expériences gardent l'état du solveur au bit près après 120 pas. Leur image est identique, à un niveau de
+  couleur près sur dix valeurs au plus.
+- Coût : 1,3 ms de plus par image en 1280 × 720 sur les aquariums. Le temps de chargement ne change pas.
+
+### Limites
+
+- Il sort 9 à 22 % d'eau de moins au lâcher, parce que le ballottement qui suit déborde moins longtemps.
+- L'aquarium au galet, la flaque sur la table et les gouttes qui tombent n'existent qu'en développement. En ligne,
+  « L'aquarium qui déborde » reçoit le verre, la lumière et l'eau qui se pose.
+- L'épaisseur de 5 mm est un choix visuel. Rien n'est mesuré sur le M4.

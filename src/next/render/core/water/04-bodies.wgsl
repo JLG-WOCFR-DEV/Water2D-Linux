@@ -218,37 +218,170 @@ fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
 // Desk scene: the world's floor is the table, and its glass aquarium walls are fixed boxes marked as glass.
 fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }
 fn obstacleGlass(i: u32) -> bool { return F.obstacles[3u * i].w > 0.5; }
-struct GlassPass { origin: vec3f, reflected: vec3f, transmittance: vec3f }
-// Crossing a glass wall: the room's Fresnel reflection where the ray enters, a faint green tint growing with the glass
-// crossed, and the ray continuing straight (a 1.5 cm pane shifts it by a few millimetres, under one cell here).
-fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> GlassPass {
-  let q = F.obstacles[3u * i + 2u];
-  let half = F.obstacles[3u * i + 1u].xyz;
-  let local = obstacleLocal(i, p);
-  let span = boxHit(local, quatRotate(quatConj(q), direction), -half, half);
-  let rel = abs(local) / max(half, vec3f(1e-6));
-  var faceLocal = vec3f(0.0, 0.0, sign(local.z));
-  if (rel.x >= rel.y && rel.x >= rel.z) { faceLocal = vec3f(sign(local.x), 0.0, 0.0); }
-  else if (rel.y >= rel.z) { faceLocal = vec3f(0.0, sign(local.y), 0.0); }
-  let n = quatRotate(q, faceLocal);
-  let f = dielectricFresnel(abs(dot(direction, n)), select(1.0, WATER_IOR, inWater), 1.5);
-  // Merge overlapping/touching glass walls (the 90-degree corners of the desk aquarium) into one continuous glass exit
-  // so a ray never stalls inside an adjacent overlapping pane.
-  var exitT = max(span.y, 0.0);
-  let nObs = min(u32(F.obstacleCount.x), MAX_OBSTACLES);
-  for (var step = 0; step < 2; step++) {
-    for (var k = 0u; k < nObs; k++) {
+// A ray through the aquarium's glass (V1): bent where it goes in and where it comes out, and turned back inside by total
+// reflection as often as it takes. That is what shows a thick pane: its cut edges carry light down centimetres of glass
+// and come out green, its corners double the water behind, its faces hold two reflections of the room. A ray sent straight
+// on, as before, left no edge to see and made the water look like a block of jelly.
+struct GlassPass { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f, inWater: bool }
+struct GlassFace { normal: vec3f, t: f32, box: u32 }
+const GLASS_IOR = 1.5;
+// Per metre: soda-lime glass lets green and some blue through, its iron takes the red (visual choice, not a measurement).
+// The faces stay nearly clear; light carried along the pane by total reflection comes out of the cut edge blue-green.
+const GLASS_ABSORB = vec3f(5.0, 1.1, 1.7);
+const GLASS_EDGE_DEPTH = 2.4; // the edge's colour is that of this many times the glass the ray crossed there
+const GLASS_EDGE_LIGHT = vec3f(0.05, 0.24, 0.19); // visual choice
+const GLASS_BOUNCES = 5; // total reflections followed inside the glass
+const GLASS_ARRIS = 0.0009; // m: width of the polished bevel along a free edge
+// The face of box i that the point p on its surface belongs to, outwards.
+fn glassFace(i: u32, p: vec3f) -> vec3f {
+  let gap = abs(abs(obstacleLocal(i, p)) - F.obstacles[3u * i + 1u].xyz);
+  let side = sign(obstacleLocal(i, p));
+  var face = vec3f(0.0, 0.0, side.z);
+  if (gap.x <= gap.y && gap.x <= gap.z) { face = vec3f(side.x, 0.0, 0.0); }
+  else if (gap.y <= gap.z) { face = vec3f(0.0, side.y, 0.0); }
+  return quatRotate(F.obstacles[3u * i + 2u], face);
+}
+fn inGlass(p: vec3f) -> bool {
+  for (var k = 0u; k < min(u32(F.obstacleCount.x), MAX_OBSTACLES); k++) {
+    if (obstacleGlass(k) && obstacleSignedDist(k, p) <= 0.0) { return true; }
+  }
+  return false;
+}
+// Where a ray inside the glass leaves it. The walls touch or overlap at the corners: they are one piece of glass.
+fn glassExit(p: vec3f, direction: vec3f) -> GlassFace {
+  var out = GlassFace(vec3f(0.0, 1.0, 0.0), 0.0, 0u);
+  var last = 0u;
+  for (var round = 0; round < 2; round++) {
+    for (var k = 0u; k < min(u32(F.obstacleCount.x), MAX_OBSTACLES); k++) {
       if (!obstacleGlass(k)) { continue; }
-      let qk = F.obstacles[3u * k + 2u];
-      let hk = F.obstacles[3u * k + 1u].xyz;
-      let sk = boxHit(obstacleLocal(k, p), quatRotate(quatConj(qk), direction), -hk, hk);
-      if (sk.y > max(sk.x, 0.0) && sk.x <= exitT + 1.5e-3 && sk.y > exitT) { exitT = sk.y; }
+      let half = F.obstacles[3u * k + 1u].xyz;
+      let span = boxHit(obstacleLocal(k, p), quatRotate(quatConj(F.obstacles[3u * k + 2u]), direction), -half, half);
+      if (span.y > max(span.x, 0.0) && span.x <= out.t + 5e-4 && span.y > out.t) { out.t = span.y; last = k; }
     }
   }
-  let thickness = max(exitT, 0.0);
-  let tint = exp(-vec3f(7.0, 1.8, 4.5) * min(thickness, 0.06));
-  return GlassPass(p + direction * (thickness + 2e-4), environmentRadiance(reflect(direction, n)) * f, tint * (1.0 - f));
+  out.normal = glassFace(last, p + direction * out.t);
+  out.box = last;
+  return out;
 }
+// Share of the pixel on the bevel of a free edge near p, on the face of normal n of box i, and the bevel's own normal.
+fn glassArris(i: u32, p: vec3f, n: vec3f) -> vec4f {
+  let local = obstacleLocal(i, p);
+  let half = F.obstacles[3u * i + 1u].xyz;
+  let q = F.obstacles[3u * i + 2u];
+  let pixel = max(distance(p, F.eye.xyz) * 2.0 * F.invProj[1][1] * F.viewport.w, 1e-5);
+  var best = vec4f(n, 0.0);
+  var beyond = p;
+  for (var a = 0; a < 3; a++) {
+    let out = quatRotate(q, axisVector(a) * sign(local[a]));
+    if (abs(dot(out, n)) > 0.5) { continue; }
+    let gap = half[a] - abs(local[a]);
+    let share = clamp((GLASS_ARRIS - gap) / pixel + 0.5, 0.0, 1.0) * min(GLASS_ARRIS / pixel, 1.0);
+    if (share > best.w) { best = vec4f(normalize(n + out), share); beyond = p + out * (gap + 0.002) - n * 0.001; }
+  }
+  // No edge at the foot of the glass, nor where the next wall goes on.
+  if (best.w <= 0.0 || p.y - F.tankMin.y < 0.002 || inGlass(beyond)) { best.w = 0.0; }
+  return best;
+}
+fn axisVector(a: i32) -> vec3f { return vec3f(f32(a == 0), f32(a == 1), f32(a == 2)); }
+// What gives a used pane away (V1): drops of hard water dried where splashes reach, under the rim, and a faint uneven
+// film. Share of the light the face stops at p and sends back white. All of it procedural, and fixed to the glass.
+fn glassMarks(p: vec3f, n: vec3f, top: f32) -> f32 {
+  if (abs(n.y) > 0.5) { return 0.0; }
+  let at = vec2f(select(p.x, p.z, abs(n.x) > 0.5), p.y);
+  let face = dot(n, vec3f(3.1, 0.0, 7.7)) + floor(dot(p, abs(n)) * 200.0);
+  let pixel = max(distance(p, F.eye.xyz) * 2.0 * F.invProj[1][1] * F.viewport.w, 1e-5);
+  let splashed = 1.0 - smoothstep(0.004, 0.034, top - p.y);
+  var mark = 0.03 * valueNoise(vec3f(at * vec2f(60.0, 34.0), face));
+  for (var k = 0; k < 2; k++) {
+    let size = select(0.0056, 0.0032, k == 1);
+    let cell = floor(at / size + f32(k) * 0.37);
+    let seed = vec3f(cell, face + 11.0 * f32(k));
+    if (hash3(seed) > 0.05 + 0.33 * splashed) { continue; }
+    let radius = size * mix(0.07, 0.20, hash3(seed + 5.3));
+    let centre = mix(vec2f(0.26), vec2f(0.74), vec2f(hash3(seed + 1.7), hash3(seed + 3.1)));
+    let away = (length((fract(at / size + f32(k) * 0.37) - centre) * vec2f(1.0, 0.86)) * size - radius) / max(pixel, 1.5e-4);
+    let inside = clamp(0.5 - away, 0.0, 1.0);
+    let ring = inside * clamp(1.0 + away * max(pixel, 1.5e-4) / (0.28 * radius), 0.0, 1.0);
+    mark = max(mark, (0.03 * inside + 0.13 * ring) * mix(0.35, 1.0, splashed) * min(1.0, 2.0 * radius / pixel));
+  }
+  return mark;
+}
+// Drawn glass is not optically flat: a few thousandths of a radian, over centimetres, make reflections and what is
+// behind swim as the eye moves.
+fn glassWave(p: vec3f, n: vec3f) -> vec3f {
+  let across = sin(p.zxy * vec3f(83.0, 71.0, 97.0) + 2.0 * sin(p.yzx * vec3f(41.0, 53.0, 37.0) + vec3f(1.1, 4.0, 2.3)));
+  return normalize(n + 0.004 * (across - n * dot(across, n)));
+}
+// The lamps in the water shine into the glass too, and what total reflection keeps there only comes out where the pane
+// ends or is not smooth: its cut edges, its joints and the drops dried on it glow in the lamps' colours, the faces do
+// not. It travels far, so it fades slowly with the distance to the lamp (visual choice).
+fn glassLit(p: vec3f) -> vec3f {
+  var lit = vec3f(0.0);
+  for (var k = 0u; k < waterLightCount(); k++) {
+    let lamp = F.waterLights[3u * k + 2u];
+    let away = waterLightSource(k, p) - p;
+    lit += lamp.rgb * lamp.w / (1.0 + dot(away, away) / 0.0144);
+  }
+  return lit;
+}
+fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> GlassPass {
+  let flat = glassFace(i, p);
+  let n = glassWave(p, flat);
+  let top = F.obstacles[3u * i].y + F.obstacles[3u * i + 1u].y;
+  let n1 = select(1.0, WATER_IOR, inWater);
+  let entry = dielectricFresnel(abs(dot(direction, n)), n1, GLASS_IOR);
+  let lit = glassLit(p);
+  // The bevel mirrors another part of the room and lets little through: the bright line along a polished edge.
+  let bevel = glassArris(i, p, flat);
+  let room = environmentRadiance(reflect(direction, select(n, bevel.xyz, bevel.w > 0.3)));
+  var reflected = mix(room * entry, room * 0.35 + ambientGlass(flat) + 1.2 * lit, bevel.w);
+  var through = (1.0 - entry) * (1.0 - 0.75 * bevel.w);
+  if (flat.y > 0.5) { reflected += through * lit * 0.5; }
+  if (!inWater) {
+    let marks = glassMarks(p, flat, top);
+    reflected += through * marks * (diffuseLight(flat) + lit); through *= 1.0 - marks;
+  }
+  var at = p - flat * 2e-5;
+  var ray = refract(direction, n * -sign(dot(direction, n)), n1 / GLASS_IOR);
+  if (dot(ray, ray) < 1e-8) { ray = direction; }
+  var path = 0.0;
+  var joined = false;
+  var box = i;
+  for (var bounce = 0; bounce < GLASS_BOUNCES; bounce++) {
+    let face = glassExit(at, ray);
+    // From one wall into the next: through the silicone that holds them, milky and clear at once.
+    if (face.box != box && !joined) {
+      joined = true;
+      reflected += through * (0.3 * diffuseLight(flat) * vec3f(0.80, 0.94, 0.92) + 0.8 * lit); through *= 0.6;
+    }
+    box = face.box;
+    path += face.t * select(GLASS_EDGE_DEPTH, 1.0, bounce == 0 && abs(dot(face.normal, flat)) > 0.9);
+    let leaving = at + ray * face.t;
+    let tint = exp(-GLASS_ABSORB * path);
+    // The foot of the glass stands on the wood, seen through it.
+    if (leaving.y <= F.tankMin.y + 1e-3) {
+      return GlassPass(vec3f(leaving.x, F.tankMin.y + 2e-4, leaving.z), ray, reflected, through * tint, false);
+    }
+    let water = wet(leaving + face.normal * 0.25 * F.volumeMin.w);
+    let n2 = select(1.0, WATER_IOR, water);
+    let bent = refract(ray, -face.normal, GLASS_IOR / n2);
+    if (dot(bent, bent) < 1e-8) {
+      ray = reflect(ray, face.normal);
+      at = leaving - face.normal * 2e-5;
+      continue;
+    }
+    let exit = dielectricFresnel(dot(ray, face.normal), GLASS_IOR, n2);
+    // Through two parallel faces, the second gives the room's reflection again, tinted by both crossings.
+    // Down centimetres of glass the room's own light has gone green too: what lights a cut edge even before a dark wall.
+    if (bounce > 0) { reflected += through * (0.8 * tint * lit + GLASS_EDGE_LIGHT * diffuseLight(flat) * (1.0 - exp(-12.0 * path))); }
+    if (bounce == 0 && dot(face.normal, flat) < -0.9) { reflected += room * exit * through * through * tint * tint; }
+    return GlassPass(leaving + bent * 2e-4, normalize(bent), reflected, through * (1.0 - exit) * tint, water);
+  }
+  // Light that never got out: the glow of the glass itself.
+  return GlassPass(at, ray, reflected + through * (ambientGlass(flat) + 0.5 * lit), vec3f(0.0), false);
+}
+// What the room sends into glass from everywhere, seen through a few centimetres of it.
+fn ambientGlass(n: vec3f) -> vec3f { return 0.6 * diffuseLight(n) * exp(-GLASS_ABSORB * 0.12); }
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray). A
 // transparent object lets most of the light through (its focusing is not drawn).
 fn bodyShadow(p: vec3f, light: vec3f) -> f32 { return bodyShadowExcept(p, light, 0xffffffffu); }

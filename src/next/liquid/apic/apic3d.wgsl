@@ -1292,6 +1292,8 @@ const SLOW_FLIP = 0.1;
 // S3: in cells²/s, the viscosity that keeps nearly still water between glass panes from trembling
 // (SLOW_VISCOSITY_M2_PER_SECOND, fixedObstacles.ts); set with LIVELY_SPEED.
 override SLOW_VISCOSITY: f32 = 0.0;
+const SLOSH_DAMPING = 0.8; // per second
+const SLOSH_BAND = vec2f(0.25, 0.8); // of LIVELY_SPEED: whole below 75 mm/s, none above 240
 const STILL_BAND = vec2f(0.05, 0.15); // of LIVELY_SPEED: whole below 15 mm/s, none above 45
 const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
 fn g2pParticle(index: u32) {
@@ -1388,6 +1390,13 @@ fn g2pParticle(index: u32) {
     let still = STILL_BAND * max(LIVELY_SPEED, 1.0);
     let kept = 1.0 - (1.0 - smoothstep(still.x, still.y, length(v))) * min(8.0 * SLOW_VISCOSITY * P.sim.x, 1.0);
     for (var a = 0; a < 3; a++) { rows[a] *= kept; }
+  }
+  if (LIVELY_SPEED > 0.0) {
+    // V3: the density correction moves water without slowing it, and what it lifts falls again: at the High quality it
+    // gave a slosh of 45 mm/s all the energy it lost, and the surface never settled after a pebble. This takes that
+    // energy back, and stands for the friction on the panes that a grid cell cannot hold. The splash is spared.
+    let slosh = SLOSH_BAND * max(LIVELY_SPEED, 1.0);
+    v *= 1.0 - SLOSH_DAMPING * P.sim.x * (1.0 - smoothstep(slosh.x, slosh.y, length(v)));
   }
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;

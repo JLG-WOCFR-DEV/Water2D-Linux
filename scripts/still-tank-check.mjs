@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// S2, S3 (docs/refonte-2026-10/journal/opus-eau-surfaces.md): the table aquarium with a pebble in it, before the water
-// calms (`?calm=0`). Development server only, headless, under the GPU lock, about four minutes; `--cases=brim,half`
+// S2, S3, V3 (docs/refonte-2026-10/journal/opus-eau-surfaces.md): the table aquarium with a pebble in it, before the water
+// calms (`?calm=0`). Development server only, headless, under the GPU lock, about five minutes; `--cases=brim,half`
 // runs some of them.
 //   node scripts/still-tank-check.mjs --base=http://127.0.0.1:4394
 //   brim    the pebble lowered at 4 cm/s and held, water at the brim: nothing in the tank may pass 0.2 m/s from 8 to 24 s
 //           (a jet left the corner at 4 m/s), and the drawn surface stays flat;
 //   pocket  the pebble let go beside a pane: no voxel may be drawn dry under the surface (an air pocket hung there);
 //   half    the pebble held half out of the water: the slosh must not grow by itself (it reached 25 mm/s);
+//   drop    the pebble dropped in the middle, High quality: 8 s later the slosh has died (it went on at 45 mm/s for ever);
 //   high    `brim` at the High quality, where every surface trembled, and the fine ripples wove a pattern over it.
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 import { launchHeadless } from './headless-gpu.mjs';
@@ -25,6 +26,17 @@ const CASES = {
     from: 11,
     until: 13,
     limits: { bumpsMm: Infinity },
+  },
+  // Water has left over the brim: the surface may stand lower than where the bumps and the dry voxels are read.
+  drop: {
+    tier: 'high',
+    speed: 0.02,
+    at: [0, 0],
+    low: 0.155,
+    hold: false,
+    from: 8,
+    until: 8,
+    limits: { sloshMmPerS: 15, bumpsMm: 1.5, dryVoxels: Infinity },
   },
   high: { tier: 'high', speed: 0.04, at: [0, 0], hold: true, from: 8, until: 12 },
 };
@@ -159,7 +171,7 @@ try {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)));
     await page.goto(`${base}/?tier=${tier}&calm=0&paused=1&dynamicScale=0#/play/aquarium-table`);
     await page.waitForFunction(() => Boolean(globalThis.__water2dDev?.runtime?.sim), null, {
-      timeout: 60_000,
+      timeout: 120_000,
     });
     const result = await page.evaluate(play, options);
     const over = Object.keys(allowed).filter((key) => !(result[key] <= allowed[key]));

@@ -5,7 +5,9 @@ import { liquidWorkshopCopy as c } from './copy';
 import {
   LIGHT_PRESETS,
   PRESET_COPY,
+  STRAW_RADIUS,
   WATER_LIGHT_SWATCHES,
+  aquariumNightLightSpec,
   nightPoolLightSpec,
   presetOf,
   text,
@@ -54,7 +56,13 @@ const SLIDERS = [
 let nextWaterLightSeq = 1;
 
 /** The presets, underwater neon/LED controls, and the four sun sliders inside « Lumière ». */
-export default function LightPanel({ light, tankBounds, disabled, apply }: LightPanelProps) {
+export default function LightPanel({
+  light,
+  tankBounds,
+  aquarium = false,
+  disabled,
+  apply,
+}: LightPanelProps) {
   const id = useId();
   const [swatchIndex, setSwatchIndex] = useState(0);
   const ambiance = light.ambiance ?? 'day';
@@ -85,20 +93,17 @@ export default function LightPanel({ light, tankBounds, disabled, apply }: Light
             ],
             axisMetres: idx % 2 === 0 ? [1, 0, 0] : [0, 0, 1],
             sizeMetres: Math.min(0.11, 0.28 * Math.min(max[0] - min[0], max[2] - min[2])),
+            ...(aquarium && { radiusMetres: STRAW_RADIUS }),
             colorLinear: swatch.colorLinear,
-            intensity: 1.95,
+            intensity: aquarium ? 0.6 : 1.95,
           }
         : {
             id: `led-${nextWaterLightSeq++}`,
             kind: 'led',
-            positionMetres: [
-              cx + Math.cos(angle) * spanX,
-              min[1] + 0.032,
-              cz + Math.sin(angle) * spanZ,
-            ],
-            sizeMetres: 0.015,
+            positionMetres: [cx + Math.cos(angle) * spanX, min[1] + 0.032, cz + Math.sin(angle) * spanZ],
+            sizeMetres: aquarium ? 0.01 : 0.015,
             colorLinear: swatch.colorLinear,
-            intensity: 1.85,
+            intensity: aquarium ? 0.6 : 1.85,
           };
     const nextList = [...waterLights.slice(-(MAX_WATER_LIGHTS - 1)), nextItem];
     setSwatchIndex((value) => (value + 1) % WATER_LIGHT_SWATCHES.length);
@@ -150,8 +155,13 @@ export default function LightPanel({ light, tankBounds, disabled, apply }: Light
             'aria-checked': preset.id === current,
             disabled,
             onClick: () => {
+              // Night in a desk aquarium comes with its lamps, day puts them out; lamps chosen by hand stay as they are.
+              const own = waterLights.some((item) => !item.id.startsWith('aquarium-'));
+              if (aquarium && tankBounds && !own && preset.id === 'night')
+                return void apply(aquariumNightLightSpec(tankBounds));
               apply({
                 ...light,
+                waterLights: own ? waterLights : [],
                 sun: { ...preset.sun },
                 ambiance: preset.ambiance,
                 roomLamp: preset.roomLamp,
@@ -200,22 +210,17 @@ export default function LightPanel({ light, tankBounds, disabled, apply }: Light
       h(
         'div',
         { class: 'liquid-water-lights-actions' },
-        h(
-          'button',
-          { type: 'button', disabled, onClick: () => addWaterLight('neon') },
-          text(c.lightAddNeon),
-        ),
-        h(
-          'button',
-          { type: 'button', disabled, onClick: () => addWaterLight('led') },
-          text(c.lightAddLed),
-        ),
+        h('button', { type: 'button', disabled, onClick: () => addWaterLight('neon') }, text(c.lightAddNeon)),
+        h('button', { type: 'button', disabled, onClick: () => addWaterLight('led') }, text(c.lightAddLed)),
         h(
           'button',
           {
             type: 'button',
             disabled,
-            onClick: () => apply(nightPoolLightSpec(tankBounds)),
+            onClick: () =>
+              apply(
+                aquarium && tankBounds ? aquariumNightLightSpec(tankBounds) : nightPoolLightSpec(tankBounds),
+              ),
           },
           text(c.lightPoolPreset),
         ),

@@ -110,6 +110,7 @@ import { bodyLook, packBodyLooks, solidById, srgbToLinear } from './solidLooks';
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
+import { shownBoxes } from './shownGlass';
 import { DynamicRenderScale } from './dynamicScale';
 import {
   pickSurfaceOrFloor,
@@ -584,27 +585,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }
       this.renderer = renderer;
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
-      const glassIds = new Set(this.options.scene.world.glassColliderIds ?? []);
+      const shown = shownBoxes(this.options.scene);
       renderer.deskFloor = this.options.scene.world.surface === 'desk';
-      renderer.obstacles = this.options.scene.colliders.flatMap((collider) =>
-        collider.shape.kind === 'box'
-          ? [
-              {
-                glass: glassIds.has(collider.id),
-                centreMetres: [...collider.transform.position] as unknown as V3,
-                halfExtentMetres: collider.shape.halfExtentMetres.map(
-                  (h, a) => h * collider.transform.scale[a],
-                ) as unknown as V3,
-                orientation: [...collider.transform.orientation] as unknown as readonly [
-                  number,
-                  number,
-                  number,
-                  number,
-                ],
-              },
-            ]
-          : [],
-      );
+      renderer.obstacles = shown.boxes;
+      renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
@@ -2758,14 +2742,18 @@ export function sunDirection(azimuthDeg: number, elevationDeg: number): V3 {
     el = (elevationDeg * Math.PI) / 180;
   return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
 }
-/** Linear RGB of a blackbody, normalised to 1 at 5600 K: a three-point fit good enough for a tint (2000–10000 K). */
+/** Linear RGB of a blackbody, 1 at 5600 K: Tanner Helland's fit in hundreds of kelvins, good enough for a tint (2000–10000 K). */
 export function blackbodyLinear(kelvin: number): V3 {
-  const t = Math.min(10000, Math.max(2000, kelvin)) / 1000;
-  const r = t <= 6.6 ? 1 : Math.min(1, 1.2929 * (t - 6) ** -0.1332),
-    g = Math.min(1, t <= 6.6 ? 0.3901 * Math.log(t) - 0.6318 : 1.1298 * (t - 6) ** -0.0755);
-  const b = t >= 6.6 ? 1 : t <= 1.9 ? 0 : Math.min(1, 0.5432 * Math.log(t - 1) - 0.7118);
-  const [r0, g0, b0] = [1, 0.3901 * Math.log(5.6) - 0.6318, 0.5432 * Math.log(4.6) - 0.7118];
-  return [r / r0, g / g0, b / b0].map((v) => Math.max(0, v) ** 2.2) as unknown as V3;
+  const srgb = (k: number): V3 => {
+    const t = Math.min(100, Math.max(20, k / 100));
+    return [
+      t <= 66 ? 1 : 1.2929 * (t - 60) ** -0.1332,
+      t <= 66 ? 0.39008 * Math.log(t) - 0.63184 : 1.1299 * (t - 60) ** -0.0755,
+      t >= 66 ? 1 : 0.54321 * Math.log(t - 10) - 1.19625,
+    ];
+  };
+  const white = srgb(5600);
+  return srgb(kelvin).map((v, i) => (Math.max(0, v) / white[i]) ** 2.2) as unknown as V3;
 }
 function applyLight(renderer: WaterRenderer, light: LightSpec): void {
   const { sun } = light;
@@ -2785,6 +2773,7 @@ function applyLight(renderer: WaterRenderer, light: LightSpec): void {
     positionMetres: item.positionMetres,
     axisMetres: item.axisMetres ?? [1, 0, 0],
     sizeMetres: item.sizeMetres ?? (item.kind === 'neon' ? 0.11 : 0.015),
+    radiusMetres: item.radiusMetres ?? 0.0095,
     colorLinear: item.colorLinear,
     intensity: item.intensity,
   }));

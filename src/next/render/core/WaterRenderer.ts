@@ -15,6 +15,7 @@ import { emptyTapMesh, loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPla
 import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
+import type { GlassMap } from '../../liquid/shownGlass';
 import { heightSurfaceSupported } from './surfaceMetrics';
 
 /**
@@ -352,6 +353,8 @@ export class WaterRenderer {
     positionMetres: V3;
     axisMetres: V3;
     sizeMetres: number;
+    /** Of a neon's tube. */
+    radiusMetres: number;
     colorLinear: V3;
     intensity: number;
   }[] = [];
@@ -374,6 +377,8 @@ export class WaterRenderer {
     /** Drawn as a glass wall (the desk aquarium) instead of an opaque block. */
     glass?: boolean;
   }[] = [];
+  /** The aquarium's panes, drawn thinner than the solver's walls; null where they are drawn as they are. */
+  glassMap: GlassMap | null = null;
   /** The world's floor is the desk itself: water spilled on it is drawn over the table, not over tiles. */
   deskFloor = false;
   /** P7: the tap on the back rim, or none. */
@@ -1059,6 +1064,8 @@ export class WaterRenderer {
     data.set(invert(view), 32);
     data.set(invert(proj), 48);
     const drawnTank = this.boxBounds ?? tank;
+    const reach = this.glassMap,
+      glassReach = reach ? [...reach.inner, ...reach.outer] : [];
     const rows: number[][] = [
       [...eye, this.environment.loaded ? 1 : 0],
       [width, height, 1 / width, 1 / height],
@@ -1146,12 +1153,17 @@ export class WaterRenderer {
               [0, 1, 0, 0],
             ],
       ).flat(),
-      [Math.min(this.obstacles.length, MAX_OBSTACLES), this.deskFloor ? 1 : 0, 0, 0],
+      [
+        Math.min(this.obstacles.length, MAX_OBSTACLES),
+        this.deskFloor ? 1 : 0,
+        this.glassMap?.wallMetres ?? 0,
+        this.glassMap?.shownMetres ?? 0,
+      ],
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) =>
         this.obstacles[i]
           ? [
               [...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : 0],
-              [...this.obstacles[i].halfExtentMetres, 0],
+              [...this.obstacles[i].halfExtentMetres, glassReach[i] ?? 0],
               [...this.obstacles[i].orientation],
             ]
           : [
@@ -1189,7 +1201,7 @@ export class WaterRenderer {
           item.positionMetres[0],
           item.positionMetres[1],
           item.positionMetres[2],
-          item.kind === 'neon' ? 2 : 1,
+          item.kind === 'neon' ? 2 + item.radiusMetres : 1,
           item.axisMetres[0] / axLen,
           item.axisMetres[1] / axLen,
           item.axisMetres[2] / axLen,

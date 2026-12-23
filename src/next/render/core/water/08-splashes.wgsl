@@ -5,7 +5,7 @@ fn hash1(seed: u32) -> f32 {
   return f32((x >> 22u) ^ x) / 4294967295.0;
 }
 fn fluidVelocity(p: vec3f) -> vec3f {
-  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  let uvw = (solverAt(p) - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).gba;
 }
 // Same softened-quadratic-v1 profile, authored order and scope as apic3d.wgsl gravityAt, in metres here.
@@ -124,7 +124,7 @@ fn flowCurl(p: vec3f) -> f32 {
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
   if (id.x >= u32(F.absorb.w) || dt <= 0.0) { return; }
-  let p = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
+  let p = shownAt(F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w);
   let v = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
   rippleImpact(p, v, dt); // R1, also with the splashes off
   if (F.diffuse.w < 0.5) { return; }
@@ -370,7 +370,7 @@ const DROP_MAX_STRETCH = 3.0; // half-length of the straight part, in drop radii
 // particle the traced surface already shows.
 struct Drop { centre: vec3f, velocity: vec3f, fade: f32, crowd: f32 }
 fn detachedDrop(i: u32) -> Drop {
-  var drop = Drop(F.particle.xyz + particles[i * u32(F.tapFlags.w)].xyz * F.particle.w, vec3f(0.0), 0.0, 0.0);
+  var drop = Drop(shownAt(F.particle.xyz + particles[i * u32(F.tapFlags.w)].xyz * F.particle.w), vec3f(0.0), 0.0, 0.0);
   let rho = density(drop.centre);
   if (rho >= 0.45 || any(drop.centre < F.tankMin.xyz)) { return drop; }
   // Only water that has left: well outside the surface, or breaking away from the local flow. A still particle of the

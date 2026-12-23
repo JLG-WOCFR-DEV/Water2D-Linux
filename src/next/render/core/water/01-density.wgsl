@@ -418,7 +418,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   if (nObs > 0u) {
     let pad = 2.6 * F.volumeMin.w * f32(stride);
     for (var o = 0u; o < nObs; o++) {
-      if (all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz + pad)) {
+      if (all(abs(obstacleLocal(o, shownAt(myPos))) <= F.obstacles[3u * o + 1u].xyz + pad)) {
         nearMask |= (1u << o);
       }
     }
@@ -482,7 +482,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   // surface then meets the face at the level it has beside it. Rays never march inside the solid; its faces sample it.
   var inObstacle = false;
   for (var o = 0u; o < nObs; o++) {
-    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz)) {
+    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, shownAt(myPos))) <= F.obstacles[3u * o + 1u].xyz)) {
       inObstacle = true;
     }
   }
@@ -503,7 +503,7 @@ fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32, skipB
     var blocked = false;
     for (var o = 0u; o < nObs; o++) {
       if ((nearMask & (1u << o)) == 0u) { continue; }
-      if (all(abs(obstacleLocal(o, tapPos)) <= F.obstacles[3u * o + 1u].xyz - 0.05 * F.volumeMin.w)) {
+      if (all(abs(obstacleLocal(o, shownAt(tapPos))) <= F.obstacles[3u * o + 1u].xyz - 0.05 * F.volumeMin.w)) {
         blocked = true;
         break;
       }

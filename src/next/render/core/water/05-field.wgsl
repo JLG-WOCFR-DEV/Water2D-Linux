@@ -8,7 +8,7 @@ fn density(point: vec3f) -> f32 {
     let d = p - bowlCentre(); let r = length(d); let inner = bowlRadius() - BOWL_FIELD_INSET * F.volumeMin.w;
     if (r > inner) { p = bowlCentre() + d * (inner / r); }
   }
-  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  let uvw = (solverAt(p) - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
 }
 fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }

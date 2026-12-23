@@ -49,9 +49,11 @@ struct Frame {
   fieldWorldLo: vec4f,
   fieldWorldHi: vec4f,
   fields: array<vec4f, 8>, // centre/range (m), signed acceleration/softening/outside-tank (SI)
-  obstacleCount: vec4f, // P18: fixed boxes drawn (MAX_OBSTACLES at most)
+  obstacleCount: vec4f, // P18: fixed boxes drawn (MAX_OBSTACLES at most), desk floor, then the aquarium's glass: thickness
+                        // of the solver's wall (0: drawn where the solver has it) and of the pane drawn in its place (m)
   // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
-  // orientation quaternion xyzw, local → tank.
+  // orientation quaternion xyzw, local → tank. [1].w, [4].w: half the inside of the glass along x and z; [7].w, [10].w:
+  // where the outside is the solver's again (solverAt, m).
   obstacles: array<vec4f, 24>,
   // M1: per object slot i, the look of its material (liquid/solidLooks.ts): [2i] roughness, metallic, transmission,
   // pattern (SOLID_PATTERNS index); [2i + 1] IOR, porosity. Zeros read as a plain plastic.
@@ -120,6 +122,20 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 @group(0) @binding(26) var<storage, read_write> oilDraws: array<atomic<u32>>;
 @group(0) @binding(20) var tapColour: texture_2d<f32>;
 @group(0) @binding(21) var tapDepth: texture_2d<f32>;
+// The solver's walls of glass are two cells thick (15 mm), the panes drawn 5 mm (liquid/shownGlass.ts). Outside them the
+// drawn space is the solver's moved in against the pane, back in place at the tray: what is read from the solver at a
+// drawn point is read at solverAt of it, what comes from the solver is drawn at shownAt. Both are p without such glass.
+fn solverAt(p: vec3f) -> vec3f { return glassMapped(p, F.obstacleCount.w, F.obstacleCount.z); }
+fn shownAt(p: vec3f) -> vec3f { return glassMapped(p, F.obstacleCount.z, F.obstacleCount.w); }
+fn glassMapped(p: vec3f, before: f32, after: f32) -> vec3f {
+  if (F.obstacleCount.z <= 0.0) { return p; }
+  let inner = vec2f(F.obstacles[1].w, F.obstacles[4].w); let outer = vec2f(F.obstacles[7].w, F.obstacles[10].w);
+  let r = abs(p.xz);
+  let wall = inner + (r - inner) * (after / before);
+  let beyond = outer - (outer - r) * (outer - inner - after) / (outer - inner - before);
+  let mapped = select(select(select(beyond, wall, r < inner + before), r, r <= inner), r, r >= outer) * select(vec2f(1.0), vec2f(-1.0), p.xz < vec2f(0.0));
+  return vec3f(mapped.x, p.y, mapped.y);
+}
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 // Body-frame point (radius units) of world point p for body i.
 fn bodyLocal(i: u32, p: vec3f) -> vec3f {

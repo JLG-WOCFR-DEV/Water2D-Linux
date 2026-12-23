@@ -289,6 +289,10 @@ describe('P6 movable sun', async () => {
     const warm = blackbodyLinear(3200);
     expect(warm[0]).toBeGreaterThan(warm[2]);
     expect(warm[2]).toBeLessThan(0.6);
+    // Sunlight at 4300 K is a warm white, about (1, 0.77, 0.6): once read in thousands of kelvins, it came out blood red.
+    const morning = blackbodyLinear(4300);
+    expect(morning[1]).toBeGreaterThan(0.7);
+    expect(morning[2]).toBeGreaterThan(0.5);
     const cool = blackbodyLinear(9000);
     expect(cool[2]).toBeGreaterThanOrEqual(cool[0]);
   });

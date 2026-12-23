@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
 import {
-  DEFAULT_LIGHT,
   LIQUID_LIMITS,
   type BoxBoundsSpec,
   type DyePigment,
@@ -56,7 +55,7 @@ import {
   type WorkshopPreset,
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
-import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec } from './LightMenu';
+import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
@@ -575,10 +574,7 @@ export function LiquidWorkshop({
   const [spin, setSpin] = useState<SpinPresetId>(() =>
     spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond),
   );
-  const defaultLightForScene = (): LightSpec =>
-    scene.id === 'piscine-nuit'
-      ? nightPoolLightSpec(scene.tank.bounds)
-      : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
+  const defaultLightForScene = (): LightSpec => openingLight(scene);
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
   const journeyInitialView = journey?.journey.steps[journey.stepIndex]?.initialView;
@@ -623,7 +619,9 @@ export function LiquidWorkshop({
   const [probeOn, setProbeOn] = useState(false);
   useEffect(() => {
     if (runtime && status?.phase === 'ready' && probeOn && !runtime.pressureProbe)
-      runtime.setPressureProbe(probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions));
+      runtime.setPressureProbe(
+        probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions),
+      );
   }, [runtime, status?.phase, probeOn, scene.tank.bounds, scene.initialFluidRegions]);
   const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
@@ -1111,8 +1109,9 @@ export function LiquidWorkshop({
     return true;
   };
   useEffect(() => {
-    if (status?.phase !== 'ready' || scene.id !== 'piscine-nuit') return;
-    const initial = nightPoolLightSpec(scene.tank.bounds);
+    if (status?.phase !== 'ready' || (scene.id !== 'piscine-nuit' && !scene.world.glassColliderIds?.length))
+      return;
+    const initial = openingLight(scene);
     if (runtimeRef.current?.setLight(initial).ok) setLight(initial);
   }, [status?.phase, runtime, scene.id]);
   const safePourOrigin = (outlet: Vec3): Vec3 => {
@@ -1377,7 +1376,10 @@ export function LiquidWorkshop({
       press.current = null;
       setDrag(null);
       // Brought back over the bar: the user gave up.
-      if (p.dragging && document.elementFromPoint(event.clientX, event.clientY)?.closest('.liquid-workshop-dock'))
+      if (
+        p.dragging &&
+        document.elementFromPoint(event.clientX, event.clientY)?.closest('.liquid-workshop-dock')
+      )
         return;
       if (p.dragging && p.object === 'nozzle') {
         const rect = canvas.current?.getBoundingClientRect();
@@ -2313,7 +2315,13 @@ export function LiquidWorkshop({
             chooseSpin,
           ),
         visible.includes('light') &&
-          h(LightMenu, { light, tankBounds: scene.tank.bounds, disabled: !ready, apply: applyLightSpec }),
+          h(LightMenu, {
+            light,
+            tankBounds: litWaterBounds(scene),
+            aquarium: (scene.world.glassColliderIds?.length ?? 0) > 0,
+            disabled: !ready,
+            apply: applyLightSpec,
+          }),
         scene.world.tankShape !== 'sphere' &&
           !nozzle &&
           h(FluidsMenu, {
@@ -2360,7 +2368,9 @@ export function LiquidWorkshop({
           probeOn,
           onProbeChange: (on: boolean) => {
             runtime?.setPressureProbe(
-              on ? probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions) : null,
+              on
+                ? probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions)
+                : null,
             );
             setProbeOn(on);
           },

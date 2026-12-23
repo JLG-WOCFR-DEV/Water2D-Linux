@@ -34,7 +34,7 @@ const RIPPLE_KICK_MAX_MM = 1.0; // drops landing on one texel in one frame, at m
 
 // Water level (m) over a tank point from the solver's column heights, bilinear over wet columns; −1 where all are dry.
 fn surfaceAt(xz: vec2f) -> f32 {
-  let g = (xz - R.surface.xy) / R.surface.z - 0.5;
+  let g = (solverAt(vec3f(xz.x, 0.0, xz.y)).xz - R.surface.xy) / R.surface.z - 0.5;
   let base = vec2i(floor(g)); let f = g - floor(g);
   var height = 0.0; var weight = 0.0;
   for (var k = 0; k < 4; k++) {

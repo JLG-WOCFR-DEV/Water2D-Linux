@@ -169,6 +169,8 @@ fn waterLightsSpec(p: vec3f, n: vec3f, v: vec3f, alpha: f32) -> vec3f {
   return acc;
 }
 
+// A neon's radius (m), carried with its kind.
+fn neonRadius(kind: f32) -> f32 { return kind - 2.0; }
 // Capsule hit for submerged neon tube; returns (t, axisParam in [0,1]), t < 0 on miss.
 fn waterCapsuleHit(ro: vec3f, rd: vec3f, pa: vec3f, pb: vec3f, ra: f32) -> vec2f {
   let ba = pb - pa;
@@ -207,7 +209,7 @@ fn waterLightHit(ro: vec3f, rd: vec3f) -> WaterLightHit {
     if (posKind.w > 1.5) {
       let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
       let halfLen = max(axisSize.w, 0.02);
-      let hit = waterCapsuleHit(ro, rd, posKind.xyz - axis * halfLen, posKind.xyz + axis * halfLen, 0.0095);
+      let hit = waterCapsuleHit(ro, rd, posKind.xyz - axis * halfLen, posKind.xyz + axis * halfLen, neonRadius(posKind.w));
       if (hit.x > 1e-4 && hit.x < best.distance) { best = WaterLightHit(hit.x, i32(i), hit.y); }
     } else {
       let r = clamp(axisSize.w, 0.010, 0.024);
@@ -230,7 +232,8 @@ fn shadeWaterLight(hit: WaterLightHit, p: vec3f, rd: vec3f) -> vec3f {
   let axisSize = F.waterLights[3u * i + 1u];
   let colInt = F.waterLights[3u * i + 2u];
   if (posKind.w > 1.5) {
-    let isCap = hit.param < 0.08 || hit.param > 0.92;
+    let cap = min(0.08, 0.93 * neonRadius(posKind.w) / max(axisSize.w, 0.02));
+    let isCap = hit.param < cap || hit.param > 1.0 - cap;
     if (isCap) { return vec3f(0.06, 0.075, 0.095); }
     let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
     let halfLen = max(axisSize.w, 0.02);
@@ -507,7 +510,7 @@ fn ggxSpecular(n: vec3f, v: vec3f, l: vec3f, alpha: f32) -> f32 {
   let visibility = 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2));
   return d * visibility * dielectricFresnel(max(dot(v, h), 0.0), 1.0, 1.5) * nl;
 }
-const DESK_SOAK = 1.0; // 0: varnish that lets no water in, 1: open grain, as the oak scan is (visual choice)
+const DESK_SOAK = 0.7; // 0: varnish that lets no water in, 1: open grain (visual choice: 1 read as a stain, not as water)
 // The table top at world point `seen`. Under the water spilled on it (G1a, 14-desk-water) the wood is seen displaced, bent
 // by the surface, and darker, part of the light it sends back being turned down again; the water's surface shines in place
 // of the varnish. One call for both: this function is copied at each of the tracer's exits, a second call in it doubled
@@ -544,13 +547,15 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
   }
   let fresnel = dielectricFresnel(max(dot(shine, v), 0.0), 1.0, ior);
   var mirrored = reflect(direction, shine);
-  var rim = vec4f(0.0);
+  var rim = DeskMirror(vec3f(0.0), 0.0, vec3f(1.0), vec3f(0.0));
   if (water.cover > 0.0) {
     mirrored.y = abs(mirrored.y); // off the steep edge a grazing ray would go down into the wood
-    rim = deskMirror(toTankPoint(seen), toTankDir(mirrored)) * water.cover;
+    rim = deskMirror(toTankPoint(seen), toTankDir(mirrored));
   }
+  var room = glossyRadiance(toTankDir(mirrored), alpha);
+  if (water.cover > 0.0) { room = mix(room, mix(deskDaylight(room) * rim.tint + rim.lit, rim.rim, rim.hidden), water.cover); }
   var colour = top.albedo * diffuseLight(toTankDir(top.normal)) * shadow * (1.0 - fresnel)
-    + (glossyRadiance(toTankDir(mirrored), alpha) * (1.0 - rim.w) + rim.rgb) * fresnel * occlusion;
+    + room * fresnel * occlusion;
   // diffuseLight's sun term is albedo x 0.9 x sunLight x n.l, an irradiance of 0.9 pi sunLight.
   if (F.sunLight.w > 0.5) { colour += F.sunLight.rgb * (0.9 * PI) * ggxSpecular(shine, v, normalize(F.sun.xyz), max(alpha, 0.014 * water.cover)) * shadow; }
   // Realistic room feel on the oak table: sunlit window panes by day, cool moonlit window + cozy warm room lamp by night.
@@ -605,7 +610,7 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
     if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
       let distance = length(tankOrigin - F.eye.xyz) + t;
       var water = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0));
-      if (deskWaterOn()) { water = deskWaterAt(toTankPoint(p).xz, direction, distance); }
+      if (deskWaterOn()) { water = deskWaterAt(solverAt(toTankPoint(p)).xz, direction, distance); }
       return tableColour(p, direction, distance, water);
     }
   }
@@ -744,7 +749,7 @@ fn vizColormap(tIn: f32) -> vec3f {
 // Lot 1: the solver's gauge pressure (Pa, r) and liquid flag (g), cell-centred on the solver grid.
 @group(0) @binding(57) var solverPressure: texture_3d<f32>;
 fn solverPressureAt(p: vec3f) -> vec2f {
-  let uvw = (p - F.particle.xyz) / (F.particle.w * F.pressureDims.xyz);
+  let uvw = (solverAt(p) - F.particle.xyz) / (F.particle.w * F.pressureDims.xyz);
   let s = textureSampleLevel(solverPressure, clampSampler, uvw, 0.0);
   return vec2f(s.r / max(s.g, 0.05), s.g); // filtered next to air: divide by the liquid share
 }
@@ -957,7 +962,8 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       if (glass >= 0 && obstacleGlass(u32(glass))) {
         let pane = throughGlassObstacle(u32(glass), p, direction, inWater);
         colour += throughput * pane.reflected; throughput *= pane.transmittance;
-        origin = pane.origin; inWater = wet(origin);
+        origin = pane.origin; direction = pane.direction; inWater = pane.inWater;
+        if (all(throughput < vec3f(1e-3))) { return colour; }
         if (inWater) { meetWater(origin); }
         continue;
       }
@@ -1075,7 +1081,8 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       if (glass >= 0 && obstacleGlass(u32(glass))) {
         let pane = throughGlassObstacle(u32(glass), p, direction, inWater);
         colour += throughput * pane.reflected; throughput *= pane.transmittance;
-        origin = pane.origin; inWater = wet(origin);
+        origin = pane.origin; direction = pane.direction; inWater = pane.inWater;
+        if (all(throughput < vec3f(1e-3))) { return colour; }
         if (inWater) { meetWater(origin); }
         continue;
       }

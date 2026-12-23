@@ -265,6 +265,8 @@ export interface WaterLightSpec {
   readonly axisMetres?: Vec3;
   /** Half-length (m) for neon tubes or emitter radius (m) for LEDs. */
   readonly sizeMetres?: number;
+  /** Radius (m) of a neon's tube, 9.5 mm unless given. */
+  readonly radiusMetres?: number;
   /** Linear RGB colour in [0, 1]. */
   readonly colorLinear: Vec3;
   /** Emitter intensity in [0, 4]. */
@@ -660,7 +662,9 @@ export function checkLight(light: LightSpec): Result<LightSpec> {
         !finiteVec(emitter.colorLinear, 3) ||
         !Number.isFinite(emitter.intensity) ||
         emitter.intensity < 0 ||
-        emitter.intensity > 4
+        emitter.intensity > 4 ||
+        (emitter.radiusMetres !== undefined &&
+          !(emitter.radiusMetres >= 0.001 && emitter.radiusMetres <= 0.02))
       ) {
         return refusal('invalid-input', 'Invalid underwater light specification');
       }

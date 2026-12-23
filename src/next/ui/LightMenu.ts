@@ -1,8 +1,15 @@
 import { h } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { MAX_WATER_LIGHTS, type LightSpec, type RoomAmbiance, type WaterLightSpec } from '../liquid/api';
+import {
+  DEFAULT_LIGHT,
+  MAX_WATER_LIGHTS,
+  type LightSpec,
+  type RoomAmbiance,
+  type WaterLightSpec,
+} from '../liquid/api';
 import type { Vec3 } from '../contracts/common';
 import type { I18n } from '../params/types';
+import type { SceneDoc4 } from '../scene-v2/types';
 import { liquidWorkshopCopy as c } from './copy';
 import { Icon } from './primitives';
 import { MenuCloseButton } from './menuClose';
@@ -40,6 +47,13 @@ export const LIGHT_PRESETS = [
     sun: { azimuthDeg: 250, elevationDeg: 14, colorTemperatureK: 3200, intensity: 1 },
   },
   {
+    id: 'lowsun',
+    ambiance: 'day' as RoomAmbiance,
+    roomLamp: false,
+    // Through the panorama's window: water and glass on the desk shine towards the camera.
+    sun: { azimuthDeg: 345, elevationDeg: 24, colorTemperatureK: 4300, intensity: 0.7 },
+  },
+  {
     id: 'night',
     ambiance: 'night' as RoomAmbiance,
     roomLamp: true,
@@ -52,6 +66,7 @@ export const PRESET_COPY: Record<LightPresetId, I18n> = {
   morning: c.lightMorning,
   noon: c.lightNoon,
   evening: c.lightEvening,
+  lowsun: c.lightLowSun,
   night: c.lightNight,
 };
 
@@ -166,6 +181,80 @@ export function buildNightPoolWaterLights(bounds?: {
   return lights.slice(0, MAX_WATER_LIGHTS);
 }
 
+/** The inside of a desk aquarium's glass (`world.glassColliderIds`), whose tank bounds are the whole tray; else the tank's. */
+export function litWaterBounds(scene: Pick<SceneDoc4, 'tank' | 'world' | 'colliders'>): {
+  readonly min: Vec3;
+  readonly max: Vec3;
+} {
+  const ids = new Set(scene.world.glassColliderIds ?? []),
+    min = [...scene.tank.bounds.min],
+    max = [...scene.tank.bounds.max];
+  for (const { id, shape, transform } of scene.colliders) {
+    if (!ids.has(id) || shape.kind !== 'box') continue;
+    // A wall is thin along the axis it closes.
+    const axis = shape.halfExtentMetres[0] < shape.halfExtentMetres[2] ? 0 : 2,
+      centre = transform.position[axis],
+      half = shape.halfExtentMetres[axis];
+    if (centre < 0) min[axis] = Math.max(min[axis], centre + half);
+    else max[axis] = Math.min(max[axis], centre - half);
+    max[1] = Math.min(max[1], transform.position[1] + shape.halfExtentMetres[1]);
+  }
+  return { min: min as unknown as Vec3, max: max as unknown as Vec3 };
+}
+
+const NEON_BLUE: Vec3 = [0, 0.24, 1];
+/** The tubes of a desk aquarium are as thin as straws (m). */
+export const STRAW_RADIUS = 0.0025;
+
+/**
+ * Night in a desk aquarium: electric blue neons thin as straws along the foot and the corners of the back pane, whose
+ * light the glass carries to its edges.
+ */
+export function aquariumNightLightSpec(water: { readonly min: Vec3; readonly max: Vec3 }): LightSpec {
+  const { min, max } = water,
+    night = LIGHT_PRESETS.find((item) => item.id === 'night')!,
+    fromGlass = 0.006;
+  const tube = (id: string, from: Vec3, to: Vec3, intensity: number): WaterLightSpec => {
+    const across = to.map((v, i) => v - from[i]),
+      length = Math.hypot(...across);
+    return {
+      id: `aquarium-${id}`,
+      kind: 'neon',
+      positionMetres: from.map((v, i) => 0.5 * (v + to[i])) as unknown as Vec3,
+      axisMetres: across.map((v) => v / length) as unknown as Vec3,
+      sizeMetres: 0.5 * length,
+      radiusMetres: STRAW_RADIUS,
+      colorLinear: NEON_BLUE,
+      intensity,
+    };
+  };
+  const left = min[0] + fromGlass,
+    right = max[0] - fromGlass,
+    foot = min[1] + fromGlass,
+    top = max[1] - fromGlass,
+    z = min[2] + fromGlass;
+  return {
+    sun: { ...night.sun },
+    spot: null,
+    ambiance: 'night',
+    roomLamp: false,
+    waterLights: [
+      tube('foot', [left + 0.004, foot, z], [right - 0.004, foot, z], 0.6),
+      tube('left', [left, foot + 0.004, z], [left, top, z], 0.35),
+      tube('right', [right, foot + 0.004, z], [right, top, z], 0.35),
+    ],
+  };
+}
+
+/** The light a scene opens with: its lamps in the night pool, the low sun a desk aquarium's glass and puddles shine in. */
+export function openingLight(scene: Pick<SceneDoc4, 'id' | 'tank' | 'world' | 'colliders'>): LightSpec {
+  if (scene.id === 'piscine-nuit') return nightPoolLightSpec(scene.tank.bounds);
+  const sun = scene.world.glassColliderIds?.length
+    ? LIGHT_PRESETS.find((item) => item.id === 'lowsun')!.sun
+    : DEFAULT_LIGHT.sun;
+  return { sun: { ...sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
+}
+
 export function nightPoolLightSpec(bounds?: { readonly min: Vec3; readonly max: Vec3 }): LightSpec {
   const night = LIGHT_PRESETS.find((item) => item.id === 'night')!;
   return {
@@ -199,7 +288,10 @@ export function lightLabel(sun: Sun, ambiance: RoomAmbiance = 'day'): string {
 
 export interface LightMenuProps {
   readonly light: LightSpec;
+  /** Where the lamps go: the water's box (`litWaterBounds`). */
   readonly tankBounds?: { readonly min: Vec3; readonly max: Vec3 };
+  /** A desk aquarium: night lights its lamps, which its panes carry to their edges. */
+  readonly aquarium?: boolean;
   readonly disabled: boolean;
   /** Applies a full LightSpec (sun + day/night ambiance + underwater neons/LEDs); false when refused. */
   readonly apply: (light: LightSpec) => boolean;
@@ -208,7 +300,7 @@ export interface LightMenuProps {
 const LightPanel = deferred<LightPanelProps>(() => import('./LightPanel').then((module) => module.default));
 
 /** « Lumière »: day/night room presets, underwater neons & coloured LEDs, and live sun sliders. */
-export function LightMenu({ light, tankBounds, disabled, apply }: LightMenuProps) {
+export function LightMenu({ light, tankBounds, aquarium, disabled, apply }: LightMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null),
     [opened, setOpened] = useState(false);
   // The presets and sliders stay open while one plays with the water; « Fermer » closes the menu.
@@ -230,7 +322,7 @@ export function LightMenu({ light, tankBounds, disabled, apply }: LightMenuProps
     h(
       'div',
       { class: 'liquid-menu-options liquid-light-panel', role: 'group', 'aria-label': text(c.light) },
-      h(LightPanel, { light, tankBounds, disabled, apply, active: !disabled || opened }),
+      h(LightPanel, { light, tankBounds, aquarium, disabled, apply, active: !disabled || opened }),
       h(MenuCloseButton, null),
     ),
   );
