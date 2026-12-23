@@ -9,8 +9,8 @@ mesure sur le M4 et sur un téléphone réel.
 ## Vue fluide · 23 décembre 2026
 
 [Journal](docs/refonte-2026-10/journal/vue-fluide.md) : quand la carte ne suit pas, l'eau ralentit et la caméra reste à
-60 images par seconde (20 avant dans « L'aquarium qui déborde », GTX 1070). Reste le verdict de l'utilisateur sur la
-vitesse de l'eau pendant qu'on tourne, puis une mesure sur le M4.
+60 images par seconde (20 avant dans « L'aquarium qui déborde », GTX 1070). Depuis le 24 décembre l'eau garde la même
+vitesse, qu'on tourne ou non. Reste une mesure sur le M4.
 
 ## Point du 22 décembre 2026
 

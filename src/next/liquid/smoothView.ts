@@ -2,13 +2,28 @@
  * A fluid view over heavy water. Where the card cannot simulate and draw within a refresh, a picture used to wait for up
  * to four quanta: the camera moved at 20 pictures a second. Here the water pays: it is drawn after fewer quanta, and
  * while the camera moves a batch is worked in pieces over several pictures, each drawn at once from the last finished
- * water. The scene plays slower than the clock; what it computes is unchanged (apic/stepQueue.ts).
+ * water. The scene plays slower than the clock; what it computes is unchanged (apic/stepQueue.ts). It plays at one speed,
+ * the one the card can keep while the camera moves too: water that slows down when one starts to turn is noticed.
  *
  * This class holds the decisions, from measured durations only; the runtime encodes and submits.
  */
-const REFRESH_MS = 1000 / 60;
+export const REFRESH_MS = 1000 / 60;
 /** Given to the card in one refresh; the rest is the page's own drawing and a late start. */
 export const FRAME_BUDGET_MS = 15.8;
+/**
+ * What waits for the card when a picture has been sent: a refresh, and a little more. Without that lead it ran dry before
+ * the next picture came: a fifth of its time was lost under a moving camera.
+ */
+export const QUEUE_MS = REFRESH_MS + 5;
+/** Of a refresh, what the card really works on the scene. */
+const USABLE_MS = 0.96 * REFRESH_MS;
+/** Under a moving camera the pixels are traced this much larger: the eye forgives it, the water gets the time. */
+export const MOVING_SCALE = 0.8;
+/** Shares of a sharp picture's cost, for a view and a picture of a moving camera never measured yet. */
+const HELD_SHARE = 0.55;
+const TURNED_SHARE = 0.9;
+/** The speed follows what it should be this slowly: no change of it is seen. */
+const SPEED_SETTLES_MS = 1500;
 /** With a still camera the water is drawn at least this often, if the card can: about 30 pictures a second. */
 const STILL_PICTURE_MS = 2 * REFRESH_MS;
 /** With a moving one, a batch is spread over at most this many pictures, if the card can. */
@@ -23,15 +38,24 @@ const EASY_WINDOWS = 4;
 /** Above the first, a moving camera takes the batches in pieces; below the second, whole again: it would gain nothing. */
 const PIECES_LOAD_MS = 21;
 const WHOLE_LOAD_MS = 18.5;
+/** And only if fewer pixels would not be enough: with a view at this share of its cost, the scene still misses the refresh. */
+const COARSE_SHARE = 0.6;
+const COARSE_PIECES_MS = 18;
+const COARSE_WHOLE_MS = 17;
 /** Longer: a hidden tab or a stopped page, not a slow picture. */
 const GAP_MS = 250;
 const LEARN = 0.2;
+/**
+ * Work that reaches an idle card lasts up to this much longer: it starts while its commands are still being read. Taken
+ * for its cost, it would slow the water, which leaves the card more idle, and so on.
+ */
+const COLD_START = 1.35;
 /** What the pixels may cost: a still picture is looked at, a moving one gives way to the water. */
 const STILL_VIEW_MS = 11;
 const MOVING_VIEW_MS = 6.5;
 
-/** A picture with new water, a view of the last one, and an ordinary picture with its simulation. */
-export type ViewKind = 'full' | 'held' | 'whole';
+/** New water under a still camera, under a moving one, a view of the last water, an ordinary picture with its simulation. */
+export type ViewKind = 'full' | 'turned' | 'held' | 'whole';
 
 export class SmoothView {
   private on = false;
@@ -43,6 +67,8 @@ export class SmoothView {
   private intervals: number[] = [];
   private busy: number[] = [];
   private easy = 0;
+  private pace = 1;
+  private quantaPerRefresh = 2;
 
   get active(): boolean {
     return this.on;
@@ -50,6 +76,10 @@ export class SmoothView {
   /** Whether a moving camera is worth cutting the batches: not when a refresh nearly holds the whole scene. */
   get cuts(): boolean {
     return this.inPieces;
+  }
+  /** Of the clock's speed, what heavy water is played at, the camera moving or not. */
+  get speed(): number {
+    return this.inPieces ? this.pace : 1;
   }
   get measured(): { quantumMs: number; fullMs: number; heldMs: number } {
     return { quantumMs: this.quantumMs, fullMs: this.viewMs('full'), heldMs: this.viewMs('held') };
@@ -60,6 +90,10 @@ export class SmoothView {
     if (!(intervalMs > 0) || intervalMs > GAP_MS) {
       this.intervals = [];
       return;
+    }
+    if (this.inPieces) {
+      this.quantaPerRefresh = quantaPerRefresh;
+      this.pace += (this.sustained() - this.pace) * (1 - Math.exp(-intervalMs / SPEED_SETTLES_MS));
     }
     this.intervals.push(intervalMs);
     if (this.intervals.length < WINDOW) return;
@@ -73,17 +107,24 @@ export class SmoothView {
       return;
     }
     if (!this.quantumMs) return;
-    const load = this.quantumMs * quantaPerRefresh + this.viewMs('full');
-    this.inPieces = load > (this.inPieces ? WHOLE_LOAD_MS : PIECES_LOAD_MS);
+    // Only one of the two pictures is being drawn, and measured: the other's cost may be of a busier moment.
+    const view = Math.min(this.viewMs('full'), this.viewMs('turned') / TURNED_SHARE),
+      water = this.quantumMs * quantaPerRefresh,
+      load = water + view,
+      coarse = water + COARSE_SHARE * view;
+    this.inPieces = this.inPieces
+      ? load > WHOLE_LOAD_MS && coarse > COARSE_WHOLE_MS
+      : load > PIECES_LOAD_MS && coarse > COARSE_PIECES_MS;
     this.easy = load < EASY_LOAD_MS ? this.easy + 1 : 0;
     if (this.easy >= EASY_WINDOWS) {
       this.on = this.inPieces = false;
+      this.pace = 1;
       this.busy = [];
     }
   }
 
-  /** The card's time for a run of pieces and views; its error is shared between them, in proportion. */
-  observe(kinds: readonly string[], ms: number): void {
+  /** The card's time for a run of pieces and views; its error is shared between them, in proportion. `cold`: it was idle. */
+  observe(kinds: readonly string[], ms: number, cold = false): void {
     const whole = kinds.filter((kind) => kind === 'whole').length;
     if (whole || !kinds.length) {
       if (whole === kinds.length) this.busy.push(...kinds.map(() => ms / whole));
@@ -91,7 +132,8 @@ export class SmoothView {
       return;
     }
     const fresh = kinds.some((kind) => !this.costs.has(kind)),
-      ratio = ms / Math.max(0.01, this.cost(kinds)),
+      measured = ms / Math.max(0.01, this.cost(kinds)),
+      ratio = cold && !fresh && measured > 1 ? Math.max(1, measured / COLD_START) : measured,
       // Another program on the card doubles a duration now and then: it moves what is known by a fifth at most.
       change = fresh
         ? Math.min(4, Math.max(0.25, ratio))
@@ -107,8 +149,8 @@ export class SmoothView {
     return kinds.reduce((sum, kind) => sum + this.pieceMs(kind), 0);
   }
   viewMs(kind: ViewKind): number {
-    // Until a held view is measured, it is taken for a full one: dearer.
-    return this.costs.get(kind) ?? this.costs.get('full') ?? VIEW_GUESS_MS;
+    const share = kind === 'held' ? HELD_SHARE : kind === 'turned' ? TURNED_SHARE : 1;
+    return this.costs.get(kind) ?? share * (this.costs.get('full') ?? VIEW_GUESS_MS);
   }
   /**
    * The interval to give the adaptive resolution (dynamicScale.ts) in place of the display's: heavy water is late
@@ -131,21 +173,33 @@ export class SmoothView {
     }
     return count;
   }
-  /** Quanta of the next batch, of the `owed` ones. */
+  /** The speed a moving camera leaves to the water. */
+  private sustained(): number {
+    if (!this.quantumMs || !(this.quantaPerRefresh > 0)) return 1;
+    const full = this.viewMs('turned'),
+      held = this.viewMs('held'),
+      water = MOVING_PICTURES * USABLE_MS - (MOVING_PICTURES - 1) * held - full;
+    return Math.min(1, Math.max(0.05, water / this.quantumMs / (MOVING_PICTURES * this.quantaPerRefresh)));
+  }
+  /** Quanta of the next batch, of the `owed` ones; none while too few are owed for a picture of their own. */
   batch(owed: number, moving: boolean): number {
     if (owed < 1) return 0;
     if (!this.quantumMs) return 1; // to be measured
-    const full = this.viewMs('full'),
+    const full = this.viewMs(moving ? 'turned' : 'full'),
       held = this.viewMs('held'),
       room = moving ? MOVING_PICTURES * (FRAME_BUDGET_MS - held) - (full - held) : STILL_PICTURE_MS - full;
-    return Math.min(owed, Math.max(1, Math.floor(room / this.quantumMs)));
+    // A still picture holds what its two refreshes owe at the common speed, which the card can: no fewer, or it falls behind.
+    const due = moving || !this.inPieces ? 1 : Math.ceil(2 * this.quantaPerRefresh * this.pace),
+      most = Math.max(due, Math.floor(room / this.quantumMs));
+    return this.inPieces && owed < Math.min(2, most) ? 0 : Math.min(owed, most);
   }
 
   private pieceMs(kind: string): number {
-    return this.costs.get(kind) ?? (kind === 'full' || kind === 'held' ? this.viewMs(kind) : this.pieceGuess);
+    return this.costs.get(kind) ?? (isView(kind) ? this.viewMs(kind) : this.pieceGuess);
   }
 }
 const VIEW_GUESS_MS = 7;
+const isView = (kind: string): kind is ViewKind => kind === 'full' || kind === 'turned' || kind === 'held';
 
 const average = (values: readonly number[]) =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
@@ -156,17 +210,30 @@ const SAME_LOOK_MS = 0.3;
 /** The card's time for each submission, from the moments they are reported done: it works on one at a time, in order. */
 export class SubmissionClock {
   private lastDone = -Infinity;
-  private seen: { kinds: string[]; ms: number } | null = null;
+  private seen: { kinds: string[]; ms: number; cold: boolean } | null = null;
+  private outstanding: { readonly kinds: readonly string[]; readonly submitted: number }[] = [];
   constructor(
     private readonly done: () => Promise<unknown>,
-    private readonly report: (kinds: readonly string[], ms: number) => void,
+    private readonly report: (kinds: readonly string[], ms: number, cold: boolean) => void,
     private readonly now: () => number = () => performance.now(),
   ) {}
+  /** How long the card still has to work on what was sent, from what each part is known to cost. */
+  waitingMs(cost: (kinds: readonly string[]) => number): number {
+    const [first, ...others] = this.outstanding;
+    if (!first) return 0;
+    const begun = this.now() - Math.max(first.submitted, this.lastDone);
+    return others.reduce((sum, { kinds }) => sum + cost(kinds), Math.max(0, cost(first.kinds) - begun));
+  }
   /** Call right after a submission, with what it holds. */
   measure(kinds: readonly string[]): void {
-    const submitted = this.now();
+    const submitted = this.now(),
+      cold = !this.outstanding.length,
+      sent = { kinds, submitted };
+    this.outstanding.push(sent);
+    const over = () => void (this.outstanding = this.outstanding.filter((other) => other !== sent));
     void this.done().then(
       () => {
+        over();
         const at = this.now(),
           ms = at - Math.max(submitted, this.lastDone),
           together = at - this.lastDone < SAME_LOOK_MS;
@@ -174,12 +241,13 @@ export class SubmissionClock {
         if (this.seen && together) {
           this.seen.kinds.push(...kinds);
           this.seen.ms += ms;
+          this.seen.cold ||= cold;
           return;
         }
-        if (this.seen) this.report(this.seen.kinds, this.seen.ms);
-        this.seen = { kinds: [...kinds], ms };
+        if (this.seen) this.report(this.seen.kinds, this.seen.ms, this.seen.cold);
+        this.seen = { kinds: [...kinds], ms, cold };
       },
-      () => {},
+      over,
     );
   }
 }

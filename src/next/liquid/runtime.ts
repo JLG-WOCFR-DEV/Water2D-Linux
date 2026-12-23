@@ -112,7 +112,15 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes } from './shownGlass';
 import { DynamicRenderScale } from './dynamicScale';
-import { FRAME_BUDGET_MS, SmoothView, SubmissionClock, type ViewKind } from './smoothView';
+import {
+  FRAME_BUDGET_MS,
+  MOVING_SCALE,
+  QUEUE_MS,
+  REFRESH_MS,
+  SmoothView,
+  SubmissionClock,
+  type ViewKind,
+} from './smoothView';
 import {
   pickSurfaceOrFloor,
   textureCopyLayout,
@@ -187,6 +195,8 @@ const SURFACE_READ_MS = 100;
 const VIEW_MOVING_MS = 200;
 /** Heavy water: refreshes closer than this to the last picture are left out (120 and 144 Hz displays). */
 const FASTEST_SMOOTH_MS = 12;
+/** Heavy water under a still camera is drawn every other refresh: at an even pace, whatever the card has left. */
+const STILL_PICTURE_GAP_MS = 1.5 * REFRESH_MS;
 /** One being drawn, one ready behind it, and one for the late answer of the browser: the card never waits. */
 const MAX_FRAMES_IN_FLIGHT = 3;
 /**
@@ -303,6 +313,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private renderScale = 1;
   /** F1b: null when `?renderScale=` or `?dynamicScale=0` fixes the scale. */
   private dynamicScale: DynamicRenderScale | null = null;
+  /** The same for a camera that moves over heavy water: apart, so that the picture is sharp again as soon as it stops. */
+  private turningScale: DynamicRenderScale | null = null;
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
@@ -525,7 +537,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.device = device;
       this.clock = new SubmissionClock(
         () => device.queue.onSubmittedWorkDone(),
-        (kinds, ms) => this.smooth.observe(kinds, ms),
+        (kinds, ms, cold) => this.smooth.observe(kinds, ms, cold),
       );
       void device.lost.then((info) => {
         if (!this.disposed) this.fault(`GPU device lost: ${info.message}`, 'device-lost');
@@ -855,6 +867,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private get viewMoving(): boolean {
     return performance.now() - this.viewMovedAt < VIEW_MOVING_MS;
   }
+  /** The camera moves over water heavy enough to be worked in pieces: decided once for each picture. */
+  private viewTurning = false;
 
   /**
    * One picture of heavy water (smoothView.ts). A still camera waits for a whole batch, a short one; a moving one is
@@ -862,33 +876,46 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
    */
   private smoothFrame(): void {
     const sim = this.sim!,
-      { smooth } = this;
+      { smooth } = this,
+      cost = (kinds: readonly string[]) => smooth.cost(kinds);
     this.viewMatrices();
-    const moving = this.viewMoving && smooth.cuts;
+    const moving = this.viewTurning;
+    if (!moving && smooth.cuts && !this.heldQuanta && this.last - this.waterDrawnAt < STILL_PICTURE_GAP_MS) return;
     if (!this.heldQuanta) this.holdBatch(moving);
-    if (!this.heldQuanta) {
+    if (!this.heldQuanta && !smooth.cuts) {
       this.renderFrame(0);
       return;
     }
+    if (!this.heldQuanta && !moving) return; // the same water from the same place
     const waiting = sim.waitingPieces,
-      rest = smooth.cost(waiting) + smooth.viewMs('full');
-    if (moving && waiting.length && rest > FRAME_BUDGET_MS) {
+      queued = this.clock?.waitingMs(cost) ?? 0,
+      whole = queued + smooth.cost(waiting) + smooth.viewMs(moving ? 'turned' : 'full');
+    if (moving && (!this.heldQuanta || (waiting.length && whole > FRAME_BUDGET_MS))) {
       this.drawFrame(this.device!.createCommandEncoder({ label: 'liquid held view' }), 0, true);
-      this.sendPieces(smooth.fit(waiting, FRAME_BUDGET_MS - smooth.viewMs('held')));
+      this.fillQueue(queued + smooth.viewMs('held'));
       return;
     }
     this.sendPieces(waiting.length);
     this.drawFrame(this.device!.createCommandEncoder({ label: 'liquid view' }), this.heldQuanta);
     this.heldQuanta = 0;
+    this.waterDrawnAt = this.last;
     if (!moving) return;
     // What this refresh has left goes to the next batch.
     this.afterPicture = () => {
       this.holdBatch(true);
-      const left = FRAME_BUDGET_MS - rest,
-        next = sim.waitingPieces;
-      if (next.length && smooth.cost(next.slice(0, 1)) <= left) this.sendPieces(smooth.fit(next, left));
+      this.fillQueue(whole);
     };
   }
+  /** Sends the pieces the card has time for until the next picture reaches it, `queuedMs` of work being before them. */
+  private fillQueue(queuedMs: number): void {
+    const waiting = this.sim!.waitingPieces,
+      left = QUEUE_MS - queuedMs;
+    // A piece longer than a refresh still has to go: when the card has nothing else to do.
+    if (waiting.length && (this.smooth.cost(waiting.slice(0, 1)) <= left || queuedMs < FRAME_BUDGET_MS / 2))
+      this.sendPieces(this.smooth.fit(waiting, left));
+  }
+  /** When the last picture with new water was drawn, on the animation's clock. */
+  private waterDrawnAt = -Infinity;
   private holdBatch(moving: boolean): void {
     const sim = this.sim!,
       quanta = this.smooth.batch(Math.floor(this.debt / sim.quantumSeconds + 1e-9), moving);
@@ -999,7 +1026,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const probeRead = this.encodeProbe(encoder, sim);
     device.queue.submit([encoder.finish()]);
     if (probeRead) void this.readProbe(probeRead);
-    this.pictureSent(this.smoothing ? 'full' : 'whole');
+    this.pictureSent(!this.smoothing ? 'whole' : this.viewTurning ? 'turned' : 'full');
     if (import.meta.env.DEV && this.gpuProfile) this.readGpuProfile();
     this.objectiveFrame++;
     this.pollObjectives();
@@ -1299,21 +1326,23 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (elapsed > 0.001 && elapsed < 0.25) {
       this.smoothedFrameMs = this.smoothedFrameMs * 0.88 + elapsed * 1000 * 0.12;
     }
-    if (this.dynamicScale)
-      this.setRenderScale(
-        this.dynamicScale.sample(
-          // Clearly too heavy, whatever the pixels: they are judged by their own cost. Else they may be what is missing.
-          this.smoothing && this.smooth.cuts
-            ? this.smooth.pixelIntervalMs(this.viewMoving)
-            : elapsed * 1000,
-        ),
+    this.viewMatrices();
+    this.viewTurning = this.smoothing && this.smooth.cuts && this.viewMoving;
+    if (this.dynamicScale && this.turningScale) {
+      const scale = (this.viewTurning ? this.turningScale : this.dynamicScale).sample(
+        // Clearly too heavy, whatever the pixels: they are judged by their own cost. Else they may be what is missing.
+        this.smoothing && this.smooth.cuts
+          ? this.smooth.pixelIntervalMs(this.viewTurning)
+          : elapsed * 1000,
       );
+      this.setRenderScale(Math.min(scale, this.dynamicScale.scale)); // never finer for a moving camera
+    }
     let quanta = this.pendingSteps;
     this.pendingSteps = 0;
     const quantum = this.sim.quantumSeconds;
     if (!this.timeControl.paused) {
       this.debt = Math.min(
-        this.debt + elapsed * this.timeControl.rate,
+        this.debt + elapsed * this.timeControl.rate * (this.smoothing ? this.smooth.speed : 1),
         MAX_QUANTA_PER_FRAME * QUANTUM_SECONDS,
       );
       if (this.smoothAllowed) this.smooth.sample(elapsed * 1000, this.timeControl.rate / (60 * quantum));
@@ -1393,8 +1422,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.polling = true;
     this.lastPoll = now;
     try {
-      const states = await this.sim.readBodies();
-      const overflowedLitres = await this.sim.readOverflow();
+      // Both asked now, between two batches: a read asked later would send the pieces that wait then, all at once.
+      const [states, overflowedLitres] = await Promise.all([this.sim.readBodies(), this.sim.readOverflow()]);
       if (this.disposed || epoch !== this.timeEpoch) return;
       this.bodyStates = states;
       this.publish({ particles: this.sim.activeCount, overflowedLitres });
@@ -1874,14 +1903,16 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       forced = Number(override ?? NaN) > 0 && Number(override) <= 1,
       chosen = this.graphicsSpec.renderScale;
     if (!forced && typeof chosen === 'number' && Number.isFinite(chosen)) {
-      this.dynamicScale = null;
+      this.dynamicScale = this.turningScale = null;
       this.setRenderScale(Math.max(0.4, Math.min(1, chosen)));
       return;
     }
     const ceiling = renderScaleFor(dpr, override);
-    if (forced || query.get('dynamicScale') === '0') this.dynamicScale = null;
-    else if (this.dynamicScale) this.dynamicScale.reset(ceiling);
-    else this.dynamicScale = new DynamicRenderScale(ceiling);
+    if (forced || query.get('dynamicScale') === '0') this.dynamicScale = this.turningScale = null;
+    else {
+      this.dynamicScale = new DynamicRenderScale(ceiling);
+      this.turningScale = new DynamicRenderScale(MOVING_SCALE * ceiling);
+    }
     this.setRenderScale(ceiling);
   }
   /** O3 expert mode. */

@@ -52,7 +52,49 @@ Vitesse de l'eau : 1 = temps réel. Pendant qu'on tourne, l'eau se renouvelle 19
 
 ## Limites
 
-- L'eau change de vitesse quand on commence ou cesse de tourner. À juger par l'utilisateur.
+- L'eau changeait de vitesse quand on commençait ou cessait de tourner : corrigé, voir « Une seule vitesse ».
 - Pigments et huile : la vue tenue lit la texture du solveur, en avance d'un lot au plus (248 octets sur 256 000 dans
   la vinaigrette).
+- Non mesuré sur le M4 ni sur la RTX 4080.
+
+## Une seule vitesse · 24 décembre 2026
+
+L'eau changeait de vitesse quand on tournait la vue. Le tableau ci-dessus date d'avant cette correction.
+
+### Causes
+
+1. **Le temps de la carte est partagé.** Immobile : 30 images par seconde. En tournant : 60, dont la moitié ne montre que
+   la dernière eau. Ces vues prenaient environ 190 ms par seconde au calcul de l'eau.
+2. **Un lot partait sans être compté.** Sept fois par seconde, la lecture des objets attendait sa réponse, puis demandait
+   celle de l'eau débordée. Un nouveau lot attendait déjà : cette seconde lecture l'envoyait d'un coup. Son temps était mis
+   sur le compte de l'image, estimée à 9,7 ms pour 6 réelles, et l'eau recevait moins que ce que la carte pouvait donner.
+3. **La carte se vidait entre deux images** : jusqu'à 20 % du temps perdu, caché en partie par le défaut précédent.
+
+### Corrections
+
+- Les deux lectures sont demandées ensemble, entre deux lots (`pollBodies`).
+- La file de la carte garde 5 ms d'avance sur l'image suivante (`QUEUE_MS`, `fillQueue`).
+- L'eau joue à **une seule vitesse**, celle que la carte tient en tournant (`SmoothView.speed`). Elle s'ajuste en une
+  seconde et demie environ, sans à-coup.
+- En tournant, l'image est tracée à 80 % de sa taille ; elle redevient nette dès l'arrêt. Avant, la résolution baissée en
+  tournant remontait par paliers, en plusieurs secondes.
+- Un calcul reçu par une carte au repos dure jusqu'à un tiers de plus : ce surcoût n'est plus pris pour le prix de l'eau.
+- Une scène à qui un peu moins de pixels suffit pour tenir 60 images par seconde garde ses lots entiers (canard sous le jet).
+
+### Vitesse de l'eau (GTX 1070, 1280 × 720, 1 = temps réel)
+
+| Scène | Avant, immobile | Avant, on tourne | Après, immobile | Après, on tourne |
+| --- | --- | --- | --- | --- |
+| Le galet et l'aquarium | 0,76 | 0,60 | 0,66 | 0,64 |
+| L'aquarium qui déborde | 0,55 | 0,40 | 0,43 | 0,46 |
+| Fontaine à vasques | 0,77 | 0,36 | 0,61 | 0,59 |
+| Le canard sous le jet | 0,99 | 0,99 | 1 | 1 |
+
+L'eau est donc un peu plus lente à l'arrêt : c'est le prix d'une vitesse constante.
+
+### Vérifications
+
+- `node scripts/water-speed-check.mjs` : vitesses comparées à 12 % près, et aucun lot envoyé sans être compté.
+- `smooth-view-check` : mêmes bits qu'avant dans les aquariums, vue tenue identique à l'octet près.
+- `npm run verify` : 1 041 tests ; `workshop-ui-check` ; page réelle avec gestes, pause, retour arrière, sans erreur GPU.
 - Non mesuré sur le M4 ni sur la RTX 4080.

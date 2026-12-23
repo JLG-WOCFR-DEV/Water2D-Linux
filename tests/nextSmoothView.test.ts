@@ -133,6 +133,32 @@ describe('the pace of heavy water', () => {
     expect(view.batch(0, false)).toBe(0);
     expect(heavy(40).batch(4, false)).toBe(1); // it never stops the water
   });
+  test('plays at one speed, the one a moving camera leaves, and gets there without a jump', () => {
+    const view = heavy(9, 7, 3.5);
+    expect(view.speed).toBe(1);
+    window(view, 33, 0);
+    let last = view.speed;
+    expect(last).toBe(1);
+    for (let i = 0; i < 300; i++) {
+      view.sample(33, 2);
+      expect(Math.abs(view.speed - last)).toBeLessThan(0.02);
+      last = view.speed;
+    }
+    // Three refreshes: two held views, a new picture, and quanta of 9 ms in the rest, of the six real time asks.
+    expect(last).toBeCloseTo((48 - 7 - 0.9 * 7) / 54, 1);
+    // Thirty still pictures a second can carry it.
+    expect(view.batch(4, false) * 30).toBeGreaterThanOrEqual(last * 120);
+    expect(view.batch(1, false)).toBe(0); // a picture for one quantum would cost more than it shows
+  });
+  test('an idle card, slower to start, does not make the water look dearer', () => {
+    const view = heavy(12);
+    for (let i = 0; i < 100; i++) view.observe(KINDS, 1.3 * 12, true);
+    expect(view.cost(KINDS)).toBeCloseTo(12, 3);
+    for (let i = 0; i < 100; i++) view.observe(KINDS, 24, true); // a heavier scene still shows
+    expect(view.cost(KINDS)).toBeGreaterThan(17);
+    for (let i = 0; i < 100; i++) view.observe(KINDS, 8, true);
+    expect(view.cost(KINDS)).toBeCloseTo(8, 1);
+  });
   test('asks for fewer pixels only when they cost more than their share', () => {
     const view = heavy(30, 9, 9);
     expect(view.pixelIntervalMs(false)).toBeLessThan(1000 / 60); // however late the water is
@@ -152,6 +178,9 @@ describe('a scene that nearly fits in a refresh', () => {
     const near = heavy(5.6, 5.4);
     window(near, 16.7, 0);
     expect([near.active, near.cuts]).toEqual([true, false]);
+    const pixels = heavy(6.3, 9); // over, but fewer pixels are enough
+    window(pixels, 33, 0);
+    expect(pixels.cuts).toBe(false);
     const over = heavy(12);
     window(over, 33, 0);
     expect(over.cuts).toBe(true);
@@ -166,10 +195,10 @@ describe('a scene that nearly fits in a refresh', () => {
 test('submissions are timed end to end, together when their ends are seen in one look', async () => {
   let time = 0;
   const waiting: (() => void)[] = [],
-    seen: [string, number][] = [];
+    seen: [string, number, boolean][] = [];
   const clock = new SubmissionClock(
     () => new Promise<void>((resolve) => waiting.push(resolve)),
-    (kinds, ms) => seen.push([kinds.join('+'), ms]),
+    (kinds, ms, cold) => seen.push([kinds.join('+'), ms, cold]),
     () => time,
   );
   const end = async (n: number, at: number) => {
@@ -180,6 +209,8 @@ test('submissions are timed end to end, together when their ends are seen in one
   clock.measure(['held']);
   time = 1;
   clock.measure(['a', 'b']);
+  time = 4;
+  expect(clock.waitingMs((kinds) => 5 * kinds.length)).toBe(1 + 10); // 4 of the first 5 are done
   await end(0, 10);
   await end(1, 14);
   clock.measure(['held']);
@@ -188,9 +219,10 @@ test('submissions are timed end to end, together when their ends are seen in one
   await end(3, 20.1);
   clock.measure(['full']);
   await end(4, 26);
+  expect(clock.waitingMs(() => 5)).toBe(0);
   expect(seen).toEqual([
-    ['held', 10],
-    ['a+b', 4],
-    ['held+c', expect.closeTo(6.1, 5)],
+    ['held', 10, true],
+    ['a+b', 4, false],
+    ['held+c', expect.closeTo(6.1, 5), true],
   ]);
 });
