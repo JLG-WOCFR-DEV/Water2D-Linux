@@ -1046,7 +1046,9 @@ fn cellDensity(index: u32) -> CellDensity {
   // fall on cell faces, High has 54.7 cells across 0.6 m, and the cut cells drew the water against the walls).
   let inside = max(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.0));
   let rest = P.sim.z * inside.x * inside.y * inside.z;
-  if (whole && P.calm.z > 0.0 && rest >= 0.5 * P.sim.z) {
+  // S2 (23 December): between glass panes slow water keeps too little FLIP noise to stir the layers away (S1), so it is
+  // counted live too: until it calmed, its surface was drawn as a field of 3 mm bumps, 3 mm under its volume.
+  if (whole && (P.calm.z > 0.0 || LIVELY_SPEED > 0.0) && rest >= 0.5 * P.sim.z) {
     let particles = f32(atomicLoad(&cellCount[index]));
     // At least a cell under the surface, both ways.
     if (cellPhi(c) < -1.0) { return CellDensity(particles / rest - 1.0, true, true); }
@@ -1274,6 +1276,7 @@ fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
 // fixedObstacles.ts); 0 elsewhere, where every particle has it.
 override LIVELY_SPEED: f32 = 0.0;
 const SLOW_FLIP = 0.1;
+const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
 fn g2pParticle(index: u32) {
   var p = loadParticle(index);
   var flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
@@ -1353,6 +1356,13 @@ fn g2pParticle(index: u32) {
     if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
     if (total > 1e-6) { v[a] = sum / total + flip * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
+  }
+  if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {
+    // S2: under the brim the water reads nodes mirrored in the glass beside others left free above it. In a corner full
+    // of nearly still water the affine term grew by 15 to 100 % a step, alone, until a jet left at 4 m/s. A gradient in
+    // earnest changes the velocity by no more than itself over half a cell; that one was many times the particle's speed.
+    let limit = BRIM_AFFINE * length(v) / max(sqrt(dot(rows[0], rows[0]) + dot(rows[1], rows[1]) + dot(rows[2], rows[2])), 1e-6);
+    for (var a = 0; a < 3; a++) { rows[a] *= min(limit, 1.0); }
   }
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;

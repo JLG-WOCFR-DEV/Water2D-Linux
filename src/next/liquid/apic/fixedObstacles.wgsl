@@ -235,6 +235,16 @@ override GLASS_BOXES: u32 = 0u;
 // speed, and the brim held them up: water hung there, climbed, and crossed a drop at a time. It is mirrored across the
 // side, as the nodes below it are. Left without a value, these nodes sent jets up the glass at 4 m/s.
 const BRIM_DEPTH = vec2f(1.0,1.5);
+// S2: beside a pane, within BRIM_REACH cells of its side and under its top edge by no more.
+const BRIM_REACH = 1.5;
+fn besideBrim(x: vec3f) -> bool {
+  for(var i=0u;i<F.counts.x;i++) {
+    if((GLASS_BOXES&(1u<<i))==0u) { continue; }
+    let q=abs(fixedLocal(F.items[i],x))-F.items[i].extent.xyz;
+    if(q.y<0.0 && q.y>-BRIM_REACH && max(q.x,q.z)<BRIM_REACH) { return true; }
+  }
+  return false;
+}
 struct FixedGhost { velocity: f32, oldVelocity: f32, valid: bool }
 fn fixedGhostAt(node: vec3i, a: i32, near: vec2f) -> FixedGhost {
   let point=vec3f(node)+0.5-0.5*axisUnit(a);

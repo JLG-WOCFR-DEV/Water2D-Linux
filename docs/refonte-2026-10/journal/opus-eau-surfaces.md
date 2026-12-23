@@ -567,9 +567,62 @@ Sous le robinet, l'eau s'élève un peu plus au-dessus du bord avant de passer :
 
 ### Limites
 
-- Un galet tenu à la main sans bouger plus de 30 s finit par faire sortir quelques gouttes (5 mL à 36 s). Lâché, l'eau se
-  calme : une seule goutte en 70 s.
-- Tant que l'eau n'est pas calmée, sa surface reste plus bosselée qu'avant et 3 à 4 mm trop basse.
-- Sous le galet posé au fond, une poche noire se voit encore. Elle existait déjà.
+- Corrigés le lendemain, [section suivante](#s1b) : les quelques gouttes d'un galet tenu plus de 30 s, la surface bosselée
+  avant le calme, la poche noire sous le galet.
 - L'arête des autres boîtes fixes (vases, fontaines, île) garde l'ancienne image. Rien n'est mesuré sur le M4 ni en qualité
   Haute.
+
+<a id="s1b"></a>
+
+## S1 bis · Surface lisse et poche noire (23 décembre)
+
+Les deux défauts que S1 laissait voir dans l'aquarium. Ils ont disparu en qualité Standard.
+
+### La poche noire sous le galet
+
+Près d'une paroi fixe, le volume de densité dessiné passe par un calcul à part. Il ignorait les objets : le volume du galet,
+vide de particules, y comptait pour de l'air. Entre le galet et la vitre, 45 voxels se dessinaient à sec. Les deux calculs
+partagent maintenant la même règle (`waterAroundBody`, `01-density.wgsl`) : sous l'eau, l'intérieur d'un objet n'est pas de
+l'air. Il en reste 0.
+
+### La surface bosselée
+
+1. **Des couches invisibles.** L'eau lente des vitres n'a plus le bruit qui défaisait les couches trop pleines ou trop vides,
+   et le calcul de densité ne les voit pas (il moyenne deux mailles). Elle compte désormais ses particules maille par maille,
+   comme l'eau calmée.
+2. **Le jet que cela réveillait.** Dans un coin plein à ras bord, la part affine (le gradient de vitesse porté par chaque
+   particule) s'amplifiait seule, de 15 à 100 % par pas, jusqu'à un jet de 4 m/s dans une eau immobile. Sous l'arête, elle ne
+   dépasse plus deux fois la vitesse de sa particule par maille (`besideBrim`, `BRIM_AFFINE`).
+
+### Mesures (GTX 1070, qualité Standard, sans la mise au calme)
+
+| | S1 | Maintenant |
+| --- | ---: | ---: |
+| Bosses de la surface dessinée, galet tenu (écart type) | 1,1 mm | 0,6 mm |
+| Bosses, galet lâché près de la vitre | 1,3 mm | 0,5 mm |
+| Niveau dessiné, 104,8 mm attendus | 106,4 mm | 104,7 mm |
+| Voxels à sec sous l'eau, à 25 s | 45 | 0 |
+| Eau sortie, galet tenu 42 s | environ 5 mL dès 36 s | 0 mL |
+| Galet lâché de haut, moyenne de cinq endroits, à 4 s (134,8 avant S1) | 130,8 mL | 132,4 mL |
+| « L'aquarium qui déborde », à 8 s (1 089 avant S1) | 988 mL | 1 060 mL |
+
+- `scripts/still-tank-check.mjs` garde ces points en deux minutes : rien au-dessus de 0,2 m/s, bosses sous 0,8 mm, aucun voxel
+  à sec. Le code de S1 y échoue.
+- Neuf autres expériences gardent leur état au bit près après 180 pas. Leurs images ne varient pas plus que d'un passage à
+  l'autre. Le pas de « L'aquarium qui déborde » reste à 12,3 ms.
+- `desk-water-check` coupe maintenant le halo des reflets au lieu de le tolérer : aucun point sec ne change de plus d'un
+  niveau sur 255.
+
+### Essais écartés
+
+- Retirer toute la part affine à l'eau lente près de l'arête : aucun jet, mais 104 mL au lieu de 135 quand le galet tombe.
+- La borner aussi au-dessus de l'arête : 119 mL.
+- Compter les particules contre la vitre en tenant compte de la surface : aucun gain.
+
+### Limites
+
+- **Qualité Haute** : la grille (4,54 mm) ne tombe pas sur les vitres et l'aquarium s'agite encore. La pointe passe de 3,8 à
+  1,8 m/s et les bosses de 3,4 à 2,1 mm. Le défaut est antérieur à S1 (519 images sur 540 au-dessus de 0,2 m/s, pointe à
+  4 m/s). Piste : une maille de 4,8 ou 3,6 mm, qui tombe sur les plans des vitres.
+- Sous le galet posé, une particule isolée atteint parfois 0,2 m/s.
+- Rien n'est mesuré sur le M4.

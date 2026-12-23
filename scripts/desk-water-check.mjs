@@ -2,7 +2,8 @@
 // G1a: the water drawn on the desk is the water counted there. On the live wide pilot, seen from above, the same frame is
 // taken with and without that water, and every cell of the desk grid is looked up in the picture:
 //   - a cell that holds water changes the picture at its centre, a cell away from any water, on the desk or on its way
-//     down in front of it, leaves it as it was but for the bloom of the puddle's highlights (two levels of 255 at most);
+//     down in front of it, leaves it as it was to one level of 255 (the bloom, which spreads the puddle's highlights
+//     around them, is switched off for the pictures);
 //   - in flight, the drops' list holds one more drop per flight counted;
 //   - after a rewind the desk is, bit for bit, the one of the first pass.
 // --mutant draws the water three cells off: the check must then fail.
@@ -39,6 +40,7 @@ try {
     };
     const picture = async (shown) => {
       sim.deskWaterView = shown ? real : () => null;
+      renderer.bloom = false; // the runtime sets it again with every frame
       // Two pictures of one frame differ by the smoothing over time and the noise of each frame: both start over.
       renderer.resetTemporal();
       renderer.restartFrameCount();
@@ -118,7 +120,7 @@ try {
         return [(clip[0] / clip[3] / 2 + 0.5) * width, (0.5 - clip[1] / clip[3] / 2) * height];
       };
       const drops = await dropsInAir(project);
-      const count = { wet: 0, wetSeen: 0, dry: 0, dryBloom: 0, dryChanged: 0 };
+      const count = { wet: 0, wetSeen: 0, dry: 0, dryChanged: 0 };
       const missed = [],
         changed = [],
         cells = [];
@@ -146,8 +148,7 @@ try {
             else if (missed.length < 5) missed.push([u, v, held]);
           } else if (!near && !drops.some(([dx, dy]) => Math.hypot(dx - x, dy - y) < 12)) {
             count.dry++;
-            if (difference(x, y) > 0) count.dryBloom++;
-            if (difference(x, y) > 2) {
+            if (difference(x, y) > 1) {
               count.dryChanged++;
               if (changed.length < 5) changed.push([u, v, difference(x, y)]);
             }
@@ -185,12 +186,7 @@ try {
     report.flying > 20 &&
     report.listed === report.flying &&
     [report.early, report.late].every(
-      (c) =>
-        c.wet > 500 &&
-        c.wetSeen >= 0.98 * c.wet &&
-        c.dry > 10000 &&
-        c.dryChanged === 0 &&
-        c.dryBloom < 0.01 * c.dry,
+      (c) => c.wet > 500 && c.wetSeen >= 0.98 * c.wet && c.dry > 10000 && c.dryChanged === 0,
     ) &&
     report.afterRewind.landed < report.afterRewind.ticks &&
     report.afterRewind.changed === 0;

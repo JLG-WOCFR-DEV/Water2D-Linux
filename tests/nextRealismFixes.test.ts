@@ -45,6 +45,16 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(glassBoxMask(torricelliScene, boxes.value)).toBe(0);
   });
 
+  it('bounds the affine term under the brim of a glass pane by the speed of its particle (S2)', () => {
+    const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    expect(fixed).toContain('if((GLASS_BOXES&(1u<<i))==0u) { continue; }');
+    expect(fixed).toContain('if(q.y<0.0 && q.y>-BRIM_REACH && max(q.x,q.z)<BRIM_REACH) { return true; }');
+    expect(solver).toContain('if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {');
+    expect(solver).toContain('let limit = BRIM_AFFINE * length(v) /');
+    expect(solver).toContain('for (var a = 0; a < 3; a++) { rows[a] *= min(limit, 1.0); }');
+  });
+
   it('spreads pumped and poured particles along the quantum travel segment to prevent discrete stream pulses', () => {
     const pump = readFileSync('src/next/liquid/apic/pump.wgsl', 'utf8');
     const materials = readFileSync('src/next/liquid/apic/materials.wgsl', 'utf8');
