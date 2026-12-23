@@ -15,6 +15,7 @@ import {
   fixedGeometry,
   glassBoxMask,
   LIVELY_METRES_PER_SECOND,
+  SLOW_VISCOSITY_M2_PER_SECOND,
   fixedDistance,
   fixedFractions,
   fixedFluidVolume,
@@ -1411,6 +1412,7 @@ export class ApicSim3d {
         FIXED_CAVITY: Number(this.fixedGeometry.some((box) => box.cavity === true)),
         GLASS_BOXES: this.glassBoxes,
         LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
+        SLOW_VISCOSITY: this.glassBoxes ? SLOW_VISCOSITY_M2_PER_SECOND / this.layout.dxMetres ** 2 : 0,
       };
       // The grid ghosts serve every g2p but the piston's, whose ghost sampling clamps to the moving paddle.
       const ghosts: Record<string, number> =

@@ -119,13 +119,17 @@ describe('O3: a large heavy object raises the water by its volume', () => {
     expect(cell).toContain('if (whole && (P.calm.z > 0.0 || LIVELY_SPEED > 0.0) && rest >= 0.5 * P.sim.z) {');
     expect(wgsl).toContain('override LIVELY_SPEED: f32 = 0.0;');
     expect(cell).toContain(
-      'if (cellPhi(c) < -1.0) { return CellDensity(particles / rest - 1.0, true, true); }',
+      'if (cellPhi(c) < -1.0) { return CellDensity(liveMargin(particles / rest - 1.0, 0.3), true, true); }',
     );
     // At the surface: excess only, from the wet part of the kernels or the count beyond one particle of noise.
     expect(cell).toContain('let packed = (particles - 1.0) / rest - 1.0;');
+    expect(cell).toContain('let excess = max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed);');
+    expect(cell).toContain('return CellDensity(share * excess, false, true);');
+    // Whole once the water calms; live, between glass panes, a small part, and nothing for a particle or two (S3).
     expect(cell).toContain(
-      'return CellDensity(max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed), false, true);',
+      'let share = select(min(LIVE_SURFACE_GAIN / densityGain(), 1.0), 1.0, P.calm.z > 0.0);',
     );
+    expect(wgsl).toContain('if (LIVELY_SPEED <= 0.0 || P.calm.z > 0.0) { return error; }');
     expect(cell).toContain('return CellDensity(kernel, bulk, true);');
     for (const cut of [
       'FIXED_CAVITY) {\n    whole = false;',

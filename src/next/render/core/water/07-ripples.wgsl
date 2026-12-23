@@ -140,7 +140,13 @@ fn rippleSources(@builtin(global_invocation_id) id: vec3u) {
     if (abs(at - c.y) < select(SHAPE_BOUND, 1.0, visual == 0u) * r && shapeDistance(visual, bodyLocal(i, vec3f(xz.x, at, xz.y))) < 0.0) { free = false; }
   }
   h += clamp(R.wave.w * pushed, -RIPPLE_BODY_MAX_MM, RIPPLE_BODY_MAX_MM);
-  textureStore(rippleOut, t, select(vec4f(0.0), vec4f(calm * clamp(h, -RIPPLE_MAX_MM, RIPPLE_MAX_MM), calm * here.g, 1.0, level), free));
+  // Towards the neighbours' height, never towards zero: along a glass wall the level always reads steep, and pulling the
+  // height to zero there cut a step in it each frame. The ripples fed on that step until a weave covered still water
+  // (High, S3). Smoothing can only take energy away.
+  let around = 0.25 * (rippleNeighbour(t, vec2i(1, 0), here.rg).x + rippleNeighbour(t, vec2i(-1, 0), here.rg).x
+    + rippleNeighbour(t, vec2i(0, 1), here.rg).x + rippleNeighbour(t, vec2i(0, -1), here.rg).x);
+  let height = mix(around, clamp(h, -RIPPLE_MAX_MM, RIPPLE_MAX_MM), calm);
+  textureStore(rippleOut, t, select(vec4f(0.0), vec4f(height, calm * here.g, 1.0, level), free));
 }
 
 // A neighbour's height and velocity, or this texel's at a wall or where the water is not free (no gradient: the ripple

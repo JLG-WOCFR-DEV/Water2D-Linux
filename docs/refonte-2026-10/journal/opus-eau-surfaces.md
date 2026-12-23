@@ -621,8 +621,67 @@ l'air. Il en reste 0.
 
 ### Limites
 
-- **Qualité Haute** : la grille (4,54 mm) ne tombe pas sur les vitres et l'aquarium s'agite encore. La pointe passe de 3,8 à
-  1,8 m/s et les bosses de 3,4 à 2,1 mm. Le défaut est antérieur à S1 (519 images sur 540 au-dessus de 0,2 m/s, pointe à
-  4 m/s). Piste : une maille de 4,8 ou 3,6 mm, qui tombe sur les plans des vitres.
+- **Qualité Haute** : l'aquarium s'agite encore. La pointe passe de 3,8 à 1,8 m/s et les bosses de 3,4 à 2,1 mm. Le défaut est
+  antérieur à S1 (519 images sur 540 au-dessus de 0,2 m/s, pointe à 4 m/s). Corrigé par [S3](#s3) ; la cause écrite ici à
+  l'origine, une grille qui ne tombe pas sur les vitres, était fausse.
 - Sous le galet posé, une particule isolée atteint parfois 0,2 m/s.
+- Rien n'est mesuré sur le M4.
+
+<a id="s3"></a>
+
+## S3 · L'eau tranquille le reste, en Haute aussi (23 décembre)
+
+Galet tenu immobile dans l'aquarium, l'eau continuait de se balancer en qualité Haute et sa surface restait ridée.
+
+### Causes et corrections
+
+1. **La correction de densité entretenait le balancement.** Elle déplace les particules sans changer leur vitesse. À la
+   surface, elle poussait à chaque pas sur des écarts qui suivent le ballottement du bac (environ 1,8 Hz) et lui rendait de
+   l'énergie. Entre des vitres, la surface n'est plus corrigée que de 5 % de son écart par pas (`LIVE_SURFACE_GAIN`), et la
+   marge tolérée contre une paroi fixe change progressivement (`liveMargin`).
+2. **Les petites ondes ne s'éteignaient pas.** Sous 15 mm/s, l'eau reçoit une viscosité de 3 × 10⁻⁴ m²/s, qui disparaît à
+   45 mm/s (`SLOW_VISCOSITY`). Une eau qui bouge vraiment ne la sent pas.
+3. **La couche de rides fines tissait un motif sur l'eau immobile.** Là où la surface est raide, elle ramenait la ride vers
+   zéro ; la différence entre voisins grandissait seule, sur trois points. Elle la ramène maintenant vers la moyenne des
+   voisins (`07-ripples.wgsl`). Ce point concerne le dessin seul. Le motif ne sort qu'une fois l'eau calmée en Haute :
+   0,25 mm d'un point à l'autre sans cette correction, 0 avec ; 0 aussi sur l'eau agitée de S1 bis.
+
+Les points 1 et 2 ne valent que dans les scènes à vitres (`glassColliderIds`).
+
+### Mesures (GTX 1070, sans la mise au calme)
+
+| Galet tenu, à 12 s | S1 bis | Maintenant |
+| --- | ---: | ---: |
+| Haute, balancement (vitesse moyenne) | 26 mm/s | 0 mm/s |
+| Haute, bosses de la surface | 1,9 mm | 0,2 mm |
+| Haute, niveau (104,8 mm attendus) | 103,8 mm | 105,3 mm |
+| Haute, particules sorties du bac | 989 | 0 |
+| Ultra, balancement | 6 mm/s | 1 mm/s |
+| Ultra, bosses | 0,9 mm | 0,1 mm |
+| Standard, galet à moitié sorti, balancement | 24 mm/s, croissant | 0 mm/s |
+
+| Eau sortie | S1 bis | Maintenant |
+| --- | ---: | ---: |
+| Galet lâché de haut, Standard, moyenne de cinq endroits, à 4 s | 132,5 mL | 130,6 mL |
+| Même lâcher, Haute, un endroit | 200 mL | 195 mL |
+| « L'aquarium qui déborde », à 8 s | 1 060 mL | 993 mL |
+
+- Pas de calcul : 12,5 ms avant et après sur « L'aquarium qui déborde » ; 34,3 puis 33,3 ms sur l'aquarium en Haute.
+- Dix autres expériences, dont le grand splash en Haute, gardent l'état du solveur au bit près après 120 pas.
+- `still-tank-check.mjs` a deux cas de plus, `half` et `high`, avec le balancement et le motif tissé. Le code de S1 bis échoue
+  aux deux.
+- `spill-check.mjs` : une trajectoire presque parallèle à la vitre la traverse sur quelques pas de flottant. Le point de
+  contact du GPU y est accepté s'il tient dans un pas de flottant du calcul exact ; ces cas restent comptés à part (`edge`).
+
+### Essais écartés
+
+- **Aligner la grille sur les vitres** (maille de 4,8 mm, bords sur les plans de la grille) : l'agitation restait. Avec les
+  corrections ci-dessus, la grille d'origine est calme elle aussi.
+- Viscosité jusqu'à 300 mm/s : l'eau sortie au lâcher tombait de 132 à 113 mL.
+
+### Limites
+
+- « L'aquarium qui déborde » laisse sortir 6 % d'eau de moins à 8 s qu'à S1 bis (988 mL à S1).
+- Après un lâcher, le balancement s'éteint en une dizaine de secondes au premier endroit essayé, mais se maintient vers
+  17 mm/s au quatrième (11 à 24 avant).
 - Rien n'est mesuré sur le M4.

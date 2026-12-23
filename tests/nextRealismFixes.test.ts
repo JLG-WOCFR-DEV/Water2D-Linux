@@ -55,6 +55,26 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(solver).toContain('for (var a = 0; a < 3; a++) { rows[a] *= min(limit, 1.0); }');
   });
 
+  it('damps the waves of a few cells in nearly still water between glass panes only (S3)', () => {
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    expect(solver).toContain('override SLOW_VISCOSITY: f32 = 0.0;');
+    // Above 45 mm/s nothing is taken: up to LIVELY_SPEED, a dropped pebble threw out 15 % less water.
+    expect(solver).toContain('const STILL_BAND = vec2f(0.05, 0.15);');
+    expect(solver).toContain('min(8.0 * SLOW_VISCOSITY * P.sim.x, 1.0);');
+    expect(sim).toContain(
+      'SLOW_VISCOSITY: this.glassBoxes ? SLOW_VISCOSITY_M2_PER_SECOND / this.layout.dxMetres ** 2 : 0,',
+    );
+  });
+
+  it('fades the fine ripples towards their neighbours, never towards zero, where the level is steep (S3)', () => {
+    // Pulled to zero along a glass wall, their height kept a step there that fed them until they covered still water.
+    expect(WATER_SHADER).toContain(
+      'let height = mix(around, clamp(h, -RIPPLE_MAX_MM, RIPPLE_MAX_MM), calm);',
+    );
+    expect(WATER_SHADER).toContain('vec4f(height, calm * here.g, 1.0, level), free));');
+  });
+
   it('spreads pumped and poured particles along the quantum travel segment to prevent discrete stream pulses', () => {
     const pump = readFileSync('src/next/liquid/apic/pump.wgsl', 'utf8');
     const materials = readFileSync('src/next/liquid/apic/materials.wgsl', 'utf8');
@@ -119,7 +139,7 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(sim).toContain("|| entry === 'levelSet'");
     // Deep water beside the glass is corrected both ways.
     expect(between('fn cellDensity', '@compute')).toContain(
-      'if (cellPhi(c) < -2.0) { return CellDensity(densityBesideFixed(c), true, true); }',
+      'if (cellPhi(c) < -2.0) { return CellDensity(liveMargin(densityBesideFixed(c), 0.05), true, true); }',
     );
     // Missing ghost nodes at an edge must not read a plain fall as a gradient.
     expect(between('fn g2pParticle', 'fn accumulateBodyForces')).toContain(

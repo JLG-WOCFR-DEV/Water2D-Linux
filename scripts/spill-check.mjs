@@ -79,6 +79,20 @@ async function play({ until, place, slow, rewind }) {
           cpu.kind === gpu.kind &&
           cpu.resting !== gpu.resting &&
           Math.abs(cpu.fraction - gpu.fraction) < 1e-3;
+        // A path almost along a pane crosses it over a few float steps: where it does is known no better than one step.
+        const alongTheFace = () => {
+          const same = (h) => h.kind === gpu.kind && h.surface === gpu.surface && h.face === gpu.face;
+          if (!same(cpu) || cpu.resting !== gpu.resting) return false;
+          return [0, 1, 2].some((k) => {
+            const step = 2 ** (Math.floor(Math.log2(Math.max(1, Math.abs(a[k])))) - 23);
+            const shares = [-step, step].map((d) => {
+              const moved = (p) => p.map((x, axis) => (axis === k ? x + d : x));
+              const hit = firstHit(observer.geometry, moved(a), moved(b));
+              return same(hit) ? hit.fraction : cpu.fraction;
+            });
+            return gpu.fraction >= Math.min(...shares) && gpu.fraction <= Math.max(...shares);
+          });
+        };
         if (atTheEnd && cpu.kind !== gpu.kind) edge++;
         else if (justTouching) edge++;
         else if (
@@ -89,6 +103,10 @@ async function play({ until, place, slow, rewind }) {
           // The same point to a thousandth of a cell: the share itself means little on a path of no length.
           Math.abs(cpu.fraction - gpu.fraction) * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 1e-3
         ) {
+          if (alongTheFace()) {
+            edge++;
+            continue;
+          }
           wrong++;
           if (mismatches.length < 12) mismatches.push({ tick: row.tick, i, a, b, cpu, gpu });
         }

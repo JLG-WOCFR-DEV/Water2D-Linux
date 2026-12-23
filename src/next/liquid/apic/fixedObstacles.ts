@@ -71,6 +71,8 @@ export function fixedBoxes(
  * a dropped pebble threw out 21 % less water (journal/opus-eau-surfaces.md, S1).
  */
 export const LIVELY_METRES_PER_SECOND = 0.3;
+/** S3: viscosity of the same water once nearly still, against waves a few cells long (SLOW_VISCOSITY, apic3d.wgsl). */
+export const SLOW_VISCOSITY_M2_PER_SECOND = 3e-4;
 /** S1: which of a scene's fixed boxes are upright glass panes, one bit per box (GLASS_BOXES, fixedObstacles.wgsl). */
 export function glassBoxMask(
   scene: Pick<SceneDoc4, 'world' | 'colliders'>,
