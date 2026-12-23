@@ -1,5 +1,11 @@
 # Water2D — feuille de route
 
+## Le galet à l'accueil · 23 décembre 2026
+
+[Journal](docs/refonte-2026-10/journal/accueil-galet.md) : l'application s'ouvre sur « Le galet et l'aquarium », 41ᵉ
+expérience, avec l'eau débordée sur la table (décision de l'utilisateur). L'atelier libre est à `#/atelier`. Restent la
+mesure sur le M4 et sur un téléphone réel.
+
 ## Vue fluide · 23 décembre 2026
 
 [Journal](docs/refonte-2026-10/journal/vue-fluide.md) : quand la carte ne suit pas, l'eau ralentit et la caméra reste à

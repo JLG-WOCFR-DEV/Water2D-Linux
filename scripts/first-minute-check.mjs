@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Plan of 12 December, sheet 5: the first minute, scripted, on the artifact package (node scripts/build-artifact.mjs
 // first). It does what the protocol asks a visitor (docs/refonte-2026-10/user-test-protocol.md) and times each step:
-//   landing → the free workshop's link → stir (a drag in the water) → add the boulder from the Add menu → rewind to
+//   landing → its first link, the pebble held above the aquarium → « Lâcher le galet » → back, the free workshop → stir (a drag in the water) → add the boulder from the Add menu → rewind to
 //   before the boulder (keyboard on the rewind slider) → reload the page.
 // It cannot tell where a person hesitates; it tells which steps exist, how long the machine makes one wait, and what is
 // lost. Headless Chromium with the GPU; one line per step, the report in output/first-minute/report.json.
@@ -85,12 +85,29 @@ try {
   await page.goto(base);
   const entry = await page.evaluate(() => {
     const links = [...document.querySelectorAll('a[href]')].filter((a) =>
-      /app\/index\.html$/.test(a.getAttribute('href')),
+      /app\/index\.html(#\/atelier)?$/.test(a.getAttribute('href')),
     );
     return links.map((a) => a.textContent.trim().slice(0, 60));
   });
-  step('landing', { freeWorkshopLinks: entry });
+  step('landing', { appLinks: entry });
   await page.locator('a[href$="app/index.html"]').first().click();
+  await ready();
+  step('pebble ready', await state());
+  await page
+    .getByRole('button', { name: /Lâcher le galet/ })
+    .first()
+    .click();
+  await page.waitForTimeout(3000);
+  step('pebble let go', {
+    takenBack: await page
+      .getByRole('button', { name: /Reprendre le galet/ })
+      .first()
+      .isVisible(),
+    ...(await state()),
+  });
+
+  await page.goto(base);
+  await page.locator('a[href$="#/atelier"]').first().click();
   await ready();
   step('workshop ready', await state());
 

@@ -1,5 +1,6 @@
 import shader from './apic3d.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
+import { spillModeOf } from '../spill/mode';
 import { deviceThrough, StepQueue, type StepPiece } from './stepQueue';
 import { NarrowBand, NARROW_BAND_FLAG } from './NarrowBand';
 import {
@@ -1065,16 +1066,13 @@ export class ApicSim3d {
       }
       if (heldBodyIds.has(body.id)) sim.sceneHeldSlots.add(added.value);
     }
-    // Lot 2 / A1: spilled water. Development builds only, and only in the scenes spill/mode.ts names; nothing exists elsewhere.
-    if (import.meta.env.DEV) {
-      const { spillModeOf } = await import('../spill/mode');
-      const mode = spillModeOf(scene.id);
-      if (mode !== 'off') {
-        const observer = await sim.installSpillObserver(mode);
-        if (!observer.ok) {
-          sim.dispose();
-          return observer;
-        }
+    // Lot 2 / A1: spilled water, only in the scenes spill/mode.ts names; nothing exists elsewhere.
+    const spill = spillModeOf(scene.id);
+    if (spill !== 'off') {
+      const observer = await sim.installSpillObserver(spill);
+      if (!observer.ok) {
+        sim.dispose();
+        return observer;
       }
     }
     const compiled = await sim.compile();
@@ -1320,7 +1318,6 @@ export class ApicSim3d {
 
   /** Lot 2 / A1: see spillObserver.ts. Before `compile`, which builds its kernels. */
   private async installSpillObserver(mode: 'observe' | 'transfer'): Promise<Result<void>> {
-    if (!import.meta.env.DEV) return success(undefined); // keeps the imports below out of the published bundle
     const [
       { SpillObserver, SpillTransfer, SPILL_TRANSFER_BUFFERS, spillTraceShader },
       { spillGeometry },
@@ -1334,8 +1331,8 @@ export class ApicSim3d {
     if (!geometry.ok) return geometry;
     let transfer: SpillTransfer | null = null;
     if (mode === 'transfer') {
-      if (this.device.limits.maxStorageBuffersPerShaderStage < SPILL_TRANSFER_BUFFERS)
-        return refusal('unsupported', `Spill transfer binds ${SPILL_TRANSFER_BUFFERS} storage buffers`);
+      // A card without room for its buffers keeps the water on the tray, as in `debordement`: no puddle, same experience.
+      if (this.device.limits.maxStorageBuffersPerShaderStage < SPILL_TRANSFER_BUFFERS) return success(undefined);
       const g = this.scene.gravityMPerSecond2;
       if (
         this.materials.physics ||

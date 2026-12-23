@@ -36,7 +36,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'canard-jet',
   'vases-communicants',
   'jets-torricelli',
-  'aquarium-table', // E1b bench pilots (aquariumTableScene.ts), as `debordement`
+  'aquarium-table', // Le galet et l'aquarium and its two bench trials (aquariumTableScene.ts), as `debordement`
   'aquarium-table-moyen',
   'aquarium-table-etroit',
 ]);

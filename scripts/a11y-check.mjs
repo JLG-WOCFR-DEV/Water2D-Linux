@@ -21,6 +21,8 @@ const results = [];
 const browser = await launchHeadless();
 const screens = [
   { name: 'atelier-tour', url: '/#/atelier', clear: true },
+  { name: 'galet', url: '/', hint: true }, // the address alone opens the pebble held above the aquarium
+  { name: 'galet-telephone', url: '/', hint: true, phone: true },
   { name: 'accueil', url: '/#/play' },
   { name: 'accueil-telephone', url: '/#/play', phone: true }, // A2: the compact list, title links over the rows
   { name: 'calme', url: '/#/play/calme', hint: true },

@@ -4,7 +4,7 @@ import type { LiquidCapability } from '../liquid/api';
 import { runtimeFor } from '../liquid/capabilities';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
-import { AQUARIUM_TABLE_IDS } from '../content/scenes/aquariumTableScene';
+import { AQUARIUM_TABLE_IDS, AQUARIUM_TABLE_TRIALS } from '../content/scenes/aquariumTableScene';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { journeyRouteOf } from './journeys';
 
@@ -24,12 +24,17 @@ export function loadExperiences(): readonly ExperienceDef[] {
   return result.value;
 }
 
+/** The experience the app opens on: the pebble held above the aquarium (decision of the user, 23 December 2026). */
+export const HOME_EXPERIENCE = AQUARIUM_TABLE_IDS.large;
+/** An address that names nothing. The free workshop has its own, `#/atelier`. */
+export const isHomeHash = (hash: string): boolean => hash === '' || hash === '#' || hash === '#/';
+
 /**
- * E1b: the overflowing aquarium's bench pilot (aquariumTableScene.ts), at three tray widths. Dev builds only: a bench
- * opens it by its route; no list, card or journey shows it, and the published build does not know it.
+ * E1b: the same aquarium on two narrower trays (aquariumTableScene.ts). Dev builds only: a bench opens them by their
+ * route; no list, card or journey shows them, and the published build does not know them.
  */
 const BENCH_EXPERIENCES: readonly ExperienceDef[] = import.meta.env.DEV
-  ? Object.entries(AQUARIUM_TABLE_IDS).map(([band, id]) => ({
+  ? AQUARIUM_TABLE_TRIALS.map(([band, id]) => ({
       id,
       tranche: 'T6',
       title: { fr: `Aquarium sur la table, pilote (${band})`, en: `Aquarium on the table, pilot (${band})` },
@@ -120,7 +125,7 @@ export function pageTitle(hash: string, locale: 'fr' | 'en', workshop: string): 
     const expName = definition ? definition.title[locale] : journey.journey.title[locale];
     return `${label} ${journey.stepIndex + 1}/${journey.journey.steps.length} · ${expName} · Water2D`;
   }
-  const route = routeOf(hash);
+  const route = routeOf(isHomeHash(hash) ? `#/play/${HOME_EXPERIENCE}` : hash);
   if (route.kind === 'experience') {
     const definition = experienceById(route.id);
     if (definition) return `${definition.title[locale]} · Water2D`;

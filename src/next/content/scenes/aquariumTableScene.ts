@@ -1,9 +1,9 @@
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { debordementScene } from './debordementScene';
 
-// E1b pilot (roadmap-environnements-2026-12.md): the overflowing aquarium's glass and water, without the tap, under
-// more air, on a tray of one of three widths. Bench only (dev builds, out of the catalogue and the home page): a
-// reference overflow before any puddle or bead is added.
+// E1b (roadmap-environnements-2026-12.md): the overflowing aquarium's glass and water, without the tap, under more air,
+// on a tray of one of three widths. The wide one is « Le galet et l'aquarium », the experience the app opens on; the
+// two others are bench trials (dev builds only).
 //
 // Kept from `debordement`: fresh water, vertical gravity, the horizontal desk, the four glass walls (two cells, 1.44 cm
 // thick, rim at 10.82 cm) around a 21.6 x 14.4 cm opening, and its 9.9 cm of water, 9.4 mm under the rim (about 290 mL
@@ -28,6 +28,12 @@ export const AQUARIUM_TABLE_IDS = {
   moyen: 'aquarium-table-moyen',
   etroit: 'aquarium-table-etroit',
 } as const satisfies Record<AquariumTableBand, string>;
+type TrialBand = Exclude<AquariumTableBand, 'large'>;
+/** The widths kept for the benches. */
+export const AQUARIUM_TABLE_TRIALS: readonly (readonly [TrialBand, string])[] = [
+  ['moyen', AQUARIUM_TABLE_IDS.moyen],
+  ['etroit', AQUARIUM_TABLE_IDS.etroit],
+];
 const GLASS_OUTER_CELLS = { x: 17, z: 12 };
 /**
  * E1b point 4: the pebble, held 20 cm above the desk (10 cm above the water) until a recorded release: grabbed and let
@@ -68,7 +74,7 @@ export function aquariumTableScene(band: AquariumTableBand): SceneDoc4 {
   return {
     ...base,
     id: AQUARIUM_TABLE_IDS[band],
-    title: `Aquarium sur la table, pilote (${band})`,
+    title: band === 'large' ? 'Le galet et l’aquarium' : `Aquarium sur la table, pilote (${band})`,
     tank: { ...base.tank, bounds },
     world: { ...base.world, bounds },
     colliders: [

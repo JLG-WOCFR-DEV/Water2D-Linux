@@ -9,6 +9,8 @@ import {
   experienceScene,
   experienceState,
   experienceById,
+  HOME_EXPERIENCE,
+  isHomeHash,
   pageTitle,
   routeOf,
 } from '../play/model';
@@ -111,7 +113,7 @@ function PlayExperienceRoute({
   );
 }
 
-/** Phase 3: the app opens on the water. A free workshop with every playable action; experiments are in the drawer. */
+/** A free workshop with every playable action (`#/atelier`); experiments are in the drawer. */
 const FREE_TOOLS: readonly ExperienceTool[] = ['stir', 'grab', 'orbit', 'ball', 'waves', 'light', 'forces'];
 /** P10: workshop vignettes of the drawer are settings of the free workshop (`#/atelier/boule`…), not scenes. */
 const PRESET_TITLES = {
@@ -144,8 +146,7 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
       : h(WorkshopWaiting, { failed }),
   );
 }
-const freeRoute = (hash: string) =>
-  hash === '' || hash === '#' || hash === '#/' || hash === '#/atelier' || presetRoute(hash) !== null;
+const freeRoute = (hash: string) => hash === '#/atelier' || presetRoute(hash) !== null;
 const presetRoute = (hash: string): WorkshopPreset | null => {
   const id = /^#\/atelier\/([a-z]+)$/.exec(hash)?.[1];
   return (WORKSHOP_PRESETS as readonly string[]).includes(id ?? '') ? (id as WorkshopPreset) : null;
@@ -212,8 +213,8 @@ function App() {
               id: journeyRoute.journey.steps[journeyRoute.stepIndex].experienceId,
               journey: journeyRoute,
             })
-          : playRoute.kind === 'experience'
-            ? h(PlayExperienceRoute, { id: playRoute.id })
+          : playRoute.kind === 'experience' || isHomeHash(route)
+            ? h(PlayExperienceRoute, { id: playRoute.kind === 'experience' ? playRoute.id : HOME_EXPERIENCE })
             : h(PlayHome, { focusId: returnFocusId }),
     h(Toast, null),
   );

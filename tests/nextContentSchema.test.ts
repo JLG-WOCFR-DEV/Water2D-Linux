@@ -35,6 +35,8 @@ const authoredScenes = import.meta.glob<{ readonly id: string }>('../src/next/co
   import: 'default',
 });
 const authoredSceneIds = new Set(Object.values(authoredScenes).map((scene) => scene.id));
+/** Written in code, not in a JSON file. */
+const codeSceneIds = new Set<string>(['aquarium-table']);
 
 describe('content schemas (V2-01)', () => {
   it('accepts a valid experience list', () => {
@@ -198,7 +200,8 @@ describe('content schemas (V2-01)', () => {
         ).toBe(true);
         if (experience.scene !== null) expect(t1Scenes.has(experience.scene)).toBe(true);
       }
-      if (experience.scene !== null) expect(authoredSceneIds.has(experience.scene)).toBe(true);
+      if (experience.scene !== null)
+        expect(authoredSceneIds.has(experience.scene) || codeSceneIds.has(experience.scene)).toBe(true);
     }
   });
 

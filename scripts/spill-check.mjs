@@ -210,7 +210,7 @@ try {
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)));
       page.on('pageerror', (error) => errors.push(String(error).slice(0, 400)));
       await page.goto(
-        `${base}/?calm=0&paused=1&dynamicScale=0${spill === 'off' ? '&spill=off' : ''}#/play/aquarium-table`,
+        `${base}/?calm=0&paused=1&dynamicScale=0&spill=${spill === 'off' ? 'off' : 'observe'}#/play/aquarium-table`,
       );
       await page.waitForFunction(
         () =>

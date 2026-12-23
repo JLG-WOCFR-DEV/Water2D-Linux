@@ -249,14 +249,14 @@ try {
     const { page, close } = await open('?gpuThrottleMs=60#/atelier');
     // Counted in frames, not in milliseconds: another program on the card changes the time, not the number.
     const waiting = await page.evaluate(async () => {
-      const { queue } = globalThis.__water2dDev.runtime.sim.device,
-        done = queue.onSubmittedWorkDone.bind(queue);
-      let now = 0,
+      const { runtime } = globalThis.__water2dDev;
+      let frames = runtime.framesInFlight,
         most = 0;
-      queue.onSubmittedWorkDone = () => {
-        most = Math.max(most, ++now);
-        return done().finally(() => now--);
-      };
+      // A picture is several submissions since the smooth view: the runtime counts pictures.
+      Object.defineProperty(runtime, 'framesInFlight', {
+        get: () => frames,
+        set: (value) => (most = Math.max(most, (frames = value))),
+      });
       await new Promise((resolve) => setTimeout(resolve, 6000));
       return most;
     });
