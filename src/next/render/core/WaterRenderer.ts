@@ -154,6 +154,9 @@ interface BodyShapes {
   readonly field: readonly [number, number, number, number];
 }
 
+/** 32 bytes a particle, by blocks of 16 384: a tap adds some at every picture, and the list is not made again each time. */
+const listBytes = (count: number) => Math.max(1, Math.ceil(count / 16_384)) * 16_384 * 32;
+
 export class WaterRenderer {
   private readonly frame: GPUBuffer;
   private readonly sampler: GPUSampler;
@@ -309,6 +312,11 @@ export class WaterRenderer {
    */
   renderScale = 1;
   private clearTemporal = false;
+  /** What the last built water was drawn with, for the held views that follow it (`buildWater`). */
+  private builtVolume: WaterRenderer['volume'] = null;
+  private held: { bodies?: GPUBuffer; poses?: GPUBuffer; puddle?: GPUBuffer } | null = null;
+  /** Keeps what a held view needs with each built water; off, a held view is a whole one. */
+  holdViews = false;
   private taaState: {
     history: [GPUTexture, GPUTexture];
     index: number;
@@ -1428,50 +1436,32 @@ export class WaterRenderer {
     return this.rippleSurface!;
   }
 
-  /** `surface` (the solver's column heights) places the R1 ripples; without it, or off Earth-like gravity, they stay off. */
-  render(
+  /**
+   * The water of one picture, from the solver's particles: its density volume, ripples, splashes, foam, detached drops and
+   * caustics. The view is drawn from these alone, so that a `held` one can follow the camera while the solver is at work
+   * on its next quantum (liquid/smoothView.ts).
+   */
+  private buildWater(
     encoder: GPUCommandEncoder,
-    target: GPUTextureView,
-    width: number,
-    height: number,
-    particles: ParticleBufferView,
-    camera: RenderCamera,
-    tank: Aabb,
-    glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres,
-    bodies: BodyBufferView | null = null,
-    surface: SurfaceHeightView | null = null,
-    gravity: V3 = [0, -9.81, 0],
-    targetFormat: 'canvas' | 'rgba8unorm' = 'canvas',
-  ): void {
-    const volume = this.ensureVolume(tank, this.volumeVoxel(tank, particles.dxMetres));
-    this.frameIndex++;
-    const useTaa = this.taa && targetFormat !== 'rgba8unorm',
-      taa = useTaa ? this.ensureTaa(width, height) : null;
-    // F1: the scene is traced at the render scale and the TAA pass rebuilds the display size; full size without TAA.
-    const [sceneWidth, sceneHeight] = taa ? sceneSize(width, height, this.renderScale) : [width, height];
-    const upsampling = sceneWidth !== width || sceneHeight !== height,
-      jitter = taa ? taaJitter(taa.index, upsampling) : null;
-    this.writeFrame(
-      sceneWidth,
-      sceneHeight,
-      particles,
-      camera,
-      tank,
-      glassMetres,
-      this.drawBodies ? (bodies?.slots ?? 0) : 0,
-      volume,
-      gravity,
-      jitter,
-    );
-    const depth = this.ensureDepth(sceneWidth, sceneHeight);
-    const group = (
+    group: (
       pipeline: GPURenderPipeline | GPUComputePipeline,
       entries: [number, GPUBindingResource][],
-    ) =>
-      this.device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: entries.map(([binding, resource]) => ({ binding, resource })),
-      });
+    ) => GPUBindGroup,
+    built: {
+      readonly volume: NonNullable<WaterRenderer['volume']>;
+      readonly ripple: NonNullable<WaterRenderer['ripple']>;
+      readonly causticMap: GPUTexture;
+      readonly jetParticles: GPUBuffer;
+      readonly dropParticles: GPUBuffer | null;
+    },
+    particles: ParticleBufferView,
+    bodies: BodyBufferView | null,
+    surface: SurfaceHeightView | null,
+    gravity: V3,
+  ): void {
+    const { volume, ripple, causticMap, jetParticles, dropParticles } = built;
+    this.builtVolume = volume;
+    this.keepForHeld(encoder, bodies);
     encoder.clearBuffer(volume.accumulator);
     if (this.anisotropicSurface) encoder.clearBuffer(volume.anisoAcc);
     if (this.materials) encoder.copyBufferToBuffer(this.oilDrawDefaults, 0, this.oilDraws, 0, 32);
@@ -1499,8 +1489,7 @@ export class WaterRenderer {
       this.clearTemporal = false;
     }
     // R1: ripples follow simulated time like the splashes; off where the column heights do not describe the surface.
-    const ripple = this.ensureRipple(tank),
-      levels = this.copySurface(encoder, surface),
+    const levels = this.copySurface(encoder, surface),
       massLevels = this.calmLevel > 0 ? this.copyMassLevels(encoder, surface, levels) : null;
     const ripplesOn =
       this.ripples &&
@@ -1549,8 +1538,6 @@ export class WaterRenderer {
       this.device.queue.writeBuffer(this.rippleDrops, 0, header);
     }
     const rippleIn = (index: 0 | 1) => ripple.fields[index].createView();
-    const jetParticles = this.ensureJetParticles(particles.count);
-    const dropParticles = this.screenJets ? this.ensureDropParticles(particles.count) : null;
     if (this.screenJets) encoder.copyBufferToBuffer(this.jetDrawDefaults, 0, this.jetDraw, 0, JET_DRAW_BYTES);
     // Lot 2: updateDiffuse lists the live slots again; a paused frame keeps the last list, which is still right.
     if (this.stepSeconds > 0 && this.splashes) {
@@ -1902,7 +1889,6 @@ export class WaterRenderer {
     }
     compute.end();
     // R2: the floor's caustics from this frame's surface and ripples (a flat surface leaves r = 1 under the water).
-    const causticMap = this.ensureCausticMap(ripple.grid.dims);
     const causticPass = encoder.beginRenderPass({
       label: 'water caustics',
       timestampWrites: this.timings?.('render.water caustics'),
@@ -1933,6 +1919,105 @@ export class WaterRenderer {
       encoder.clearBuffer(this.popCount);
       this.popPending = true;
     }
+  }
+
+  /** What the solver moves on by itself during a held view: the objects, and the puddle on the desk. */
+  private keepForHeld(encoder: GPUCommandEncoder, bodies: BodyBufferView | null): void {
+    if (!this.holdViews) {
+      this.releaseHeld();
+      return;
+    }
+    const sources = { bodies: bodies?.buffer, poses: bodies?.poses, puddle: this.deskWater?.volume };
+    const held = (this.held ??= {});
+    for (const name of ['bodies', 'poses', 'puddle'] as const) {
+      const source = sources[name];
+      if (held[name]?.size !== source?.size) {
+        held[name]?.destroy();
+        held[name] =
+          source &&
+          this.device.createBuffer({
+            label: `held ${name}`,
+            size: source.size,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+          });
+      }
+      if (source) encoder.copyBufferToBuffer(source, 0, held[name]!, 0, source.size);
+    }
+  }
+  private releaseHeld(): void {
+    for (const buffer of Object.values(this.held ?? {})) buffer?.destroy();
+    this.held = null;
+  }
+
+  /**
+   * `surface` (the solver's column heights) places the R1 ripples; without it, or off Earth-like gravity, they stay off.
+   * `held` draws the last built water again, from this camera. */
+  render(
+    encoder: GPUCommandEncoder,
+    target: GPUTextureView,
+    width: number,
+    height: number,
+    particles: ParticleBufferView,
+    camera: RenderCamera,
+    tank: Aabb,
+    glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres,
+    bodies: BodyBufferView | null = null,
+    surface: SurfaceHeightView | null = null,
+    gravity: V3 = [0, -9.81, 0],
+    targetFormat: 'canvas' | 'rgba8unorm' = 'canvas',
+    held = false,
+  ): void {
+    const volume = this.ensureVolume(tank, this.volumeVoxel(tank, particles.dxMetres));
+    this.frameIndex++;
+    const useTaa = this.taa && targetFormat !== 'rgba8unorm',
+      taa = useTaa ? this.ensureTaa(width, height) : null;
+    // F1: the scene is traced at the render scale and the TAA pass rebuilds the display size; full size without TAA.
+    const [sceneWidth, sceneHeight] = taa ? sceneSize(width, height, this.renderScale) : [width, height];
+    const upsampling = sceneWidth !== width || sceneHeight !== height,
+      jitter = taa ? taaJitter(taa.index, upsampling) : null;
+    this.writeFrame(
+      sceneWidth,
+      sceneHeight,
+      particles,
+      camera,
+      tank,
+      glassMetres,
+      this.drawBodies ? (bodies?.slots ?? 0) : 0,
+      volume,
+      gravity,
+      jitter,
+    );
+    const depth = this.ensureDepth(sceneWidth, sceneHeight);
+    const group = (
+      pipeline: GPURenderPipeline | GPUComputePipeline,
+      entries: [number, GPUBindingResource][],
+    ) =>
+      this.device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: entries.map(([binding, resource]) => ({ binding, resource })),
+      });
+    // A held view needs the water of an earlier picture, in the volume it was built in.
+    const kept = held && this.builtVolume === volume && !this.clearTemporal ? this.held : null,
+      // Water poured since has made room for itself in the solver only: the lists drawn are the built ones.
+      listed = kept ? 0 : particles.count;
+    const ripple = this.ensureRipple(tank),
+      rippleIn = (index: 0 | 1) => ripple.fields[index].createView(),
+      jetParticles = this.ensureJetParticles(listed),
+      dropParticles = this.screenJets ? this.ensureDropParticles(listed) : null,
+      causticMap = this.ensureCausticMap(ripple.grid.dims);
+    if (!kept)
+      this.buildWater(
+        encoder,
+        group,
+        { volume, ripple, causticMap, jetParticles, dropParticles },
+        particles,
+        bodies,
+        surface,
+        gravity,
+      );
+    const bodyBuffer = kept?.bodies ?? bodies?.buffer ?? this.emptyBodies,
+      poseBuffer = kept?.poses ?? bodies?.poses ?? this.emptyPoses,
+      puddle = kept?.puddle ?? this.deskWater?.volume ?? this.emptyDesk;
     const targets = this.ensureTargets(width, height, sceneWidth, sceneHeight),
       hdr = targets.hdr.createView();
     const tapTargets = this.ensureTapTargets(sceneWidth, sceneHeight),
@@ -1998,11 +2083,11 @@ export class WaterRenderer {
             [7, this.table.albedo.createView()],
             [35, this.table.surface.createView()],
             [36, this.tableSampler],
-            [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+            [8, { buffer: bodyBuffer }],
             [9, this.shapes.distance.createView()],
             [10, this.shapes.material.createView()],
             [11, this.clampSampler],
-            [16, { buffer: bodies?.poses ?? this.emptyPoses }],
+            [16, { buffer: poseBuffer }],
             [17, this.dye?.view ?? this.noDye.createView()],
             [55, { buffer: this.wetMap }],
             [20, tapTargets.colour.createView()],
@@ -2013,7 +2098,7 @@ export class WaterRenderer {
             [33, { buffer: this.rippleUniform }],
             [34, causticMap.createView()],
             [38, ripple.slopes.createView()],
-            [68, { buffer: this.deskWater?.volume ?? this.emptyDesk }],
+            [68, { buffer: puddle }],
             [69, { buffer: this.deskWater?.blocked ?? this.emptyDesk }],
             // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several
             // liquids stopped at their first frame from 10 to 12 December), and the plain one has no oil columns.
@@ -2389,7 +2474,7 @@ export class WaterRenderer {
 
   /** R19: room for every particle to be a lone drop at once. */
   private ensureDropParticles(count: number): GPUBuffer {
-    const size = Math.max(1, count) * 32;
+    const size = listBytes(count);
     if (this.dropParticles && this.dropParticles.size >= size) return this.dropParticles;
     this.dropParticles?.destroy();
     this.dropParticles = this.device.createBuffer({
@@ -2402,7 +2487,7 @@ export class WaterRenderer {
 
   /** R4: room for every particle to be detached at once. */
   private ensureJetParticles(count: number): GPUBuffer {
-    const size = Math.max(1, count) * 32;
+    const size = listBytes(count);
     if (this.jetParticles && this.jetParticles.size >= size) return this.jetParticles;
     this.jetParticles?.destroy();
     this.jetParticles = this.device.createBuffer({
@@ -2723,6 +2808,7 @@ export class WaterRenderer {
     this.rippleUniform.destroy();
     this.causticMap?.destroy();
     this.causticMap = null;
+    this.releaseHeld();
     this.oilDraws.destroy();
     this.oilDrawDefaults.destroy();
     this.oilColumns?.destroy();

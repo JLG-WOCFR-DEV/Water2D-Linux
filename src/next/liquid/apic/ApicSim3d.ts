@@ -1,5 +1,6 @@
 import shader from './apic3d.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
+import { deviceThrough, StepQueue, type StepPiece } from './stepQueue';
 import { NarrowBand, NARROW_BAND_FLAG } from './NarrowBand';
 import {
   packParticles,
@@ -525,6 +526,11 @@ export class ApicSim3d {
     readonly traceShader: (solver: string) => string;
   } | null = null;
 
+  /** The order of everything sent to the card, a batch in pieces included (stepQueue.ts). */
+  private steps: StepQueue | null = null;
+  /** The pieces of the batch being encoded, when it is asked in pieces. */
+  private pieces: StepPiece[] | null = null;
+
   private constructor(
     private readonly device: GPUDevice,
     private readonly scene: SceneDoc4,
@@ -925,6 +931,8 @@ export class ApicSim3d {
     /** E1b: scene bodies that start held at their place (a hand above the water), until a recorded release. */
     heldBodyIds: ReadonlySet<string> = new Set(),
   ): Promise<Result<ApicSim3d>> {
+    const steps = new StepQueue(device.queue);
+    device = deviceThrough(device, steps);
     let layout = apicLayout(scene, tier);
     if (!layout.ok) return layout;
     let boxes = fixedGeometry(scene, layout.value, false);
@@ -1021,6 +1029,7 @@ export class ApicSim3d {
         ),
       };
     const sim = new ApicSim3d(device, scene, layout.value, tier, seed, shapes, fields.value, boxes.value);
+    sim.steps = steps;
     const shake = sim.motion.setShake(scene.tankMotion?.shake ?? null, 0),
       rotation = sim.motion.setRotation(scene.tankMotion?.rotationRadiansPerSecond ?? 0, 0);
     if (!shake.ok) {
@@ -2520,6 +2529,39 @@ export class ApicSim3d {
 
   /** Encodes exactly `quanta` fixed quanta. Submit this encoder before the next encodeQuanta (queue uploads). */
   encodeQuanta(encoder: GPUCommandEncoder, quanta: number): void {
+    this.encodeTimeline(encoder, quanta);
+  }
+  /**
+   * The same quanta, held in pieces that `submitPieces` sends over the next pictures (liquid/smoothView.ts). The solver
+   * counts them as done: what is asked of it meanwhile applies after them, in order (stepQueue.ts). Their buffers are
+   * worked in place, so that until the last piece is sent only the renderer's held view may be drawn.
+   */
+  holdQuanta(quanta: number): void {
+    this.finishPieces();
+    const pieces: StepPiece[] = [];
+    this.pieces = pieces;
+    try {
+      const last = this.encodeTimeline(this.device.createCommandEncoder({ label: 'apic piece' }), quanta);
+      pieces.push({ commands: last.finish(), kind: 'end' });
+    } finally {
+      this.pieces = null;
+    }
+    this.steps?.hold(pieces);
+  }
+  /** What the pieces not sent yet hold, in order (`StepPiece.kind`). */
+  get waitingPieces(): readonly string[] {
+    return this.steps?.waiting.map((piece) => piece.kind) ?? [];
+  }
+  submitPieces(count: number): void {
+    this.steps?.advance(count);
+  }
+  finishPieces(): void {
+    this.steps?.finish();
+  }
+
+  /** Returns the encoder the batch ends in: the given one, unless it was cut in pieces. */
+  private encodeTimeline(encoder: GPUCommandEncoder, quanta: number): GPUCommandEncoder {
+    if (quanta > 0) this.finishPieces();
     if (this.history && !this.replaying && quanta > 0) {
       if (this.history.bound) {
         // N4: resuming playback after an undo commits the cut rather than replaying undone commands.
@@ -2527,17 +2569,21 @@ export class ApicSim3d {
         this.history.onBranch?.();
       } else if (this.ticks < this.history.head.tick) {
         // Replay is the only slow path: submit at command boundaries so queue uploads stay ordered.
+        const pieces = this.pieces;
+        this.pieces = null; // the replay submits its own encoders, whole
         this.replayToCursor({ tick: this.ticks + quanta, nextSequence: this.history.journal.sequence });
-        return;
+        this.pieces = pieces;
+        return encoder;
       }
     }
-    this.encodeBatch(encoder, quanta);
+    encoder = this.encodeBatch(encoder, quanta);
     if (quanta > 0 && this.history && !this.replaying) {
       this.history.head = { tick: this.ticks, nextSequence: this.history.journal.sequence };
       this.replaySequence = this.history.journal.sequence;
       const latest = this.history.points.at(-1)!;
       if (this.ticks - latest.tick >= this.history.plan.intervalTicks) this.captureCheckpoint(encoder);
     }
+    return encoder;
   }
   /**
    * O3 (calm.ts): the calm of each quantum of a batch. A quantum where something drives the water (a pour or pump, the
@@ -2623,9 +2669,9 @@ export class ApicSim3d {
     encoder: GPUCommandEncoder,
     quanta: number,
     stageCapture?: StageCaptureBuffers,
-  ): void {
+  ): GPUCommandEncoder {
     if (this.disposed) throw new Error('ApicSim3d disposed');
-    if (quanta === 0) return; // no completed time: keep queued impulses and the pending change of frame
+    if (quanta === 0) return encoder; // no completed time: keep queued impulses and the pending change of frame
     // One step of the walls per quantum, whatever the batch: the replay of a moving wall gives back the same water.
     const boxSteps: BoxStepOutput[] = [];
     let slots = this.count;
@@ -2802,6 +2848,14 @@ export class ApicSim3d {
         }
         if (tiled) encoder.clearBuffer(this.sortBuffers.blockCount);
         const shared: { pass: GPUComputePassEncoder | null } = { pass: null };
+        // A batch asked in pieces ends one here: the same dispatches in the same order, in several command buffers.
+        const cut = (kind: string): void => {
+          if (!this.pieces) return;
+          shared.pass?.end();
+          shared.pass = null;
+          this.pieces.push({ commands: encoder.finish(), kind });
+          encoder = this.device.createCommandEncoder({ label: 'apic piece' });
+        };
         const dispatch = (
           label: string,
           pipeline: GPUComputePipeline,
@@ -2871,6 +2925,7 @@ export class ApicSim3d {
           run('p2gTiled', 'p2gTiled', this.blockDims[0] * this.blockDims[1], this.blockDims[2]);
         } else run('p2g', 'p2g', particleGroups);
         if (this.fixedUniform) run('fixedGhostP2g', 'fixedGhostP2g', particleGroups);
+        cut('transfer');
         run('levelSet', 'levelSet', cellGroups);
         if (this.tileCompaction) {
           shared.pass?.end();
@@ -2882,6 +2937,7 @@ export class ApicSim3d {
             run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cellGroups);
         }
         if (this.band?.active) this.band.couple(dispatch, s === steps - 1);
+        cut('level set');
         run('faces', 'faces', faceGroups);
         if (this.surfaceTension) {
           shared.pass?.end();
@@ -2920,7 +2976,7 @@ export class ApicSim3d {
           encoder.copyBufferToBuffer(this.faceWeight, 0, this.geometryWeights, 0, this.faceWeight.size);
           run('weightPressure', 'weightPressure', faceGroups);
         }
-        if (this.tier.pressureSolver === 'mgpcg') this.encodePcg(run, cellGroups);
+        if (this.tier.pressureSolver === 'mgpcg') this.encodePcg(run, cellGroups, cut);
         else if (this.tier.pressureSolver === 'multigrid') {
           this.encodeMultigrid(run);
           for (let i = 0; i < (this.tier.multigridPostSweeps ?? 0); i++) {
@@ -2976,9 +3032,10 @@ export class ApicSim3d {
           if (calm[q].amount > 0) run('densityMean', 'densityMean', cellGroups); // calming water only
           if (densityMode === 'residual') run('densityResidualRhs', 'densityResidualRhs', cellGroups);
           else run('densityRhs', 'densityRhs', cellGroups);
-          this.encodePcg(run, cellGroups, '.density');
+          this.encodePcg(run, cellGroups, cut, '.density');
           run('densityShift', 'densityShift', faceGroups);
         }
+        cut('project');
         // O2: block order needs this substep's binning (tiled transfer, no narrow band); with a reserve only the
         // active particles are binned (9 December: the overflow scene lost 4x on G2P as its water mixed).
         const sorted = this.sortedG2p && tiled && !this.band?.active;
@@ -3047,8 +3104,10 @@ export class ApicSim3d {
           if (calm[q].amount > 0) run('massLevel', 'massLevel', ...columns);
         }
         shared.pass?.end();
+        shared.pass = null;
         this.spill?.transfer?.commit(encoder, this.count);
         this.materials.removeOverflow(encoder);
+        cut('particles');
       }
       if (this.matter.active) {
         this.matter.gather(encoder);
@@ -3078,6 +3137,7 @@ export class ApicSim3d {
       profiler.pending = profiler.labels;
       profiler.labels = [];
     }
+    return encoder;
   }
 
   /** Starts per-dispatch GPU timing; needs a device created with the `timestamp-query` feature. */
@@ -3167,6 +3227,7 @@ export class ApicSim3d {
   private encodePcg(
     run: (entry: string, key: string, groups: number) => void,
     cellGroups: number,
+    cut: (kind: string) => void,
     unknown: '' | '.density' = '',
   ): void {
     const levels = this.mgLevels,
@@ -3220,6 +3281,8 @@ export class ApicSim3d {
         run('mg.partialMax', `cg.partialMax${u}`, partialGroups);
       }
       run('mg.reduceResidual', 'cg.reduceResidual', 1);
+      // By rank: the last iterations are often no-ops, the solve having converged.
+      cut(`pressure${u} ${iteration}`);
     }
   }
 
@@ -4156,6 +4219,7 @@ export class ApicSim3d {
     if (evicted) h.onPrune?.();
   }
   private truncateTo(cursor: TimelineCursor): void {
+    this.finishPieces(); // a waiting piece may copy into a checkpoint about to be destroyed
     const h = this.history!;
     // Destroy checkpoints strictly after `cursor` (including same-tick checkpoints containing undone commands).
     h.points
@@ -4542,6 +4606,7 @@ export class ApicSim3d {
     this.ticks = state.ticks;
     this.mutationEpoch++;
     if (this.history) {
+      this.finishPieces();
       this.history.points.forEach((p) => p.buffers.forEach((b) => b.destroy()));
       this.history = null;
     }
@@ -4579,6 +4644,7 @@ export class ApicSim3d {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.steps?.drop();
     this.history?.points.forEach((p) => p.buffers.forEach((b) => b.destroy()));
     this.history = null;
     this.pressureOut?.destroy();
