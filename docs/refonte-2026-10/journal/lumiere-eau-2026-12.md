@@ -99,7 +99,6 @@ Le reste de l'écart est surtout la lecture du champ dans l'image finale. Temps 
 ## Limites
 
 - Bocal rond et scènes de paillasse : non pris en charge, le champ s'y coupe.
-- Les LED et néons immergés gardent leur ancien halo ; ils n'éclairent pas encore par le champ.
 - Les caustiques de la lampe s'arrêtent au fond du bac, pas sur la table.
 - Le faisceau de la lampe s'atténue d'un seul bloc, sans changer de couleur avec la profondeur.
 - Un faisceau plus fin que 2 cm serait flou : c'est environ deux cellules.
@@ -135,11 +134,44 @@ En Haute le calcul de la lueur est à alléger avant d'en faire une expérience.
 Vérifié : eau identique au bit près (galet, tourbillon, grand-splash, encre, piscine, canard) ; 1 058 tests ; 33 modules de
 shaders ; contrôles d'interface et de retour arrière verts sur leurs 25 points.
 
+L'utilisateur a accepté la lueur le 24 décembre. Branche fusionnée dans `modernisation/2026-12` et lampe mise en ligne le
+même jour.
+
+## Les LED et néons (24 décembre)
+
+![Piscine de nuit, avant et maintenant](lumiere-eau/piscine-led.jpg)
+![Ombres d'un galet, cloison des vases](lumiere-eau/led-ombres.jpg)
+
+Avant, une LED dessinait un halo autour d'elle et éclairait selon une loi choisie à l'œil, sans que l'eau colore sa
+lumière. Maintenant :
+
+- la lumière baisse avec le carré de la distance et prend la couleur de l'eau traversée ; un néon est une ligne de points,
+  par une formule exacte ;
+- objets et cloisons font une ombre colorée, dans l'eau comme sur le fond ;
+- vitres et dessous de la surface renvoient cette lumière au-delà de l'angle critique, le fond éclairé aussi ;
+- l'encre l'absorbe, le lait la montre.
+
+L'intensité à 12 cm est réglée à l'œil sur l'ancienne. Les LED allument le champ toutes seules, sauf dans le bocal, les
+scènes de paillasse et les aquariums de verre, qui gardent l'ancien rendu.
+
+| Piscine de nuit, GTX 1070 | Avant | Maintenant |
+| --- | --- | --- |
+| Rendu, Standard, 960 × 600 | 5,25 ms | 6,36 ms |
+| Images par seconde, 1280 × 800 | 58 | 51 |
+
+**À mesurer sur le M4** : cette scène y était à 54,8 images par seconde, elle descendra sans doute.
+
+Vérifié : eau identique au bit près ; écart entre images voisines au repos de 0,52 sur 255, comme au soleil
+(0,58) et sous la lampe (0,48) ; 1 060 tests, contrôles d'interface et de retour arrière verts ; champ prêt 0,15 s après la
+première image à froid.
+
+Limites : les reflets sous la surface supposent une eau plate, donc pas de moires mouvantes venues des LED ; la lueur sur la
+table garde l'ancienne loi ; la vignette de la piscine montre l'ancien rendu.
+
 ## Suite proposée
 
-1. **Les LED et néons dans le champ**, à la place de leur halo. La piscine de nuit en profiterait tout de suite.
-2. **Le pinceau (K3)**, puis la cuve ronde (K4), champ compris, et le débordement (K5).
-3. L'expérience « La mer qui s'allume » (K7), quand l'utilisateur aura jugé la lueur.
+1. **Le pinceau (K3)**, puis la cuve ronde (K4), champ compris, et le débordement (K5).
+2. L'expérience « La mer qui s'allume » (K7), une fois le calcul de la lueur allégé en Haute.
 
 ## Autres sources
 

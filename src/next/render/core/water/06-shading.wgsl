@@ -303,7 +303,8 @@ fn waterLightVolumeGlow(ro: vec3f, rd: vec3f, travelled: f32) -> vec3f {
 fn floorLight(p: vec3f, inWater: bool) -> vec3f {
   let up = vec3f(0.0, 1.0, 0.0);
   let occlusion = bodyOcclusion(p, up);
-  var subLights = waterLightsDiffuse(p, up, inWater);
+  var subLights = vec3f(0.0);
+  if (inWater && emittersOn()) { subLights = emittersOnSurface(p, up); } else { subLights = waterLightsDiffuse(p, up, inWater); }
   if (lightOn() && inWater) { subLights += innerIrradiance(p, up); if (spotOn()) { subLights += spotFloor(p); } }
   if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(vec3f(1.0), causticTint(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())) + subLights; }
   let incoming = -lightDirection();
@@ -408,7 +409,8 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     colour += sun * (albedo * (1.0 - look.metallic) * (1.0 - fresnel) * max(dot(n, toSun), 0.0) + PI * fresnel * ggxLobe(n, v, toSun, alpha));
   }
   if (waterLightCount() > 0u) {
-    let wlDiff = waterLightsDiffuse(point, n, inWater);
+    var wlDiff = vec3f(0.0);
+    if (inWater && emittersOn()) { wlDiff = emittersOnSurface(point, n); } else { wlDiff = waterLightsDiffuse(point, n, inWater); }
     let wlSpec = waterLightsSpec(point, n, v, alpha);
     colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
   }
@@ -425,7 +427,8 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     let floorH = max(point.y - F.tankMin.y, 0.0);
     let prox = exp(-floorH / max(0.11, 2.2 * bodyRadius(b)));
     let upN = vec3f(0.0, 1.0, 0.0);
-    var floorIrr = ambientLight(upN) * 0.75 + waterLightsSimple(floorPt, upN);
+    var floorIrr = ambientLight(upN) * 0.75;
+    if (!(inWater && emittersOn())) { floorIrr += waterLightsSimple(floorPt, upN); } // the volume brings it back from the floor
     if (F.sunLight.w > 0.5) {
       floorIrr += F.sunLight.rgb * 0.75 * max(lightDirection().y, 0.0) * select(vec3f(1.0), causticRGB(floorPt), inWater);
     } else if (inWater) {
@@ -1004,7 +1007,7 @@ fn tankRay(ray: TankRay) -> vec3f {
       if (lightOn()) { colour += throughput * lightAlong(origin, direction, travelled, transmission); }
       else { colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g); }
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
-      if (waterLightCount() > 0u) { colour += throughput * waterLightVolumeGlow(origin, direction, travelled); }
+      if (waterLightCount() > 0u && !lightOn()) { colour += throughput * waterLightVolumeGlow(origin, direction, travelled); }
       if (glowing()) { colour += throughput * glowAlong(origin, direction, travelled, transmission); }
       if (vizMode() > 0u) {
         let viz = vizVolume(origin, direction, travelled);

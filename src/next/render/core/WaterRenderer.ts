@@ -2004,10 +2004,10 @@ export class WaterRenderer {
         layout: 'auto',
         compute: { module, entryPoint },
       });
-    const [castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight] = await Promise.all(
-      ['castLight', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
+    const [castLight, castEmitters, resolveSun, resolveFloor, bornLight, halveLight, gatherLight] = await Promise.all(
+      ['castLight', 'castEmitters', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
     );
-    this.lightPipelines = { castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
+    this.lightPipelines = { castLight, castEmitters, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
   }
   /** The light volume of this tank, made or thrown away before the frame uniform is written. */
   private ensureLight(tank: Aabb): void {
@@ -2057,6 +2057,7 @@ export class WaterRenderer {
         [33, { buffer: this.rippleUniform }],
         [38, ripple.slopes.createView()],
       ],
+      castEmitters: [frame, clamped, ...objects, [17, this.dye?.view ?? this.noDye.createView()]],
       resolveSun: [frame],
       resolveFloor: [frame],
       bornLight: [
@@ -2069,7 +2070,7 @@ export class WaterRenderer {
       halveLight: [],
       gatherLight: [frame, water, clamped],
     };
-    volume.encode(encoder, pipelines, this.light, { sun: this.sunLight !== null, lamp: this.lamp !== null }, (entry, own) =>
+    volume.encode(encoder, pipelines, this.light, { sun: this.sunLight !== null, lamp: this.lamp !== null, emitters: this.waterLights.length > 0 }, (entry, own) =>
       group(pipelines[entry], [...shared[entry], ...own]),
     );
   }
