@@ -11,7 +11,7 @@ export async function diffusionCheck(device: GPUDevice, tier: ApicTier) {
   const layout = apicLayout(scene, tier);
   if (!layout.ok) throw new Error(layout.detail);
   const alpha = 0.1,
-    diffusivity = (alpha * layout.value.dxMetres ** 2) / QUANTUM_SECONDS;
+    diffusivity = (alpha * layout.value.dxMetres ** 2) / (tier.quantumSeconds ?? QUANTUM_SECONDS);
   const made = await ApicSim3d.create(
     device,
     {
@@ -33,11 +33,21 @@ export async function diffusionCheck(device: GPUDevice, tier: ApicTier) {
       for (const lane of [7, 11, 15, 19]) packed[p + lane] = 1;
     }
     sim.restore({ ...initial, particles: packed.buffer, matter: { active: true, pending: [] } });
-    const carry = await sim.readMatterCells(),
+    const carry = await sim.readMatterCells(true),
       occupied = carry.mass.findIndex((m) => m > 0);
+    // Each unit contributes 2^24. Test the integer carry exactly, independently of GPU division rounding.
     const carryExact =
       carry.mass[occupied] === sim.count &&
-      carry.concentrations.slice(occupied * 4, occupied * 4 + 4).every((c) => c === 1);
+      [0, 1, 2, 3].every((lane) => {
+        const offset = occupied * 9 + lane * 2;
+        return (
+          carry.sums![offset] === (sim.count % 256) * 2 ** 24 &&
+          carry.sums![offset + 1] === Math.floor(sim.count / 256)
+        );
+      });
+    const saturated = carry.concentrations
+      .slice(occupied * 4, occupied * 4 + 4)
+      .every((c) => Math.abs(c - 1) <= 2e-7);
     const threshold = Math.floor((sim.layout.lo[0] + sim.layout.hi[0]) / 2);
     for (let p = 0; p < data.length; p += 20) {
       data[p + 7] = Math.floor(data[p]) < threshold ? 1 : 0;
@@ -77,12 +87,14 @@ export async function diffusionCheck(device: GPUDevice, tier: ApicTier) {
       alpha,
       diffusivityM2PerSecond: diffusivity,
       carryExact,
+      saturated,
       maxAbsoluteError,
       relativeDrift,
       minimum: scalar.minimum,
       maximum: scalar.maximum,
       passed:
         carryExact &&
+        saturated &&
         maxAbsoluteError < 2e-7 &&
         Math.abs(relativeDrift) < 1e-7 &&
         scalar.minimum >= 0 &&

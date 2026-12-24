@@ -329,7 +329,7 @@ fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> Gl
   let n = glassWave(p, flat);
   let top = F.obstacles[3u * i].y + F.obstacles[3u * i + 1u].y;
   let n1 = select(1.0, WATER_IOR, inWater);
-  let entry = dielectricFresnel(abs(dot(direction, n)), n1, GLASS_IOR);
+  let entry = interfaceFresnel(abs(dot(direction, n)), n1, GLASS_IOR);
   let lit = glassLit(p);
   // The bevel mirrors another part of the room and lets little through: the bright line along a polished edge.
   let bevel = glassArris(i, p, flat);
@@ -370,7 +370,7 @@ fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> Gl
       at = leaving - face.normal * 2e-5;
       continue;
     }
-    let exit = dielectricFresnel(dot(ray, face.normal), GLASS_IOR, n2);
+    let exit = interfaceFresnel(dot(ray, face.normal), GLASS_IOR, n2);
     // Through two parallel faces, the second gives the room's reflection again, tinted by both crossings.
     // Down centimetres of glass the room's own light has gone green too: what lights a cut edge even before a dark wall.
     if (bounce > 0) { reflected += through * (0.8 * tint * lit + GLASS_EDGE_LIGHT * diffuseLight(flat) * (1.0 - exp(-12.0 * path))); }

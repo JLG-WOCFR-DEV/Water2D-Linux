@@ -1,4 +1,4 @@
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { productBaseScene } from '../liquid/productTank';
 import { densityTowerScene, eurekaScene } from '../content/scenes/matterScenes';
@@ -6,7 +6,7 @@ import { measureObjectiveFixture, type ObjectiveSpec } from '../liquid/objective
 import { measureObjectiveParticles } from '../liquid/objectives/reduction';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { Aabb } from '../contracts/common';
-import { advance, fingerprints, take } from './timeCheck';
+import { advance, fingerprints, take, ticksFor } from './timeCheck';
 
 async function compare(sim: ApicSim3d, objective: ObjectiveSpec, open = false) {
   const state = await sim.snapshot(),
@@ -21,7 +21,7 @@ async function compare(sim: ApicSim3d, objective: ObjectiveSpec, open = false) {
     new Uint32Array(state.materials.overflow),
     open,
     bodies,
-    { tick: state.ticks, simSeconds: state.ticks * QUANTUM_SECONDS },
+    { tick: state.ticks, simSeconds: state.ticks * sim.quantumSeconds },
   );
   const error =
     gpu.value === null || cpu.value === null
@@ -60,7 +60,7 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
         tank,
         { min: tank.min, max: [(tank.min[0] + tank.max[0]) / 2, tank.max[1], tank.max[2]] },
       ];
-      for (const tick of [0, 240]) {
+      for (const tick of [0, ticksFor(sim, 2)]) {
         if (tick) await advance(device, sim, tick);
         for (const regionMetres of regions)
           for (const materialId of [null, ...new Set(fixture.fluidRegions.map((r) => r.materialId))]) {
@@ -69,7 +69,7 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
                 sample = await compare(sim, objective);
               const authored = measureObjectiveFixture(objective, fixture, [], {
                 tick,
-                simSeconds: tick * QUANTUM_SECONDS,
+                simSeconds: tick * sim.quantumSeconds,
               });
               const authoredError =
                 sample.gpu.value === null || authored.value === null
@@ -101,7 +101,7 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
   let replay;
   try {
     take(sim.enableRewind());
-    await advance(device, sim, 240);
+    await advance(device, sim, ticksFor(sim, 2));
     const q: ObjectiveSpec = {
       kind: 'volume-in-region',
       parameters: { materialId: null, regionMetres: sim.layout.tank },
@@ -116,7 +116,7 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
         colourLinear: [0.4, 0.3, 0.2],
       }),
     );
-    await advance(device, sim, 240);
+    await advance(device, sim, ticksFor(sim, 2));
     const body: ObjectiveSpec = {
       kind: 'body-in-region',
       parameters: { bodyId: `body-${slot}`, regionMetres: sim.layout.tank },
@@ -146,7 +146,7 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
     take(sim.rewind(2));
     const invalidated = await flight;
     const restored = take(await sim.readObjective(q));
-    await advance(device, sim, 240, 7);
+    await advance(device, sim, ticksFor(sim, 2), 7);
     const after = await fingerprints(await sim.snapshot());
     replay = {
       initial,
@@ -173,7 +173,7 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
   const eureka = take(await ApicSim3d.create(device, eurekaScene, tier)),
     spill = [];
   try {
-    await advance(device, eureka, 600);
+    await advance(device, eureka, ticksFor(eureka, 5));
     const q: ObjectiveSpec = {
       kind: 'max-spill',
       parameters: { materialId: null, tankBoundsMetres: eureka.layout.tank },
@@ -188,12 +188,13 @@ export async function objectivesCheck(device: GPUDevice, tier: ApicTier) {
         }),
       );
     take(await eureka.updateBody(slot, { grabMetres: [0, y, 0] }));
-    for (let tick = 1; tick <= 1200; tick++) {
-      take(eureka.moveGrab(slot, [0, y + ((eureka.layout.tank.max[1] / 2 - y) * tick) / 1200, 0]));
+    const plungeTicks = ticksFor(eureka, 10);
+    for (let tick = 1; tick <= plungeTicks; tick++) {
+      take(eureka.moveGrab(slot, [0, y + ((eureka.layout.tank.max[1] / 2 - y) * tick) / plungeTicks, 0]));
       await advance(device, eureka, 1);
     }
     for (let second = 0; second <= 20; second += 5) {
-      if (second) await advance(device, eureka, 600);
+      if (second) await advance(device, eureka, ticksFor(eureka, 5));
       const sample = await compare(eureka, q, true),
         overflow = Object.values(await eureka.readOverflow()).reduce((a, b) => a + b, 0);
       spill.push({

@@ -62,7 +62,7 @@ import { SurfaceTension } from './CapillaryForce';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
 import { MatterTransport, type DyeVolumeView } from './MatterTransport';
-import { matterConfig, seedMatter, SALT_DIFFUSIVITY } from './matter';
+import { diffusionCoefficients, matterConfig, seedMatter } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
 import {
   clampBoxFractions,
@@ -458,6 +458,8 @@ export class ApicSim3d {
   /** O2: g2p can read particles in block order (needs a ninth storage buffer in its stage). */
   private readonly sortedG2p: boolean;
   private readonly fixedGeometry: readonly FixedBox[];
+  /** The round bowl: the water lies inside the one fixed obstacle. */
+  private readonly cavity: boolean;
   /** S1: the upright glass panes among them, one bit each. */
   private readonly glassBoxes: number;
   private readonly shapes: BakedBodies | null;
@@ -544,6 +546,7 @@ export class ApicSim3d {
   ) {
     this.layout = layout;
     this.fixedGeometry = boxes;
+    this.cavity = boxes.some((box) => box.cavity === true);
     this.glassBoxes = glassBoxMask(scene, boxes);
     this.tier = tier;
     this.tuning = tuningFromTier(tier);
@@ -636,6 +639,7 @@ export class ApicSim3d {
       layout,
       this.count,
       scene,
+      this.quantumSeconds,
       matterActive,
       initial.some((v, i) => i % 20 === 19 && v > 0),
     );
@@ -973,11 +977,7 @@ export class ApicSim3d {
       }
     }
     const quantumSeconds = tier.quantumSeconds ?? QUANTUM_SECONDS;
-    if (
-      (Math.max(matterConfig(scene).dyeDiffusivity, SALT_DIFFUSIVITY) * quantumSeconds) /
-        layout.value.dxMetres ** 2 >
-      1 / 6
-    ) {
+    if (Math.max(...diffusionCoefficients(scene, layout.value.dxMetres, quantumSeconds)) > 1 / 6) {
       return refusal(
         'unsupported',
         'Matter diffusion exceeds the explicit six-neighbour stability bound at this resolution',
@@ -1415,7 +1415,7 @@ export class ApicSim3d {
         ...descriptor.compute.constants,
         USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
         CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null),
-        FIXED_CAVITY: Number(this.fixedGeometry.some((box) => box.cavity === true)),
+        FIXED_CAVITY: Number(this.cavity),
         GLASS_BOXES: this.glassBoxes,
         LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
         SLOW_VISCOSITY: this.glassBoxes ? SLOW_VISCOSITY_M2_PER_SECOND / this.layout.dxMetres ** 2 : 0,
@@ -2421,8 +2421,8 @@ export class ApicSim3d {
   get dyeActive(): boolean {
     return this.matter.active;
   }
-  readMatterCells() {
-    return this.matter.readCells();
+  readMatterCells(withSums = false) {
+    return this.matter.readCells(withSums);
   }
   private pressureOut: PressureExport | null = null;
   /** Lot 1: the solver pressure in pascals (gauge), refreshed by encodePressureExport; created on first use. */
@@ -3052,6 +3052,10 @@ export class ApicSim3d {
           shared.pass = null;
           this.spill.observer.copyBefore(encoder, q * steps + s, this.count);
         }
+        // The density shift is read where the particles are now, so in the round bowl it goes before they move. After the
+        // transfer (11 December, for the bodies of Eureka) it missed the fast water of a hard slosh, which gathered up to
+        // 1 720 particles in one point. The other scenes keep the order they were qualified with.
+        if (runShift && this.cavity) run('applyShift', 'applyShift', particleGroups);
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
         if (this.spill) {
@@ -3072,7 +3076,7 @@ export class ApicSim3d {
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
-        if (runShift) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && !this.cavity) run('applyShift', 'applyShift', particleGroups);
         if (captureSubstep) {
           shared.pass?.end();
           shared.pass = null;

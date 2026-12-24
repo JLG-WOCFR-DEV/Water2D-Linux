@@ -1,11 +1,11 @@
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { productBaseScene } from '../liquid/productTank';
 import type { SceneDoc4, GravityField } from '../scene-v2/types';
 import type { Vec3 } from '../contracts/common';
 import { particleLitres } from '../liquid/apic/materials';
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
-import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
+import { advance, fingerprints, fullParticleHash, take, ticksFor } from './timeCheck';
 import { fountainScene } from '../content/scenes/timeScenes';
 import { WaveBeach } from './WaveBeach';
 import { referenceSolver } from './fixedObstacleCheck';
@@ -163,7 +163,7 @@ export async function waveMakerCheck(device: GPUDevice, tier: ApicTier) {
     const beachRate = Number(params.get('beachRate') ?? 4) * 2 * Math.PI * frequency;
     const beach = absorbing ? await WaveBeach.create(device, sim, length / 2, length, beachRate) : null;
     try {
-      await advance(device, sim, 240);
+      await advance(device, sim, ticksFor(sim, 2));
       const initial = await sim.snapshot(),
         initialCount = sim.count;
       take(sim.setWaveMaker({ amplitudeMetres: amplitude, frequencyHz: frequency }));
@@ -179,27 +179,26 @@ export async function waveMakerCheck(device: GPUDevice, tier: ApicTier) {
       let crossedPlate = 0,
         nonFinite = 0,
         minimumGapMetres = Infinity;
-      const endTicks =
-        Math.ceil(((absorbing ? 16 / frequency : reflectedFrontSeconds + 1 / frequency) * 120) / 2) * 2;
-      for (let tick = 2; tick <= endTicks; tick += 2) {
+      const endFrame = Math.ceil((absorbing ? 16 / frequency : reflectedFrontSeconds + 1 / frequency) * 60);
+      for (let frame = 1; frame <= endFrame; frame++) {
         if (beach)
-          for (let q = 0; q < 2; q++) {
+          for (let q = 0; q < ticksFor(sim, 1 / 60); q++) {
             const encoder = device.createCommandEncoder();
             sim.encodeQuanta(encoder, 1);
             beach.encode(encoder);
             device.queue.submit([encoder.finish()]);
           }
-        else await advance(device, sim, 2);
+        else await advance(device, sim, ticksFor(sim, 1 / 60));
         const phi = await sim.readCellPhi(),
           heightMetres = midFlumeHeight(phi, sim, length / 2);
-        const seconds = tick * QUANTUM_SECONDS;
+        const seconds = frame / 60;
         samples.push({ seconds, heightMetres });
         nearSamples.push({ seconds, heightMetres: midFlumeHeight(phi, sim, length / 4) });
-        if (tick % 4 === 0 || tick % 30 === 0 || tick === endTicks) {
+        if (frame % 2 === 0 || frame % 15 === 0 || frame === endFrame) {
           const state = await sim.snapshot(),
             p = new Float32Array(state.particles),
             plate = sim.waveMaker()!.positionMetres;
-          if (tick % 30 === 0 || tick === endTicks) {
+          if (frame % 15 === 0 || frame === endFrame) {
             pressureSamples.push({ seconds, ...(await sim.readPcgStatus()) });
             nonFinite += finiteCount(state);
           }
@@ -313,7 +312,7 @@ export async function jetsCheck(device: GPUDevice, tier: ApicTier) {
     sim = take(await ApicSim3d.create(device, scene, tier));
   try {
     take(sim.enableRewind());
-    await advance(device, sim, 120);
+    await advance(device, sim, ticksFor(sim, 1));
     const initial = sim.count,
       first = take(
         sim.pour({
@@ -332,20 +331,21 @@ export async function jetsCheck(device: GPUDevice, tier: ApicTier) {
       }),
     );
     const descriptors = sim.jets();
-    await advance(device, sim, 360);
+    await advance(device, sim, ticksFor(sim, 3));
     const volumeLitres = (sim.count - initial) * particleLitres(sim.layout.dxMetres),
       expectedLitres = (0.05 + 0.1) * 3;
     const beforeStop = sim.pourState();
     take(sim.stopPour(first));
     const onlySecond =
       sim.jets().length === 1 && sim.jets()[0].id === second && sim.pourState().activeEmitterId === second;
-    await advance(device, sim, 120);
+    await advance(device, sim, ticksFor(sim, 1));
     take(sim.stopPour(second));
     const state = await sim.snapshot(),
       before = await hash(device, sim),
       info = sim.rewindInfo();
+    const head = sim.completedTicks;
     take(sim.rewind(4.2));
-    await advance(device, sim, 504, 7);
+    await advance(device, sim, head - sim.completedTicks, 7);
     const after = await hash(device, sim);
     return {
       passed:
@@ -378,7 +378,7 @@ export async function movingFieldCheck(device: GPUDevice, tier: ApicTier) {
   const scene = productBaseScene(),
     sim = take(await ApicSim3d.create(device, scene, tier));
   try {
-    await advance(device, sim, 120);
+    await advance(device, sim, ticksFor(sim, 1));
     take(sim.enableRewind());
     const field: GravityField = {
       id: 'finger',
@@ -402,12 +402,13 @@ export async function movingFieldCheck(device: GPUDevice, tier: ApicTier) {
       const start = performance.now();
       take(sim.moveField(field.id, centre));
       cpuMs.push(performance.now() - start);
-      await advance(device, sim, 2);
+      await advance(device, sim, ticksFor(sim, 1 / 60));
     }
-    const info = sim.rewindInfo(),
+    const head = sim.completedTicks,
+      info = sim.rewindInfo(),
       before = await hash(device, sim);
     take(sim.rewind(10));
-    await advance(device, sim, 1200, 7);
+    await advance(device, sim, head - sim.completedTicks, 7);
     const after = await hash(device, sim);
     const replayExact = same(before, after),
       nonFinite = finiteCount(await sim.snapshot());
@@ -465,7 +466,7 @@ export async function forcesRewindCheck(device: GPUDevice, tier: ApicTier) {
   const sim = take(await ApicSim3d.create(device, productBaseScene(), tier));
   try {
     take(sim.enableRewind());
-    await advance(device, sim, 137);
+    await advance(device, sim, ticksFor(sim, 137 / 120));
     take(sim.setWaveMaker({ amplitudeMetres: 0.012, frequencyHz: 1.2 }));
     take(
       sim.addBody({
@@ -507,29 +508,29 @@ export async function forcesRewindCheck(device: GPUDevice, tier: ApicTier) {
       positionMetres: [0, 0.3, 0],
       rateLitresPerSecond: 0.01,
     }).ok;
-    await advance(device, sim, 180);
+    await advance(device, sim, ticksFor(sim, 1.5));
     take(sim.stopPour(first));
     take(sim.stopPour(third));
     const mid = await hash(device, sim),
       midTick = sim.completedTicks,
       midPlate = sim.waveMaker(),
       midJets = sim.jets();
-    await advance(device, sim, 117);
+    await advance(device, sim, ticksFor(sim, 117 / 120));
     take(sim.stopPour(fourth));
     take(sim.setWaveMaker({ amplitudeMetres: 0.03, frequencyHz: 3 }));
-    await advance(device, sim, 301);
+    await advance(device, sim, ticksFor(sim, 301 / 120));
     take(sim.stopPour(second));
     take(sim.setWaveMaker(null));
-    await advance(device, sim, 211);
+    await advance(device, sim, ticksFor(sim, 211 / 120));
     take(sim.setWaveMaker({ amplitudeMetres: 0.008, frequencyHz: 0.2 }));
-    await advance(device, sim, 377);
+    await advance(device, sim, ticksFor(sim, 377 / 120));
     const before = await hash(device, sim),
       head = sim.completedTicks,
       info = sim.rewindInfo();
     take(sim.rewind(10));
-    await advance(device, sim, 1200, 7);
+    await advance(device, sim, head - sim.completedTicks, 7);
     const after = await hash(device, sim);
-    take(sim.rewind((head - midTick) * QUANTUM_SECONDS));
+    take(sim.rewind((head - midTick) * sim.quantumSeconds));
     const middleRestored =
       same(mid, await hash(device, sim)) && same(midPlate, sim.waveMaker()) && same(midJets, sim.jets());
     await advance(device, sim, head - midTick, 3);

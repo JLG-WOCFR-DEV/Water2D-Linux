@@ -2,12 +2,7 @@ import { pumpCheck } from './pumpCheck';
 import { bowlCheck } from './bowlCheck';
 import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
 import { objectivesCheck } from './objectivesCheck';
-import {
-  ApicSim3d,
-  BODY_SURFACE_SAMPLES,
-  QUANTUM_SECONDS,
-  SHAPE_MASS_OFFSET,
-} from '../liquid/apic/ApicSim3d';
+import { ApicSim3d, BODY_SURFACE_SAMPLES, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { PARTICLES_PER_CELL, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { resolveBenchTier, type BenchTierResolution } from './benchTier';
 import { chooseTier } from '../liquid/tier';
@@ -272,7 +267,7 @@ async function longrun(device: GPUDevice, count: number) {
     depthM,
   };
   try {
-    await advance(device, sim, 240);
+    await advance(device, sim, Math.round(2 / sim.quantumSeconds));
     const initial = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0);
     for (let seconds = 0; seconds <= 1200; seconds += 2) {
       if (seconds % 60 === 0) {
@@ -294,7 +289,7 @@ async function longrun(device: GPUDevice, count: number) {
       if (seconds === 1200) break;
       const impulse = protocol.impulseMotifMPerSecond[(seconds / 2) % protocol.impulseMotifMPerSecond.length];
       sim.impulse(protocol.impulseCenterM, protocol.impulseRadiusM, impulse);
-      await advance(device, sim, 240);
+      await advance(device, sim, Math.round(2 / sim.quantumSeconds));
     }
     return {
       tier,
@@ -322,12 +317,14 @@ async function vortex(device: GPUDevice, count: number) {
     rho = scene.fluidMaterials[0].densityKgPerM3,
     samples = [];
   try {
-    await advance(device, sim, 240);
+    await advance(device, sim, Math.round(2 / sim.quantumSeconds));
     const rest = enduranceStats(sim, await sim.snapshot(), rho);
     sim.impulse([-0.06, 0.08, 0], 0.06, [0, 0, 0.6]);
     sim.impulse([0.06, 0.08, 0], 0.06, [0, 0, -0.6]);
-    for (let q = 0; q <= 480; q += 30) {
-      if (q) await advance(device, sim, 30);
+    const startTick = sim.completedTicks;
+    for (let sample = 0; sample <= 16; sample++) {
+      const q = Math.round(sample / 4 / sim.quantumSeconds);
+      if (q) await advance(device, sim, startTick + q - sim.completedTicks);
       const state = await sim.snapshot(),
         f = new Float32Array(state.particles),
         dx = sim.layout.dxMetres,
@@ -343,7 +340,7 @@ async function vortex(device: GPUDevice, count: number) {
       if (field) for (let c = 3; c < field.length; c += 4) if (field[c] > 0) magnitudes.push(field[c]);
       magnitudes.sort((a, b) => a - b);
       samples.push({
-        seconds: q * QUANTUM_SECONDS,
+        seconds: q * sim.quantumSeconds,
         swirlM2PerSecond: swirl / sim.count,
         vorticityP99: magnitudes[Math.floor(magnitudes.length * 0.99)] ?? 0,
         vorticityMean: magnitudes.reduce((sum, value) => sum + value, 0) / Math.max(1, magnitudes.length),
@@ -376,8 +373,9 @@ async function holes(device: GPUDevice, count: number) {
     [nx, ny] = sim.layout.dims,
     samples = [];
   try {
-    for (let q = 0; q <= 360; q += 12) {
-      if (q) await advance(device, sim, 12);
+    for (let sample = 0; sample <= 30; sample++) {
+      const q = Math.round(sample / 10 / sim.quantumSeconds);
+      if (q) await advance(device, sim, q - sim.completedTicks);
       const f = new Float32Array((await sim.snapshot()).particles),
         phi = await sim.readCellPhi(),
         counts = new Uint16Array(phi.length);
@@ -396,7 +394,7 @@ async function holes(device: GPUDevice, count: number) {
           if (counts[c] === 0) empty++;
         }
       samples.push({
-        seconds: q * QUANTUM_SECONDS,
+        seconds: q * sim.quantumSeconds,
         deep,
         sparseShare: sparse / deep,
         emptyShare: empty / deep,
@@ -435,7 +433,7 @@ async function dam(device: GPUDevice, count: number) {
     samples = [];
   try {
     // Preserve the research banc's 99.9th percentile front; report the raw furthest particle too, without a fitted offset.
-    for (let q = 0; q <= Math.ceil(maxT / Math.sqrt((2 * gravity) / a) / QUANTUM_SECONDS); q++) {
+    for (let q = 0; q <= Math.ceil(maxT / Math.sqrt((2 * gravity) / a) / sim.quantumSeconds); q++) {
       if (q) await advance(device, sim, 1);
       const state = await sim.snapshot(),
         data = new Float32Array(state.particles),
@@ -446,7 +444,7 @@ async function dam(device: GPUDevice, count: number) {
             data[(i * PARTICLE_STRIDE_BYTES) / 4] * sim.layout.dxMetres -
             bounds.min[0],
         );
-      const seconds = q * QUANTUM_SECONDS,
+      const seconds = q * sim.quantumSeconds,
         T = seconds * Math.sqrt((2 * gravity) / a),
         referenceZ = interpolate(MARTIN_MOYCE, T);
       const frontM = percentile(xs, 0.999),
@@ -529,14 +527,15 @@ async function measure(device: GPUDevice, count: number, restSeconds: number) {
       dims: sim.layout.dims,
     };
   try {
-    await advance(device, sim, 30);
+    const timedTicks = Math.max(1, Math.round(1 / sim.quantumSeconds));
+    await advance(device, sim, Math.round(0.25 / sim.quantumSeconds));
     const start = performance.now();
-    await advance(device, sim, 120);
-    out.msPerQuantum = (performance.now() - start) / 120;
+    await advance(device, sim, timedTicks);
+    out.msPerQuantum = (performance.now() - start) / timedTicks;
     // rest: level after settling at 2 s, drift to the end, residual speed
-    await advance(device, sim, Math.round(2 / QUANTUM_SECONDS) - 150);
+    await advance(device, sim, Math.round(2 / sim.quantumSeconds) - sim.completedTicks);
     const settled = stats(sim, (await sim.snapshot()).particles);
-    await advance(device, sim, Math.round((restSeconds - 2) / QUANTUM_SECONDS));
+    await advance(device, sim, Math.round((restSeconds - 2) / sim.quantumSeconds));
     const rest = stats(sim, (await sim.snapshot()).particles);
     out.rest = {
       levelM: rest.level,
@@ -549,7 +548,7 @@ async function measure(device: GPUDevice, count: number, restSeconds: number) {
     sim.impulse([0, 0.12, 0], 0.08, [1, 0, 0]);
     await advance(device, sim, 1);
     const kicked = stats(sim, (await sim.snapshot()).particles);
-    await advance(device, sim, 240);
+    await advance(device, sim, Math.round(2 / sim.quantumSeconds));
     const after = stats(sim, (await sim.snapshot()).particles);
     out.impulse = {
       maxSpeedAfterKickMs: kicked.maxSpeed,
@@ -558,7 +557,7 @@ async function measure(device: GPUDevice, count: number, restSeconds: number) {
     };
     // weightlessness: momentum stays bounded by wall contacts only (no gravity input)
     sim.setGravity([0, 0, 0]);
-    await advance(device, sim, 120);
+    await advance(device, sim, timedTicks);
     const weightless = stats(sim, (await sim.snapshot()).particles);
     out.weightless = { meanMomentumMs: weightless.meanMomentum, nonFinite: weightless.nonFinite };
   } finally {
@@ -643,14 +642,14 @@ async function buoyancy(device: GPUDevice, density: number, count: number, r = 0
       colourLinear: [0.6, 0.4, 0.2],
     });
     if (!added.ok) throw new Error(added.detail);
-    await advance(device, sim, Math.round(6 / QUANTUM_SECONDS));
+    await advance(device, sim, Math.round(6 / sim.quantumSeconds));
     const [body] = await sim.readBodies();
     const snapshot = await sim.snapshot(),
       water = stats(sim, snapshot.particles);
     const phiSurface = remotePhiSurface(await sim.readCellPhi(), sim.layout, r),
       sampleTick = sim.completedTicks;
     const settle = []; // speed check: is it still moving?
-    await advance(device, sim, 60);
+    await advance(device, sim, Math.round(0.5 / sim.quantumSeconds));
     const [later] = await sim.readBodies();
     settle.push(Math.hypot(...later.velocityMPerSecond));
     // continuum surface: the top particle sits about a quarter cell below it with 2×2×2 stratified samples
@@ -667,7 +666,7 @@ async function buoyancy(device: GPUDevice, density: number, count: number, r = 0
       neutral,
       radiusM: r,
       tick: sampleTick,
-      simSeconds: sampleTick * QUANTUM_SECONDS,
+      simSeconds: sampleTick * sim.quantumSeconds,
       startYM: startY,
       driftFromStartM: body.centerMetres[1] - startY,
       neutralDriftM: neutral ? Math.abs(body.centerMetres[1] - startY) : null,
@@ -701,7 +700,7 @@ async function forceProbe(device: GPUDevice, count: number, radius: number) {
     if (!created.ok) throw new Error(created.detail);
     const sim = created.value;
     try {
-      await advance(device, sim, 240);
+      await advance(device, sim, Math.round(2 / sim.quantumSeconds));
       const initialSurface = remotePhiSurface(await sim.readCellPhi(), sim.layout, radius).meanM;
       const center = [0, initialSurface + radius - 2 * radius * immersion, 0] as const;
       const added = sim.addBody({
@@ -713,7 +712,7 @@ async function forceProbe(device: GPUDevice, count: number, radius: number) {
       if (!added.ok) throw new Error(added.detail);
       const held = await sim.updateBody(added.value, { grabMetres: center });
       if (!held.ok) throw new Error(held.detail);
-      await advance(device, sim, 240);
+      await advance(device, sim, Math.round(2 / sim.quantumSeconds));
       const force = [0, 0, 0];
       for (let sample = 0; sample < 10; sample++) {
         await advance(device, sim, 3);
@@ -845,8 +844,8 @@ async function densityField(device: GPUDevice, count: number) {
       await advance(
         device,
         sim,
-        Math.round(seconds / QUANTUM_SECONDS) -
-          (rows.length ? Math.round(rows[rows.length - 1].seconds / QUANTUM_SECONDS) : 0),
+        Math.round(seconds / sim.quantumSeconds) -
+          (rows.length ? Math.round(rows[rows.length - 1].seconds / sim.quantumSeconds) : 0),
       );
       const rhs = await sim.readDensityRhs(),
         byY: Record<number, { expand: number; contract: number; sum: number }> = {};
@@ -950,14 +949,16 @@ async function slosh(device: GPUDevice, count: number) {
   }[] = [];
   const pcg: Awaited<ReturnType<ApicSim3d['readPcgStatus']>>[] = [];
   try {
-    await advance(device, sim, 240); // settle before the prescribed 0.5 s tilt; simulated time only
+    await advance(device, sim, Math.round(2 / sim.quantumSeconds)); // settle before the prescribed 0.5 s tilt; simulated time only
     sim.setGravity([1, -9.81, 0]);
-    await advance(device, sim, 60);
+    await advance(device, sim, Math.round(0.5 / sim.quantumSeconds));
     sim.setGravity([0, -9.81, 0]);
-    for (let quantum = 1; quantum <= 720; quantum++) {
+    for (let quantum = 1; quantum <= Math.round(6 / sim.quantumSeconds); quantum++) {
       await advance(device, sim, 1);
       const heights = quarterHeights(sim, await sim.readCellPhi()),
-        residual = await sim.readDivergenceResidual(quantum === 1 || quantum === 360);
+        residual = await sim.readDivergenceResidual(
+          quantum === 1 || quantum === Math.round(3 / sim.quantumSeconds),
+        );
       if (sim.tier.pressureSolver === 'mgpcg') pcg.push(await sim.readPcgStatus());
       // A few float32 ULPs of the compared magnitude: absolute 1e-6 is below one ULP once the pre-projection divergence exceeds 8 cells/s.
       if (
@@ -968,7 +969,7 @@ async function slosh(device: GPUDevice, count: number) {
           `GPU divergence differs from the independent CPU oracle: ${JSON.stringify(residual)} at quantum ${quantum}`,
         );
       samples.push({
-        seconds: quantum * QUANTUM_SECONDS,
+        seconds: quantum * sim.quantumSeconds,
         ...heights,
         differenceM: heights.left - heights.right,
         residual,
@@ -1159,11 +1160,11 @@ async function hotspots(device: GPUDevice, count: number) {
   const sim = created.value,
     { dims } = sim.layout;
   try {
-    await advance(device, sim, 240);
+    await advance(device, sim, Math.round(2 / sim.quantumSeconds));
     sim.setGravity([1, -9.81, 0]);
-    await advance(device, sim, 60);
+    await advance(device, sim, Math.round(0.5 / sim.quantumSeconds));
     sim.setGravity([0, -9.81, 0]);
-    await advance(device, sim, 90);
+    await advance(device, sim, Math.round(0.75 / sim.quantumSeconds));
     const { divergence, before, types } = await sim.readCellDivergence();
     const at = (x: number, y: number, z: number) =>
       x < 0 || y < 0 || z < 0 || x >= dims[0] || y >= dims[1] || z >= dims[2]
@@ -1479,9 +1480,9 @@ async function shapes(device: GPUDevice, count: number) {
           orientation: readonly number[];
           angularRadPerSecond: number;
         }[] = [];
-        await advance(device, sim, Math.round((seconds - 1) / QUANTUM_SECONDS));
+        await advance(device, sim, Math.round((seconds - 1) / sim.quantumSeconds));
         for (let step = 0; step < 10; step++) {
-          await advance(device, sim, 12);
+          await advance(device, sim, Math.round(0.1 / sim.quantumSeconds));
           const [body] = await sim.readBodies(),
             [pose] = await sim.readPoses();
           late.push({
@@ -1665,7 +1666,7 @@ async function planet(device: GPUDevice, count: number) {
   const seededVolumeM3 = (sim.count * sim.layout.dxMetres ** 3) / 8;
   try {
     for (let seconds = 0; seconds <= 10; seconds++) {
-      if (seconds) await advance(device, sim, Math.round(1 / QUANTUM_SECONDS));
+      if (seconds) await advance(device, sim, Math.round(1 / sim.quantumSeconds));
       const state = await sim.snapshot(),
         phi = await sim.readCellPhi(),
         bodies = await sim.readBodies();
@@ -1826,12 +1827,12 @@ async function bucket(device: GPUDevice, count: number) {
       samples = [];
     try {
       if (params.has('from')) {
-        await advance(device, sim, 2400);
+        await advance(device, sim, Math.round(20 / sim.quantumSeconds));
         const changed = sim.setRotation(omega);
         if (!changed.ok) throw new Error(changed.detail);
       }
       for (let time = 2; time <= seconds; time += 2) {
-        await advance(device, sim, 240);
+        await advance(device, sim, Math.round(2 / sim.quantumSeconds));
         const state = await sim.snapshot(),
           phi = await sim.readCellPhi();
         samples.push({
@@ -1892,20 +1893,22 @@ async function faraday(device: GPUDevice, count: number) {
       envelopes = [],
       b = scene.tank.bounds;
     try {
-      await advance(device, sim, 240);
+      await advance(device, sim, Math.round(2 / sim.quantumSeconds));
       // Identical small, local vertical perturbation in both trials. Not renewed during forcing.
       sim.impulse([-0.11, 0.045, 0.03], 0.05, [0, Number(params.get('seed') ?? 0.003), 0]);
       sim.setShake({ axis: 'y', amplitudeMetres, frequencyHz });
-      for (let q = 0; q < seconds * 120; q += 2) {
-        await advance(device, sim, 2);
+      const startTick = sim.completedTicks;
+      for (let frame = 1; frame <= seconds * 60; frame++) {
+        const tick = Math.round(frame / 60 / sim.quantumSeconds);
+        await advance(device, sim, startTick + tick - sim.completedTicks);
         const phi = await sim.readCellPhi(),
           columns = motionSurface(phi, sim.layout);
         const row = surfaceModes(columns, b.max[0] - b.min[0], b.max[2] - b.min[2], b.min[0], b.min[2]);
         modes.push(row); // signed heights at 60 Hz; spectrum discards the first two seconds below
-        if (q % 120 === 0) {
+        if ((frame - 1) % 60 === 0) {
           const mean = columns.reduce((s, p) => s + p.height, 0) / columns.length;
           envelopes.push({
-            seconds: (q + 2) / 120,
+            seconds: tick * sim.quantumSeconds,
             spatialRmsM: Math.sqrt(columns.reduce((s, p) => s + (p.height - mean) ** 2, 0) / columns.length),
             phiVolumeM3: phiVolume(phi, sim.layout),
           });

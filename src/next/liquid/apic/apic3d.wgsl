@@ -177,9 +177,13 @@ fn faceIndex(n: vec3i) -> u32 { let d = fdims(); return u32(n.x) + d.x * (u32(n.
 fn insideFace(n: vec3i) -> bool { return all(n >= vec3i(0)) && all(vec3u(n) < fdims()); }
 // Under downward gravity in a rectangular tank, cells above P.hi.y stay atmospheric air (p = 0) instead of a closed
 // Neumann ceiling: splashes reaching the rim fall back instead of sticking under negative suction pressure. Inverted
-// gravity, zero-g, point fields and the spherical bowl keep their solid ceiling.
+// gravity, zero-g, point fields and the spherical bowl keep their solid ceiling. So does gravity leaning past 20 degrees
+// (the dial of the Forces menu): the water then rests against the lid, and with no pressure there to hold it off, a
+// quarter of it packed into the cells under the lid, up to 2 607 particles in one where eight belong.
+const OPEN_CEILING_LEAN = 0.36; // tan 20 degrees
 fn openCeiling() -> bool {
-  return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && P.gravity.y < -0.5);
+  let upright = P.gravity.y < -0.5 && length(P.gravity.xz) < -OPEN_CEILING_LEAN * P.gravity.y;
+  return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && upright);
 }
 fn cellSolid(c: vec3i) -> bool {
   if (!insideCells(c)) { return true; }
@@ -1200,7 +1204,8 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   // Particles pressed together on an edge of a fixed box end up at the same point with the same velocity, and the grid
   // then moves them as one for ever (190 of them, 9 mL of water, in one point of the tiered fountain). Past twice the
   // rest density each takes its own small step, always the same way, until the correction above can tell them apart.
-  if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {
+  // The round bowl gathers them against its glass too (24 December).
+  if (USE_FIXED_OBSTACLES) {
     let c = vec3i(floor(p.pos.xyz));
     if (insideCells(c)) {
       let crowd = f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z - 2.0;

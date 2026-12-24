@@ -153,6 +153,11 @@ describe('O3: a large heavy object raises the water by its volume', () => {
     expect(wgsl).toContain('if (!insideCells(nb) || cellType[cellIndex(nb)] == 3u) { continue; }');
     expect(shift).toContain('let distance = bodyDistance(i, shifted);');
     expect(shift).toContain('if (count > P.sim.z)');
-    expect(sim.indexOf("run('applyShift', 'applyShift'")).toBeGreaterThan(sim.indexOf("run('g2p', 'g2p'"));
+    const g2p = sim.indexOf("run('g2p', 'g2p'");
+    expect(sim.indexOf("if (runShift && !this.cavity) run('applyShift'")).toBeGreaterThan(g2p);
+    // The round bowl shifts before the particles move, where the shift was read.
+    const bowl = sim.indexOf("if (runShift && this.cavity) run('applyShift'");
+    expect(bowl).toBeGreaterThan(-1);
+    expect(bowl).toBeLessThan(g2p);
   });
 });

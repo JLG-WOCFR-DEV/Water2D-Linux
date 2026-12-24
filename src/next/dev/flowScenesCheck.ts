@@ -6,7 +6,7 @@ import {
   tidesScene,
   softenedTidalReference,
 } from '../content/scenes/flowScenes';
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { MARTIN_MOYCE, interpolate, percentile } from '../liquid/spike/scenes';
 import { advance, take } from './timeCheck';
@@ -20,13 +20,13 @@ export async function damBreakCheck(device: GPUDevice, tier: ApicTier) {
     tolerance = 0.15,
     initialCount = sim.count;
   try {
-    for (let tick = 0; tick <= 24; tick++) {
+    for (let tick = 0; tick <= Math.ceil(0.2 / sim.quantumSeconds); tick++) {
       if (tick) await advance(device, sim, 1);
       const p = new Float32Array((await sim.snapshot()).particles),
         xs = [];
       for (let i = 0; i < sim.count; i++)
         xs.push(sim.layout.originMetres[0] + p[i * 20] * sim.layout.dxMetres - scene.tank.bounds.min[0]);
-      const seconds = tick * QUANTUM_SECONDS,
+      const seconds = tick * sim.quantumSeconds,
         T = seconds * Math.sqrt((2 * g) / a),
         Z = percentile(xs, 0.999) / a;
       const referenceZ = interpolate(MARTIN_MOYCE, T);
@@ -52,7 +52,7 @@ export async function damBreakCheck(device: GPUDevice, tier: ApicTier) {
       tolerance,
       maxRelativeError,
       protocol:
-        'Martin & Moyce 1952 table 2, n²=2, a=2¼in mean; front x percentile .999, no time fit, .41<=T<=2.5',
+        'Martin & Moyce 1952, n²=2, local interpolated reference; front x percentile .999, no time fit, .41<=T<=2.5',
       samples,
     };
   } finally {
@@ -70,8 +70,9 @@ export async function densityCurrentCheck(device: GPUDevice, tier: ApicTier) {
   let initialSalt = 0,
     nonFinite = 0;
   try {
-    for (let tick = 0; tick <= 360; tick += 6) {
-      if (tick) await advance(device, sim, 6);
+    for (let sample = 0; sample <= 60; sample++) {
+      const tick = Math.round(sample / 20 / sim.quantumSeconds);
+      if (tick) await advance(device, sim, tick - sim.completedTicks);
       const state = await sim.snapshot(),
         p = new Float32Array(state.particles),
         xs = [];
@@ -87,7 +88,7 @@ export async function densityCurrentCheck(device: GPUDevice, tier: ApicTier) {
       if (!tick) initialSalt = salt;
       samples.push({
         tick,
-        seconds: tick * QUANTUM_SECONDS,
+        seconds: tick * sim.quantumSeconds,
         frontMetres: percentile(xs, 0.999),
         salt,
         saltRelativeDrift: salt / initialSalt - 1,
@@ -95,7 +96,7 @@ export async function densityCurrentCheck(device: GPUDevice, tier: ApicTier) {
     }
     // Fixed [1,3] s window, beyond initial collapse, before arrival/reflection at x=.4m.
     const window = samples.filter((s) => s.seconds >= 1),
-      meanT = 2;
+      meanT = window.reduce((sum, s) => sum + s.seconds, 0) / window.length;
     const meanX = window.reduce((s, p) => s + p.frontMetres, 0) / window.length;
     const speed =
       window.reduce((s, p) => s + (p.seconds - meanT) * (p.frontMetres - meanX), 0) /
@@ -139,8 +140,9 @@ export async function teaLeavesCheck(device: GPUDevice, tier: ApicTier) {
     let initialDye = 0,
       nonFinite = 0;
     try {
-      for (let tick = 0; tick <= 2400; tick += 120) {
-        if (tick) await advance(device, sim, 120);
+      for (let second = 0; second <= 20; second++) {
+        const tick = Math.round(second / sim.quantumSeconds);
+        if (tick) await advance(device, sim, tick - sim.completedTicks);
         const state = await sim.snapshot(),
           p = new Float32Array(state.particles),
           dx = sim.layout.dxMetres;
@@ -160,12 +162,12 @@ export async function teaLeavesCheck(device: GPUDevice, tier: ApicTier) {
         if (!tick) initialDye = dye;
         samples.push({
           tick,
-          seconds: tick * QUANTUM_SECONDS,
+          seconds: tick * sim.quantumSeconds,
           meanRadiusMetres: radial / dye,
           centralDyeFraction: central / dye,
           dyeRelativeDrift: dye / initialDye - 1,
         });
-        if (tick === 1200 && stop) take(sim.setRotation(0));
+        if (second === 10 && stop) take(sim.setRotation(0));
       }
       const before = samples[10],
         after = samples[20];
@@ -247,13 +249,14 @@ export async function tidesCheck(device: GPUDevice, tier: ApicTier) {
     radius = Math.cbrt((3 * initialCount * sim.layout.dxMetres ** 3) / 8 / (4 * Math.PI));
     let nonFinite = 0;
     try {
-      await advance(device, sim, 960);
-      for (let tick = 960; tick <= 1200; tick += 6) {
-        if (tick > 960) await advance(device, sim, 6);
+      // Sample at 20 Hz between 8 s and 10 s for every quality tier.
+      for (let sample = 160; sample <= 200; sample++) {
+        const tick = Math.round(sample / 20 / sim.quantumSeconds);
+        await advance(device, sim, tick - sim.completedTicks);
         const state = await sim.snapshot();
         for (const b of [state.particles, state.pressure, state.bodies])
           for (const v of new Float32Array(b)) if (!Number.isFinite(v)) nonFinite++;
-        samples.push({ tick, seconds: tick * QUANTUM_SECONDS, ...tidalMoments(sim, state.particles) });
+        samples.push({ tick, seconds: tick * sim.quantumSeconds, ...tidalMoments(sim, state.particles) });
       }
       const mean = (key: 'ellipticity' | 'nearAxisMetres' | 'farAxisMetres' | 'transverseAxisMetres') =>
         samples.reduce((s, p) => s + p[key], 0) / samples.length;

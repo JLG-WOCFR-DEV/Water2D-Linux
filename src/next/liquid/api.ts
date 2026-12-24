@@ -174,6 +174,8 @@ export interface LiquidStatus {
 }
 
 export interface TimeControl {
+  /** Duration of one forward/backward step. Older handles use SIM_QUANTUM_SECONDS. */
+  readonly quantumSeconds?: number;
   readonly paused: boolean;
   readonly rate: PlaybackRate;
   /** Simulated seconds that `rewind` can currently restore; 0 without the `rewind` capability. */

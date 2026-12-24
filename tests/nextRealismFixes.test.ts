@@ -13,9 +13,9 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
   it('opens the solver ceiling to atmospheric air under downward gravity while keeping solid lids for inverted/zero-g/cavity', () => {
     const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
     const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
-    expect(solver).toContain(
-      'return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && P.gravity.y < -0.5);',
-    );
+    // Leaning gravity rests the water against the lid: past 20 degrees it is solid again.
+    expect(solver).toContain('length(P.gravity.xz) < -OPEN_CEILING_LEAN * P.gravity.y');
+    expect(solver).toContain('return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && upright);');
     expect(solver).toContain(
       'if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
     );
@@ -127,7 +127,7 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     }
   });
 
-  it('reads the glass as solid and separates particles pressed into one point, leaving the round bowl alone', () => {
+  it('reads the glass as solid and separates particles pressed into one point, the round bowl keeping its own level set', () => {
     const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
     const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
     const between = (from: string, to: string) =>
@@ -146,7 +146,8 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
       'if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }',
     );
     const shift = between('fn applyShift', 'fn diagnoseDivergence');
-    expect(shift).toContain('if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {');
+    // In the round bowl too: its water gathered in one point after a hard slosh (24 December).
+    expect(shift).toContain('if (USE_FIXED_OBSTACLES) {');
     expect(shift.indexOf('crowdDirection(id.x)')).toBeLessThan(shift.indexOf('fixedContact('));
   });
 

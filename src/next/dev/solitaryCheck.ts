@@ -1,9 +1,9 @@
 import { solitaryWaveScene } from '../content/scenes/forcesScenes';
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { Vec3 } from '../contracts/common';
-import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
+import { advance, fingerprints, fullParticleHash, take, ticksFor } from './timeCheck';
 import { midFlumeHeight } from './forcesCheck';
 import { productBaseScene } from '../liquid/productTank';
 
@@ -70,7 +70,7 @@ export async function solitaryWaveCheck(device: GPUDevice, tier: ApicTier) {
     const sim = take(await ApicSim3d.create(device, scene, tier)),
       samples = [];
     try {
-      await advance(device, sim, 240);
+      await advance(device, sim, ticksFor(sim, 2));
       const initialCount = sim.count,
         dx = sim.layout.dxMetres;
       const xs = Array.from({ length: Math.floor((length - 0.16) / dx) }, (_, i) => 0.08 + i * dx);
@@ -81,11 +81,11 @@ export async function solitaryWaveCheck(device: GPUDevice, tier: ApicTier) {
       let crossedPlate = 0,
         minimumGapMetres = Infinity,
         nonFinite = 0;
-      for (let tick = 2; tick <= Math.ceil((endSeconds * 120) / 2) * 2; tick += 2) {
-        await advance(device, sim, 2);
+      for (let frame = 1; frame <= Math.ceil(endSeconds * 60); frame++) {
+        await advance(device, sim, ticksFor(sim, 1 / 60));
         const phi = await sim.readCellPhi(),
           profile = xs.map((xMetres) => ({ xMetres, heightMetres: midFlumeHeight(phi, sim, xMetres) }));
-        const seconds = tick * QUANTUM_SECONDS,
+        const seconds = frame / 60,
           crest = profileCrest(profile);
         samples.push({ seconds, ...crest, elevationMetres: crest.heightMetres - restHeightMetres, profile });
         // Every sampled tick, not just the last state: mass/contact invariant throughout the advance and hold.
@@ -161,29 +161,29 @@ export async function pulseRewindCheck(device: GPUDevice, tier: ApicTier) {
     checkpoints = [];
   try {
     take(sim.enableRewind());
-    await advance(device, sim, 137);
+    await advance(device, sim, ticksFor(sim, 137 / 120));
     take(sim.pulseWaveMaker({ strokeMetres: 0.033, durationSeconds: 0.333 }));
-    for (const tick of [170, 220]) {
+    for (const tick of [170, 220].map((n) => ticksFor(sim, n / 120))) {
       await advance(device, sim, tick - sim.completedTicks);
       checkpoints.push({ tick, phase: sim.waveMaker(), hash: await hash(device, sim) });
     }
-    await advance(device, sim, 30);
+    await advance(device, sim, ticksFor(sim, 0.25));
     take(sim.setWaveMaker(null));
     const beforeRefusal = sim.rewindInfo().journalBytes;
     const busyRefused =
       !sim.pulseWaveMaker({ strokeMetres: 0.01, durationSeconds: 0.5 }).ok &&
       beforeRefusal === sim.rewindInfo().journalBytes;
-    for (const tick of [400, 790]) {
+    for (const tick of [400, 790].map((n) => ticksFor(sim, n / 120))) {
       await advance(device, sim, tick - sim.completedTicks);
       checkpoints.push({ tick, phase: sim.waveMaker(), hash: await hash(device, sim) });
     }
-    await advance(device, sim, 10);
+    await advance(device, sim, ticksFor(sim, 10 / 120));
     take(sim.pulseWaveMaker({ strokeMetres: 0.02, durationSeconds: 0.5 }));
-    await advance(device, sim, 5);
+    await advance(device, sim, ticksFor(sim, 5 / 120));
     take(sim.setWaveMaker(null));
-    await advance(device, sim, 19);
-    checkpoints.push({ tick: 824, phase: sim.waveMaker(), hash: await hash(device, sim) });
-    await advance(device, sim, 499);
+    await advance(device, sim, ticksFor(sim, 19 / 120));
+    checkpoints.push({ tick: sim.completedTicks, phase: sim.waveMaker(), hash: await hash(device, sim) });
+    await advance(device, sim, ticksFor(sim, 499 / 120));
     const head = sim.completedTicks,
       before = await hash(device, sim),
       rewind = sim.rewindInfo();
@@ -193,7 +193,7 @@ export async function pulseRewindCheck(device: GPUDevice, tier: ApicTier) {
     const after = await hash(device, sim);
     const restored = [];
     for (const point of checkpoints) {
-      take(sim.rewind((head - point.tick) * QUANTUM_SECONDS));
+      take(sim.rewind((head - point.tick) * sim.quantumSeconds));
       restored.push({
         tick: point.tick,
         phase: sim.waveMaker(),
@@ -204,10 +204,10 @@ export async function pulseRewindCheck(device: GPUDevice, tier: ApicTier) {
       await advance(device, sim, head - point.tick, 3);
     }
     const finalReplayExact = JSON.stringify(before) === JSON.stringify(await hash(device, sim));
-    take(sim.rewind((head - 220) * QUANTUM_SECONDS));
+    take(sim.rewind((head - checkpoints[1].tick) * sim.quantumSeconds));
     const branchTick = sim.completedTicks;
     take(sim.setWaveMaker(null));
-    await advance(device, sim, 360, 7);
+    await advance(device, sim, ticksFor(sim, 3), 7);
     const branched = sim.waveMaker()?.phase === 'parked';
     return {
       passed:

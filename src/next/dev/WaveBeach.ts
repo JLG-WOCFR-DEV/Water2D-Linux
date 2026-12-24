@@ -1,4 +1,4 @@
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import type { ApicSim3d } from '../liquid/apic/ApicSim3d';
 
 /** Benchmark-only Rayleigh sponge, zero upstream of its start; no position, mass or count edits.
  * Principle: Peric & Abdel-Maksoud, Analytical Prediction of Reflection Coefficients for Wave Absorbing Layers
@@ -30,7 +30,7 @@ export class WaveBeach {
       new Float32Array([
         (startMetres - sim.layout.originMetres[0]) / sim.layout.dxMetres,
         sim.layout.dxMetres / (endMetres - startMetres),
-        ratePerSecond * QUANTUM_SECONDS,
+        ratePerSecond * sim.quantumSeconds,
         view.count,
       ]),
     );

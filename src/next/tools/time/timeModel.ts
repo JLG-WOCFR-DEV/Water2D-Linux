@@ -35,23 +35,25 @@ export function timeShortcut(key: string, focusInField: boolean): TimeShortcut |
 }
 
 /** The range runs from -available to 0. Never request a partial or unavailable quantum. */
-export function rewindTarget(available: number, sliderValue: number): number {
+export function rewindTarget(available: number, sliderValue: number, quantum = SIM_QUANTUM_SECONDS): number {
   if (!Number.isFinite(available) || !Number.isFinite(sliderValue)) return 0;
   const maximumTicks = Math.floor(
-    Math.min(LIQUID_LIMITS.rewindMaxSeconds, Math.max(0, available)) / SIM_QUANTUM_SECONDS + 1e-9,
+    Math.min(LIQUID_LIMITS.rewindMaxSeconds, Math.max(0, available)) / quantum + 1e-9,
   );
-  const ticks = Math.min(maximumTicks, Math.max(0, Math.round(-sliderValue / SIM_QUANTUM_SECONDS)));
-  return ticks * SIM_QUANTUM_SECONDS;
+  const ticks = Math.min(maximumTicks, Math.max(0, Math.round(-sliderValue / quantum)));
+  return ticks * quantum;
 }
 
 export function timeControls(capabilities: readonly LiquidCapability[], time: TimeControl, ready = true) {
   const rewindVisible = capabilities.includes('rewind');
-  const available = rewindTarget(time.rewindAvailableSeconds, -LIQUID_LIMITS.rewindMaxSeconds);
+  const quantum = time.quantumSeconds ?? SIM_QUANTUM_SECONDS;
+  const available = rewindTarget(time.rewindAvailableSeconds, -LIQUID_LIMITS.rewindMaxSeconds, quantum);
   return {
+    quantum,
     rewindVisible,
     available,
     stepEnabled: ready && time.paused,
-    stepBackEnabled: ready && rewindVisible && available >= SIM_QUANTUM_SECONDS,
+    stepBackEnabled: ready && rewindVisible && available >= quantum,
     scrubEnabled: ready && rewindVisible && available > 0,
   };
 }
@@ -64,10 +66,11 @@ export function timeAnnouncement(previous: TimeSnapshot, next: TimeSnapshot, loc
   if (previous.paused !== next.paused) parts.push(timeCopy[next.paused ? 'paused' : 'playing'][locale]);
   if (previous.rate !== next.rate)
     parts.push(timeCopy.rateAnnouncement[locale].replace('{rate}', rateLabel(next.rate)));
-  if (next.simSeconds < previous.simSeconds - SIM_QUANTUM_SECONDS / 2) {
+  const quantum = next.quantumSeconds ?? SIM_QUANTUM_SECONDS;
+  if (next.simSeconds < previous.simSeconds - quantum / 2) {
     const seconds = previous.simSeconds - next.simSeconds;
     parts.push(
-      seconds < SIM_QUANTUM_SECONDS * 1.5
+      seconds < quantum * 1.5
         ? `${timeCopy.stepBack[locale]}.`
         : timeCopy.rewindAnnouncement[locale].replace('{time}', formatSimTime(seconds, locale)),
     );

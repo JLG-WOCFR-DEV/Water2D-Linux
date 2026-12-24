@@ -368,7 +368,8 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
   let roughness = mix(surface.roughness, min(surface.roughness, 0.12), select(film, 0.0, inWater));
   let alpha = max(roughness * roughness, 0.002);
   let outsideIor = select(1.0, WATER_IOR, inWater);
-  let f0 = mix(vec3f(pow((look.ior - outsideIor) / (look.ior + outsideIor), 2.0)), albedo, look.metallic);
+  let ratio = (look.ior - outsideIor) / (look.ior + outsideIor);
+  let f0 = mix(vec3f(ratio * ratio), albedo, look.metallic);
   let specular = envBrdf(f0, roughness, nv);
   // Light: under water the sun arrives refracted by a flat surface.
   let l = lightDirection();
@@ -431,14 +432,19 @@ fn throughBall(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BallRay
   let n = bodyNormal(index, 0u, q, surface.bump);
   let outsideIor = select(1.0, WATER_IOR, inWater);
   let alpha = max(surface.roughness * surface.roughness, 0.002);
-  let entry = liquidFresnel(dot(-direction, n), outsideIor, look.ior);
+  let entry = interfaceFresnel(dot(-direction, n), outsideIor, look.ior);
   var reflected = glossyRadiance(reflect(direction, n), alpha) * entry;
   if (F.sunLight.w > 0.5) {
     let toSun = lightDirection();
     reflected += F.sunLight.rgb * 0.9 * PI * entry * ggxLobe(n, -direction, toSun, alpha) * bodyShadowExcept(p, toSun, index);
   }
   let absorption = -log(clamp(surface.albedo, vec3f(0.02), vec3f(1.0))) / 0.03;
-  var d = normalize(refract(direction, n, outsideIor / look.ior));
+  // Water to ice at grazing incidence: refract returns zero. Only the reflection above survives.
+  let entering = refract(direction, n, outsideIor / look.ior);
+  if (dot(entering, entering) < 1e-8) {
+    return BallRay(p, reflect(direction, n), reflected, vec3f(0.0));
+  }
+  var d = normalize(entering);
   var at = p;
   var transmittance = vec3f(1.0 - entry);
   for (var bounce = 0; bounce < 2; bounce++) {
@@ -448,12 +454,13 @@ fn throughBall(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BallRay
     let inward = normalize(c - at);
     let leaving = refract(d, inward, look.ior / outsideIor);
     if (dot(leaving, leaving) > 1e-8) {
-      transmittance *= 1.0 - liquidFresnel(dot(d, -inward), look.ior, outsideIor);
+      transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, outsideIor);
       return BallRay(at + leaving * 1e-4 * r, normalize(leaving), reflected, transmittance);
     }
     d = reflect(d, inward);
   }
-  return BallRay(at + d * 1e-4 * r, d, reflected, transmittance);
+  // The bounce budget ended inside the sphere. No outgoing ray was found.
+  return BallRay(at, d, reflected, vec3f(0.0));
 }
 fn lightDirection() -> vec3f { return toTankDir(normalize(F.sun.xyz)); } // tank frame
 // Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
@@ -665,8 +672,8 @@ fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor
   var outgoing = refract(glassDirection, flat, F.glass.x / outgoingIor);
   var reflectance = 1.0;
   if (dot(outgoing, outgoing) > 1e-8) {
-    let entry = dielectricFresnel(dot(-direction, normal), incidentIor, F.glass.x);
-    let exit = dielectricFresnel(dot(-glassDirection, flat), F.glass.x, outgoingIor);
+    let entry = interfaceFresnel(dot(-direction, normal), incidentIor, F.glass.x);
+    let exit = interfaceFresnel(dot(-glassDirection, flat), F.glass.x, outgoingIor);
     reflectance = entry + (1.0 - entry) * exit;
   } else { outgoing = reflection; }
   return PaneRay(point + glassDirection * distance + outgoing * 1e-4, outgoing, reflection, reflectance);
@@ -682,8 +689,8 @@ fn throughShell(point: vec3f, direction: vec3f, normal: vec3f, incidentIor: f32,
   var outgoing = refract(glassDirection, normal, F.glass.x / outgoingIor);
   var reflectance = 1.0;
   if (dot(outgoing, outgoing) > 1e-8) {
-    let entry = dielectricFresnel(dot(-direction, normal), incidentIor, F.glass.x);
-    let exit = dielectricFresnel(dot(-glassDirection, normal), F.glass.x, outgoingIor);
+    let entry = interfaceFresnel(dot(-direction, normal), incidentIor, F.glass.x);
+    let exit = interfaceFresnel(dot(-glassDirection, normal), F.glass.x, outgoingIor);
     reflectance = entry + (1.0 - entry) * exit;
   } else { outgoing = reflection; }
   return PaneRay(point + glassDirection * distance + outgoing * 1e-4, outgoing, reflection, reflectance);
@@ -884,10 +891,14 @@ fn vizVolume(origin: vec3f, direction: vec3f, travelled: f32) -> vec4f {
 // Where the camera's ray leaves the tank for the table and the room, if it does. The tracers and the entry note it, and
 // the composite looks outside once (seenBeyond): WGSL has no calls, so each exit held a copy of `outside`, the most part
 // of the shader and of the twenty seconds it took to compile.
-var<private> leavingOrigin: vec3f;
-var<private> leavingDirection: vec3f;
-var<private> leavingWeight: vec3f; // 0: the ray stays in the tank
-fn leave(origin: vec3f, direction: vec3f, weight: vec3f) { leavingOrigin = origin; leavingDirection = direction; leavingWeight = weight; }
+// Two exits at most: the camera's ray and the one reflection it may leave behind it (mirrored, below).
+var<private> leavingOrigin: array<vec3f, 2>;
+var<private> leavingDirection: array<vec3f, 2>;
+var<private> leavingWeight: array<vec3f, 2>; // 0: the ray stays in the tank
+var<private> branch: u32; // 0 the camera's ray, 1 its reflection
+fn leave(origin: vec3f, direction: vec3f, weight: vec3f) {
+  leavingOrigin[branch] = origin; leavingDirection[branch] = direction; leavingWeight[branch] = weight;
+}
 // Out through the glass' cut edge (shadeEdge): what the edge reflects comes back at once.
 fn leaveByEdge(origin: vec3f, direction: vec3f, weight: vec3f, normal: vec3f) -> vec3f {
   let through = 1.0 - max(dielectricFresnel(dot(-direction, normal), 1.0, F.glass.x), 0.08);
@@ -895,19 +906,51 @@ fn leaveByEdge(origin: vec3f, direction: vec3f, weight: vec3f, normal: vec3f) ->
   return weight * shadeEdge(vec3f(0.0), normal, direction);
 }
 fn seenBeyond() -> vec3f {
-  if (all(leavingWeight <= vec3f(0.0))) { return vec3f(0.0); }
-  return leavingWeight * outside(leavingOrigin, leavingDirection);
+  var seen = vec3f(0.0);
+  for (var i = 0u; i < 2u; i++) {
+    if (any(leavingWeight[i] > vec3f(0.0))) { seen += leavingWeight[i] * outside(leavingOrigin[i], leavingDirection[i]); }
+  }
+  return seen;
+}
+
+// From the water, a pane or the surface reflects more and more towards the critical angle, then everything. Total
+// reflection stays in the tank; the partial one just before it must see the tank too, or a line crosses the glass where
+// one becomes the other. The camera's ray may set one such reflection aside, traced after it by the same code (a loop,
+// not a second call, which would double the tracer). A faint one is not worth a ray: the room stands in for the tank.
+struct TankRay { origin: vec3f, direction: vec3f, weight: vec3f, inWater: bool }
+var<private> mirrored: TankRay;
+// What a partial reflection brings: the room, as an estimate, and near the critical angle a ray set aside instead.
+fn partialReflection(origin: vec3f, direction: vec3f, throughput: vec3f, reflectance: f32, inWater: bool) -> vec3f {
+  var weight = throughput * reflectance;
+  if (inWater && branch == 0u && all(mirrored.weight <= vec3f(0.0))) {
+    let traced = smoothstep(0.06, 0.2, reflectance);
+    mirrored = TankRay(origin, direction, weight * traced, true);
+    weight *= 1.0 - traced;
+  }
+  return weight * environmentRadiance(direction);
 }
 
 // A ray inside the tank interior: alternate water/air spans through the field, then floor, body, pane or open top.
-fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
-  var origin = start;
-  var direction = startDirection;
-  var inWater = startInWater;
+fn traceInterior(start: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   var colour = vec3f(0.0);
-  var throughput = vec3f(1.0);
+  mirrored = TankRay(start, direction, vec3f(1.0), inWater);
+  for (branch = 0u; branch < 2u; branch++) {
+    let ray = mirrored;
+    mirrored.weight = vec3f(0.0);
+    if (all(ray.weight <= vec3f(0.0))) { break; }
+    colour += tankRay(ray);
+  }
+  branch = 0u;
+  return colour;
+}
+fn tankRay(ray: TankRay) -> vec3f {
+  var origin = ray.origin;
+  var direction = ray.direction;
+  var inWater = ray.inWater;
+  var colour = vec3f(0.0);
+  var throughput = ray.weight;
   let nudge = 0.6 * F.volumeMin.w;
-  if (startInWater) { meetWater(start); }
+  if (inWater) { meetWater(origin); }
   for (var event = 0; event < 8; event++) {
     var box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     if (bowl()) { box = sphereHit(origin, direction, bowlCentre(), bowlRadius()); }
@@ -944,8 +987,9 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       let n2 = select(WATER_IOR, 1.0, inWater);
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
-      let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
+      let fresnel = interfaceFresnel(dot(-direction, facing), n1, n2);
       if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
+      else { let mirror = reflect(direction, facing); colour += partialReflection(p + mirror * nudge, mirror, throughput, fresnel, true); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
       inWater = !inWater;
@@ -974,6 +1018,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
         let ball = throughBall(u32(body.y), p, direction, inWater);
         colour += throughput * ball.reflected; throughput *= ball.transmittance;
+        if (all(throughput == vec3f(0.0))) { return colour; }
         origin = ball.origin; direction = ball.direction;
         continue;
       }
@@ -985,14 +1030,15 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
         let inward = normalize(bowlCentre() - p);
         let refracted = refract(direction, inward, WATER_IOR);
         if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, inward); origin = p + direction * nudge; continue; }
-        let f = dielectricFresnel(max(dot(-direction, inward), 0.0), WATER_IOR, 1.0);
-        colour += throughput * f * environmentRadiance(reflect(direction, inward));
+        let f = interfaceFresnel(dot(-direction, inward), WATER_IOR, 1.0);
+        let mirror = reflect(direction, inward);
+        colour += partialReflection(p + mirror * nudge, mirror, throughput, f, true);
         leave(p + refracted * 1e-4, normalize(refracted), throughput * (1.0 - f)); return colour;
       }
       // The curved glass: out through the shell, or back into the bowl on total reflection (water seen from below).
       let shell = throughShell(p, direction, normalize(bowlCentre() - p), n1Of(inWater), 1.0);
       if (shell.reflectance >= 1.0) { direction = shell.reflection; origin = p + direction * nudge; continue; }
-      colour += throughput * shell.reflectance * environmentRadiance(shell.reflection);
+      colour += partialReflection(p + shell.reflection * nudge, shell.reflection, throughput, shell.reflectance, inWater);
       leave(shell.origin, shell.direction, throughput * (1.0 - shell.reflectance)); return colour;
     }
     if (p.y <= F.tankMin.y + 1e-4) {
@@ -1007,25 +1053,40 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       if (dot(inward, direction) > 0.0) { inward = -inward; }
       let refracted = refract(direction, inward, WATER_IOR);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, inward); origin = p + direction * nudge; continue; }
-      let f = dielectricFresnel(max(dot(-direction, inward), 0.0), WATER_IOR, 1.0);
-      colour += throughput * f * environmentRadiance(reflect(direction, inward));
+      let f = interfaceFresnel(dot(-direction, inward), WATER_IOR, 1.0);
+      let mirror = reflect(direction, inward);
+      colour += partialReflection(p + mirror * nudge, mirror, throughput, f, true);
       leave(p + refracted * 1e-4, normalize(refracted), throughput * (1.0 - f)); return colour;
     }
     let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, n1Of(inWater), 1.0, 0.0);
+    // Total internal reflection: stay in this medium and trace the tank, as in the spherical bowl.
+    if (pane.reflectance >= 1.0) { direction = pane.reflection; origin = p + direction * 1e-4; continue; }
     if (frameAtPoint(pane.origin)) { return colour + leaveByEdge(pane.origin, direction, throughput, -faceNormal(pane.origin, outerLo(), outerHi())); }
-    colour += throughput * pane.reflectance * environmentRadiance(pane.reflection);
+    colour += partialReflection(p + pane.reflection * 1e-4, pane.reflection, throughput, pane.reflectance, inWater);
     leave(pane.origin, pane.direction, throughput * (1.0 - pane.reflectance)); return colour;
   }
   return colour + throughput * environmentRadiance(direction);
 }
-fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
-  var origin = start;
-  var direction = startDirection;
-  var inWater = startInWater;
+fn traceOilInterior(start: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   var colour = vec3f(0.0);
-  var throughput = vec3f(1.0);
+  mirrored = TankRay(start, direction, vec3f(1.0), inWater);
+  for (branch = 0u; branch < 2u; branch++) {
+    let ray = mirrored;
+    mirrored.weight = vec3f(0.0);
+    if (all(ray.weight <= vec3f(0.0))) { break; }
+    colour += oilTankRay(ray);
+  }
+  branch = 0u;
+  return colour;
+}
+fn oilTankRay(ray: TankRay) -> vec3f {
+  var origin = ray.origin;
+  var direction = ray.direction;
+  var inWater = ray.inWater;
+  var colour = vec3f(0.0);
+  var throughput = ray.weight;
   let nudge = 0.6 * F.volumeMin.w;
-  if (startInWater) { meetWater(start); }
+  if (inWater) { meetWater(origin); }
   for (var event = 0; event < 8; event++) {
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
@@ -1054,7 +1115,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
         if (dot(bent, bent) < 1e-8) {
           direction = reflect(direction, normal); origin = p + direction * (0.1 * nudge); continue;
         }
-        let r = liquidFresnel(dot(-direction, normal), n1, n2);
+        let r = interfaceFresnel(dot(-direction, normal), n1, n2);
         colour += throughput * r * environmentRadiance(reflect(direction, normal)); throughput *= 1.0 - r;
         direction = normalize(bent); origin = p + direction * (0.1 * nudge); continue;
       }
@@ -1066,8 +1127,9 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       let n2 = select(ior, 1.0, inWater);
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
-      let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
+      let fresnel = interfaceFresnel(dot(-direction, facing), n1, n2);
       if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
+      else { let mirror = reflect(direction, facing); colour += partialReflection(p + mirror * nudge, mirror, throughput, fresnel, true); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
       inWater = !inWater;
@@ -1093,6 +1155,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
         let ball = throughBall(u32(body.y), p, direction, inWater);
         colour += throughput * ball.reflected; throughput *= ball.transmittance;
+        if (all(throughput == vec3f(0.0))) { return colour; }
         origin = ball.origin; direction = ball.direction;
         continue;
       }
@@ -1111,13 +1174,16 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       let ior = phaseIor(p - direction * nudge);
       let refracted = refract(direction, inward, ior);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, inward); origin = p + direction * nudge; continue; }
-      let f = dielectricFresnel(max(dot(-direction, inward), 0.0), ior, 1.0);
-      colour += throughput * f * environmentRadiance(reflect(direction, inward));
+      let f = interfaceFresnel(dot(-direction, inward), ior, 1.0);
+      let mirror = reflect(direction, inward);
+      colour += partialReflection(p + mirror * nudge, mirror, throughput, f, true);
       leave(p + refracted * 1e-4, normalize(refracted), throughput * (1.0 - f)); return colour;
     }
     let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, select(1.0, phaseIor(p - direction * nudge), inWater), 1.0, 0.0);
+    // Total internal reflection: stay in this medium and trace the tank, as in the spherical bowl.
+    if (pane.reflectance >= 1.0) { direction = pane.reflection; origin = p + direction * 1e-4; continue; }
     if (frameAtPoint(pane.origin)) { return colour + leaveByEdge(pane.origin, direction, throughput, -faceNormal(pane.origin, outerLo(), outerHi())); }
-    colour += throughput * pane.reflectance * environmentRadiance(pane.reflection);
+    colour += partialReflection(p + pane.reflection * 1e-4, pane.reflection, throughput, pane.reflectance, inWater);
     leave(pane.origin, pane.direction, throughput * (1.0 - pane.reflectance)); return colour;
   }
   return colour + throughput * environmentRadiance(direction);
@@ -1398,7 +1464,7 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
       if (!water) { entry.origin = point + direction * 1e-4; entry.traced = true; return entry; }
       let normal = normalize(point - centre);
       let refracted = refract(direction, normal, 1.0 / WATER_IOR);
-      let f = dielectricFresnel(max(dot(-direction, normal), 0.0), 1.0, WATER_IOR);
+      let f = interfaceFresnel(dot(-direction, normal), 1.0, WATER_IOR);
       entry.colour = f * environmentRadiance(reflect(direction, normal));
       entry.weight = 1.0 - f;
       entry.origin = point + refracted * 1e-4; entry.direction = normalize(refracted); entry.inWater = true; entry.traced = true;
@@ -1441,7 +1507,7 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
     if (dot(normal, direction) > 0.0) { normal = -normal; }
     let ior = select(WATER_IOR, phaseIor(point + direction * 0.25 * F.volumeMin.w), oil);
     let refracted = refract(direction, normal, 1.0 / ior);
-    let f = dielectricFresnel(max(dot(-direction, normal), 0.0), 1.0, ior);
+    let f = interfaceFresnel(dot(-direction, normal), 1.0, ior);
     entry.colour = f * environmentRadiance(reflect(direction, normal));
     entry.weight = 1.0 - f;
     entry.origin = point + refracted * 1e-4; entry.direction = normalize(refracted); entry.inWater = true; entry.traced = true;

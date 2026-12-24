@@ -34,8 +34,20 @@ fn frameAtPoint(point: vec3f) -> bool {
   let edges = step(min(abs(point - outerLo()), abs(outerHi() - point)), vec3f(F.glass.z));
   return edges.x + edges.y + edges.z >= 2.0;
 }
+// Exact unpolarised Fresnel for traced glass and liquid interfaces. Schlick with the incident
+// cosine alone misses the rise towards the critical angle when leaving the denser medium.
+fn interfaceFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
+  let c = clamp(cosine, 0.0, 1.0); let sin2 = (n1 / n2) * (n1 / n2) * (1.0 - c * c);
+  if (sin2 >= 1.0) { return 1.0; }
+  let ct = sqrt(1.0 - sin2);
+  let rs = (n1 * c - n2 * ct) / max(n1 * c + n2 * ct, 1e-8);
+  let rp = (n2 * c - n1 * ct) / max(n2 * c + n1 * ct, 1e-8);
+  return 0.5 * (rs * rs + rp * rp);
+}
+// Schlick for surface highlights and other single-lobe estimates.
 fn dielectricFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
-  let r0 = pow((n1 - n2) / (n1 + n2), 2.0);
+  let ratio = (n1 - n2) / (n1 + n2);
+  let r0 = ratio * ratio;
   return r0 + (1.0 - r0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
 }
 

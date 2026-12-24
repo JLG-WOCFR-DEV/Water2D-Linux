@@ -2629,7 +2629,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   time(): TimeControl {
-    return { ...this.timeControl, rewindAvailableSeconds: this.sim?.rewindInfo().availableSeconds ?? 0 };
+    return {
+      ...this.timeControl,
+      quantumSeconds: this.sim?.quantumSeconds ?? QUANTUM_SECONDS,
+      rewindAvailableSeconds: this.sim?.rewindInfo().availableSeconds ?? 0,
+    };
   }
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void> {
     const state = this.ready();
