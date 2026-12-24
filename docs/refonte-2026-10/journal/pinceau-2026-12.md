@@ -1,5 +1,7 @@
 # K3 · Le pinceau (24 décembre 2026)
 
+Accepté et en ligne le 24 décembre (version `1798142673-de59` de l'artefact).
+
 ![Jaillir, tourbillon, attirer ; de jour, puis avec la lueur](pinceau/gestes.jpg)
 
 Menu **Geste** : quatre gestes et une taille de 6 à 20 cm. « Pousser » est le geste de toujours. Les trois autres durent tant

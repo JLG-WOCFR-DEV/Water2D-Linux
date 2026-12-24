@@ -5,11 +5,12 @@
 //   F.deskWater: x, z of the grid's corner (m), cell (m), cells along x (0: no such water in the scene)
 //   F.deskCells: cells along z, metres of height per unit, flight slots, unused
 @group(0) @binding(68) var<storage, read> deskVolume: array<u32>;  // units per cell
-@group(0) @binding(69) var<storage, read> deskBlocked: array<u32>; // 1 under the glass and the tray's rims
+@group(0) @binding(69) var<storage, read> deskBlocked: array<u32>; // bit 0: under the glass and the tray's rims; bits 8 to 31: K5, the light of its water (spillGlow.wgsl)
 struct DeskWater {
   cover: f32,    // share of the pixel's footprint under water
   height: f32,   // m
   normal: vec3f, // out of the water
+  light: f32,    // K5: how lit it is, 0 to 1
 }
 fn deskWaterOn() -> bool { return F.deskWater.w > 0.5; }
 const DESK_BEAD = 0.0009; // m
@@ -18,7 +19,7 @@ const DESK_FULL_FILM = 0.0002; // m: a cell with less counts for less in the out
 // open cells' share is wet. That is the side of the cells along a straight edge, and a disc of about 0.3 cell for a lone one;
 // blocked cells count for nothing, so the water runs up to a wall without rounding off.
 fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
-  let dry = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0));
+  let dry = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0), 0.0);
   let dims = vec2i(vec2f(F.deskWater.w, F.deskCells.x));
   let at = (p - F.deskWater.xy) / F.deskWater.z; // cells
   let first = vec2i(floor(at - 0.5)) - 1;
@@ -35,13 +36,13 @@ fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
   if (any16 == 0u) { return dry; }
   var open = 0.0; var openSlope = vec2f(0.0);
   var water = 0.0; var waterSlope = vec2f(0.0);
-  var level = 0.0; var levelSlope = vec2f(0.0);
+  var level = 0.0; var levelSlope = vec2f(0.0); var light = 0.0;
   for (var k = 0; k < 16; k++) {
     let c = first + vec2i(k & 3, k >> 2u);
     if (any(c < vec2i(0)) || any(c >= dims)) { continue; }
     let r = at - (vec2f(c) + 0.5);
     let s = 1.0 - 0.25 * dot(r, r);
-    if (s <= 0.0 || deskBlocked[c.y * dims.x + c.x] != 0u) { continue; }
+    if (s <= 0.0 || (deskBlocked[c.y * dims.x + c.x] & 1u) != 0u) { continue; }
     let s2 = s * s; let s5 = s2 * s2 * s;
     let bump = s5 * s;
     let slope = -3.0 * s5 * r;
@@ -49,6 +50,7 @@ fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
     let h = f32(units[k]) * F.deskCells.y;
     let wetness = min(h / DESK_FULL_FILM, 1.0);
     water += bump * wetness; waterSlope += slope * wetness;
+    light += bump * wetness * f32(deskBlocked[c.y * dims.x + c.x] >> 8u) / 16777215.0;
     level += bump * wetness * h; levelSlope += slope * wetness * h;
   }
   if (water <= 0.0) { return dry; }
@@ -70,7 +72,7 @@ fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
   let rise = 1.5 * hollow * 2.0 * shareSlope * select(0.0, 1.0, inside > 0.0 && inside < 1.0);
   // Water on wood gathers rather than thins out: the rim of the thinnest drop still stands DESK_BEAD high.
   let tilt = (max(meanLevel, DESK_BEAD) * rise + meanSlope * profile) / F.deskWater.z;
-  return DeskWater(cover, meanLevel * profile, normalize(vec3f(-tilt.x, 1.0, -tilt.y)));
+  return DeskWater(cover, meanLevel * profile, normalize(vec3f(-tilt.x, 1.0, -tilt.y)), light / water);
 }
 // What stands on the desk between the puddle and the room it mirrors: the tray's rims, in shadeObstacle's plain colour
 // (`hidden` 1 where one is met), and the aquarium's glass, which tints the room behind it
@@ -93,6 +95,13 @@ fn deskMirror(p: vec3f, direction: vec3f) -> DeskMirror {
     let at = o + d * t.x;
     facing = quatRotate(q, step(half * 0.9999, abs(at)) * sign(at));
   }
+  if (vessel()) { // K5: the round glass, crossed twice, and what it holds of the water's light
+    let t = vesselHit(p, direction, bowlRadius() + F.tankMin.w, F.tankMin.y - baseThickness(), F.tankMax.y);
+    if (t.x > 0.0 && t.x < t.y) {
+      let at = p + direction * t.x;
+      glass += 2.0 * F.tankMin.w; lit = max(lit, glassGlow(vec3f(at.x, clamp(at.y, F.tankMin.y, F.tankMax.y), at.z), 1.0));
+    }
+  }
   let tint = select(vec3f(1.0), 0.8 * exp(-GLASS_ABSORB * glass), glass > 0.0);
   if (near > 1e8) { return DeskMirror(vec3f(0.0), 0.0, tint, lit); }
   return DeskMirror(vec3f(0.78, 0.66, 0.47) * diffuseLight(normalize(facing)), 1.0, tint, vec3f(0.0));
@@ -106,11 +115,21 @@ fn deskDaylight(room: vec3f) -> vec3f {
 // The drops between the tray and the desk have left the solver's particles: added to the lone drops' list (11-jets), they
 // go on being drawn as they were before they crossed the rim.
 struct DeskFlight { centre: vec3f, units: u32, velocity: vec3f, age: f32 } // liquid/apic/spillTransfer.wgsl Flight
+// K5: water poured out in a sheet leaves the vessel crowded, and is drawn as one until it has fallen apart: by the smoothed
+// surface of the jets (11-jets), in complement of the drops.
+const SHEET_CROWD = vec2f(0.15, 0.4);     // share of still water's particles: drops below, a sheet above
+const SHEET_SECONDS = vec2f(0.25, 0.45);  // after the rim: a sheet until the first, drops from the second
 @group(0) @binding(70) var<storage, read> deskFlights: array<DeskFlight>;
 @compute @workgroup_size(64)
 fn listDeskFlights(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.deskCells.z)) { return; }
   let drop = deskFlights[id.x];
   if (drop.units == 0u) { return; }
-  dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(shownAt(drop.centre), 1.0), vec4f(drop.velocity, packedDrop(id.x, 0.0)));
+  let crowd = f32((drop.units >> 16u) & 255u) / 255.0; let centre = shownAt(drop.centre);
+  let sheet = smoothstep(SHEET_CROWD.x, SHEET_CROWD.y, crowd) * (1.0 - smoothstep(SHEET_SECONDS.x, SHEET_SECONDS.y, drop.age));
+  if (sheet < 1.0) { dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(centre, 1.0 - sheet), vec4f(drop.velocity, packedDrop(id.x, 0.0))); }
+  if (sheet <= 0.0) { return; }
+  let slot = atomicAdd(&jetDraw[1], 1u);
+  if (slot == 0u) { atomicStore(&jetDraw[9], 1u); }
+  jetParticlesOut[slot] = JetParticle(vec4f(centre, sheet), vec4f(drop.velocity, -1.0));
 }

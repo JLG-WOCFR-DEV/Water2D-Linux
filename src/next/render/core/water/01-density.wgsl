@@ -9,7 +9,7 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
     // more, so that the water beyond the glass is as dense as before it.
     splatShare(world, velocity, 1.0, false);
     let off = world.xz - bowlCentre().xz; let r = length(off);
-    if (bowlRadius() - r < GHOST_VOXELS * F.volumeMin.w * f32(surfaceStride())) {
+    if (world.y < F.tankMax.y && bowlRadius() - r < GHOST_VOXELS * F.volumeMin.w * f32(surfaceStride())) {
       let normal = off / r; let mirrored = bowlCentre().xz + normal * (2.0 * bowlRadius() - r); let turned = reflect(velocity.xz, normal);
       splatShare(vec3f(mirrored.x, world.y, mirrored.y), vec3f(turned.x, velocity.y, turned.y), 2.0 * bowlRadius() / r - 1.0, true);
     }

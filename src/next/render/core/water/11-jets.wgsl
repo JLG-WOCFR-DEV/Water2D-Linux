@@ -5,7 +5,7 @@
 // surface is shaded once per pixel: reflection, refraction of the scene behind it, absorption over its thickness. Its
 // normal comes from the thickness rather than the depth: a jet here is one or two particles across, too few for a
 // smoothed depth to be round. A jet is then one smooth transparent rod and a lone drop a round bead.
-struct JetParticle { centre: vec4f, velocity: vec4f } // xyz m, fade; xyz m/s, crowd
+struct JetParticle { centre: vec4f, velocity: vec4f } // xyz m, fade; xyz m/s, crowd (below zero in a sheet)
 @group(0) @binding(39) var<storage, read_write> jetParticlesOut: array<JetParticle>;
 // [0..4] indexed indirect draw of the capsules: 6, instances, 0, 0, 0; [8..11] the full-screen passes: 3, 1 when any, 0, 0;
 // [12..16] R19: indexed indirect draw of the lone drops (droplets of 08-splashes): 6, instances, 0, 0, 0.
@@ -29,6 +29,7 @@ const JET_EXPOSURE = 1.0 / 30.0; // s, streak of a crowded drop (visual choice)
 const JET_CROWN = 1.5;           // drop radii: height at which overlapping particles stop raising the surface (visual choice)
 const JET_LENS_REACH = 0.03;     // m, farthest the bent ray is followed to the scene behind (visual choice)
 const JET_MAX_STRETCH = 8.0;     // radii (visual choice)
+const SHEET_RADIUS = 0.42;        // cells, a drop of a sheet: it closes on the next one, half a cell to a cell away (visual choice)
 
 // R19: how much of a detached particle belongs to a stream from a nozzle, 1 within its radius and a cell, 0 beyond two
 // cells. Only those join the smoothed surface: a spray of scattered drops welded into one sheet would lose its relief,
@@ -127,8 +128,9 @@ fn jetVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> JetO
   let p = jetParticles[i];
   // Crowded drops (a jet, a sheet) are streaked over a longer exposure, so that the particles strung along a stream
   // join into one surface; a lone drop keeps the D1 streak.
-  let crowd = p.velocity.w;
-  let capsule = dropCapsule(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, crowd), mix(DROP_EXPOSURE, JET_EXPOSURE, crowd), mix(DROP_MAX_STRETCH, JET_MAX_STRETCH, crowd), 0.3 * F.particle.w);
+  // Below zero (K5, a sheet over the vessel's rim): the long streak, but its full width, since its neighbours lie beside it.
+  let crowd = abs(p.velocity.w); let thinned = max(p.velocity.w, 0.0);
+  let capsule = dropCapsule(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, thinned), mix(DROP_EXPOSURE, JET_EXPOSURE, crowd), mix(DROP_MAX_STRETCH, JET_MAX_STRETCH, crowd), select(0.3, SHEET_RADIUS, p.velocity.w < 0.0) * F.particle.w);
   let axis = capsule.xy; let radius = capsule.z; let stretch = capsule.w;
   let view = (F.view * vec4f(p.centre.xyz, 1.0)).xyz;
   let corner = spriteCorner(v);

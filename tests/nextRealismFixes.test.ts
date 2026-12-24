@@ -55,7 +55,7 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
     expect(fixed).toContain('if((GLASS_BOXES&(1u<<i))==0u) { continue; }');
     expect(fixed).toContain('if(q.y<0.0 && q.y>-BRIM_REACH && max(q.x,q.z)<BRIM_REACH) { return true; }');
-    expect(solver).toContain('if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {');
+    expect(solver).toContain('if ((LIVELY_SPEED > 0.0 || VESSEL_BRIM) && besideBrim(p.pos.xyz)) {');
     expect(solver).toContain('let limit = BRIM_AFFINE * length(v) /');
     expect(solver).toContain('for (var a = 0; a < 3; a++) { rows[a] *= min(limit, 1.0); }');
   });

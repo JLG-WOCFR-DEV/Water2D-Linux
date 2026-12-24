@@ -14,10 +14,13 @@ fn fluidVelocity(p: vec3f) -> vec3f {
 fn glowing() -> bool { return F.glow.w > 0.0; }
 fn glowAtSpeed(speed: f32) -> vec3f { return F.glow.rgb * F.glow.w * smoothstep(F.glowRange.x, F.glowRange.y, speed); }
 fn glowSource(p: vec3f) -> vec3f {
+  if (vessel() && spilling(p)) { return F.glow.rgb * F.glow.w; }
   let size = glowSize();
   let cell = clamp((p - F.particle.xyz) / glowCell(), vec3f(0.5), size - 0.5); // never into the sparks behind
   return F.glow.rgb * F.glow.w * textureSampleLevel(glowVolume, clampSampler, cell / (size * vec3f(1.0, 1.0, 2.0)), 0.0).r;
 }
+// K5: past the glass there are only drops in the air, out of the solver's grid; they fall faster than it takes to light up.
+fn spilling(p: vec3f) -> bool { return distance(p.xz, bowlCentre().xz) > bowlRadius() + F.tankMin.w; }
 const GLOW_DETAIL = 2.0; // GlowField.ts
 fn glowCell() -> f32 { return F.particle.w / GLOW_DETAIL; }
 fn glowSize() -> vec3f { return vec3f(textureDimensions(glowVolume)) * vec3f(1.0, 1.0, 0.5); }

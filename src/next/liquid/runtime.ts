@@ -121,7 +121,7 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes } from './shownGlass';
-import { intoRoundTank } from './roundTank';
+import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
 import {
   FRAME_BUDGET_MS,
@@ -1625,11 +1625,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.brush = { shape, radiusMetres };
     return success(undefined);
   }
+  /** The chosen size, no wider than a round vessel takes. */
+  private gestureRadius(): number {
+    const { world, tank } = this.options.scene,
+      half = (tank.bounds.max[0] - tank.bounds.min[0]) / 2;
+    return world.tankShape === 'cylinder'
+      ? Math.min(this.brush.radiusMetres, VESSEL_GESTURE.radiusShare * half)
+      : this.brush.radiusMetres;
+  }
   /** K3: the ring of the chosen gesture on the water under the pointer (canvas CSS pixels), or null off the water. */
   brushRing(css: Vec2): Vec2[] | null {
     if (!this.ready().ok || (!this.drag?.held && this.gestureAt(css, 0, false) !== 'stir')) return null;
     const held = this.drag?.held,
-      radius = held?.radiusMetres ?? this.brush.radiusMetres,
+      radius = held?.radiusMetres ?? this.gestureRadius(),
       centre = this.surfacePoint(css, held?.level ?? this.waterLevel()),
       tank = this.options.scene.tank.bounds;
     if (!centre) return null;
@@ -1661,6 +1669,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         surface: point,
         centre: ball?.centre ?? null,
         depth: ball ? 1.7 * ball.radius : held.level - floor,
+        ...(this.options.scene.world.tankShape === 'cylinder' ? { strength: VESSEL_GESTURE.strength } : {}),
       }),
     );
   }
@@ -1674,7 +1683,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
       if (tool === 'stir') {
         if (!this.activeGesture) this.openGesture('stir', 'pointer');
-        const { shape, radiusMetres } = this.brush;
+        const { shape } = this.brush,
+          radiusMetres = this.gestureRadius();
         if (shape !== 'push') {
           this.drag.held = { shape, level: this.waterLevel(), radiusMetres };
           this.holdBrush(css);
@@ -1759,7 +1769,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (point && drag.point) {
       // the gesture sets a velocity, never a simulation step: displacement over one display frame (~1/60 s)
       const velocity = point.map((v, i) => Math.max(-1.5, Math.min(1.5, (v - drag.point![i]) * 60)));
-      this.sim.impulse([point[0], point[1] - 0.02, point[2]], this.brush.radiusMetres, [
+      this.sim.impulse([point[0], point[1] - 0.02, point[2]], this.gestureRadius(), [
         velocity[0],
         -0.15,
         velocity[2],

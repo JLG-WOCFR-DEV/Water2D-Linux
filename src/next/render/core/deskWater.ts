@@ -6,9 +6,9 @@
 export interface DeskWaterView {
   /** u32 per cell: units of water. */
   readonly volume: GPUBuffer;
-  /** u32 per cell: 1 where the desk is covered. */
+  /** u32 per cell: bit 0 where the desk is covered; bits 8 to 31, the light of its water (0 without a glow). */
   readonly blocked: GPUBuffer;
-  /** 32 bytes per slot: the drops between the tray and the desk. */
+  /** 32 bytes per slot (spillTransfer.wgsl Flight): the drops between the tray and the desk. */
   readonly flights: GPUBuffer;
   readonly flightSlots: number;
   /** x and z of the grid's corner, in the scene's frame. */

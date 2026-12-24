@@ -14,6 +14,7 @@ import unitsShader from '../spill/units.wgsl?raw';
 import { PARTICLE_STRIDE_BYTES } from './particleLayout';
 import observerShader from './spillObserver.wgsl?raw';
 import { SpillSpread } from './spillSpread';
+import glowShader from './spillGlow.wgsl?raw';
 import transferShader from './spillTransfer.wgsl?raw';
 
 /**
@@ -205,8 +206,18 @@ export interface SpillTransferReading {
   readonly blocked: Uint8Array;
 }
 
+/** K5: what sends the drops of a round vessel: past the outer face of its glass, they have gone over the rim. */
+export interface VesselSpill {
+  readonly centreMetres: readonly [number, number];
+  readonly outerRadiusMetres: number;
+  readonly rimMetres: number;
+  readonly grid: { readonly originMetres: Vec3; readonly dxMetres: number };
+}
+
 /** Drops in the air at once, not in all: a landed drop gives its place back. */
 const MAX_SPILL_FLIGHTS = 8192;
+/** K5: a tilted vessel pours out in a sheet, as many drops as the quality makes of it; refused, they wait on the lip. */
+const VESSEL_FLIGHT_SHARE = 1 / 4;
 /** Storage buffers bound by `spillTransfer`, over its two groups. */
 export const SPILL_TRANSFER_BUFFERS = 9;
 
@@ -218,7 +229,16 @@ export class SpillTransfer {
   private readonly momBuf: GPUBuffer;
   private readonly counters: GPUBuffer;
   private readonly flightsBuf: GPUBuffer;
+  private readonly vesselBuf: GPUBuffer | null = null;
   private readonly spread: SpillSpread;
+  private readonly flightSlots: number;
+  /** K5: the light of the water on the table, once asked for (spillGlow.wgsl). */
+  private glow: {
+    readonly params: GPUBuffer;
+    readonly shown: GPUBuffer;
+    readonly pipeline: GPUComputePipeline;
+    readonly group: GPUBindGroup;
+  } | null = null;
   private transferPipe: GPUComputePipeline | null = null;
   private flightPipe: GPUComputePipeline | null = null;
   private transferGroup0: GPUBindGroup | null = null;
@@ -233,7 +253,11 @@ export class SpillTransfer {
     dtSubstep: number,
     gravity: Vec3,
     trayBounds: readonly [number, number, number, number],
+    private readonly vessel?: VesselSpill,
   ) {
+    this.flightSlots = vessel
+      ? Math.max(MAX_SPILL_FLIGHTS, Math.ceil(count * VESSEL_FLIGHT_SHARE))
+      : MAX_SPILL_FLIGHTS;
     const cells = surface.dims[0] * surface.dims[1];
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     const make = (label: string, size: number, usage = storage) =>
@@ -246,7 +270,7 @@ export class SpillTransfer {
       surface.cellMetres,
       dtSubstep,
     ]);
-    new Uint32Array(pData, 16, 4).set([surface.dims[0], surface.dims[1], count, MAX_SPILL_FLIGHTS]);
+    new Uint32Array(pData, 16, 4).set([surface.dims[0], surface.dims[1], count, this.flightSlots]);
     new Float32Array(pData, 32, 4).set([gravity[0], gravity[1], gravity[2], 0]);
     new Float32Array(pData, 48, 4).set([...trayBounds]);
     device.queue.writeBuffer(this.params, 0, pData);
@@ -255,13 +279,22 @@ export class SpillTransfer {
     device.queue.writeBuffer(this.blockedBuf, 0, Uint32Array.from(surface.blocked));
     this.volumeBuf = make('volume', cells * 4);
     this.momBuf = make('momentum', cells * 8);
-    this.counters = make('counters', 64 + MAX_SPILL_FLIGHTS * 4); // spillTransfer.wgsl: 16 counts, then the free places
-    this.flightsBuf = make('flights', MAX_SPILL_FLIGHTS * 32);
+    this.counters = make('counters', 64 + this.flightSlots * 4); // spillTransfer.wgsl: 16 counts, then the free places
+    this.flightsBuf = make('flights', this.flightSlots * 32);
+    if (vessel) {
+      const { grid, centreMetres, outerRadiusMetres } = vessel;
+      this.vesselBuf = make('vessel', 32, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+      device.queue.writeBuffer(
+        this.vesselBuf,
+        0,
+        new Float32Array([...grid.originMetres, grid.dxMetres, ...centreMetres, outerRadiusMetres, 0]),
+      );
+    }
     this.spread = new SpillSpread(
       device,
       surface,
       spreadLaw({
-        dxMetres: surface.cellMetres * 2, // installSpillObserver: half a cell of the solver
+        dxMetres: this.solverCellMetres,
         cellMetres: surface.cellMetres,
         stepSeconds: dtSubstep,
         gravity: -gravity[1],
@@ -270,9 +303,15 @@ export class SpillTransfer {
     );
   }
 
+  /** Of the drops in the air; the water on the table stays level. */
+  setGravity(gravity: Vec3): void {
+    this.device.queue.writeBuffer(this.params, 32, new Float32Array(gravity));
+  }
+
+  /** `records`: the observer's, or null for a round vessel, which needs none. */
   async compile(
     particles: GPUBuffer,
-    records: GPUBuffer,
+    records: GPUBuffer | null,
     codes: GPUBuffer,
     overflow: GPUBuffer,
   ): Promise<void> {
@@ -280,16 +319,23 @@ export class SpillTransfer {
       label: 'spill transfer and flight',
       code: `${unitsShader}\n${transferShader}`,
     });
+    const { vessel } = this,
+      constants: Record<string, number> = { DESK_Y: this.surface.originMetres[1] };
+    if (vessel) {
+      [constants.GLASS_X, constants.GLASS_Z] = vessel.centreMetres;
+      constants.GLASS_R = vessel.outerRadiusMetres;
+      constants.GLASS_RIM = vessel.rimMetres;
+    }
     const [transferPipe, flightPipe] = await Promise.all([
       this.device.createComputePipelineAsync({
         label: 'spill transfer',
         layout: 'auto',
-        compute: { module, entryPoint: 'spillTransfer' },
+        compute: { module, entryPoint: this.vesselBuf ? 'vesselTransfer' : 'spillTransfer' },
       }),
       this.device.createComputePipelineAsync({
         label: 'spill stepFlights',
         layout: 'auto',
-        compute: { module, entryPoint: 'stepFlights' },
+        compute: { module, entryPoint: 'stepFlights', constants },
       }),
       this.spread.compile(),
     ]);
@@ -299,13 +345,17 @@ export class SpillTransfer {
     const g0Entries: [number, GPUBuffer][] = [
       [0, this.params],
       [1, particles],
-      [2, records],
       [3, codes],
       [4, overflow],
-      [5, this.blockedBuf],
-      [6, this.volumeBuf],
-      [7, this.momBuf],
       [8, this.counters],
+      ...((this.vesselBuf
+        ? [[9, this.vesselBuf]]
+        : [
+            [2, records!],
+            [5, this.blockedBuf],
+            [6, this.volumeBuf],
+            [7, this.momBuf],
+          ]) as [number, GPUBuffer][]),
     ];
     this.transferGroup0 = this.device.createBindGroup({
       layout: transferPipe.getBindGroupLayout(0),
@@ -342,9 +392,14 @@ export class SpillTransfer {
     pass.setPipeline(this.flightPipe!);
     pass.setBindGroup(0, this.flightGroup0!);
     pass.setBindGroup(1, this.flightGroup1!);
-    pass.dispatchWorkgroups(Math.ceil(MAX_SPILL_FLIGHTS / 64));
+    pass.dispatchWorkgroups(Math.ceil(this.flightSlots / 64));
     pass.end();
     this.spread.encode(encoder);
+  }
+
+  /** What a particle, hence a unit, holds of water: outside the vessel a table cell is half a cell (installSpillObserver). */
+  private get solverCellMetres(): number {
+    return this.vessel?.grid.dxMetres ?? this.surface.cellMetres * 2;
   }
 
   /** G1a: what the renderer reads to draw this water. */
@@ -352,19 +407,76 @@ export class SpillTransfer {
     const { originMetres, cellMetres, dims } = this.surface;
     return {
       volume: this.volumeBuf,
-      blocked: this.blockedBuf,
+      blocked: this.glow?.shown ?? this.blockedBuf,
       flights: this.flightsBuf,
-      flightSlots: MAX_SPILL_FLIGHTS,
+      flightSlots: this.flightSlots,
       originMetres: [originMetres[0], originMetres[2]],
       cellMetres,
       dims,
-      unitMetres: unitLitres(cellMetres * 2) / 1000 / cellMetres ** 2,
+      unitMetres: unitLitres(this.solverCellMetres) / 1000 / cellMetres ** 2,
     };
   }
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
   checkpointBuffers(): GPUBuffer[] {
-    return [this.volumeBuf, this.momBuf, this.counters, this.flightsBuf];
+    return [
+      this.volumeBuf,
+      this.momBuf,
+      this.counters,
+      this.flightsBuf,
+      ...(this.glow ? [this.glow.shown] : []),
+    ];
+  }
+
+  /** K5: as `GlowField`, for the water on the table; asked for once, before the rewind starts. */
+  async enableGlow(spec: {
+    readonly keptPerQuantum: number;
+    readonly risePerQuantum: number;
+    readonly speeds: readonly [number, number];
+  }): Promise<void> {
+    const cells = this.surface.dims[0] * this.surface.dims[1];
+    const pipeline = await this.device.createComputePipelineAsync({
+      label: 'spill glow',
+      layout: 'auto',
+      compute: {
+        module: this.device.createShaderModule({ label: 'spill glow', code: glowShader }),
+        entryPoint: 'exciteTable',
+      },
+    });
+    const params = this.device.createBuffer({
+        label: 'spill glow params',
+        size: 32,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      }),
+      shown = this.device.createBuffer({
+        label: 'spill covered cells and light',
+        size: cells * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+      });
+    this.device.queue.writeBuffer(params, 0, new Uint32Array([cells]));
+    this.device.queue.writeBuffer(
+      params,
+      16,
+      new Float32Array([spec.keptPerQuantum, ...spec.speeds, spec.risePerQuantum]),
+    );
+    this.device.queue.writeBuffer(shown, 0, Uint32Array.from(this.surface.blocked));
+    const group = this.device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [params, this.volumeBuf, this.momBuf, shown].map((buffer, binding) => ({
+        binding,
+        resource: { buffer },
+      })),
+    });
+    this.glow = { params, shown, pipeline, group };
+  }
+  /** Once per quantum, after its substeps. */
+  advanceGlow(encoder: GPUCommandEncoder): void {
+    if (!this.glow) return;
+    const pass = encoder.beginComputePass({ label: 'spill glow' });
+    pass.setPipeline(this.glow.pipeline);
+    pass.setBindGroup(0, this.glow.group);
+    pass.dispatchWorkgroups(Math.ceil((this.surface.dims[0] * this.surface.dims[1]) / 64));
+    pass.end();
   }
 
   async read(): Promise<SpillTransferReading> {
@@ -401,7 +513,10 @@ export class SpillTransfer {
         exitedUnits: c[3],
         refusedCapacity: c[4],
         refusedBlocked: c[5],
-        pooledFlightUnits: new Uint32Array(fRaw).reduce((sum, word, i) => sum + (i % 8 === 3 ? word : 0), 0),
+        pooledFlightUnits: new Uint32Array(fRaw).reduce(
+          (sum, word, i) => sum + (i % 8 === 3 ? word & 0xffff : 0),
+          0,
+        ),
         activeFlightParticles: c[6],
         activeFlightUnits: c[7],
         deskLandedParticles: c[9],
@@ -426,7 +541,10 @@ export class SpillTransfer {
       this.momBuf,
       this.counters,
       this.flightsBuf,
+      this.vesselBuf,
+      this.glow?.params,
+      this.glow?.shown,
     ])
-      buffer.destroy();
+      buffer?.destroy();
   }
 }

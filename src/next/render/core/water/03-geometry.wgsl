@@ -47,6 +47,24 @@ fn tankSpan(origin: vec3f, direction: vec3f) -> vec2f {
   if (vessel()) { return vesselHit(origin, direction, bowlRadius(), F.tankMin.y, F.tankMax.y); }
   return boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
 }
+// K5: over the rim there is no glass, and the water is traced on through the air the solver holds: a cylinder as wide as
+// the glass and the drawn water's edge, VESSEL_AIR high (VESSEL_HEADROOM_METRES, liquid/apic/layout.ts).
+const VESSEL_AIR = 0.06;
+fn vesselAir(origin: vec3f, direction: vec3f) -> vec2f {
+  return vesselHit(origin, direction, bowlRadius() + F.tankMin.w + 1.5 * F.particle.w, F.tankMax.y, F.tankMax.y + VESSEL_AIR);
+}
+// Where a ray in the tank, or in the air over a round vessel, comes out of the two together. A line crosses the rim's
+// height once: by the open top it goes from one to the other, anywhere else it stops there.
+fn traceSpan(origin: vec3f, direction: vec3f) -> vec2f {
+  if (!vessel()) { return tankSpan(origin, direction); }
+  let rim = (F.tankMax.y - origin.y) / select(direction.y, 1e-9, abs(direction.y) < 1e-9);
+  let above = origin.y > F.tankMax.y || (origin.y == F.tankMax.y && direction.y > 0.0);
+  var span = tankSpan(origin, direction);
+  if (above) { span = vesselAir(origin, direction); }
+  if (rim < 0.0 || span.y < rim - 1e-5 || !insideVessel(origin + direction * rim)) { return span; }
+  if (above) { return vec2f(span.x, max(rim, tankSpan(origin, direction).y)); }
+  return vec2f(span.x, max(rim, vesselAir(origin, direction).y));
+}
 fn vesselFace(p: vec3f, lo: f32, radius: f32) -> vec3f {
   let off = p.xz - bowlCentre().xz; let r = max(length(off), 1e-6);
   let flat = min(abs(p.y - lo), abs(F.tankMax.y - p.y));

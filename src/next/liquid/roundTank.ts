@@ -1,5 +1,14 @@
 import type { Vec3 } from '../contracts/common';
 
+/** K4: the vessel's clear base, in wall thicknesses: the table lies that far under its floor (03-geometry baseThickness). */
+export const VESSEL_BASE_WALLS = 2.5;
+/**
+ * K5: the held gestures were set by eye in the resting tank, 18 cm of water in 60 cm. In the vessel, a spout as wide and
+ * as strong threw two thirds of the water over the rim in a second and a half. Half the vessel's radius at most, and 0.7
+ * of the speed: the spout rises half as high, as a tank half as deep has it (Froude).
+ */
+export const VESSEL_GESTURE = { radiusShare: 0.5, strength: 0.7 } as const;
+
 /** K4: a point brought back inside the upright cylinder inscribed in the tank bounds, `margin` metres from its glass. */
 export function intoRoundTank(
   point: Vec3,
