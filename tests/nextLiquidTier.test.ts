@@ -19,16 +19,20 @@ it('publishes four particle budgets with the same pressure and transport setting
   expect(Object.keys(TIERS)).toEqual(['low', 'default', 'high', 'ultra']);
   expect(Object.values(TIERS).map((tier) => tier.targetParticles)).toEqual([32768, 65536, 262144, 524288]);
   for (const [name, tier] of Object.entries(TIERS)) {
-    const { quantumSeconds, flipRatio, surfaceFlipRatio, ...rest } = tier;
+    const { quantumSeconds, flipRatio, surfaceFlipRatio, livelyFlipGain, surfaceDensityShare, ...rest } = tier;
     const high = name === 'high' || name === 'ultra';
     expect({
       ...rest,
       targetParticles: 65536,
       flipRatio: high ? DEFAULT_TIER.flipRatio : flipRatio,
       surfaceFlipRatio: high ? DEFAULT_TIER.surfaceFlipRatio : surfaceFlipRatio,
+      livelyFlipGain: high ? DEFAULT_TIER.livelyFlipGain : livelyFlipGain,
+      surfaceDensityShare: high ? DEFAULT_TIER.surfaceDensityShare : surfaceDensityShare,
     }).toEqual(DEFAULT_TIER);
     expect(quantumSeconds).toBe(high ? 1 / 60 : undefined);
     expect([flipRatio, surfaceFlipRatio]).toEqual(high ? [0.2, 0.15] : [0.7, 0.5]);
+    // High and Ultra already keep their waves (95.5 % over 3 s): the Standard remedy of 24 December is off there.
+    expect([livelyFlipGain, surfaceDensityShare]).toEqual(high ? [1, 1] : [1.25, 0.6]);
     expect(Object.isFrozen(tier)).toBe(true);
   }
   expect(TIERS.default).toEqual(DEFAULT_TIER);

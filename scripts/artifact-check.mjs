@@ -9,7 +9,7 @@
 // (path, bytes, sha256) is written next to the report; --published <json> compares it with the version online (the
 // `files` list of the Artifact tool's list_files).
 //   node scripts/artifact-check.mjs [--dir output/artifact] [--prefix /artifact/a6d7/] [--routes calme,bois-pierre]
-//     [--published published.json] [--out output/artifact-check]
+//     [--published published.json] [--out output/artifact-check] [--parallel 3]
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -257,26 +257,38 @@ try {
         : null;
     }),
   });
-  for (const id of routes) {
-    where = `#/play/${id}`;
-    const fresh = await watchedPage(context, () => where);
-    await fresh.page.goto(`${base}app/index.html#/play/${id}`);
-    const first = await running(fresh.page);
-    where = `#/play/${id} (reload)`;
-    await fresh.page.reload();
-    const reloaded = await running(fresh.page);
-    report.steps.push({
-      step: 'route',
-      id,
-      first,
-      reloaded,
-      binaries: [...new Set(fresh.seen.requests.filter((r) => r.endsWith('.wasm')))].map((r) =>
-        r.split('/').pop(),
-      ),
-      parts: [...new Set(fresh.seen.requests.filter((r) => r.endsWith('.js')))].length,
-    });
-    await fresh.page.close();
-  }
+  // Several tabs at once (--parallel, 3): the same loads and checks as one by one, each tab naming its own route.
+  const queue = [...routes],
+    done = new Map();
+  const walk = async () => {
+    for (let id = queue.shift(); id; id = queue.shift()) {
+      let at = `#/play/${id}`;
+      try {
+        const fresh = await watchedPage(context, () => at);
+        await fresh.page.goto(`${base}app/index.html#/play/${id}`);
+        const first = await running(fresh.page);
+        at = `#/play/${id} (reload)`;
+        await fresh.page.reload();
+        const reloaded = await running(fresh.page);
+        done.set(id, {
+          step: 'route',
+          id,
+          first,
+          reloaded,
+          binaries: [...new Set(fresh.seen.requests.filter((r) => r.endsWith('.wasm')))].map((r) =>
+            r.split('/').pop(),
+          ),
+          parts: [...new Set(fresh.seen.requests.filter((r) => r.endsWith('.js')))].length,
+        });
+        await fresh.page.close();
+      } catch (error) {
+        problem(at, String(error?.stack ?? error));
+      }
+      console.error(`${done.size}/${routes.length} ${id}`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Number(option('--parallel', '3'))) }, walk));
+  for (const id of routes) if (done.has(id)) report.steps.push(done.get(id));
 
   // Share: the link of a tank holding the boulder (built by scripts/artifact/share-code.ts: the product has no share
   // button since 63b61da4, it still reads `?r=`), opened in a fresh tab, then reloaded.

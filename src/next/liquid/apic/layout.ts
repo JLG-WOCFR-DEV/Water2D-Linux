@@ -20,6 +20,10 @@ export interface ApicTier {
   readonly flipRatio?: number;
   /** Optional FLIP share at the free surface, blended over one fluid-cell layer; omitted means uniform FLIP. */
   readonly surfaceFlipRatio?: number;
+  /** Fast water keeps this many times `flipRatio`, at the surface too (from 0.075 to 0.3 m/s); omitted means 1. */
+  readonly livelyFlipGain?: number;
+  /** Share of a small density excess corrected within two cells of the surface in live water; omitted means 1. */
+  readonly surfaceDensityShare?: number;
   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
   readonly bodyForceModel?: 'faces' | 'surface';
   /** P2G kernel: per-particle scatter of global atomics, or block-sorted particles accumulated in workgroup memory (P1). Bit-identical. */
@@ -83,6 +87,9 @@ export const DEFAULT_TIER: ApicTier = {
   pressureSweeps: 40,
   flipRatio: 0.7,
   surfaceFlipRatio: 0.5,
+  // 24 December: waves lost 14 % of their height in 3 s where theory loses 3 % (apic3d.wgsl, LIVELY_FLIP_GAIN).
+  livelyFlipGain: 1.25,
+  surfaceDensityShare: 0.6,
   bodyForceModel: 'surface',
   transfer: 'tiled',
   pressureSolver: 'mgpcg',
@@ -108,6 +115,8 @@ export const TIERS = Object.freeze({
     quantumSeconds: 1 / 60,
     flipRatio: 0.2,
     surfaceFlipRatio: 0.15,
+    livelyFlipGain: 1,
+    surfaceDensityShare: 1,
   }),
   // 10 December, O3: the user found the water « thick ». Twice the high tier (dx 8.7 mm where high is 11 mm): the
   // rendered surface follows the solver cell, so splashes and sheets come out finer. Opt-in only, same settings as high.
@@ -117,6 +126,8 @@ export const TIERS = Object.freeze({
     quantumSeconds: 1 / 60,
     flipRatio: 0.2,
     surfaceFlipRatio: 0.15,
+    livelyFlipGain: 1,
+    surfaceDensityShare: 1,
   }),
 });
 

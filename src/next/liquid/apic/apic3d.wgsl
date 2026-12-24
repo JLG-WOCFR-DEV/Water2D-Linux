@@ -993,6 +993,8 @@ fn liveMargin(error: f32, margin: f32) -> f32 {
   if (LIVELY_SPEED <= 0.0 || P.calm.z > 0.0) { return error; }
   return sign(error) * max(abs(error) - margin, 0.0);
 }
+override SURFACE_DENSITY_SHARE: f32 = 1.0; // of the excess corrected within two cells of the surface
+const PACK_BAND = vec2f(0.25, 0.75); // excess over the rest density from which the share grows, then is whole
 struct CellDensity { error: f32, bulk: bool, valid: bool }
 // Density error of fluid cell `index` (rho/rho0 - 1 from the six face kernels) and whether it is bulk; not valid where
 // the correction leaves the cell alone (air, solid, narrow-band core, beside a fixed box when it is not corrected).
@@ -1077,6 +1079,13 @@ fn cellDensity(index: u32) -> CellDensity {
     // rising: between the panes the slosh grew by itself to 25 mm/s (High and Ultra, any body in the water).
     let share = select(min(LIVE_SURFACE_GAIN / densityGain(), 1.0), 1.0, P.calm.z > 0.0);
     return CellDensity(share * excess, false, true);
+  }
+  // Near the surface the whole excess, read a quantum late, fed the waves: about twenty seconds after a stir, still water
+  // could start boiling again and stand 11 mm too high. A real pack keeps the whole correction: with a share of it, water
+  // tipped by 45 degrees and stood up again held 1 268 particles in one cell.
+  if (whole && !bulk && cellPhi(c) >= -2.0) {
+    let share = mix(SURFACE_DENSITY_SHARE, 1.0, smoothstep(PACK_BAND.x, PACK_BAND.y, kernel));
+    return CellDensity(share * kernel, false, true);
   }
   return CellDensity(kernel, bulk, true);
 }
@@ -1294,11 +1303,22 @@ fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
 // fixedObstacles.ts); 0 elsewhere, where every particle has it.
 override LIVELY_SPEED: f32 = 0.0;
 const SLOW_FLIP = 0.1;
+// Standard quality, 24 December: how many times the core's FLIP share fast water keeps, at the surface too. The 0.6 m slosh
+// kept 86 % of its height over 3 s where theory keeps 97 %. A larger share for all the water cures that, but slow water
+// then never settles. 1: off (scenes with fixed boxes, High and Ultra).
+override LIVELY_FLIP_GAIN: f32 = 1.0;
+override CELL_METRES: f32 = 1.0;
+const LIVELY_BAND = vec2f(0.075, 0.3); // m/s: none below, whole above
+const LIVELY_WALL = vec2f(1.0, 3.0); // cells from the nearest wall: none below, whole above
 // S3: in cells²/s, the viscosity that keeps nearly still water between glass panes from trembling
 // (SLOW_VISCOSITY_M2_PER_SECOND, fixedObstacles.ts); set with LIVELY_SPEED.
 override SLOW_VISCOSITY: f32 = 0.0;
 const SLOSH_DAMPING = 0.8; // per second
 const SLOSH_BAND = vec2f(0.25, 0.8); // of LIVELY_SPEED: whole below 75 mm/s, none above 240
+// Round bowl, per second (24 December). The density correction holds the level but moves water without slowing it: a wave
+// 1.5 mm high grew to 4.9 mm in six seconds, then turned into a swirl. Corrected less at the surface, it died in two
+// seconds instead. This takes that energy back at every speed; at 0.35 the smallest waves still gained some.
+const BOWL_DAMPING = 0.5;
 const STILL_BAND = vec2f(0.05, 0.15); // of LIVELY_SPEED: whole below 15 mm/s, none above 45
 const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
 fn g2pParticle(index: u32) {
@@ -1309,7 +1329,18 @@ fn g2pParticle(index: u32) {
     let lively = max(LIVELY_SPEED, 1.0);
     flip = mix(min(flip, SLOW_FLIP), flip, smoothstep(0.25 * lively, lively, length(p.vel.xyz)));
   }
-  flip *= P.calm.y;
+  var flips = vec3f(flip); // per component
+  if (LIVELY_FLIP_GAIN > 1.0 && LIVELY_SPEED <= 0.0 && openCeiling()) {
+    // Not towards a wall close by: particles that keep that speed go on pushing against it together, and tipping the tank
+    // then left 1 169 of them in one cell. Along the wall, where a slosh climbs, they keep it. Nor while gravity leans
+    // past 20 degrees (openCeiling), when all the water rushes to one side.
+    let gap = min(p.pos.xyz - P.lo.xyz, P.hi.xyz - p.pos.xyz);
+    let away = smoothstep(vec3f(LIVELY_WALL.x), vec3f(LIVELY_WALL.y), gap);
+    let fast = min(LIVELY_FLIP_GAIN * P.solver.z, 0.98);
+    let lively = smoothstep(LIVELY_BAND.x, LIVELY_BAND.y, length(p.vel.xyz) * CELL_METRES);
+    flips = mix(flips, vec3f(max(flip, fast)), lively * away);
+  }
+  flips *= P.calm.y;
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var slipLo = vec3i(0); var slipHi = vec3i(0);
@@ -1379,7 +1410,7 @@ fn g2pParticle(index: u32) {
     // on the pane shot back up at 2 m/s. The mean is taken out; with every node present this would change nothing.
     if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
-    if (total > 1e-6) { v[a] = sum / total + flip * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
+    if (total > 1e-6) { v[a] = sum / total + flips[a] * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
   if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {
     // S2: under the brim the water reads nodes mirrored in the glass beside others left free above it. In a corner full
@@ -1403,6 +1434,7 @@ fn g2pParticle(index: u32) {
     let slosh = SLOSH_BAND * max(LIVELY_SPEED, 1.0);
     v *= 1.0 - SLOSH_DAMPING * P.sim.x * (1.0 - smoothstep(slosh.x, slosh.y, length(v)));
   }
+  if (FIXED_CAVITY) { v *= 1.0 - BOWL_DAMPING * P.sim.x; }
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;
   rows[0] *= P.calm.x; rows[1] *= P.calm.x; rows[2] *= P.calm.x;

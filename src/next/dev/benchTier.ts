@@ -48,6 +48,12 @@ export function resolveBenchTier(params: URLSearchParams, countOverride?: number
   const surfaceFlipRatio = Number(params.get('surfaceFlip') ?? base.surfaceFlipRatio ?? flipRatio);
   if (params.has('surfaceFlip')) overrides.surfaceFlipRatio = surfaceFlipRatio;
 
+  const livelyFlipGain = Number(params.get('livelyFlip') ?? base.livelyFlipGain ?? 1);
+  if (params.has('livelyFlip')) overrides.livelyFlipGain = livelyFlipGain;
+
+  const surfaceDensityShare = Number(params.get('surfaceDensity') ?? base.surfaceDensityShare ?? 1);
+  if (params.has('surfaceDensity')) overrides.surfaceDensityShare = surfaceDensityShare;
+
   const transfer = params.get('p2g') ?? base.transfer ?? 'scatter';
   if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
   if (params.has('p2g')) overrides.transfer = transfer;
@@ -160,6 +166,8 @@ export function resolveBenchTier(params: URLSearchParams, countOverride?: number
     phiRadiusCells,
     flipRatio,
     surfaceFlipRatio,
+    livelyFlipGain,
+    surfaceDensityShare,
     transfer,
     pressureSolver,
     multigridCycles,

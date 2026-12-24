@@ -36,6 +36,7 @@ import {
   rewindCostCheck,
   calmRewindCheck,
   tuningRewindCheck,
+  take,
 } from './timeCheck';
 import {
   waveMakerCheck,
@@ -206,6 +207,104 @@ async function decay(device: GPUDevice, count: number) {
       quantum: sim.quantumSeconds,
       substepsPerQuantum: tier.substepsPerQuantum,
       tier,
+      series,
+    };
+  } finally {
+    sim.dispose();
+  }
+}
+
+/**
+ * Energy balance of water left alone after a lean of gravity (24 December): kinetic, potential (above the start) and
+ * their sum, the angular momentum about the vertical through the water's centre, the fullest cell. Water that nothing
+ * moves must never gain energy. `?scenario=energy&scene=bocal-rond&lean=10&leanSeconds=1&seconds=10&every=0.1`
+ */
+async function energy(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search),
+    scene = sceneById(params.get('scene') ?? 'bocal-rond');
+  if (!scene) throw new Error(`Unknown scene ${params.get('scene')}`);
+  const { profile, tier, overrides } = measurementTierInfo(count),
+    created = await ApicSim3d.create(device, scene, tier, await loadBakedBodies());
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value,
+    perSecond = Math.round(1 / sim.quantumSeconds),
+    dx = sim.layout.dxMetres,
+    mass = (scene.fluidMaterials[0].densityKgPerM3 * dx ** 3) / 8,
+    lean = (Number(params.get('lean') ?? 10) * Math.PI) / 180,
+    seconds = Number(params.get('seconds') ?? 30),
+    every = Number(params.get('every') ?? 1),
+    g = 9.81;
+  const read = async (t: number) => {
+    const f = new Float32Array((await sim.snapshot()).particles),
+      n = f.length / 20,
+      mean = [0, 0, 0],
+      cells = new Map<number, number>();
+    let v2 = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 20;
+      for (let a = 0; a < 3; a++) mean[a] += (f[o + a] * dx) / n;
+      v2 += (f[o + 4] ** 2 + f[o + 5] ** 2 + f[o + 6] ** 2) * dx * dx;
+      const key = Math.floor(f[o]) + 1024 * (Math.floor(f[o + 1]) + 1024 * Math.floor(f[o + 2]));
+      cells.set(key, (cells.get(key) ?? 0) + 1);
+    }
+    let spin = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 20;
+      spin += ((f[o + 2] * dx - mean[2]) * f[o + 4] - (f[o] * dx - mean[0]) * f[o + 6]) * dx;
+    }
+    return {
+      t,
+      kineticMilliJ: 500 * mass * v2,
+      side: [mean[0], mean[2]],
+      height: mean[1],
+      spin: spin / n,
+      rms: Math.sqrt(v2 / n),
+      fullest: Math.max(...cells.values()),
+    };
+  };
+  try {
+    await advance(device, sim, 2 * perSecond);
+    const rest = await read(-1);
+    take(sim.setGravity([g * Math.sin(lean), -g * Math.cos(lean), 0]));
+    await advance(device, sim, Math.round(Number(params.get('leanSeconds') ?? 1) * perSecond));
+    take(sim.setGravity([0, -g, 0]));
+    // A swirl to start from (m/s): eight tangential pushes around the vertical through the middle.
+    const swirl = Number(params.get('swirl') ?? 0);
+    if (swirl)
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        sim.impulse([0.055 * Math.cos(a), 0.06, 0.055 * Math.sin(a)], 0.03, [
+          swirl * Math.sin(a),
+          0,
+          -swirl * Math.cos(a),
+        ]);
+      }
+    const series: (Awaited<ReturnType<typeof read>> & { potentialMilliJ: number; totalMilliJ: number })[] = [];
+    for (let t = 0; t <= seconds; t += every) {
+      if (t) await advance(device, sim, Math.round(every * perSecond));
+      const s = await read(t),
+        potentialMilliJ = 1000 * mass * sim.count * g * (s.height - rest.height);
+      series.push({ ...s, potentialMilliJ, totalMilliJ: s.kineticMilliJ + potentialMilliJ });
+    }
+    // Sideways swing of the water's centre (m) between two instants; it must end no wider than it began.
+    const swing = (from: number, to: number) =>
+      Math.max(
+        ...[0, 1].map((a) => {
+          const v = series.filter((s) => s.t >= from - 1e-6 && s.t <= to + 1e-6).map((s) => s.side[a]);
+          return (Math.max(...v) - Math.min(...v)) / 2;
+        }),
+      );
+    const swings = [swing(0, 2), swing(seconds - 2, seconds)],
+      passed = every > 0.1 || seconds < 4 ? null : swings[1] <= swings[0];
+    return {
+      profile,
+      overrides,
+      particles: sim.count,
+      dx,
+      quantum: sim.quantumSeconds,
+      passed,
+      swings,
+      rest,
       series,
     };
   } finally {
@@ -2202,6 +2301,12 @@ async function main() {
       decay: rows,
       errors,
     };
+  }
+  if (params.get('scenario') === 'energy') {
+    const rows = [];
+    for (const count of counts) rows.push(await energy(device, count));
+    const failed = errors.length || rows.some((row) => row.passed === false);
+    return { status: failed ? 'fail' : 'done', energy: rows, errors };
   }
   if (params.get('scenario') === 'throughput') {
     const rows = [];
