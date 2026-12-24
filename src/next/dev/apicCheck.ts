@@ -5,6 +5,7 @@ import { objectivesCheck } from './objectivesCheck';
 import { ApicSim3d, BODY_SURFACE_SAMPLES, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { PARTICLES_PER_CELL, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { resolveBenchTier, type BenchTierResolution } from './benchTier';
+import { EnergyLedger, type LedgerRow } from './energyLedger';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
@@ -218,11 +219,13 @@ async function decay(device: GPUDevice, count: number) {
  * Energy balance of water left alone after a lean of gravity (24 December): kinetic, potential (above the start) and
  * their sum, the angular momentum about the vertical through the water's centre, the fullest cell. Water that nothing
  * moves must never gain energy. `?scenario=energy&scene=bocal-rond&lean=10&leanSeconds=1&seconds=10&every=0.1`
+ * `scene=product-base` is the plain 0.6 m tank; `ledger=1` adds what the move and the density shift each gave or took.
  */
 async function energy(device: GPUDevice, count: number) {
   const params = new URLSearchParams(location.search),
-    scene = sceneById(params.get('scene') ?? 'bocal-rond');
-  if (!scene) throw new Error(`Unknown scene ${params.get('scene')}`);
+    sceneId = params.get('scene') ?? 'bocal-rond',
+    scene = sceneId === 'product-base' ? productBaseScene() : sceneById(sceneId);
+  if (!scene) throw new Error(`Unknown scene ${sceneId}`);
   const { profile, tier, overrides } = measurementTierInfo(count),
     created = await ApicSim3d.create(device, scene, tier, await loadBakedBodies());
   if (!created.ok) throw new Error(created.detail);
@@ -279,9 +282,16 @@ async function energy(device: GPUDevice, count: number) {
           -swirl * Math.cos(a),
         ]);
       }
-    const series: (Awaited<ReturnType<typeof read>> & { potentialMilliJ: number; totalMilliJ: number })[] = [];
-    for (let t = 0; t <= seconds; t += every) {
-      if (t) await advance(device, sim, Math.round(every * perSecond));
+    const series: (Awaited<ReturnType<typeof read>> & { potentialMilliJ: number; totalMilliJ: number })[] =
+      [];
+    const ledger = params.get('ledger') === '1' ? new EnergyLedger(device, sim, mass, g) : null,
+      work: LedgerRow[] = [];
+    for (let k = 0; k <= Math.round(seconds / every); k++) {
+      const t = k * every;
+      if (k) {
+        await advance(device, sim, Math.round(every * perSecond));
+        if (ledger) work.push(await ledger.read());
+      }
       const s = await read(t),
         potentialMilliJ = 1000 * mass * sim.count * g * (s.height - rest.height);
       series.push({ ...s, potentialMilliJ, totalMilliJ: s.kineticMilliJ + potentialMilliJ });
@@ -294,8 +304,10 @@ async function energy(device: GPUDevice, count: number) {
           return (Math.max(...v) - Math.min(...v)) / 2;
         }),
       );
-    const swings = [swing(0, 2), swing(seconds - 2, seconds)],
-      passed = every > 0.1 || seconds < 4 ? null : swings[1] <= swings[0];
+    // By windows of two seconds: none may be wider than the first.
+    const swings: number[] = [];
+    for (let from = 0; from + 2 <= seconds + 1e-6; from += 2) swings.push(swing(from, from + 2));
+    const passed = every > 0.1 || swings.length < 2 ? null : Math.max(...swings.slice(1)) <= swings[0];
     return {
       profile,
       overrides,
@@ -306,6 +318,60 @@ async function energy(device: GPUDevice, count: number) {
       swings,
       rest,
       series,
+      ...(ledger ? { work } : {}),
+    };
+  } finally {
+    sim.dispose();
+  }
+}
+
+/**
+ * The gesture of scripts/crowd-check.mjs with the bench's own tier: gravity leans to one side then the other, twice, a
+ * second each, then stands upright for ten seconds. Share of the water in cells over twice their rest, fullest cell.
+ */
+async function crowd(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search),
+    sceneId = params.get('scene') ?? 'calme',
+    scene = sceneById(sceneId),
+    angle = (Number(params.get('lean') ?? 45) * Math.PI) / 180;
+  if (!scene) throw new Error(`Unknown scene ${sceneId}`);
+  const { profile, tier, overrides } = measurementTierInfo(count),
+    created = await ApicSim3d.create(device, scene, tier, await loadBakedBodies());
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value,
+    perSecond = Math.round(1 / sim.quantumSeconds);
+  const census = async () => {
+    const p = new Float32Array((await sim.snapshot()).particles),
+      cells = new Map<number, number>();
+    let live = 0;
+    for (let i = 0; i < p.length; i += 20) {
+      if (!(p[i + 3] >= 0)) continue; // reserve
+      live++;
+      const key = Math.floor(p[i]) + 1024 * (Math.floor(p[i + 1]) + 1024 * Math.floor(p[i + 2]));
+      cells.set(key, (cells.get(key) ?? 0) + 1);
+    }
+    const counts = [...cells.values()];
+    return {
+      fullest: Math.max(...counts),
+      crowdedShare: counts.reduce((sum, n) => sum + (n > 2 * PARTICLES_PER_CELL ? n : 0), 0) / live,
+    };
+  };
+  try {
+    for (const side of [1, -1, 1, -1]) {
+      take(sim.setGravity([side * 9.81 * Math.sin(angle), -9.81 * Math.cos(angle), 0]));
+      await advance(device, sim, perSecond);
+    }
+    const tipped = await census();
+    take(sim.setGravity([0, -9.81, 0]));
+    await advance(device, sim, 10 * perSecond);
+    const upright = await census();
+    return {
+      scene: sceneId,
+      profile,
+      overrides,
+      tipped,
+      upright,
+      passed: tipped.crowdedShare <= 0.05 && upright.crowdedShare <= 0.05,
     };
   } finally {
     sim.dispose();
@@ -2307,6 +2373,10 @@ async function main() {
     for (const count of counts) rows.push(await energy(device, count));
     const failed = errors.length || rows.some((row) => row.passed === false);
     return { status: failed ? 'fail' : 'done', energy: rows, errors };
+  }
+  if (params.get('scenario') === 'crowd') {
+    const row = await crowd(device, counts[0]);
+    return { status: errors.length || !row.passed ? 'fail' : 'done', crowd: row, errors };
   }
   if (params.get('scenario') === 'throughput') {
     const rows = [];

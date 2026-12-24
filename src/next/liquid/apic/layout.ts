@@ -24,6 +24,15 @@ export interface ApicTier {
   readonly livelyFlipGain?: number;
   /** Share of a small density excess corrected within two cells of the surface in live water; omitted means 1. */
   readonly surfaceDensityShare?: number;
+  /** Bench switch: what moves the particles, the grid velocity in one Euler step or at the midpoint; omitted: the FLIP blend. */
+  readonly advection?: 'grid' | 'grid_rk2';
+  /** Bench switch: centres the affine term where nodes have no value, as beside fixed boxes. */
+  readonly centredAffine?: boolean;
+  /** Bench switches, per second: friction of the round bowl and between glass panes; omitted keeps the product's. */
+  readonly bowlDamping?: number;
+  readonly sloshDamping?: number;
+  /** Bench switch, m2/s: viscosity of nearly still water between glass panes; omitted keeps the product's. */
+  readonly slowViscosity?: number;
   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
   readonly bodyForceModel?: 'faces' | 'surface';
   /** P2G kernel: per-particle scatter of global atomics, or block-sorted particles accumulated in workgroup memory (P1). Bit-identical. */

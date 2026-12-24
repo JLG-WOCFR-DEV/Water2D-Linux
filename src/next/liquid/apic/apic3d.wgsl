@@ -1313,14 +1313,50 @@ const LIVELY_WALL = vec2f(1.0, 3.0); // cells from the nearest wall: none below,
 // S3: in cells²/s, the viscosity that keeps nearly still water between glass panes from trembling
 // (SLOW_VISCOSITY_M2_PER_SECOND, fixedObstacles.ts); set with LIVELY_SPEED.
 override SLOW_VISCOSITY: f32 = 0.0;
-const SLOSH_DAMPING = 0.8; // per second
+override SLOSH_DAMPING: f32 = 0.8; // per second
 const SLOSH_BAND = vec2f(0.25, 0.8); // of LIVELY_SPEED: whole below 75 mm/s, none above 240
 // Round bowl, per second (24 December). The density correction holds the level but moves water without slowing it: a wave
 // 1.5 mm high grew to 4.9 mm in six seconds, then turned into a swirl. Corrected less at the surface, it died in two
 // seconds instead. This takes that energy back at every speed; at 0.35 the smallest waves still gained some.
-const BOWL_DAMPING = 0.5;
+override BOWL_DAMPING: f32 = 0.5;
 const STILL_BAND = vec2f(0.05, 0.15); // of LIVELY_SPEED: whole below 15 mm/s, none above 45
+// Bench switches (docs/refonte-2026-10/plan-densite-neutre-2026-12.md, E1). Only the grid velocity left the pressure
+// solve; the FLIP share is each particle's own. 0: particles move with the blend of both; 1: with the grid velocity,
+// one Euler step; 2: with the grid velocity read again halfway (midpoint rule). The velocity they carry stays the blend.
+override ADVECTION: u32 = 0u;
+// Near the free surface some nodes have no value and the affine sum is no longer centred: water rising as one block then
+// reads as a gradient. True takes the mean out in every scene, as scenes with fixed boxes already do.
+override CENTRED_AFFINE: bool = false;
 const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
+// Midpoint rule: the grid velocity half a substep further along `start`, read with g2p's own kernel; `start` itself where
+// no node has a value. Fixed boxes are read from the ghost grid, which serves every g2p but the piston's.
+fn gridVelocityHalfway(origin: vec3f, start: vec3f) -> vec3f {
+  let x = clampInside(origin + 0.5 * P.sim.x * start);
+  var u = start;
+  for (var a = 0; a < 3; a++) {
+    let W = weights(x + 0.5 * axisUnit(a));
+    var sum = 0.0;
+    var total = 0.0;
+    for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
+      let n = W.base + vec3i(i, j, k);
+      if (!insideFace(n)) { continue; }
+      let f = faceVel[faceIndex(n)];
+      var value = f[a];
+      var valid = (u32(f.w) & (1u << u32(a))) != 0u;
+      if (USE_FIXED_OBSTACLES && FIXED_GHOST_GRID) {
+        let ghost = textureLoad(fixedGhost, n, 0);
+        let bits = u32(ghost.w);
+        if ((bits & (8u << u32(a))) != 0u) { value = ghost[a]; valid = (bits & (1u << u32(a))) != 0u; }
+      }
+      if (!valid) { continue; }
+      let w = W.w[i].x * W.w[j].y * W.w[k].z;
+      sum += w * value;
+      total += w;
+    }}}
+    if (total > 1e-6) { u[a] = sum / total; }
+  }
+  return u;
+}
 fn g2pParticle(index: u32) {
   var p = loadParticle(index);
   var flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
@@ -1342,6 +1378,8 @@ fn g2pParticle(index: u32) {
   }
   flips *= P.calm.y;
   var v = vec3f(0.0);
+  var grid = vec3f(0.0); // projected velocity, before the FLIP share
+  var brake = 1.0;
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var slipLo = vec3i(0); var slipHi = vec3i(0);
   let wallSlip = P.calm.w;
@@ -1402,14 +1440,16 @@ fn g2pParticle(index: u32) {
       sum += w * f[a];
       sumOld += w * oldValue;
       row += w * f[a] * (vec3f(n) + 0.5 - shift - p.pos.xyz);
-      if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) { lever += w * (vec3f(n) + 0.5 - shift - p.pos.xyz); }
+      if (CENTRED_AFFINE || (USE_FIXED_OBSTACLES && !FIXED_CAVITY)) { lever += w * (vec3f(n) + 0.5 - shift - p.pos.xyz); }
       total += w;
     }}}
     // Beside an edge of a fixed box some ghost nodes have no value. The moment of the remaining weights is then not zero,
     // and a plain fall read as a gradient: the drop's affine term fed its speed and the speed the term, and a lone drop
     // on the pane shot back up at 2 m/s. The mean is taken out; with every node present this would change nothing.
     if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }
+    else if (CENTRED_AFFINE && gaps && total > 1e-6) { row -= sum / total * lever; }
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
+    if (ADVECTION > 0u && total > 1e-6) { grid[a] = sum / total; }
     if (total > 1e-6) { v[a] = sum / total + flips[a] * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
   if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {
@@ -1432,9 +1472,11 @@ fn g2pParticle(index: u32) {
     // gave a slosh of 45 mm/s all the energy it lost, and the surface never settled after a pebble. This takes that
     // energy back, and stands for the friction on the panes that a grid cell cannot hold. The splash is spared.
     let slosh = SLOSH_BAND * max(LIVELY_SPEED, 1.0);
+    if (ADVECTION > 0u) { brake *= 1.0 - SLOSH_DAMPING * P.sim.x * (1.0 - smoothstep(slosh.x, slosh.y, length(v))); }
     v *= 1.0 - SLOSH_DAMPING * P.sim.x * (1.0 - smoothstep(slosh.x, slosh.y, length(v)));
   }
   if (FIXED_CAVITY) { v *= 1.0 - BOWL_DAMPING * P.sim.x; }
+  if (ADVECTION > 0u) { brake *= P.calm.x; if (FIXED_CAVITY) { brake *= 1.0 - BOWL_DAMPING * P.sim.x; } }
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;
   rows[0] *= P.calm.x; rows[1] *= P.calm.x; rows[2] *= P.calm.x;
@@ -1451,6 +1493,15 @@ fn g2pParticle(index: u32) {
   let cell = vec3i(floor(p.pos.xyz));
   if (insideCells(cell)) { p.pos.w = f32(atomicLoad(&cellCount[cellIndex(cell)])) / P.sim.z; }
   var x = p.pos.xyz + v * P.sim.x;
+  if (ADVECTION > 0u) {
+    if (ADVECTION > 1u && !USE_WAVE_MAKER && wallSlip <= 0.0) {
+      grid = gridVelocityHalfway(p.pos.xyz, grid);
+    }
+    grid *= brake; // the brakes above act on the carried velocity; the bench's own path takes them too
+    let pace = length(grid);
+    if (pace > P.solver.y) { grid *= P.solver.y / pace; }
+    x = p.pos.xyz + grid * P.sim.x;
+  }
   for (var i = 0u; i < P.flags.z; i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5 || length(x - b.posRadius.xyz) > SHAPE_BOUND * b.posRadius.w) { continue; }

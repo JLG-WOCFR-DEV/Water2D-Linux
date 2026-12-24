@@ -81,4 +81,27 @@ describe('resolveBenchTier (N2a)', () => {
       /Invalid residualCadence/,
     );
   });
+
+  it('leaves the E1 switches out of the tier until asked, and records them', () => {
+    const off = resolveBenchTier(new URLSearchParams('profile=default'));
+    for (const key of ['advection', 'centredAffine', 'bowlDamping', 'sloshDamping', 'slowViscosity'])
+      expect(off.tier).not.toHaveProperty(key);
+    const on = resolveBenchTier(
+      new URLSearchParams('profile=default&advection=grid_rk2&affine=centred&bowlDamping=0&slowViscosity=0'),
+    );
+    expect(on.tier).toMatchObject({
+      advection: 'grid_rk2',
+      centredAffine: true,
+      bowlDamping: 0,
+      slowViscosity: 0,
+    });
+    expect(on.overrides).toEqual({
+      advection: 'grid_rk2',
+      affine: 'centred',
+      bowlDamping: 0,
+      slowViscosity: 0,
+    });
+    expect(() => resolveBenchTier(new URLSearchParams('advection=rk4'))).toThrow(/Invalid advection/);
+    expect(() => resolveBenchTier(new URLSearchParams('bowlDamping=-1'))).toThrow(/Invalid bowlDamping/);
+  });
 });

@@ -54,6 +54,24 @@ export function resolveBenchTier(params: URLSearchParams, countOverride?: number
   const surfaceDensityShare = Number(params.get('surfaceDensity') ?? base.surfaceDensityShare ?? 1);
   if (params.has('surfaceDensity')) overrides.surfaceDensityShare = surfaceDensityShare;
 
+  const advection = params.get('advection') ?? base.advection ?? 'blend';
+  if (advection !== 'blend' && advection !== 'grid' && advection !== 'grid_rk2')
+    throw new Error(`Invalid advection: ${advection}`);
+  if (params.has('advection')) overrides.advection = advection;
+
+  const affine = params.get('affine') ?? (base.centredAffine ? 'centred' : 'raw');
+  if (affine !== 'raw' && affine !== 'centred') throw new Error(`Invalid affine: ${affine}`);
+  if (params.has('affine')) overrides.affine = affine;
+
+  const brakes: { bowlDamping?: number; sloshDamping?: number; slowViscosity?: number } = {};
+  for (const name of ['bowlDamping', 'sloshDamping', 'slowViscosity'] as const) {
+    const value = params.has(name) ? Number(params.get(name)) : base[name];
+    if (value === undefined) continue;
+    if (!Number.isFinite(value) || value < 0) throw new Error(`Invalid ${name}`);
+    brakes[name] = value;
+    if (params.has(name)) overrides[name] = value;
+  }
+
   const transfer = params.get('p2g') ?? base.transfer ?? 'scatter';
   if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
   if (params.has('p2g')) overrides.transfer = transfer;
@@ -168,6 +186,9 @@ export function resolveBenchTier(params: URLSearchParams, countOverride?: number
     surfaceFlipRatio,
     livelyFlipGain,
     surfaceDensityShare,
+    ...(advection === 'blend' ? {} : { advection }),
+    ...(affine === 'centred' ? { centredAffine: true } : {}),
+    ...brakes,
     transfer,
     pressureSolver,
     multigridCycles,

@@ -341,6 +341,9 @@ interface StageCaptureBuffers {
   readonly bodyForceLast: GPUBuffer;
 }
 
+/** What the particles have just been through in a substep: nothing yet, the transfer and move, or the density shift. */
+export type ParticleMoment = 'start' | 'move' | 'shift';
+
 export interface StageCaptureSnapshot {
   readonly tick: number;
   readonly simSeconds: number;
@@ -378,6 +381,8 @@ export class ApicSim3d {
     return this.materials.activeCount;
   }
   readonly tier: ApicTier;
+  /** Bench only (energyLedger.ts): called while encoding, after each stage of every substep that changes the particles. */
+  particleTap: ((encoder: GPUCommandEncoder, moment: ParticleMoment, particles: GPUBuffer) => void) | null = null;
   private readonly cells: number;
   private readonly faceNodes: number;
   private readonly particles: GPUBuffer;
@@ -1422,6 +1427,14 @@ export class ApicSim3d {
         SURFACE_DENSITY_SHARE: this.fixedUniform ? 1 : (this.tier.surfaceDensityShare ?? 1),
         CELL_METRES: this.layout.dxMetres,
         SLOW_VISCOSITY: this.glassBoxes ? SLOW_VISCOSITY_M2_PER_SECOND / this.layout.dxMetres ** 2 : 0,
+        // Bench switches: absent, the shader keeps its own values.
+        ...(this.tier.bowlDamping === undefined ? {} : { BOWL_DAMPING: this.tier.bowlDamping }),
+        ...(this.tier.sloshDamping === undefined ? {} : { SLOSH_DAMPING: this.tier.sloshDamping }),
+        ...(this.glassBoxes && this.tier.slowViscosity !== undefined
+          ? { SLOW_VISCOSITY: this.tier.slowViscosity / this.layout.dxMetres ** 2 }
+          : {}),
+        ...(this.tier.advection ? { ADVECTION: this.tier.advection === 'grid' ? 1 : 2 } : {}),
+        ...(this.tier.centredAffine ? { CENTRED_AFFINE: 1 } : {}),
       };
       // The grid ghosts serve every g2p but the piston's, whose ghost sampling clamps to the moving paddle.
       const ghosts: Record<string, number> =
@@ -2954,12 +2967,7 @@ export class ApicSim3d {
         )
           this.vorticity?.encode(dispatch);
         if (this.materials.physics) {
-          run('cells', 'cells', cellGroups);
-        // N2: density error carried by this substep's pressure solve (after the final cells classification).
-        if (pressureDensity) {
-          run('densityRhs', 'densityRhs', cellGroups);
-          run('addDensityDivergence', 'addDensityDivergence', cellGroups);
-        } // viscosity needs the liquid mask; faces just reset it
+          run('cells', 'cells', cellGroups); // viscosity needs the liquid mask; faces just reset it
           shared.pass?.end();
           shared.pass = null;
           this.materials.viscosity(encoder, this.buffers.faceVel);
@@ -3055,12 +3063,21 @@ export class ApicSim3d {
           shared.pass = null;
           this.spill.observer.copyBefore(encoder, q * steps + s, this.count);
         }
+        const tap = (moment: ParticleMoment): void => {
+          if (!this.particleTap) return;
+          shared.pass?.end();
+          shared.pass = null;
+          this.particleTap(encoder, moment, this.particles);
+        };
+        tap('start');
         // The density shift is read where the particles are now, so in the round bowl it goes before they move. After the
         // transfer (11 December, for the bodies of Eureka) it missed the fast water of a hard slosh, which gathered up to
         // 1 720 particles in one point. The other scenes keep the order they were qualified with.
         if (runShift && this.cavity) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && this.cavity) tap('shift');
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
+        tap('move');
         if (this.spill) {
           run('g2p', 'spillTrace', particleGroups, 1, 'spillTrace');
           this.spill.observer.observe(dispatch, this.count);
@@ -3080,6 +3097,7 @@ export class ApicSim3d {
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         if (runShift && !this.cavity) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && !this.cavity) tap('shift');
         if (captureSubstep) {
           shared.pass?.end();
           shared.pass = null;
