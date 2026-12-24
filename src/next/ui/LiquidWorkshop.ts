@@ -46,13 +46,13 @@ import { TRAY_OBJECTS, traySize, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
 import {
   liftMakesSense,
-  pistonOnly,
   reserveFullest,
   reserveRanDry,
   sloshFrequencyHz,
   gravityFromDial,
   tiltFromDrag,
   tiltRelaxed,
+  takesNozzles,
   waveFrequencyHz,
   type WorkshopPreset,
 } from './forces';
@@ -2238,7 +2238,7 @@ export function LiquidWorkshop({
                 ),
               ),
               visible.includes('forces') &&
-                !pistonOnly(scene.id) &&
+                takesNozzles(scene) &&
                 h(
                   'button',
                   {
@@ -2356,7 +2356,8 @@ export function LiquidWorkshop({
             pouring: pourId !== null,
             empty: pourEmpty,
             remainingMl: runtime?.stats ? runtime.stats().remainingLitres * 1000 : null,
-            canPour: scene.world.tankShape !== 'sphere',
+            // K4: a litre more would stand over the round rim, and until K5 it has nowhere to run.
+            canPour: scene.world.tankShape !== 'cylinder',
             canDye: (status?.capabilities ?? []).includes('dye'),
             pigment,
             viz: view.viz,
@@ -2380,8 +2381,11 @@ export function LiquidWorkshop({
           box,
           canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
           canResizeBox: runtime?.canResizeBox ?? false,
+          // K4: over a round rim the water has nowhere to go yet; K5 gives it the table.
           canOpenTop:
-            scene.world.tankTopBoundary === 'open' && (status?.capabilities ?? []).includes('overflow'),
+            scene.world.tankTopBoundary === 'open' &&
+            !scene.world.tankShape &&
+            (status?.capabilities ?? []).includes('overflow'),
           overflowOpen: status?.overflowOpen ?? false,
           disabled: !ready,
           onChange: applyViewSpec,

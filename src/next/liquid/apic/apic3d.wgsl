@@ -1257,8 +1257,25 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   if (USE_FIXED_OBSTACLES) {
     let c = vec3i(floor(p.pos.xyz));
     if (insideCells(c)) {
-      let crowd = f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z - 2.0;
-      if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * crowdDirection(id.x); }
+      let count = f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z;
+      if (roundVessel(F.items[0])) {
+        // K4: the edge between the round glass and the floor is where they gather, in cells the glass leaves only a part
+        // of: counted against that part, and stepped away from the glass and the floor (half of the steps went into them).
+        let crowd = count / clamp(0.5 + nearestFixed(vec3f(c) + 0.5).y, 0.25, 1.0) - 2.0;
+        if (crowd > 0.0) {
+          var way = crowdDirection(id.x);
+          if (p.pos.y < P.lo.y + 1.0) { way.y = abs(way.y); }
+          let near = nearestFixed(p.pos.xyz);
+          if (near.y < 1.0) {
+            let normal = fixedBoxNormal(F.items[u32(near.x)], p.pos.xyz);
+            way -= 2.0 * min(dot(way, normal), 0.0) * normal;
+          }
+          delta += min(0.05 * crowd, CROWD_STEP) * way;
+        }
+      } else {
+        let crowd = count - 2.0;
+        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * crowdDirection(id.x); }
+      }
     }
   }
   var shifted = p.pos.xyz + delta;
@@ -1355,10 +1372,8 @@ const LIVELY_WALL = vec2f(1.0, 3.0); // cells from the nearest wall: none below,
 override SLOW_VISCOSITY: f32 = 0.0;
 const SLOSH_DAMPING = 0.8; // per second
 const SLOSH_BAND = vec2f(0.25, 0.8); // of LIVELY_SPEED: whole below 75 mm/s, none above 240
-// Round bowl, per second (24 December). The density correction holds the level but moves water without slowing it: a wave
-// 1.5 mm high grew to 4.9 mm in six seconds, then turned into a swirl. Corrected less at the surface, it died in two
-// seconds instead. This takes that energy back at every speed; at 0.35 the smallest waves still gained some.
-const BOWL_DAMPING = 0.5;
+// Against a curved wall, per second: ROUND_DAMPING_PER_SECOND, fixedObstacles.ts; 0 elsewhere.
+override ROUND_DAMPING: f32 = 0.0;
 const STILL_BAND = vec2f(0.05, 0.15); // of LIVELY_SPEED: whole below 15 mm/s, none above 45
 const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
 fn g2pParticle(index: u32) {
@@ -1474,7 +1489,7 @@ fn g2pParticle(index: u32) {
     let slosh = SLOSH_BAND * max(LIVELY_SPEED, 1.0);
     v *= 1.0 - SLOSH_DAMPING * P.sim.x * (1.0 - smoothstep(slosh.x, slosh.y, length(v)));
   }
-  if (FIXED_CAVITY) { v *= 1.0 - BOWL_DAMPING * P.sim.x; }
+  if (ROUND_DAMPING > 0.0) { v *= 1.0 - ROUND_DAMPING * P.sim.x; }
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;
   rows[0] *= P.calm.x; rows[1] *= P.calm.x; rows[2] *= P.calm.x;

@@ -346,56 +346,57 @@ export default function ForcesPanel({
               ),
           ),
       ),
-    h(
-      'section',
-      { class: 'liquid-force', 'data-on': !!state.waves },
-      h(ForceToggle, {
-        label: c.waveMachine,
-        hint: c.waveMachineHint,
-        on: !!state.waves,
-        disabled: !ready,
-        icon: 'waves',
-        onToggle: () =>
-          forces.applyWaves(
-            state.waves ? null : { rhythm: forces.sceneWaves ? 'resonance' : 'slow', height: 'medium' },
-          ),
-      }),
-      state.waves &&
-        h(
-          'div',
-          { class: 'liquid-force-settings' },
-          // A scene with its own piston compares its rhythm with one far off resonance, at the same stroke.
-          h(Segmented<WaveRhythm>, {
-            label: c.rhythm,
-            options: forces.sceneWaves ? [...SCENE_RHYTHMS] : WAVE_RHYTHMS.map((item) => item.id),
-            current: state.waves.rhythm,
-            copy: RHYTHM_COPY,
-            disabled: !ready,
-            onChoose: (rhythm) => forces.applyWaves({ ...state.waves!, rhythm }),
-          }),
-          !forces.sceneWaves &&
-            h(Segmented<WaveHeight>, {
-              label: c.waveHeight,
-              options: WAVE_HEIGHTS.map((item) => item.id),
-              current: state.waves.height,
-              copy: HEIGHT_COPY,
-              disabled: !ready,
-              onChoose: (height) => forces.applyWaves({ ...state.waves!, height }),
-            }),
-        ),
-      // Optional: the rim stays closed unless asked, the water then climbing the glass and falling back.
-      forces.overflowAvailable &&
-        h(Switch, {
-          label: text(c.overflow),
-          help: text(c.overflowHint),
-          checked: forces.overflowOpen,
+    forces.takesPiston &&
+      h(
+        'section',
+        { class: 'liquid-force', 'data-on': !!state.waves },
+        h(ForceToggle, {
+          label: c.waveMachine,
+          hint: c.waveMachineHint,
+          on: !!state.waves,
           disabled: !ready,
-          onChange: forces.setOverflow,
+          icon: 'waves',
+          onToggle: () =>
+            forces.applyWaves(
+              state.waves ? null : { rhythm: forces.sceneWaves ? 'resonance' : 'slow', height: 'medium' },
+            ),
         }),
-    ),
+        state.waves &&
+          h(
+            'div',
+            { class: 'liquid-force-settings' },
+            // A scene with its own piston compares its rhythm with one far off resonance, at the same stroke.
+            h(Segmented<WaveRhythm>, {
+              label: c.rhythm,
+              options: forces.sceneWaves ? [...SCENE_RHYTHMS] : WAVE_RHYTHMS.map((item) => item.id),
+              current: state.waves.rhythm,
+              copy: RHYTHM_COPY,
+              disabled: !ready,
+              onChoose: (rhythm) => forces.applyWaves({ ...state.waves!, rhythm }),
+            }),
+            !forces.sceneWaves &&
+              h(Segmented<WaveHeight>, {
+                label: c.waveHeight,
+                options: WAVE_HEIGHTS.map((item) => item.id),
+                current: state.waves.height,
+                copy: HEIGHT_COPY,
+                disabled: !ready,
+                onChoose: (height) => forces.applyWaves({ ...state.waves!, height }),
+              }),
+          ),
+        // Optional: the rim stays closed unless asked, the water then climbing the glass and falling back.
+        forces.overflowAvailable &&
+          h(Switch, {
+            label: text(c.overflow),
+            help: text(c.overflowHint),
+            checked: forces.overflowOpen,
+            disabled: !ready,
+            onChange: forces.setOverflow,
+          }),
+      ),
     // P11c: one stroke of the piston, separate from the continuous machine (never a sinusoidal train).
     forces.pulseAvailable && h(PulseSection, { forces }),
-    !forces.pistonOnly &&
+    forces.takesNozzles &&
       h(
         'section',
         { class: 'liquid-force', 'data-on': state.jets.length > 0 },

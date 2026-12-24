@@ -17,6 +17,7 @@ import {
   fixedGeometry,
   glassBoxMask,
   LIVELY_METRES_PER_SECOND,
+  ROUND_DAMPING_PER_SECOND,
   SLOW_VISCOSITY_M2_PER_SECOND,
   fixedDistance,
   fixedFractions,
@@ -226,14 +227,14 @@ export function fixedBoxSubsteps(tier: ApicTier, quantumSeconds: number): number
   return Math.max(tier.substepsPerQuantum, Math.ceil(quantumSeconds * reference * cells - 1e-6));
 }
 /**
- * Only fixed-box scenes with a spherical cavity, active emitters/drains, or split hydrostatic levels
+ * Only fixed-box scenes with a round wall (bowl, vessel), active emitters/drains, or split hydrostatic levels
  * (`bocal-rond`, `fontaine-vasques`, `jets-torricelli`, `debordement`, `vases-communicants`) sustain the high-speed
  * wall pinching that needs the short CFL substep at High/Ultra. Open terrain (`ile`, `plage`) keeps the tier's
  * substeps (3× faster with identical level and compaction under rest, wave and body impact).
  */
 export function needsFixedBoxSubsteps(scene: SceneDoc4, boxes: readonly FixedBox[]): boolean {
   if (!boxes.length) return false;
-  if (boxes.some((b) => b.cavity)) return true;
+  if (boxes.some((b) => b.cavity || b.vessel)) return true;
   if (scene.drains.some((d) => d.enabled) || scene.emitters.some((e) => e.enabled && e.massKgPerSecond > 0))
     return true;
   return (scene.initialFluidRegions?.length ?? 0) > 1;
@@ -468,6 +469,8 @@ export class ApicSim3d {
   private readonly fixedGeometry: readonly FixedBox[];
   /** The round bowl: the water lies inside the one fixed obstacle. */
   private readonly cavity: boolean;
+  /** The water stands against a curved wall: the bowl's sphere or the round vessel's cylinder (K4). */
+  private readonly roundWall: boolean;
   /** S1: the upright glass panes among them, one bit each. */
   private readonly glassBoxes: number;
   private readonly shapes: BakedBodies | null;
@@ -555,6 +558,7 @@ export class ApicSim3d {
     this.layout = layout;
     this.fixedGeometry = boxes;
     this.cavity = boxes.some((box) => box.cavity === true);
+    this.roundWall = this.cavity || boxes.some((box) => box.vessel === true);
     this.glassBoxes = glassBoxMask(scene, boxes);
     this.tier = tier;
     this.tuning = tuningFromTier(tier);
@@ -1432,6 +1436,7 @@ export class ApicSim3d {
         FIXED_CAVITY: Number(this.cavity),
         GLASS_BOXES: this.glassBoxes,
         LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
+        ROUND_DAMPING: this.roundWall ? ROUND_DAMPING_PER_SECOND : 0,
         LIVELY_FLIP_GAIN: this.fixedUniform ? 1 : (this.tier.livelyFlipGain ?? 1),
         SURFACE_DENSITY_SHARE: this.fixedUniform ? 1 : (this.tier.surfaceDensityShare ?? 1),
         CELL_METRES: this.layout.dxMetres,
@@ -3119,10 +3124,10 @@ export class ApicSim3d {
           shared.pass = null;
           this.spill.observer.copyBefore(encoder, q * steps + s, this.count);
         }
-        // The density shift is read where the particles are now, so in the round bowl it goes before they move. After the
+        // The density shift is read where the particles are now, so in the round bowl and the round vessel it goes before they move. After the
         // transfer (11 December, for the bodies of Eureka) it missed the fast water of a hard slosh, which gathered up to
         // 1 720 particles in one point. The other scenes keep the order they were qualified with.
-        if (runShift && this.cavity) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && this.roundWall) run('applyShift', 'applyShift', particleGroups);
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
         if (this.spill) {
@@ -3143,7 +3148,7 @@ export class ApicSim3d {
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
-        if (runShift && !this.cavity) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && !this.roundWall) run('applyShift', 'applyShift', particleGroups);
         if (captureSubstep) {
           shared.pass?.end();
           shared.pass = null;

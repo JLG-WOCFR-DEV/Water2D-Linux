@@ -121,6 +121,7 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes } from './shownGlass';
+import { intoRoundTank } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
 import {
   FRAME_BUDGET_MS,
@@ -599,7 +600,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         loadBakedBodies().then((shapes) =>
           ApicSim3d.create(device, this.options.scene, solverTier, shapes, new Set(this.options.heldBodies)),
         ),
-        WaterRenderer.create(device, format),
+        WaterRenderer.create(device, format, this.options.scene.world.tankShape),
       ]).finally(() => compilation?.stop());
       // The night pool opens with its LEDs lit: their light in the water is compiled ahead, not after the first image.
       if (this.options.scene.id === 'piscine-nuit') renderer.compileLight().catch(() => {});
@@ -701,14 +702,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         fineSurface: this.graphicsSpec.fineSurface,
       };
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
-      renderer.bowl = this.options.scene.world.tankShape === 'sphere';
-      // Spray, foam, bubbles and ripples know the box tank only: in the round bowl they would be drawn through the glass.
-      if (renderer.bowl) {
+      // Spray, foam and bubbles know the box tank only: in a round tank they would be drawn through the glass. In the bowl
+      // the ripples and the caustics too: they need a level floor under the water.
+      if (renderer.shape !== 'box') {
         renderer.splashes = false;
         renderer.foamLayer = false;
         renderer.bubbleCloud = false;
-        renderer.ripples = false;
-        renderer.caustics = false;
+        renderer.ripples = renderer.caustics = renderer.shape === 'cylinder';
       }
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       renderer.nozzles = this.drawnNozzles();
@@ -1580,17 +1580,28 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const t = disc >= 0 ? -b - Math.sqrt(disc) : -b; // just inside the near surface, or the ray's closest approach
       if (t <= 0) return null;
       const p = origin.map((v, i) => v + direction[i] * t);
-      return p.map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as V3;
+      return this.insideTank(
+        p.map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as V3,
+        0.03,
+      );
     }
     if (Math.abs(direction[1]) < 1e-4) return null;
     const t = (level - origin[1]) / direction[1];
     if (t <= 0) return null;
     const p = origin.map((o, i) => o + direction[i] * t);
-    return [
-      Math.min(tank.max[0] - 0.03, Math.max(tank.min[0] + 0.03, p[0])),
-      p[1],
-      Math.min(tank.max[2] - 0.03, Math.max(tank.min[2] + 0.03, p[2])),
-    ];
+    return this.insideTank(
+      [
+        Math.min(tank.max[0] - 0.03, Math.max(tank.min[0] + 0.03, p[0])),
+        p[1],
+        Math.min(tank.max[2] - 0.03, Math.max(tank.min[2] + 0.03, p[2])),
+      ],
+      0.03,
+    );
+  }
+  /** K4: in a round vessel, a point of its bounds brought back inside the glass; elsewhere the point itself. */
+  private insideTank(point: V3, margin = 0): V3 {
+    const { world, tank } = this.options.scene;
+    return world.tankShape === 'cylinder' ? intoRoundTank(point, tank.bounds, margin) : point;
   }
 
   /** Top of the scene's first water (m). */
@@ -1625,11 +1636,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const points: Vec2[] = [];
     for (let i = 0; i < 40; i++) {
       const angle = (2 * Math.PI * i) / 40;
-      const point = this.screenPoint([
-        Math.min(tank.max[0], Math.max(tank.min[0], centre[0] + radius * Math.cos(angle))),
-        centre[1],
-        Math.min(tank.max[2], Math.max(tank.min[2], centre[2] + radius * Math.sin(angle))),
-      ]);
+      const point = this.screenPoint(
+        this.insideTank([
+          Math.min(tank.max[0], Math.max(tank.min[0], centre[0] + radius * Math.cos(angle))),
+          centre[1],
+          Math.min(tank.max[2], Math.max(tank.min[2], centre[2] + radius * Math.sin(angle))),
+        ]),
+      );
       if (!point) return null;
       points.push(point);
     }
@@ -1986,16 +1999,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   view(): Required<ViewSpec> {
     return this.viewSpec;
   }
-  /** O3: graduations need flat front and back panes: not the bowl, nor the desk, whose aquarium is made of colliders. */
+  /** O3: graduations need flat front and back panes: not the bowl or the round vessel, nor the desk, whose aquarium is made of colliders. */
   get canShowLevelMarks(): boolean {
     const world = this.options.scene.world;
-    return world.tankShape !== 'sphere' && world.surface !== 'desk';
+    return !world.tankShape && world.surface !== 'desk';
   }
   get canResizeBox(): boolean {
     const s = this.options.scene;
-    return (
-      s.world.tankShape !== 'sphere' && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled)
-    );
+    return !s.world.tankShape && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled);
   }
   liveTankBounds(): Aabb {
     return this.canResizeBox && this.sim ? this.sim.liveTankBounds() : this.options.scene.tank.bounds;
@@ -2027,9 +2038,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.graphicsSpec = next;
     this.invalidatePausedFrame();
     if (this.renderer) {
-      const bowl = this.options.scene.world.tankShape === 'sphere';
+      const { tankShape } = this.options.scene.world,
+        bowl = tankShape === 'sphere';
       this.renderer.caustics = !bowl && next.caustics;
-      this.renderer.splashes = !bowl && next.splashes;
+      this.renderer.splashes = !tankShape && next.splashes;
       this.renderer.ripples = !bowl && next.ripples;
       this.renderer.taa = next.taa;
       this.renderer.bloom = next.bloom;

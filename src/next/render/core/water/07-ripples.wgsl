@@ -192,7 +192,7 @@ const MENISCUS_WIDTH = 0.003; // m
 fn meniscusSlope() -> f32 { return floor(F.calmLevel.w / 8.0) / 1000.0; }
 fn meniscusNormal(p: vec3f, outward: vec3f) -> vec3f {
   let slope = meniscusSlope();
-  if (slope <= 0.0 || R.grid.w < 0.5 || bowl() || diorama() || vizMode() != 0u || F.gravity.w > 0.5) { return outward; }
+  if (slope <= 0.0 || R.grid.w < 0.5 || bowl() || vessel() || diorama() || vizMode() != 0u || F.gravity.w > 0.5) { return outward; }
   if (abs(F.gravity.x) + abs(F.gravity.z) > 1e-3 * abs(F.gravity.y) || F.gravity.y >= 0.0) { return outward; }
   let top = smoothstep(0.55, 0.85, outward.y);
   if (top <= 0.0) { return outward; }

@@ -120,6 +120,10 @@ jaillissement rejoué donne la même empreinte ; volume conservé hors débordem
 
 ### K4 · La cuve ronde
 
+**Fait le 24 décembre** ([journal](journal/cuve-ronde-2026-12.md)), en pilote de développement. La grille est l'intérieur de la
+cuve, pas un anneau de verre dans une grille plus large : le débordement passe entièrement à K5, qui doit aussi monter la
+grille au-dessus du bord (l'eau soulevée y est coupée à plat). Verdict attendu.
+
 Reprendre les fiches [E5](roadmap-environnements-2026-12.md) (géométrie, verre) en plus large : diamètre intérieur 18 cm,
 hauteur 10 cm, 8 cm d'eau, soit 2,04 L. Une seule description, deux récipients : le verre de 25 cl suivra.
 

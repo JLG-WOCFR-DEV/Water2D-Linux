@@ -1,5 +1,5 @@
 import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
-import { WATER_SHADER, waterShaderLocation } from './water';
+import { waterShader, waterShaderLocation, type TankShape } from './water';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
@@ -277,8 +277,6 @@ export class WaterRenderer {
   bodyLooks: Float32Array = new Float32Array(LOOK_SLOTS * 8);
   /** R3: tiles of the tank floor. */
   floorStyle: FloorStyle = 'atelier';
-  /** Bocal rond: the tank is drawn as the glass sphere inscribed in its (cubic) bounds, not as a box of panes. */
-  bowl = false;
   private oilColumns: GPUTexture | null = null;
   private sceneDepth: GPUTexture | null = null;
   private frameIndex = 0;
@@ -529,6 +527,8 @@ export class WaterRenderer {
     private readonly environment: Environment,
     private readonly table: Table,
     private readonly shapes: BodyShapes,
+    /** Bocal rond: the glass sphere inscribed in the (cubic) bounds; K4: the open round vessel inscribed in them. */
+    readonly shape: TankShape,
   ) {
     this.tapMesh = emptyTapMesh(device);
     this.frame = device.createBuffer({
@@ -692,8 +692,12 @@ export class WaterRenderer {
     });
   }
 
-  static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
-    const module = device.createShaderModule({ label: 'water', code: WATER_SHADER });
+  static async create(
+    device: GPUDevice,
+    format: GPUTextureFormat,
+    shape: TankShape = 'box',
+  ): Promise<WaterRenderer> {
+    const module = device.createShaderModule({ label: 'water', code: waterShader(shape) });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter((message) => message.type === 'error');
     const where = (m: GPUCompilationMessage) => {
@@ -1016,6 +1020,7 @@ export class WaterRenderer {
       environment,
       table,
       shapes,
+      shape,
     );
   }
 
@@ -1144,7 +1149,7 @@ export class WaterRenderer {
         DEFAULT_SCENE.frame.widthMetres,
         LOOK.exposure,
       ],
-      [...DEFAULT_SCENE.frame.colorLinear, this.bowl ? 1 : 0],
+      [...DEFAULT_SCENE.frame.colorLinear, 0],
       [...TABLE_HALF_SIZE, this.table.loaded ? 1 : 0, LOOK.contactShadow],
       [floor.tileSizeMetres, floor.groutFraction, floor.groutContrast, this.caustics ? LOOK.caustic : 0],
       [...floor.tileLinear, floor.groutLinear ?? -1],
@@ -1997,7 +2002,7 @@ export class WaterRenderer {
     return (this.lightCompilation ??= this.compileLightPasses());
   }
   private async compileLightPasses(): Promise<void> {
-    const module = this.device.createShaderModule({ label: 'water light', code: WATER_SHADER });
+    const module = this.device.createShaderModule({ label: 'water light', code: waterShader(this.shape) });
     const compile = (entryPoint: string) =>
       this.device.createComputePipelineAsync({
         label: `water ${entryPoint}`,
@@ -2011,7 +2016,7 @@ export class WaterRenderer {
   }
   /** The light volume of this tank, made or thrown away before the frame uniform is written. */
   private ensureLight(tank: Aabb): void {
-    const wanted = this.light && this.lightPipelines && !this.bowl && !this.deskFloor;
+    const wanted = this.light && this.lightPipelines && this.shape !== 'sphere' && !this.deskFloor;
     const box = this.boxBounds ?? tank;
     const dims = wanted
       ? LightVolume.dimsFor(box.max.map((v, i) => v - box.min[i]) as unknown as V3, this.light!.cells)

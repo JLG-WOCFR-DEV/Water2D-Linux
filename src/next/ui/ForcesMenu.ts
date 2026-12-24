@@ -12,6 +12,7 @@ import {
   MAX_NOZZLES,
   NO_FORCES,
   pistonOnly,
+  takesNozzles,
   pulseCanReturn,
   pulseCanStart,
   pulseOptionsFor,
@@ -209,8 +210,10 @@ export function useForces({
   };
 
   // ---------- one stroke (P11c): the solver's piston state is the truth, through rewinds and pauses ----------
+  /** The piston is a flat wall that advances: a round vessel has none (K4). */
+  const takesPiston = scene.world.tankShape !== 'cylinder';
   const piston = status?.waveMaker ?? null;
-  const pulseAvailable = enabled && (status?.capabilities ?? []).includes('wave-maker');
+  const pulseAvailable = enabled && takesPiston && (status?.capabilities ?? []).includes('wave-maker');
   const pulseOptions = useMemo(() => pulseOptionsFor(scene.id), [scene]);
   const playPulse = (spec: WaveMakerPulseSpec) => {
     const result = runtime?.pulseWaveMaker(spec);
@@ -221,7 +224,10 @@ export function useForces({
   };
   // The open rim is the solver's state (journaled, so a rewind brings it back as it was), not the menu's.
   const overflowAvailable =
-    enabled && (status?.capabilities ?? []).includes('overflow') && scene.world.tankTopBoundary === 'open';
+    enabled &&
+    (status?.capabilities ?? []).includes('overflow') &&
+    scene.world.tankTopBoundary === 'open' &&
+    !scene.world.tankShape;
   const setOverflow = (open: boolean) => {
     if (runtime && !runtime.setOverflow(open).ok) notify(text(c.forcesRefused));
   };
@@ -601,6 +607,8 @@ export function useForces({
     returnPiston,
     pulseOptions,
     pistonOnly: pistonOnly(scene.id),
+    takesNozzles: takesNozzles(scene),
+    takesPiston,
     flowing: (jet: JetSetting) => jetFlowing(jet, status?.jets),
   };
 }

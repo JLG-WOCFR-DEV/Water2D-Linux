@@ -28,12 +28,14 @@ fn causticVs(@builtin(vertex_index) index: u32) -> CausticVertex {
   let away = CausticVertex(floorClip(xz), xz, xz, 0.0);
   let incoming = -lightDirection();
   if (incoming.y > -1e-3) { return away; }
+  if (vessel() && !insideVessel(vec3f(xz.x, 0.0, xz.y))) { return away; }
   let level = columnHeight(xz.x, xz.y);
   if (level <= F.tankMin.y + F.volumeMin.w) { return away; }
   let p = vec3f(xz.x, level, xz.y);
   // Within a cell and a half of the glass the volume's surface bends towards the wall (thinner particle density there),
   // which would draw a bright line along every pane: the surface is taken level there.
-  let wall = min(min(xz.x - F.tankMin.x, F.tankMax.x - xz.x), min(xz.y - F.tankMin.z, F.tankMax.z - xz.y));
+  var wall = min(min(xz.x - F.tankMin.x, F.tankMax.x - xz.x), min(xz.y - F.tankMin.z, F.tankMax.z - xz.y));
+  if (vessel()) { wall = bowlRadius() - distance(xz, bowlCentre().xz); }
   var n = normalize(mix(vec3f(0.0, 1.0, 0.0), waterNormal(p), smoothstep(0.5 * F.volumeMin.w, 1.5 * F.volumeMin.w, wall)));
   if (R.grid.w > 0.5) { n = levelNormal(p, n); let slope = rippleSlope(p, n); n = normalize(n + vec3f(-slope.x, 0.0, -slope.y)); }
   let straight = refract(incoming, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR);
@@ -552,7 +554,7 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
     let bent = refract(direction, water.normal, 1.0 / WATER_IOR);
     p += vec3f(bent.x, 0.0, bent.z) / max(-bent.y, 0.3) * water.height;
   }
-  let tableY = F.tankMin.y - F.tankMin.w;
+  let tableY = F.tankMin.y - baseThickness();
   var top = sampleTable(p, distance, direction);
   let receiver = toTankPoint(p); // the tank and its objects cast their shadows in the tank's frame
   var blocked = 0.0;
@@ -560,6 +562,12 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
     // Cosine-weighted solid angle of a sphere wholly above the table point: (R/d)² cos(theta), cos = height / d.
     let to = bowlCentre() - receiver; let d = max(length(to), 1e-4); let radius = bowlRadius() + F.tankMin.w;
     blocked = clamp(radius * radius * max(to.y, 0.0) / (d * d * d), 0.0, 1.0);
+  } else if (vessel()) {
+    // An upright wall seen over an angle of 2 asin(R/d), as high as atan(H/(d - R)): its share of the hemisphere,
+    // weighted by the cosine.
+    let radius = bowlRadius() + F.tankMin.w; let d = length(receiver.xz - bowlCentre().xz);
+    let high = F.tankMax.y - receiver.y; let gap = max(d - radius, 0.0);
+    blocked = select(asin(clamp(radius / max(d, 1e-4), 0.0, 1.0)) / PI * high * high / (high * high + gap * gap), 1.0, d < radius);
   } else if (!deskFloor()) {
     // The desk scene's domain is no tank: nothing stands over the table but the objects and glass walls in it.
     blocked = boxPlaneOcclusion(receiver, outerLo(), outerHi());
@@ -610,7 +618,7 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
   }
   if (lightOn() && spotOn()) {
     // The lamp beside the tank; under it, what is left past the panes and the water (its caustics there are not traced).
-    let to = normalize(F.spotPlace.xyz - receiver); let span = boxHit(receiver, to, F.tankMin.xyz, F.tankMax.xyz);
+    let to = normalize(F.spotPlace.xyz - receiver); let span = tankSpan(receiver, to);
     var left = 1.0;
     if (span.x < span.y && span.y > 0.0) { left = select(0.8, 0.25, wet(receiver + to * (max(span.x, 0.0) + 0.01))); }
     colour += top.albedo * spotInAir(receiver, toTankDir(top.normal)) * left * (1.0 - fresnel);
@@ -620,7 +628,7 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
     colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * select(0.42, 1.0, glowing());
   }
   // Sunlit / bright-room caustics refracted through the tank water & glass onto the oak table beside the tank shadow.
-  if (nightAmount() < 0.5 && F.floorTiles.w > 0.0 && !bowl()) {
+  if (nightAmount() < 0.5 && F.floorTiles.w > 0.0 && !bowl() && !vessel()) {
     let sunTank = lightDirection();
     if (sunTank.y > 0.08) {
       let tSpan = boxHit(receiver, sunTank, F.tankMin.xyz, F.tankMax.xyz);
@@ -641,7 +649,7 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
 fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
   let lamp = lampHit(tankOrigin, tankDirection);
   if (lamp < 1e8) { return shadeLamp(tankOrigin, tankDirection, lamp); }
-  let tableY = F.tankMin.y - F.tankMin.w;
+  let tableY = F.tankMin.y - baseThickness();
   let origin = toWorldPoint(tankOrigin);
   let direction = toWorldDir(tankDirection);
   if (direction.y < -1e-4) {
@@ -715,10 +723,13 @@ fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor
 // Bocal rond: the thin spherical shell seen from a point on its inner or outer face; both faces share the radial
 // normal (the shell is concentric and thin). `normal` faces the incoming ray.
 fn throughShell(point: vec3f, direction: vec3f, normal: vec3f, incidentIor: f32, outgoingIor: f32) -> PaneRay {
+  return throughSlab(point, direction, normal, incidentIor, outgoingIor, F.tankMin.w);
+}
+fn throughSlab(point: vec3f, direction: vec3f, normal: vec3f, incidentIor: f32, outgoingIor: f32, thickness: f32) -> PaneRay {
   let glassDirection = refract(direction, normal, incidentIor / F.glass.x);
   let reflection = reflect(direction, normal);
   if (dot(glassDirection, glassDirection) < 1e-8) { return PaneRay(point, reflection, reflection, 1.0); }
-  let distance = F.tankMin.w / max(abs(dot(glassDirection, normal)), 0.2);
+  let distance = thickness / max(abs(dot(glassDirection, normal)), 0.2);
   var outgoing = refract(glassDirection, normal, F.glass.x / outgoingIor);
   var reflectance = 1.0;
   if (dot(outgoing, outgoing) > 1e-8) {
@@ -734,7 +745,7 @@ fn throughShell(point: vec3f, direction: vec3f, normal: vec3f, incidentIor: f32,
 fn surfaceReflection(p: vec3f, direction: vec3f, facing: vec3f) -> vec3f {
   let reflDir = reflect(direction, facing);
   let reflOrigin = p + facing * 1e-3;
-  var box = boxHit(reflOrigin, reflDir, F.tankMin.xyz, F.tankMax.xyz);
+  var box = tankSpan(reflOrigin, reflDir);
   if (bowl()) { box = sphereHit(reflOrigin, reflDir, bowlCentre(), bowlRadius()); }
   let body = bodyHit(reflOrigin, reflDir);
   let plate = solidHit(reflOrigin, reflDir);
@@ -991,7 +1002,7 @@ fn tankRay(ray: TankRay) -> vec3f {
   let nudge = 0.6 * F.volumeMin.w;
   if (inWater) { meetWater(origin); }
   for (var event = 0; event < 8; event++) {
-    var box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+    var box = tankSpan(origin, direction);
     if (bowl()) { box = sphereHit(origin, direction, bowlCentre(), bowlRadius()); }
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
@@ -1081,6 +1092,19 @@ fn tankRay(ray: TankRay) -> vec3f {
       if (shell.reflectance >= 1.0) { direction = shell.reflection; origin = p + direction * nudge; continue; }
       colour += partialReflection(p + shell.reflection * nudge, shell.reflection, throughput, shell.reflectance, inWater);
       leave(shell.origin, shell.direction, throughput * (1.0 - shell.reflectance)); return colour;
+    }
+    if (vessel() && p.y < F.tankMax.y - 1e-4) {
+      // The clear base stands on the table with a little air between: seen from the side it mirrors the water, seen from
+      // above it shows the wood, under the light that comes down through the water. The wall lets the ray out.
+      let base = p.y <= F.tankMin.y + 1e-4;
+      let inward = select(-tankFace(p), vec3f(0.0, 1.0, 0.0), base);
+      let glass = throughSlab(p, direction, inward, n1Of(inWater), 1.0, select(F.tankMin.w, baseThickness(), base));
+      if (glass.reflectance >= 1.0) { direction = glass.reflection; origin = p + direction * nudge; continue; }
+      colour += partialReflection(p + glass.reflection * nudge, glass.reflection, throughput, glass.reflectance, inWater);
+      throughput *= 1.0 - glass.reflectance;
+      if (!base) { leave(glass.origin, glass.direction, throughput); return colour; }
+      let wood = sampleTable(toWorldPoint(glass.origin), distance(p, F.eye.xyz), toWorldDir(direction)).albedo;
+      return colour + throughput * wood * floorLight(p, inWater);
     }
     if (p.y <= F.tankMin.y + 1e-4) {
       // On the desk the floor is the table itself, under the water spilled on it.
@@ -1465,11 +1489,11 @@ fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
   if (direction.y < -1e-4) {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;
-    if (!bowl() && floor > 0.0 && all(p.xz >= F.tankMin.xz) && all(p.xz <= F.tankMax.xz)) { depth = min(depth, floor); }
+    if (!bowl() && !vessel() && floor > 0.0 && all(p.xz >= F.tankMin.xz) && all(p.xz <= F.tankMax.xz)) { depth = min(depth, floor); }
   }
   let worldEye = toWorldPoint(eye); let worldDirection = toWorldDir(direction);
   if (worldDirection.y < -1e-4) {
-    let table = (F.tankMin.y - F.tankMin.w - worldEye.y) / worldDirection.y;
+    let table = (F.tankMin.y - baseThickness() - worldEye.y) / worldDirection.y;
     if (table > 0.0) { depth = min(depth, table); }
   }
   return depth;
@@ -1531,6 +1555,7 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
     entry.origin = shell.origin; entry.direction = shell.direction; entry.inWater = water; entry.traced = shell.reflectance < 1.0;
     return entry;
   }
+  if (vessel()) { return vesselEntry(fragment, entry); }
   // P6: the eye inside the tank (diving): the interior trace starts at the eye, in water or in the air above it.
   if (all(eye > F.tankMin.xyz) && all(eye < F.tankMax.xyz)) { entry.inWater = wet(eye); entry.traced = true; return entry; }
   if (diorama()) {
@@ -1599,6 +1624,72 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
   leave(eye, direction, vec3f(1.0));
   return entry;
 }
+const CLEAR_GLASS_ABSORB = 0.2 * GLASS_EDGE_ABSORB; // laboratory glass holds less iron than a window pane
+// The light the glass takes from the water beside it and gives back at its lip and at its base. A share chosen by eye.
+fn glassGlow(p: vec3f, share: f32) -> vec3f {
+  if (!lightOn()) { return vec3f(0.0); }
+  let middle = bowlCentre().xz; let off = p.xz - middle; let q = middle + off * min(1.0, 0.94 * bowlRadius() / max(length(off), 1e-6));
+  return share * innerLight(vec3f(q.x, p.y, q.y), 0.0) / (4.0 * PI);
+}
+// K4: into the round vessel, by its open top, its lip, its wall or its base.
+fn vesselEntry(fragment: vec4f, start: Entry) -> Entry {
+  var entry = start; let eye = start.origin; let direction = start.direction;
+  if (insideVessel(eye) && eye.y > F.tankMin.y && eye.y < F.tankMax.y) { entry.inWater = wet(eye); entry.traced = true; return entry; }
+  let foot = F.tankMin.y - baseThickness();
+  let outer = vesselHit(eye, direction, bowlRadius() + F.tankMin.w, foot, F.tankMax.y);
+  let met = outer.x > 0.0 && outer.x < outer.y;
+  if (F.tapFlags.x > 0.5) {
+    let tapAt = textureLoad(tapDepth, vec2i(fragment.xy), 0).x;
+    if (tapAt < select(opaqueDepth(eye, direction), outer.x, met)) { entry.colour = textureLoad(tapColour, vec2i(fragment.xy), 0).rgb; return entry; }
+  }
+  if (!met) { leave(eye, direction, vec3f(1.0)); return entry; }
+  let lamp = lampHit(eye, direction);
+  if (lamp < outer.x) { entry.colour = shadeLamp(eye, direction, lamp); return entry; }
+  let point = eye + direction * outer.x;
+  let face = vesselFace(point, foot, bowlRadius() + F.tankMin.w);
+  let middle = bowlCentre().xz; let off = point.xz - middle; let r = length(off); let radial = vec3f(off.x / r, 0.0, off.y / r);
+  if (face.y > 0.5) {
+    entry.traced = true;
+    entry.origin = point + direction * 1e-4;
+    if (r <= bowlRadius()) { return entry; } // by the open top
+    // The lip, round across the wall's thickness: what lies behind it is the vessel's inside, through the glass.
+    let across = clamp((r - bowlRadius()) / F.tankMin.w * 2.0 - 1.0, -0.95, 0.95);
+    entry.edge = true; entry.normal = normalize(radial * across + vec3f(0.0, sqrt(1.0 - across * across), 0.0));
+    if (dot(entry.normal, direction) > -0.02) { entry.normal = normalize(entry.normal - direction * (dot(entry.normal, direction) + 0.02)); }
+    entry.origin = point - radial * (r - bowlRadius() + 1e-3) - vec3f(0.0, 1e-3, 0.0);
+    entry.colour = glassGlow(point - vec3f(0.0, 0.3 * (F.tankMax.y - F.tankMin.y), 0.0), 0.6);
+    return entry;
+  }
+  if (point.y < F.tankMin.y) {
+    // By the side of the base: the ray goes down no further than the air under the glass, which sends it back up.
+    let bent = refract(direction, face, 1.0 / F.glass.x);
+    let mirror = interfaceFresnel(dot(-direction, face), 1.0, F.glass.x);
+    entry.colour = mirror * environmentRadiance(reflect(direction, face)) + glassGlow(vec3f(point.x, F.tankMin.y + 0.01, point.z), 0.4); entry.weight = 1.0 - mirror;
+    var begun = point; if (bent.y < 0.0) { begun.y = 2.0 * foot - begun.y; }
+    let up = vec3f(bent.x, max(abs(bent.y), 1e-3), bent.z);
+    let reach = (F.tankMin.y - begun.y) / up.y; let p = begun + up * reach;
+    if (insideVessel(p)) {
+      let water = wet(p + vec3f(0.0, 0.25 * F.volumeMin.w, 0.0));
+      let out = refract(up, vec3f(0.0, -1.0, 0.0), F.glass.x / n1Of(water));
+      if (dot(out, out) > 1e-8) { entry.origin = p + out * 1e-4; entry.direction = normalize(out); entry.inWater = water; entry.traced = true; return entry; }
+    }
+    let far = vesselHit(point, bent, bowlRadius() + F.tankMin.w, -1e3, 1e3).y;
+    let beyond = point + bent * far; // sent back and forth between its two faces, it comes out as it went in
+    leave(vec3f(beyond.x, mix(foot, F.tankMin.y, 0.5), beyond.z), direction, vec3f(entry.weight) * exp(-CLEAR_GLASS_ABSORB * far));
+    return entry;
+  }
+  let dry = throughShell(point, direction, face, 1.0, 1.0);
+  let water = wet(dry.origin + dry.direction * 0.25 * F.volumeMin.w);
+  let shell = throughShell(point, direction, face, 1.0, n1Of(water));
+  entry.colour = shell.reflectance * environmentRadiance(shell.reflection);
+  entry.weight = 1.0 - shell.reflectance;
+  if (!insideVessel(shell.origin)) { // along the wall, through nothing but glass
+    leave(eye + direction * (outer.y + 1e-4), direction, vec3f(entry.weight * exp(-CLEAR_GLASS_ABSORB * 0.02)));
+    return entry;
+  }
+  entry.origin = shell.origin; entry.direction = shell.direction; entry.inWater = water; entry.traced = shell.reflectance < 1.0;
+  return entry;
+}
 fn compositeColour(fragment: vec4f) -> vec4f {
   let entry = cameraEntry(fragment, false);
   var inside = vec3f(0.0);
@@ -1606,7 +1697,7 @@ fn compositeColour(fragment: vec4f) -> vec4f {
   let beyond = seenBeyond();
   if (!entry.traced) { return vec4f(entry.colour + beyond, 1.0); }
   inside += beyond;
-  if (entry.edge) { return vec4f(shadeEdge(inside, entry.normal, entry.direction), 1.0); }
+  if (entry.edge) { return vec4f(entry.colour + shadeEdge(inside, entry.normal, entry.direction), 1.0); }
   return vec4f(entry.colour + entry.weight * inside, 1.0); // linear HDR; post.wgsl tone maps
 }
 
@@ -1620,7 +1711,7 @@ fn oilCompositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
 // Diving (P6): everything is seen through water, nothing is hidden by it.
 fn eyeInTank() -> bool {
   if (bowl()) { return distance(F.eye.xyz, bowlCentre()) < bowlRadius(); }
-  return all(F.eye.xyz > F.tankMin.xyz) && all(F.eye.xyz < F.tankMax.xyz);
+  return all(F.eye.xyz > F.tankMin.xyz) && all(F.eye.xyz < F.tankMax.xyz) && (!vessel() || insideVessel(F.eye.xyz));
 }
 fn oilCompositeColour(fragment: vec4f) -> vec4f {
   let entry = cameraEntry(fragment, true);

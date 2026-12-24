@@ -15,8 +15,9 @@ export interface SceneWorld {
   readonly tankTopBoundary: 'open' | 'closed';
   /** Enable counted particle exits at the open rim; omitted retains the pre-P7 closed solver boundary. */
   readonly overflow?: boolean;
-  /** Bocal rond: the water lives in the sphere inscribed in the (cubic) tank bounds, closed; omitted: the box itself. */
-  readonly tankShape?: 'sphere';
+  /** Bocal rond: the water lives in the sphere inscribed in the (cubic) tank bounds, closed; omitted: the box itself.
+   * K4: 'cylinder' is a round vessel with a flat floor and an open rim, inscribed in the bounds. */
+  readonly tankShape?: 'sphere' | 'cylinder';
   /** O3: graduations on the front and back panes, shown at load (View menu); omitted: hidden until asked for. */
   readonly levelMarks?: LevelMarks;
   /** Desk: the world's floor is the table and no tank is drawn around the world; the aquarium is made of colliders. */

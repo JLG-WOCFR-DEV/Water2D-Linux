@@ -1,5 +1,6 @@
 import { pumpCheck } from './pumpCheck';
 import { bowlCheck } from './bowlCheck';
+import { vesselCheck } from './vesselCheck';
 import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
 import { objectivesCheck } from './objectivesCheck';
 import { ApicSim3d, BODY_SURFACE_SAMPLES, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
@@ -2213,6 +2214,15 @@ async function main() {
   if (params.get('scenario') === 'bowl') {
     const result = await bowlCheck(device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', bowl: result, errors };
+  }
+  if (params.get('scenario') === 'vessel') {
+    const seconds = Number(params.get('seconds') ?? 60),
+      result = await vesselCheck(device, measurementTier(counts[0]), seconds);
+    return {
+      status: errors.length || !result.passed ? 'fail' : 'done',
+      vessel: result,
+      errors
+    };
   }
   if (params.get('scenario') === 'pump') {
     const result = await pumpCheck(device, measurementTier(counts[0]));
