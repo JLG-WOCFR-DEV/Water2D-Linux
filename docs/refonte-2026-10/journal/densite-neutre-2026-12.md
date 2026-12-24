@@ -1,7 +1,8 @@
 # Densité neutre, étapes E0 et E1 (24 décembre 2026)
 
 Suite du [plan](../plan-densite-neutre-2026-12.md). Branche `feat/densite-neutre`, base `6bdae881`. GTX 1070, 65 536
-particules sauf mention. **Bilan : l'hypothèse d'E1 est réfutée, le plan s'arrête à sa règle d'arrêt.** Produit inchangé.
+particules sauf mention. **Bilan : l'hypothèse d'E1 est réfutée, le plan s'arrête à sa règle d'arrêt, et les deux mesures
+faites ensuite ne désignent pas de cause unique.** Produit inchangé.
 Rien n'est mesuré sur le M4, la RTX 4080 ou un téléphone.
 
 ## E0 · Le bilan d'énergie
@@ -95,12 +96,7 @@ en `grid_rk2` où l'eau reste peu tassée (61 particules au plus dans une maille
 Règle d'arrêt du plan : hypothèse abandonnée, version en ligne gardée, pas de nouveau frein. E2 n'est pas lancée : la
 pression seule laisse plus de 3,7 % de tassement, et S4 n'a pas de rampe qui rattrape cet écart.
 
-Pistes restantes, non lancées :
-
-1. L'ordre des passes. Dans le bocal seulement, S4 déplace les particules avant l'avance, qui lit donc les vitesses aux
-   positions déjà corrigées. Un interrupteur de banc qui la remet après dira si le gain de l'avance vient de là.
-2. La couche de surface, celle de [Lobovský](lobovsky.md), où la densité est mal lue et corrigée dans un seul sens. Séparer
-   dans le bilan le travail de S4 en surface et en profondeur. L'option `surfaceDensity=0` est sans effet dans le bocal.
+Les deux pistes restantes, l'ordre des passes et la couche de surface, sont mesurées plus bas.
 
 ## Relecture par Neon (Gemini 4 Neon, 24 décembre)
 
@@ -113,3 +109,63 @@ Pistes restantes, non lancées :
 
 Son premier essai (FLIP nul prolongé à dix secondes) est fait, tableau ci-dessus : il écarte l'explication par le FLIP. Après ces
 corrections, bac, `bocal-rond` et `aquarium-table` restent identiques au bit près, et les 1 048 tests passent.
+
+## Les étapes séparées (24 décembre, après-midi)
+
+Le bilan suit maintenant chaque étape du sous-pas : transfert vers la grille, pesanteur, tourbillons, pression, lecture (le
+décalage dû à S4 dans le bocal), retour aux particules. Il sépare aussi la surface de la profondeur, avec la limite du solveur
+(deux mailles). Contrôle : sans FLIP, le retour aux particules vaut 0,00 en profondeur. Bocal penché de 10°, sans frein, dix
+secondes ; travail en mJ par seconde de 4 à 10 s, surface puis profondeur.
+
+| Réglage | S4 | Hauteur + pesanteur + pression | Transfert | Retour | Net sur 10 s |
+| --- | --- | --- | --- | --- | --- |
+| `blend` | +12,7 / +3,4 | −7,8 / +2,7 | −16,5 / +0,7 | +6,9 / −0,6 | +41,1 mJ |
+| `blend`, S4 après l'avance | +12,9 / +3,6 | −4,2 / +2,0 | −20,1 / +0,4 | +11,2 / −0,3 | +41,5 mJ |
+| `grid_rk2` | +3,1 / −1,1 | +5,1 / +5,4 | −17,8 / +0,7 | +9,1 / −0,5 | +44,9 mJ |
+| `grid_rk2`, S4 après l'avance | +3,4 / −1,4 | +9,3 / +11,0 | −22,7 / +0,6 | +12,5 / −0,4 | +87,1 mJ |
+| `blend`, S4 coupée | 0 / 0 | −2,4 / −0,1 | +0,1 / 0,0 | −0,2 / 0,0 | −25,8 mJ |
+
+- **L'ordre des passes n'est pas coupable** (`shiftOrder=after`) : remettre S4 après l'avance ne change rien en `blend` et double le
+  gain en `grid_rk2`. L'ordre du bocal reste le bon.
+- **S4 travaille surtout en surface** : 79 % en `blend`. Mais elle y répare surtout ce que l'avance vient de perdre.
+- **Les tourbillons ne comptent pas** (0,02 au plus).
+- **Le gain vit entre la pression et la hauteur, et seulement si S4 agit.** L'eau se tasse à un moment de la vague, S4 la détend
+  à un autre. C'est une lecture des chiffres, pas une preuve : aucune passe ne la porte seule.
+
+## Énergie bornée, d'après la recherche
+
+[FEPR](https://users.cs.utah.edu/~ladislav/dinev18FEPR/dinev18FEPR.html) (Dinev et al., ACM TOG 2018) fait un pas ordinaire puis ramène
+l'état à son énergie. Essai de banc : `EnergyBudget.ts`, `energyBudget=1` (fraction de vitesse prise au plus par seconde), avec
+un frottement de 0,06 par seconde. Cette valeur est l'ordre de grandeur de la couche limite sur le verre.
+
+| Bocal | Frein actuel (0,5 par seconde) | Essai |
+| --- | --- | --- |
+| 10°, balancement par fenêtres de 2 s, sur 12 s | 1,6 1,3 1,1 0,5 0,4 0,3 mm | 1,7 1,8 1,5 0,8 0,7 0,5 mm |
+| 40°, même mesure | 11,6 8,6 6,4 5,2 4,6 3,6 mm | 11,7 9,6 6,8 5,8 5,1 4,3 mm |
+| 40°, énergie totale à 14 puis 24 s | 2,8 puis 14,1 mJ : elle remonte | 7,7 puis 8,3 mJ, 10,7 au plus |
+
+- Juger sur l'énergie totale ne marche pas pour une petite vague : l'eau qui se détend après le geste passe pour un gain, et la
+  vague de 1 mm s'arrête en deux secondes. L'essai juge l'énergie cinétique moyennée sur une demi-seconde.
+- **Bac ordinaire : échec.** Le ballottement ne garde que 50 % de son amplitude (91,3 % sans l'essai), le balancement normal passant
+  pour un emballement. Avec un FLIP plus vif, 52 et 56 %.
+- **Non proposé au produit.** L'écart ne se voit guère avant douze secondes, où la mise au calme prend le relais, et l'état porté d'un
+  pas à l'autre devrait entrer dans le retour arrière. Non mesuré en Haute.
+
+Lus et écartés : [ST-FLIP](https://ge.in.tum.de/download/ST-FLIP.pdf) (SIGGRAPH 2026) sert les très grands pas de temps et ses auteurs
+le disent moins bon sur l'eau calme ; [Cell-Constrained Particles](https://arxiv.org/abs/2402.17088) demande des secondes par image.
+
+## Comparaison avec de vraies images
+
+[Pierre jetée dans une rivière](https://commons.wikimedia.org/wiki/File:Super_Slo-Mo_using_a_Samsung_S21_Ultra_(hummingbird,_water_splash,_and_more).webm),
+960 images par seconde (CC BY 3.0), contre un galet de 7 cm lâché dans « Le bac au repos », une image toutes les 50 ms. Pierre, vitesse
+et profondeur diffèrent : la comparaison vaut pour les formes, pas pour les mesures.
+
+- **Juste** : la cavité, sa fermeture, le jet central, à peu près aux mêmes instants.
+- **Couvercle invisible (défaut)** : dans un bac fermé, `clampInside` arrête les gouttes à la hauteur du bord. Elles s'y étalent
+  à plat, sans vitre à cet endroit. La vraie colonne monte puis retombe.
+- **Pas de couronne** : la vraie pierre lève un voile de gouttes dès 50 à 150 ms. Chez nous, rien ne sort avant le jet.
+- **Eau trop claire** : la vraie gerbe est blanche, pleine d'air, dès 250 ms. La nôtre reste transparente.
+
+## Contrôles de l'après-midi
+
+Bac, `bocal-rond` et `aquarium-table` identiques au bit près, `oxlint`, `tsc` et 1 048 tests passent. GTX 1070 seulement.

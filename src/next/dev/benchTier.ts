@@ -63,14 +63,23 @@ export function resolveBenchTier(params: URLSearchParams, countOverride?: number
   if (affine !== 'raw' && affine !== 'centred') throw new Error(`Invalid affine: ${affine}`);
   if (params.has('affine')) overrides.affine = affine;
 
-  const brakes: { bowlDamping?: number; sloshDamping?: number; slowViscosity?: number } = {};
-  for (const name of ['bowlDamping', 'sloshDamping', 'slowViscosity'] as const) {
+  const brakes: {
+    bowlDamping?: number;
+    sloshDamping?: number;
+    slowViscosity?: number;
+    energyBudget?: number;
+  } = {};
+  for (const name of ['bowlDamping', 'sloshDamping', 'slowViscosity', 'energyBudget'] as const) {
     const value = params.has(name) ? Number(params.get(name)) : base[name];
     if (value === undefined) continue;
     if (!Number.isFinite(value) || value < 0) throw new Error(`Invalid ${name}`);
     brakes[name] = value;
     if (params.has(name)) overrides[name] = value;
   }
+
+  const shiftOrder = params.get('shiftOrder') ?? (base.shiftAfterMove ? 'after' : 'before');
+  if (shiftOrder !== 'before' && shiftOrder !== 'after') throw new Error(`Invalid shiftOrder: ${shiftOrder}`);
+  if (params.has('shiftOrder')) overrides.shiftOrder = shiftOrder;
 
   const transfer = params.get('p2g') ?? base.transfer ?? 'scatter';
   if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
@@ -188,6 +197,7 @@ export function resolveBenchTier(params: URLSearchParams, countOverride?: number
     surfaceDensityShare,
     ...(advection === 'blend' ? {} : { advection }),
     ...(affine === 'centred' ? { centredAffine: true } : {}),
+    ...(shiftOrder === 'after' ? { shiftAfterMove: true } : {}),
     ...brakes,
     transfer,
     pressureSolver,

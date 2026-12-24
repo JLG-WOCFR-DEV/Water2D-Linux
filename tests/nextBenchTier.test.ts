@@ -84,18 +84,32 @@ describe('resolveBenchTier (N2a)', () => {
 
   it('leaves the E1 switches out of the tier until asked, and records them', () => {
     const off = resolveBenchTier(new URLSearchParams('profile=default'));
-    for (const key of ['advection', 'centredAffine', 'bowlDamping', 'sloshDamping', 'slowViscosity'])
+    for (const key of [
+      'advection',
+      'centredAffine',
+      'bowlDamping',
+      'sloshDamping',
+      'slowViscosity',
+      'shiftAfterMove',
+      'energyBudget',
+    ])
       expect(off.tier).not.toHaveProperty(key);
     const on = resolveBenchTier(
-      new URLSearchParams('profile=default&advection=grid_rk2&affine=centred&bowlDamping=0&slowViscosity=0'),
+      new URLSearchParams(
+        'profile=default&advection=grid_rk2&affine=centred&bowlDamping=0&slowViscosity=0&shiftOrder=after&energyBudget=1',
+      ),
     );
     expect(on.tier).toMatchObject({
       advection: 'grid_rk2',
       centredAffine: true,
       bowlDamping: 0,
       slowViscosity: 0,
+      shiftAfterMove: true,
+      energyBudget: 1,
     });
     expect(on.overrides).toEqual({
+      shiftOrder: 'after',
+      energyBudget: 1,
       advection: 'grid_rk2',
       affine: 'centred',
       bowlDamping: 0,

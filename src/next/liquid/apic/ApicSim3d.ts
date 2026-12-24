@@ -59,6 +59,7 @@ import {
 } from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
+import { EnergyBudget } from './EnergyBudget';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
 import { MatterTransport, type DyeVolumeView } from './MatterTransport';
@@ -343,6 +344,8 @@ interface StageCaptureBuffers {
 
 /** What the particles have just been through in a substep: nothing yet, the transfer and move, or the density shift. */
 export type ParticleMoment = 'start' | 'move' | 'shift';
+/** Stages of a substep that change the grid velocity; `read`: just before the particles read it, where they are then. */
+export type GridStage = 'forces' | 'vorticity' | 'pressure' | 'read';
 
 export interface StageCaptureSnapshot {
   readonly tick: number;
@@ -383,6 +386,8 @@ export class ApicSim3d {
   readonly tier: ApicTier;
   /** Bench only (energyLedger.ts): called while encoding, after each stage of every substep that changes the particles. */
   particleTap: ((encoder: GPUCommandEncoder, moment: ParticleMoment, particles: GPUBuffer) => void) | null = null;
+  /** Bench only (energyLedger.ts): called while encoding, after each stage of every substep that changes the grid velocity. */
+  gridTap: ((encoder: GPUCommandEncoder, stage: GridStage) => void) | null = null;
   private readonly cells: number;
   private readonly faceNodes: number;
   private readonly particles: GPUBuffer;
@@ -391,6 +396,12 @@ export class ApicSim3d {
   private readonly geometryWeights: GPUBuffer;
   private readonly surfaceTension: SurfaceTension | null;
   private readonly vorticity: VorticityConfinement | null;
+  private readonly energyBudget: EnergyBudget | null;
+  /** Bench only: what energyLedger.ts reads the grid velocity from. */
+  get gridInputs() {
+    const { faceVel, faceVelOld, phi } = this.buffers;
+    return { particles: this.particles, faceVel, faceVelOld, phi, ghost: this.fixedGhost };
+  }
   private readonly buffers: Record<
     | 'faceAcc'
     | 'cellCount'
@@ -701,6 +712,16 @@ export class ApicSim3d {
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       }),
     ) as [GPUBuffer, GPUBuffer, GPUBuffer];
+    this.energyBudget = tier.energyBudget
+      ? new EnergyBudget(
+          device,
+          this.params[0],
+          this.particles,
+          this.materials.capacity,
+          this.quantumSeconds,
+          tier.energyBudget,
+        )
+      : null;
     this.impulseBuffer = device.createBuffer({
       label: 'apic impulses',
       size: MAX_IMPULSES * 32,
@@ -2951,7 +2972,25 @@ export class ApicSim3d {
         }
         if (this.band?.active) this.band.couple(dispatch, s === steps - 1);
         cut('level set');
+        const gridTap = (stage: GridStage): void => {
+          if (!this.gridTap) return;
+          if (this.fixedGhost && !waving && stage !== 'read') {
+            const d = this.layout.dims;
+            dispatch(
+              'fixedGhostFaces',
+              this.pipelines.get('fixedGhostFaces')!,
+              this.groups.get('fixedGhostFaces')!,
+              Math.ceil((d[0] + 1) / 4),
+              Math.ceil((d[1] + 1) / 4),
+              Math.ceil((d[2] + 1) / 4),
+            );
+          }
+          shared.pass?.end();
+          shared.pass = null;
+          this.gridTap(encoder, stage);
+        };
         run('faces', 'faces', faceGroups);
+        gridTap('forces');
         if (this.surfaceTension) {
           shared.pass?.end();
           shared.pass = null;
@@ -2966,6 +3005,7 @@ export class ApicSim3d {
           this.tuning.vorticity > 0
         )
           this.vorticity?.encode(dispatch);
+        gridTap('vorticity');
         if (this.materials.physics) {
           run('cells', 'cells', cellGroups); // viscosity needs the liquid mask; faces just reset it
           shared.pass?.end();
@@ -2997,6 +3037,7 @@ export class ApicSim3d {
             run('pressureSweep', 'pressure1', cellGroups);
           }
         run('project', 'project', faceGroups);
+        gridTap('pressure');
         const captureSubstep = stageCapture && q === quanta - 1 && s === steps - 1;
         if (this.materials.physics) {
           shared.pass?.end();
@@ -3073,8 +3114,12 @@ export class ApicSim3d {
         // The density shift is read where the particles are now, so in the round bowl it goes before they move. After the
         // transfer (11 December, for the bodies of Eureka) it missed the fast water of a hard slosh, which gathered up to
         // 1 720 particles in one point. The other scenes keep the order they were qualified with.
-        if (runShift && this.cavity) run('applyShift', 'applyShift', particleGroups);
-        if (runShift && this.cavity) tap('shift');
+        const bowlShiftsLate = this.cavity && this.tier.shiftAfterMove === true; // bench switch
+        if (!bowlShiftsLate) {
+          if (runShift && this.cavity) run('applyShift', 'applyShift', particleGroups);
+          if (runShift && this.cavity) tap('shift');
+        }
+        gridTap('read');
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
         tap('move');
@@ -3097,7 +3142,8 @@ export class ApicSim3d {
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         if (runShift && !this.cavity) run('applyShift', 'applyShift', particleGroups);
-        if (runShift && !this.cavity) tap('shift');
+        if (runShift && bowlShiftsLate) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && (!this.cavity || bowlShiftsLate)) tap('shift');
         if (captureSubstep) {
           shared.pass?.end();
           shared.pass = null;
@@ -3143,6 +3189,17 @@ export class ApicSim3d {
       if (emissions[q] && this.matter.salinity) this.matter.gather(encoder);
       // The mixtures' densities and colours: plain water has none, however many of its particles come and go.
       if (this.materials.physics || this.matter.salinity) this.materials.gather(encoder);
+      this.energyBudget?.encode(
+        encoder,
+        this.count,
+        this.gravityCells,
+        (q === 0 && impulses.length > 0) ||
+          Boolean(emissions[q]) ||
+          boxMoving[q] ||
+          motionActive ||
+          waving ||
+          this.bodySpecs.some(Boolean),
+      );
       this.ticks++;
     }
     this.updateBandDisplay(encoder);
@@ -4720,6 +4777,7 @@ export class ApicSim3d {
     this.geometryWeights.destroy();
     this.surfaceTension?.dispose();
     this.vorticity?.dispose();
+    this.energyBudget?.dispose();
     this.band?.dispose();
     this.tileCompaction?.dispose();
     this.spill?.observer.dispose();

@@ -31,6 +31,10 @@ export interface ApicTier {
   /** Bench switches, per second: friction of the round bowl and between glass panes; omitted keeps the product's. */
   readonly bowlDamping?: number;
   readonly sloshDamping?: number;
+  /** Bench switch, per second: most of the speed taken from water that gains energy by itself (EnergyBudget.ts). */
+  readonly energyBudget?: number;
+  /** Bench switch: in the round bowl, applies the density shift after the particles have moved, as elsewhere. */
+  readonly shiftAfterMove?: boolean;
   /** Bench switch, m2/s: viscosity of nearly still water between glass panes; omitted keeps the product's. */
   readonly slowViscosity?: number;
   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
