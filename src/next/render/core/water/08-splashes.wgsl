@@ -168,6 +168,32 @@ fn emitCrown(p: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
     }
   }
 }
+// The cavity a body opens behind it slams shut: the water rushes in from every side and tears the air it held into
+// bubbles, a cloud left between the body and the surface. Water closing on the axis above a body, on both sides of it at
+// once (a current or a wave past a body comes from one side only), emits them. Rate per second per litre of it.
+const CAVITY_SPEED = vec2f(0.25, 0.9); // m/s towards the axis at which bubbles start and are full (visual choice)
+const CAVITY_RATE = 30000.0;           // bubbles per second per litre of closing water (visual choice)
+fn emitCavity(p: vec3f, v: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
+  if (rho < 0.6) { return; }
+  for (var i = 0u; i < min(u32(F.tankMax.w), 8u); i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5) { continue; }
+    let radius = bodyRadius(b); let offset = p - shownAt(bodyCentre(b)); let height = dot(offset, up);
+    let radial = offset - up * height; let far = length(radial);
+    if (height < 0.3 * radius || height > 5.0 * radius || far > 1.1 * radius || far < 1e-4) { continue; }
+    let inward = -radial / far;
+    let across = min(dot(v, inward), -dot(fluidVelocity(p - 2.0 * radial), inward));
+    let expected = CAVITY_RATE * 125.0 * pow(F.particle.w, 3.0) * smoothstep(CAVITY_SPEED.x, CAVITY_SPEED.y, across) * dt;
+    let count = min(u32(expected + hash1(seed + 130u)), MAX_BUBBLES_PER_ENTRY);
+    if (count == 0u) { continue; }
+    let first = atomicAdd(&diffuseCursor, count);
+    for (var k = 0u; k < count; k++) {
+      let s = seed + 140u + 8u * k;
+      let jitter = vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5;
+      diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(p + jitter * F.particle.w, 0.8 + 2.0 * hash1(s + 4u)), vec4f(0.4 * v, 2.0 + bornTag(s + 5u)));
+    }
+  }
+}
 @compute @workgroup_size(64)
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
@@ -188,6 +214,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let seed = id.x * 9781u + u32(F.diffuse.y);
   let perCell = clamp(pow(F.particle.w / REFERENCE_DX, 2.0), 0.05, 1.0);
   emitCrown(p, rho, up, seed, dt);
+  emitCavity(p, v, rho, up, seed, dt);
   // Eddy bubbles: submerged, the surface within two voxels above, the flow around turning fast.
   if (rho > 0.85 && density(p + up * 2.0 * F.volumeMin.w) < 0.5) {
     let eddy = smoothstep(EDDY_CURL.x, EDDY_CURL.y, flowCurl(p));

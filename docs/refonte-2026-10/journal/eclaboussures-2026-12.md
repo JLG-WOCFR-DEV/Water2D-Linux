@@ -17,8 +17,11 @@ bac avait trois défauts.
 3. **Jet blanc.** Une particule isolée était dessinée comme une bille d'un centimètre. Elle est dessinée comme les
    gouttelettes d'environ 2 mm de rayon en lesquelles elle se serait brisée, douze au plus, à volume à peu près égal.
    Les embruns montrent la scène à travers eux, comme les gouttes du solveur.
+4. **Air emporté.** La cavité ouverte par l'objet se referme en déchirant l'air qu'elle tenait : l'eau qui converge
+   des deux côtés à la fois vers l'axe, au-dessus d'un objet, émet des bulles (`emitCavity`). Un courant ou une vague,
+   qui viennent d'un seul côté, n'en font pas, ni une scène sans objet.
 
-Essayé puis retiré : quatre fois plus de bulles à la fermeture de la cavité. L'effet ne se voyait pas sur le galet et
+Essayé puis retiré : quatre fois plus de bulles autour de toute poche d'air fermée. L'effet ne se voyait pas sur le galet et
 remplissait de bulles le réservoir des Jets de Torricelli.
 
 ## Vérifications (GTX 1070)
@@ -30,11 +33,11 @@ remplissait de bulles le réservoir des Jets de Torricelli.
 - Retour arrière déterministe (`forces-rewind`). `vinaigrette` passe. `wavemaker` échoue, avant comme après, avec les
   mêmes nombres.
 - Cadence inchangée sur grand-splash (Standard, Haute) et Fontaines croisées ; durée simulée par seconde aussi.
-- 1 047 tests, oxlint et tsc.
+- Pas de bulles parasites autour d'un objet qui flotte ou repose : bois et pierre, canard, canard sous le jet, balle.
+- 1 047 tests, oxlint et tsc ; paquet construit et ses 41 expériences ouvertes (`artifact-check`).
 
 ## Reste
 
 - Les grandes vagues lisses après l'impact montrent toujours de larges reflets bruns : c'est la pièce vue à travers l'eau.
-- Sous l'eau, le nuage de bulles reste plus maigre que dans la vidéo.
 - Une goutte tombée contre une vitre y glisse lentement, 1 à 2 cm/s.
 - Rien n'est mesuré sur le M4 ni sur un téléphone.
