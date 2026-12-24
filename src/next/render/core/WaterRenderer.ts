@@ -1,3 +1,4 @@
+import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
 import { WATER_SHADER, waterShaderLocation } from './water';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
@@ -29,6 +30,33 @@ export const WATER_LOOKS = {
   sea: { absorb: [3.4, 1.0, 0.75], scatter: [0.02, 0.2, 0.24, 0.65] },
 } as const;
 export type WaterLook = keyof typeof WATER_LOOKS;
+/** K1: water that lights up where it moves, seen in a darker water (water/08-splashes.wgsl `glowSource`). */
+export interface GlowSpec {
+  readonly colorLinear: V3;
+  /** Radiance added per metre of water moving at full speed. */
+  readonly radiancePerMetre: number;
+  /** Speeds (m/s) where spray starts to light and where it is full (the water's own light: GlowField.ts). */
+  readonly speedMPerSecond: readonly [number, number];
+  /** Gain of drops and jets, far thinner than the tank, and metres of glowing water that light the foam. */
+  readonly dropGain: number;
+  readonly foamMetres: number;
+  /** Absorption of the water while it glows (1/m), and its scattering (as WATER_LOOKS). */
+  readonly absorb: V3;
+  readonly scatter: readonly [number, number, number, number];
+}
+/**
+ * Colour: 475 nm, about where marine plankton emits (Haddock, Moline & Case 2010, "Bioluminescence in the sea"), from the
+ * CIE 1931 observer to linear sRGB, brought into the gamut by adding white. The rest: visual choices.
+ */
+export const PLANKTON_GLOW: GlowSpec = {
+  colorLinear: [0, 0.26, 1],
+  radiancePerMetre: 60,
+  speedMPerSecond: [0.05, 0.5],
+  dropGain: 3,
+  foamMetres: 0.03,
+  absorb: [6, 2.6, 1.6],
+  scatter: [0.0, 0.02, 0.04, 0.15],
+};
 
 export interface RenderCamera {
   readonly view: Mat4;
@@ -91,7 +119,9 @@ const FRAME_FLOATS =
   4 +
   3 * 4 + // O3: level marks and their scales
   4 + // O3: calm water drawn flat
-  8; // G1a: the grid of the water spilled on the desk
+  8 + // G1a: the grid of the water spilled on the desk
+  8 + // K1: glowing water
+  28; // the light in the water, and its lamp
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -347,9 +377,22 @@ export class WaterRenderer {
    * follows the solver's calm with it, only where those heights describe the surface (Earth-like gravity).
    */
   calmLevel = 0;
+  /** K1: glowing plankton; null leaves the water as it is. */
+  glow: GlowSpec | null = null;
+  /** The light in the water (15-light.wgsl); null: the flat colours and the caustics on the floor. Needs `compileLight`. */
+  light: LightVolumeSpec | null = null;
+  /** A lamp over the tank, drawn by the light volume only. */
+  lamp: LightLamp | null = null;
+  private lightVolume: LightVolume | null = null;
+  private lightCompilation: Promise<void> | null = null;
+  private lightPipelines: LightPipelines | null = null;
+  /** K2: where the water glows, and the lamp it makes for the room (liquid/apic/GlowField.ts); null: dark water. */
+  glowField: { readonly view: GPUTextureView; readonly lamp: GPUBuffer } | null = null;
   /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
   vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases' = 'water';
   private vizClockSeconds = 0;
+  /** K2: byte offset in the frame uniform of the light entry the glow writes; null without one. */
+  private glowLampOffset: number | null = null;
   /** Lot 1: the solver's gauge pressure in pascals (r) and liquid flag (g) on the solver grid, while View → Pressure is on. */
   pressure: {
     view: GPUTextureView;
@@ -1059,7 +1102,9 @@ export class WaterRenderer {
     jitter: readonly [number, number] | null,
   ): void {
     const data = new Float32Array(FRAME_FLOATS),
-      look = WATER_LOOKS[this.look],
+      look = this.glow ?? WATER_LOOKS[this.look],
+      // Suspended matter takes light out of a ray as well: a scattered ray is lost for the eye.
+      haze = (this.lightVolume && this.light?.scatteringPerMetre) || [0, 0, 0],
       sun = Math.hypot(...this.sun);
     // The camera carries the inverse tank motion: view·M, M = tank frame → room.
     const toRoom = tankToRoom(tank, this.tankMotion),
@@ -1091,7 +1136,7 @@ export class WaterRenderer {
       [...volume.dims, LOOK.iso],
       [...drawnTank.min, glassMetres],
       [...drawnTank.max, bodySlots],
-      [...look.absorb, particles.count],
+      [...look.absorb.map((v, i) => v + haze[i]), particles.count],
       [...look.scatter],
       [
         DEFAULT_SCENE.glass.ior,
@@ -1116,7 +1161,7 @@ export class WaterRenderer {
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
       this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
       [
-        Math.min(jets.length, MAX_JETS),
+        this.glow ? 0 : Math.min(jets.length, MAX_JETS), // K1: a lamp in the nozzle would drown the glow
         Math.min(nozzles.length, MAX_JETS),
         this.spriteOcclusion ? 0 : 1,
         this.jetDebug,
@@ -1201,8 +1246,16 @@ export class WaterRenderer {
     data.set(this.environment.sh, tapAt + 20);
     const waterLightCount = Math.min(this.waterLights.length, MAX_WATER_LIGHTS);
     const moodAt = tapAt + 56;
+    // K2: the glowing water is one more lamp, if a place is left: its entry is copied over this one by the GPU (render).
+    const glowLamp = this.glow && this.glowField && waterLightCount < MAX_WATER_LIGHTS;
+    this.glowLampOffset = glowLamp ? (moodAt + 4 + waterLightCount * 12) * 4 : null;
     data.set(
-      [this.roomMood.nightAmount, this.roomMood.roomLamp, waterLightCount, this.roomMood.windowGlow],
+      [
+        this.roomMood.nightAmount,
+        this.roomMood.roomLamp,
+        waterLightCount + (glowLamp ? 1 : 0),
+        this.roomMood.windowGlow,
+      ],
       moodAt,
     );
     for (let i = 0; i < MAX_WATER_LIGHTS; i++) {
@@ -1271,6 +1324,13 @@ export class WaterRenderer {
         [...desk.originMetres, desk.cellMetres, ...desk.dims, desk.unitMetres, desk.flightSlots],
         viewAt + 24,
       );
+    const glow = this.glow;
+    if (glow)
+      data.set(
+        [...glow.colorLinear, glow.radiancePerMetre, ...glow.speedMPerSecond, glow.dropGain, glow.foamMetres],
+        viewAt + 32,
+      );
+    if (this.lightVolume && this.light) data.set(this.lightVolume.frameRows(this.light, this.lamp), viewAt + 40);
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {
@@ -1923,12 +1983,95 @@ export class WaterRenderer {
       causticPass.draw(6 * (columns - 1) * (rows - 1));
     }
     causticPass.end();
+    this.buildLight(encoder, group, built, bodies);
     if (this.stepSeconds > 0 && !this.popPending && this.popStaging.mapState === 'unmapped') {
       encoder.copyBufferToBuffer(this.popCount, 0, this.popStaging, 0, 16);
       encoder.copyBufferToBuffer(this.pops, 0, this.popStaging, 16, POP_CAPACITY * 16);
       encoder.clearBuffer(this.popCount);
       this.popPending = true;
     }
+  }
+
+  /** Compiles the light volume's passes, once; `light` is ignored until then, in the round bowl and on the desk. */
+  compileLight(): Promise<void> {
+    return (this.lightCompilation ??= this.compileLightPasses());
+  }
+  private async compileLightPasses(): Promise<void> {
+    const module = this.device.createShaderModule({ label: 'water light', code: WATER_SHADER });
+    const compile = (entryPoint: string) =>
+      this.device.createComputePipelineAsync({
+        label: `water ${entryPoint}`,
+        layout: 'auto',
+        compute: { module, entryPoint },
+      });
+    const [castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight] = await Promise.all(
+      ['castLight', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
+    );
+    this.lightPipelines = { castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
+  }
+  /** The light volume of this tank, made or thrown away before the frame uniform is written. */
+  private ensureLight(tank: Aabb): void {
+    const wanted = this.light && this.lightPipelines && !this.bowl && !this.deskFloor;
+    const box = this.boxBounds ?? tank;
+    const dims = wanted
+      ? LightVolume.dimsFor(box.max.map((v, i) => v - box.min[i]) as unknown as V3, this.light!.cells)
+      : null;
+    if (dims && this.lightVolume && dims.every((d, i) => d === this.lightVolume!.dims[i])) return;
+    this.lightVolume?.dispose();
+    this.lightVolume = dims ? new LightVolume(this.device, dims) : null;
+  }
+  private buildLight(
+    encoder: GPUCommandEncoder,
+    group: (
+      pipeline: GPURenderPipeline | GPUComputePipeline,
+      entries: [number, GPUBindingResource][],
+    ) => GPUBindGroup,
+    built: {
+      readonly volume: NonNullable<WaterRenderer['volume']>;
+      readonly ripple: NonNullable<WaterRenderer['ripple']>;
+    },
+    bodies: BodyBufferView | null,
+  ): void {
+    const volume = this.lightVolume,
+      pipelines = this.lightPipelines,
+      { ripple } = built;
+    if (!volume || !pipelines || !this.light) return;
+    volume.timings = this.timings;
+    const frame: [number, GPUBindingResource] = [0, { buffer: this.frame }],
+      water: [number, GPUBindingResource] = [4, built.volume.texture.createView()],
+      clamped: [number, GPUBindingResource] = [11, this.clampSampler];
+    const objects: [number, GPUBindingResource][] = [
+      [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+      [9, this.shapes.distance.createView()],
+      [16, { buffer: bodies?.poses ?? this.emptyPoses }],
+    ];
+    const shared: Record<keyof LightPipelines, [number, GPUBindingResource][]> = {
+      castLight: [
+        frame,
+        water,
+        clamped,
+        ...objects,
+        [17, this.dye?.view ?? this.noDye.createView()],
+        [22, this.materials?.view ?? this.noDye.createView()],
+        [27, ripple.fields[ripple.current].createView()],
+        [33, { buffer: this.rippleUniform }],
+        [38, ripple.slopes.createView()],
+      ],
+      resolveSun: [frame],
+      resolveFloor: [frame],
+      bornLight: [
+        frame,
+        water,
+        clamped,
+        ...objects,
+        [70, (this.glow && this.glowField?.view) || this.noDye.createView()],
+      ],
+      halveLight: [],
+      gatherLight: [frame, water, clamped],
+    };
+    volume.encode(encoder, pipelines, this.light, { sun: this.sunLight !== null, lamp: this.lamp !== null }, (entry, own) =>
+      group(pipelines[entry], [...shared[entry], ...own]),
+    );
   }
 
   /** What the solver moves on by itself during a held view: the objects, and the puddle on the desk. */
@@ -1985,6 +2128,7 @@ export class WaterRenderer {
     const [sceneWidth, sceneHeight] = taa ? sceneSize(width, height, this.renderScale) : [width, height];
     const upsampling = sceneWidth !== width || sceneHeight !== height,
       jitter = taa ? taaJitter(taa.index, upsampling) : null;
+    this.ensureLight(tank);
     this.writeFrame(
       sceneWidth,
       sceneHeight,
@@ -1997,6 +2141,9 @@ export class WaterRenderer {
       gravity,
       jitter,
     );
+    if (this.glowLampOffset !== null && this.glowField)
+      encoder.copyBufferToBuffer(this.glowField.lamp, 0, this.frame, this.glowLampOffset, 48);
+    const glowView = (this.glow && this.glowField?.view) || this.noDye.createView();
     const depth = this.ensureDepth(sceneWidth, sceneHeight);
     const group = (
       pipeline: GPURenderPipeline | GPUComputePipeline,
@@ -2025,6 +2172,7 @@ export class WaterRenderer {
         surface,
         gravity,
       );
+    const lightView = this.lightVolume?.view() ?? this.noDye.createView();
     const bodyBuffer = kept?.bodies ?? bodies?.buffer ?? this.emptyBodies,
       poseBuffer = kept?.poses ?? bodies?.poses ?? this.emptyPoses,
       puddle = kept?.puddle ?? this.deskWater?.volume ?? this.emptyDesk;
@@ -2110,6 +2258,8 @@ export class WaterRenderer {
             [38, ripple.slopes.createView()],
             [68, { buffer: puddle }],
             [69, { buffer: this.deskWater?.blocked ?? this.emptyDesk }],
+            [70, glowView],
+            [71, lightView],
             // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several
             // liquids stopped at their first frame from 10 to 12 December), and the plain one has no oil columns.
             ...((oil
@@ -2177,6 +2327,7 @@ export class WaterRenderer {
           [15, { buffer: this.diffuse }],
           [45, jetTargets.depth.createView()],
           [53, { buffer: this.diffuseLive }],
+          [70, glowView],
         ]),
       );
       foamPass.drawIndexedIndirect(this.diffuseDraw, 0); // foam only
@@ -2206,6 +2357,7 @@ export class WaterRenderer {
           [15, { buffer: this.diffuse }],
           [45, jetTargets.depth.createView()],
           [53, { buffer: this.diffuseLiveOther }],
+          [70, glowView],
         ]),
       );
       cloudPass.drawIndexedIndirect(this.diffuseDraw, 20); // bubbles are in the rest
@@ -2217,7 +2369,7 @@ export class WaterRenderer {
       colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }],
     });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
-    if (jetTiles) this.drawJetShade(sprites, group, jetTargets, jetTiles, depth);
+    if (jetTiles) this.drawJetShade(sprites, group, jetTargets, jetTiles, depth, glowView);
     // The cloud under the water, then the foam on it: over the jets, which hide them, under the spray and the beads.
     if (clouded) {
       sprites.setPipeline(this.pipelines.cloudShade);
@@ -2252,6 +2404,7 @@ export class WaterRenderer {
           [25, { buffer: this.jetPaths }],
           [44, jetTargets.behind.createView()],
           [45, jetTargets.depth.createView()],
+          [70, glowView],
         ]),
       );
       if (dropParticles) sprites.drawIndexedIndirect(this.jetDraw, 48);
@@ -2275,6 +2428,7 @@ export class WaterRenderer {
           [48, foamView],
           [49, foamNearest],
           [53, { buffer: list }],
+          [70, glowView],
         ]);
       sprites.setBindGroup(0, spriteGroup(this.diffuseLiveOther));
       sprites.drawIndexedIndirect(this.diffuseDraw, 20);
@@ -2458,6 +2612,7 @@ export class WaterRenderer {
     jets: NonNullable<WaterRenderer['jetTargets']>,
     tiles: GPUBuffer,
     depth: GPUTexture,
+    glow: GPUTextureView,
   ): void {
     pass.setPipeline(this.pipelines.jetShade);
     pass.setBindGroup(
@@ -2473,6 +2628,7 @@ export class WaterRenderer {
         [44, jets.behind.createView()],
         [45, jets.depth.createView()],
         [47, { buffer: tiles }],
+        [70, glow],
       ]),
     );
     pass.drawIndirect(this.jetDraw, 32);
@@ -2785,6 +2941,8 @@ export class WaterRenderer {
     this.volume?.blur.forEach((buffer) => buffer.destroy());
     this.volume?.texture.destroy();
     this.volume = null;
+    this.lightVolume?.dispose();
+    this.lightVolume = null;
     this.targets?.hdr.destroy();
     this.targets?.levels.forEach((level) => level.destroy());
     this.targets?.uniforms.forEach((buffer) => buffer.destroy());

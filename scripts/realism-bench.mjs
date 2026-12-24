@@ -24,6 +24,8 @@
 //                more than 10/255, and the mean gap): trails behind moving water or a turning camera. Implies --exact.
 //   --orbit=0.6  the camera turns at that many radians per second over the last 0,5 s before the freeze. Implies --exact.
 //   --query=tier=high&taa=0   appended to the page's URL (quality tier, comparison switches).
+//   --viewport=390x844   size of the page (960x600).
+//   --preset=glow  K0 (roadmap-cuve-lumineuse-2026-12.md): a wake, a jet and a vortex in the resting tank.
 //   --preset=reference  the twelve sequences of R0 (roadmap-realisme-2026-12.md), gestures through the runtime.
 //   --preset=environments  E1a (roadmap-environnements-2026-12.md): rest, a jump that falls back, a pebble, a corner and
 //                the tap on `debordement`; with --shots, a general view and a close-up of each. In --exact, a scene
@@ -63,6 +65,8 @@ const ghostCheck = args.ghost !== undefined,
 let exact = args.exact !== undefined || flickerFrames > 0 || ghostCheck || orbit !== 0;
 const repeat = Math.max(1, Math.floor(Number(args.repeat ?? 1)));
 const flux = args.flux !== undefined;
+const [viewWidth, viewHeight] = (args.viewport ?? '960x600').split('x').map(Number),
+  viewport = { width: viewWidth, height: viewHeight };
 
 // Gestures, as in review-bench.mjs: [seconds, action], applied on the quantum that starts at that time.
 const impulse = (centerMetres, radiusMetres, deltaVelocityMPerSecond) => ({
@@ -242,7 +246,65 @@ const witness = () => {
     ]),
   ];
 };
+/**
+ * K0 (roadmap-cuve-lumineuse-2026-12.md): three gestures in the resting tank `calme`, from 2 s on, as impulses on every
+ * quantum of 1/120 s (Standard), each seen before, during and one second after; the last case of a gesture runs to 20 s
+ * and reads the water's state and kinetic energy on the way. Run it with --query=glow=1 for K1.
+ */
+const GESTURE = 2,
+  TICK = 1 / 120;
+const every = (seconds, action) =>
+  Array.from({ length: Math.round(seconds / TICK) }, (_, i) => action(i * TICK)).flatMap((actions, i) =>
+    actions.map((a) => [GESTURE + i * TICK, a]),
+  );
+const GLOW_VIEWS = { vue: { target: [0, 0.1, 0], distance: 1.05, yaw: 0.5, pitch: 0.42 } };
+const glow = () => {
+  const gestures = {
+    // A stirrer drawn along the tank at 0.5 m/s, just under the surface.
+    sillage: {
+      seconds: 0.6,
+      during: 0.5,
+      act: (t) => [impulse([-0.15 + 0.5 * t, 0.14, 0], 0.035, [0.16, 0, 0])],
+    },
+    // A push up from the bottom, at the centre.
+    jet: { seconds: 0.5, during: 0.4, act: () => [impulse([0, 0.06, 0], 0.03, [0, 0.22, 0])] },
+    // Two opposite pushes turning about the tank's middle for two seconds.
+    tourbillon: {
+      seconds: 2,
+      during: 1.8,
+      act: (t) => {
+        const a = 7 * t,
+          [x, z] = [Math.cos(a), Math.sin(a)];
+        return [1, -1].map((s) =>
+          impulse([s * 0.06 * x, 0.1, s * 0.06 * z], 0.03, [-s * 0.08 * z, 0, s * 0.08 * x]),
+        );
+      },
+    },
+  };
+  return Object.entries(gestures).flatMap(([name, { seconds, during, act }]) => {
+    const gesture = every(seconds, act);
+    const at = (suffix, time, rest = {}) => ({
+      name: `K-${name}-${suffix}`,
+      route: 'calme',
+      at: time,
+      actions: gesture.filter(([seconds]) => seconds < time - TICK / 2), // a case would wait for its later actions
+      views: GLOW_VIEWS,
+      ...rest,
+    });
+    return [
+      at('avant', GESTURE),
+      at('pendant', GESTURE + during),
+      at('apres', GESTURE + seconds + 1),
+      at('fin', 20, { samples: [2, 5, 8, 12] }),
+      // K2: a second and a half back from `apres`, then replayed by the journal: the water and the light of `apres`.
+      at('rejeu', GESTURE + seconds + 1, {
+        actions: [...gesture, [GESTURE + seconds + 1, { kind: 'rewind', seconds: 1.5 }]],
+      }),
+    ];
+  });
+};
 const PRESETS = {
+  glow: glow(),
   environments: environments(),
   pilot: pilot(),
   witness: witness(),
@@ -598,8 +660,40 @@ async function crossings() {
  */
 async function spill() {
   const glass = globalThis.__benchGlass;
-  if (!glass) return null;
   const sim = globalThis.__water2dDev.runtime.sim;
+  if (!glass) {
+    // No glass colliders: the state's hash and the water's kinetic energy (8 particles of water per cell at rest).
+    const snapshot = await sim.snapshot(),
+      p = new Float32Array(snapshot.particles),
+      cell = sim.layout.dxMetres;
+    let squares = 0,
+      fastest = 0;
+    for (let i = 0; i < sim.count; i++) {
+      if (!(p[i * 20 + 3] >= 0)) continue;
+      const v2 = (p[i * 20 + 4] ** 2 + p[i * 20 + 5] ** 2 + p[i * 20 + 6] ** 2) * cell * cell;
+      squares += v2;
+      fastest = Math.max(fastest, v2);
+    }
+    return {
+      tick: sim.completedTicks,
+      state: globalThis.__benchHash(snapshot.particles, snapshot.bodies),
+      kineticJoules: 0.5 * 1000 * (cell ** 3 / 8) * squares,
+      fastestMetresPerSecond: Math.sqrt(fastest),
+      ...glowOf(snapshot.glow),
+    };
+    // K2: the light of the particles: its hash, its sum in particles, and how many are lit at all.
+    function glowOf(buffer) {
+      if (!buffer) return {};
+      const light = new Float32Array(buffer);
+      let sum = 0,
+        lit = 0;
+      for (const e of light) {
+        sum += e;
+        if (e > 0) lit++;
+      }
+      return { light: { hash: globalThis.__benchHash(buffer), sum: Math.round(sum * 10) / 10, lit } };
+    }
+  }
   const { lo, hi, inner, rim, floor } = glass;
   const { originMetres: o, dxMetres: dx } = sim.layout;
   const state = await sim.snapshot();
@@ -1034,7 +1128,7 @@ try {
   } of cases)
     for (const mode of modes)
       for (let run = 0; run < repeat; run++) {
-        const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+        const page = await browser.newPage({ viewport });
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
         page.on('console', (m) => {

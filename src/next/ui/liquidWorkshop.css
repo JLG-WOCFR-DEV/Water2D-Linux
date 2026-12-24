@@ -165,6 +165,9 @@
   border-top: 1px solid var(--ui-line);
   border-bottom: 1px solid var(--ui-line);
 }
+.liquid-lamp + .liquid-water-lights {
+  border-top: 0; /* the lamp's own line is there */
+}
 .liquid-water-lights-title {
   margin: 0;
   font-size: 12px;

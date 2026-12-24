@@ -358,6 +358,8 @@ export interface LightSpec {
   };
   /** Room day/night atmosphere; omitted means `'day'` (sunlit studio window). */
   readonly ambiance?: RoomAmbiance;
+  /** Whole milk stirred into the tank for the eye only, millilitres per ten litres: it shows the beams. Omitted: none. */
+  readonly milk?: number;
   /** Warm architectural room lamp beside the tank at night (default true when ambiance is `'night'`). */
   readonly roomLamp?: boolean;
   /** Submersible coloured LEDs and neon tubes inside the tank (up to MAX_WATER_LIGHTS). */
@@ -410,6 +412,25 @@ export const DEFAULT_LIGHT: LightSpec = Object.freeze({
   sun: Object.freeze({ azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }),
   spot: null,
 });
+
+/** A lamp just over the tank's rim in the dark, its beam on the floor under it. */
+export function lampLightSpec(light: LightSpec, tank: { readonly min: Vec3; readonly max: Vec3 }): LightSpec {
+  const x = 0.5 * (tank.min[0] + tank.max[0]),
+    z = 0.5 * (tank.min[2] + tank.max[2]);
+  return {
+    ...light,
+    sun: { ...light.sun, intensity: 0 },
+    spot: {
+      positionMetres: [x, tank.max[1] + LAMP_OVER_RIM_METRES, z],
+      targetMetres: [x, tank.min[1], z],
+      coneDeg: 34,
+      intensity: 1.6,
+    },
+    ambiance: 'night',
+    roomLamp: false,
+  };
+}
+const LAMP_OVER_RIM_METRES = 0.07;
 
 export interface LiquidRuntimeHandle extends GestureHistory {
   readonly apiVersion: typeof LIQUID_API_VERSION;
@@ -535,6 +556,7 @@ export const LIQUID_LIMITS = {
     elevationDeg: { min: 5, max: 90 },
     colorTemperatureK: { min: 2000, max: 10000 },
     intensity: { min: 0, max: 2 },
+    milk: { min: 0, max: 3 },
   },
   pour: { maxEmitters: 4, rateLitresPerSecond: { min: 0.01, max: 0.5 } },
   dye: { radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } },
@@ -648,6 +670,9 @@ export function checkLight(light: LightSpec): Result<LightSpec> {
       !within(spot.intensity, limits.intensity))
   ) {
     return refusal('invalid-input', 'Invalid spot position, target, cone or intensity');
+  }
+  if (light.milk !== undefined && !within(light.milk, limits.milk)) {
+    return refusal('invalid-input', 'Invalid amount of milk');
   }
   if (light.ambiance !== undefined && light.ambiance !== 'day' && light.ambiance !== 'night') {
     return refusal('invalid-input', 'Invalid room ambiance');

@@ -13,6 +13,7 @@ import jets from './11-jets.wgsl?raw';
 import tap from './12-tap.wgsl?raw';
 import wetness from './13-wetness.wgsl?raw';
 import deskWater from './14-desk-water.wgsl?raw';
+import light from './15-light.wgsl?raw';
 
 /**
  * O2: the water renderer's shader, one file per section (bindings and constants first, then one effect each). They are
@@ -35,6 +36,7 @@ export const WATER_SHADER_SECTIONS = Object.freeze([
   ['12-tap.wgsl', tap],
   ['13-wetness.wgsl', wetness],
   ['14-desk-water.wgsl', deskWater],
+  ['15-light.wgsl', light],
 ] as const);
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');
