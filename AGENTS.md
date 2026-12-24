@@ -37,7 +37,7 @@
   qualité basse tient le temps réel, pas Standard ; M4 à mesurer.
   Expérience (K7, [journal](docs/refonte-2026-10/journal/cuve-experience-2026-12.md)) : « La mer qui s'allume »,
   `mer-lumineuse`, 42ᵉ du catalogue ; s'ouvre en Légère si la carte ne tient pas Standard (`EASED_EXPERIENCES`) ; contrôle
-  `scripts/glowing-sea-check.mjs`. Pas en ligne.
+  `scripts/glowing-sea-check.mjs`. En ligne le 25 décembre.
 
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,

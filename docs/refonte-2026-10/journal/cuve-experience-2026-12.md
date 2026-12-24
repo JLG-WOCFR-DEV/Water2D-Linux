@@ -2,8 +2,8 @@
 
 ![L'eau noire, le doigt, la suite proposée, le tourbillon](cuve-experience/parcours.jpg)
 
-**La cuve lumineuse est la 42ᵉ expérience du catalogue, textes en français et en anglais, avec sa vignette.** Elle n'est pas
-en ligne : la publication attend une demande explicite.
+**La cuve lumineuse est la 42ᵉ expérience du catalogue, textes en français et en anglais, avec sa vignette.** En ligne
+depuis le 25 décembre, avec l'accord de l'utilisateur.
 
 ## Le parcours
 
@@ -39,6 +39,10 @@ La fiche interdit le clignotement de tout l'écran : il n'y en a pas. La norme, 
 ordinaire quand on secoue l'eau très fort. L'eau, elle, reste allumée ; ce qui change vite, c'est la vague claire qui passe
 devant le fond noir. La variante adoucie est servie quand le système demande moins d'animations : lumière plus faible, qui
 monte et descend lentement, sans étincelles.
+
+**Essai écarté : la fatigue du plancton.** L'eau agitée longtemps pâlissait, puis se reposait. Même avec 80 % de lumière en
+moins au bout d'une demi-seconde à une seconde, elle reste très claire : 3 à 3,5 flashs mesurés, contre 5 sans fatigue dans la
+même série. Le gain ne vaut pas un changement d'aspect ; rien n'est gardé.
 
 ## Contrôles
 
