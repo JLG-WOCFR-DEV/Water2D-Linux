@@ -20,6 +20,7 @@ import {
   type LevelMarksSpec,
   type WaterLook,
 } from '../render/core/WaterRenderer';
+import { LIGHT_VOLUME, milkInWater } from '../render/core/lightVolume';
 import { fetchTapVertices, tapPlacement } from '../render/core/tap/Tap';
 import {
   browserStorage,
@@ -320,6 +321,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
+  /** `?light=1&lamp=1`, a trial: a lamp over the tank in the dark, whatever the scene's light. */
+  private trialSpot: LightSpec['spot'] = null;
   private activeTier: LiquidTier = 'default';
   private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false, levelMarks: false };
   private graphicsSpec: Required<GraphicsSpec> = {
@@ -649,8 +652,39 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         if (glowing.ok) renderer.glow = PLANKTON_GLOW;
         else console.warn(`Glow not available: ${glowing.detail}`);
       }
+      // The light in the water, a trial behind `?light=1`: shafts, light sent back by the matter and by the floor
+      // (render/core/lightVolume.ts). `milk=0.5`: that many millilitres of milk in ten litres. The rest is for measuring.
+      if (query.get('light') === '1') {
+        const number = (name: string, fallback: number) => {
+          const value = query.get(name);
+          return value === null || !Number.isFinite(Number(value)) ? fallback : Number(value);
+        };
+        const milk = milkInWater(number('milk', 0));
+        await renderer.enableLight({
+          ...LIGHT_VOLUME,
+          scatteringPerMetre: milk.scatter,
+          cells: number('lightCells', LIGHT_VOLUME.cells),
+          photons: number('lightPhotons', LIGHT_VOLUME.photons),
+          cones: number('lightCones', LIGHT_VOLUME.cones),
+          coneSteps: number('lightSteps', LIGHT_VOLUME.coneSteps),
+          coneStride: number('lightStride', LIGHT_VOLUME.coneStride),
+          blend: number('lightBlend', LIGHT_VOLUME.blend),
+        });
+        if (this.disposed || this.status().phase === 'fault') return;
+        if (query.get('lamp') === '1') {
+          const { min, max } = this.options.scene.world.bounds;
+          const x = (min[0] + max[0]) / 2 + 0.02,
+            z = (min[2] + max[2]) / 2;
+          this.trialSpot = {
+            positionMetres: [x, max[1] + 0.35, z],
+            targetMetres: [x, min[1], z],
+            coneDeg: 34,
+            intensity: 2,
+          };
+        }
+      }
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
-      applyLight(renderer, this.lightSpec);
+      applyLight(renderer, this.shownLight());
       renderer.diorama = this.viewSpec.diorama || renderer.deskFloor; // the desk scene has no tank to draw
       renderer.vizMode = this.viewSpec.viz;
       if (this.options.scene.world.levelMarks) this.viewSpec = { ...this.viewSpec, levelMarks: true };
@@ -1831,12 +1865,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const checked = checkLight(light);
     if (!checked.ok) return checked;
     this.lightSpec = checked.value;
-    if (this.renderer) applyLight(this.renderer, checked.value);
+    if (this.renderer) applyLight(this.renderer, this.shownLight());
     this.invalidatePausedFrame();
     return success(undefined);
   }
   light(): LightSpec {
     return this.lightSpec;
+  }
+  private shownLight(): LightSpec {
+    const { lightSpec: light, trialSpot: spot } = this;
+    return spot
+      ? { ...light, sun: { ...light.sun, intensity: 0 }, spot, ambiance: 'night', roomLamp: false }
+      : light;
   }
   setView(view: ViewSpec): void {
     const diorama = view.diorama ?? this.viewSpec.diorama;
@@ -2968,6 +3008,7 @@ export function blackbodyLinear(kelvin: number): V3 {
   const white = srgb(5600);
   return srgb(kelvin).map((v, i) => (Math.max(0, v) / white[i]) ** 2.2) as unknown as V3;
 }
+const LAMP_KELVIN = 4500;
 function applyLight(renderer: WaterRenderer, light: LightSpec): void {
   const { sun } = light;
   const dark = renderer.glow !== null; // K1: the glow is only seen in a dark room, whatever the scene's light
@@ -2981,6 +3022,14 @@ function applyLight(renderer: WaterRenderer, light: LightSpec): void {
     nightAmount: night ? 1 : 0,
     roomLamp: night && !dark && light.roomLamp !== false ? 1 : 0,
     windowGlow: 1,
+  };
+  const { spot } = light;
+  // Intensity 1: the sun's at the lamp's target.
+  renderer.lamp = spot && {
+    positionMetres: spot.positionMetres,
+    targetMetres: spot.targetMetres,
+    coneDeg: spot.coneDeg,
+    irradiance: blackbodyLinear(LAMP_KELVIN).map((v) => v * spot.intensity * 0.9 * Math.PI) as unknown as V3,
   };
   renderer.waterLights = (light.waterLights ?? []).map((item) => ({
     kind: item.kind,

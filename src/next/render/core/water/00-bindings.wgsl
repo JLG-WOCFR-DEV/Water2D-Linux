@@ -76,6 +76,19 @@ struct Frame {
   deskCells: vec4f,
   glow: vec4f,                   // K1 glowing plankton (08-splashes glowSource): linear colour, radiance per metre of fully lit water (0 = off)
   glowRange: vec4f,              // K1: speed where spray starts to light and where it is full (m/s), gain of drops and of foam
+  // Light in the water (15-light, `?light=1`): cells of its volume and w = 1 when it is on; reduced scattering of the
+  // suspended matter (1/m) and its asymmetry; photons per side, their offset in a cell, their first step; share of the new
+  // light per frame, cones per cell, steps of a cone, length of a step in widths of the cone.
+  lightGrid: vec4f,
+  lightMedium: vec4f,
+  lightRays: vec4f,
+  lightField: vec4f,
+  // The lamp of the scene's light (`spot`), seen with the light volume only: place (tank frame, m) and cosine of the
+  // cone's edge; direction and cosine where the edge starts to fade; irradiance at its target, target distance squared
+  // (m2; 0: no lamp).
+  spotPlace: vec4f,
+  spotAxis: vec4f,
+  spotColour: vec4f,
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

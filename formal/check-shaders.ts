@@ -91,7 +91,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/apic/spillSpread.ts': 1,
   'liquid/developmentThrottle.ts': 1,
   'liquid/objectives/GpuObjectives.ts': 1,
-  'render/core/WaterRenderer.ts': 3,
+  'render/core/WaterRenderer.ts': 4, // the light volume compiles the joined water shader once more
   'render/core/mipmaps.ts': 1,
   'runtime/ComputePipelineCache.ts': 1, // compiles the source it is given
   'runtime/GpuCalibration.ts': 1,

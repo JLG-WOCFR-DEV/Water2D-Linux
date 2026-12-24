@@ -1,0 +1,120 @@
+# La lumière dans l'eau : étude et essai (24 décembre 2026)
+
+Demande de l'utilisateur : passer à la [cuve lumineuse](../roadmap-cuve-lumineuse-2026-12.md), étudier pour de bon la
+lumière à travers l'eau, voir ce qui tient en temps réel et améliorer le rendu. Branche `feat/lumiere-eau`, au-dessus de
+[K1](K1.md) et [K2](K2.md). Tout est derrière `?light=1` ; sans ce paramètre, l'image reste celle d'avant.
+**L'image attend le verdict de l'utilisateur.**
+
+## Réponse courte
+
+- Un vrai champ de lumière dans tout le volume d'eau tient en temps réel : environ **1,3 ms par image** de plus sur la
+  GTX 1070, en Standard comme en Haute.
+- **La nuit, sous une lampe, il change l'image** : faisceau dans l'eau, ombre et anneau de lumière du galet, fond éclairé.
+- **En plein jour il ne change presque rien**, et c'est juste : l'eau claire n'a rien pour montrer un rayon.
+- La lueur de l'eau éclaire maintenant le galet et le fond de tous les côtés, mais **elle reste floue** : ce flou vient de
+  la maille où elle est calculée (17 mm), pas de l'éclairage.
+
+![La nuit sous une lampe](lumiere-eau/lampe.jpg)
+![La lueur](lumiere-eau/lueur.jpg)
+![En plein jour](lumiere-eau/jour.jpg)
+
+Clips : [grand-splash sous la lampe](lumiere-eau/splash-lampe.mp4), [galet sous la lampe](lumiere-eau/galet-lampe.mp4),
+[lueur, K2 à gauche](lumiere-eau/lueur.mp4).
+
+## Ce que faisait le moteur
+
+| Sujet | Avant | Conséquence |
+| --- | --- | --- |
+| Couleur de l'eau | Absorption en trois couleurs, plus une teinte uniforme | Aucun rayon, aucune ombre dans l'eau |
+| Caustiques | Dessinées sur le fond et les objets seulement | Rien entre la surface et le fond |
+| Lueur (K2) | Une seule lampe au centre moyen de la lumière | Deux sillages éclairent comme un seul, placé entre eux |
+| Lampe (`LightSpec.spot`) | Acceptée par l'interface de programmation, jamais dessinée | Pas de scène de nuit éclairée |
+
+## La physique utile
+
+- **L'eau pure diffuse très peu** : de l'ordre de 0,002 à 0,005 par mètre dans le visible. Sur 30 cm, un faisceau y est
+  invisible. Il faut de la matière en suspension, une lampe étroite et une pièce sombre.
+- **Une goutte de lait suffit.** Le lait entier diffuse 2,55, 3,21 et 3,77 par millimètre (rouge, vert, bleu ; valeurs
+  réduites, Jensen et al. 2001). À 1 ml pour 10 L cela donne environ 0,3 par mètre : le faisceau apparaît et l'eau reste
+  transparente. Le réglage `milk` est donc une quantité réelle, pas un curseur de brouillard.
+- **La surface dirige tout** : elle réfracte le faisceau et le concentre sous les vagues. Vues de dessous, la surface et les
+  vitres deviennent des miroirs au-delà de 48,6°.
+- **La bioluminescence** réelle répond à un cisaillement que la grille ne voit pas (voir la roadmap) : son déclencheur reste
+  un réglage visuel.
+
+## Les méthodes possibles
+
+| Méthode | Ce qu'elle apporte | Jugement |
+| --- | --- | --- |
+| Rayons lumineux ajoutés à l'écran | Presque gratuit | Écarté : faux dès qu'on tourne, aucun lien avec l'eau |
+| [Photons dessinés en lignes](https://graphics.cs.aueb.gr/graphics/docs/papers/GraphiCon09_PapadopoulosPapaioannou.pdf) (2009) | Caustiques et rayons justes | Bonne idée, mais dépend de la vue et du nombre de pixels |
+| **Photons déposés dans un volume** | Rayons, ombres et caustiques en profondeur, lisibles par toute l'image | **Retenu** pour le soleil et la lampe |
+| [Propagation de proche en proche](https://www.cse.chalmers.se/~uffe/multi_scatter.pdf) (LPV) | Diffusion multiple | Écarté : bave, et beaucoup d'itérations |
+| **Cônes dans un volume** (voir aussi [VXGIVolume](https://threejs.org/docs/pages/VXGIVolume.html) de three.js) | Lumière née dans l'eau, douce, un rebond par image | **Retenu** pour la lueur, la diffusion et le fond éclairé |
+| [Rendu spectral sous-marin](https://zaguan.unizar.es/record/135350/files/texto_completo.pdf) (Monzón et al.) | Couleurs justes sur des mètres d'eau, environ 16 ms par image | Inutile sur 40 cm : trois couleurs suffisent |
+| [Caustiques par lancer de rayons matériel](https://www.researchgate.net/publication/354065234_Real-Time_Ray_Traced_Caustics) | Netteté | Impossible : WebGPU n'y donne pas accès |
+| [Lumière volumétrique par réseau de neurones](https://arxiv.org/abs/2611.12103) | À suivre | Trop tôt |
+
+## Ce que fait l'essai
+
+À chaque image, `water/15-light.wgsl` et `lightVolume.ts` remplissent une texture 3D posée sur le bac (64 × 42 × 42) :
+
+1. 65 536 photons par source partent du soleil et de la lampe. La surface dessinée les réfracte ; les objets les arrêtent,
+   l'eau, l'encre, l'huile et le miel les absorbent, les vitres les renvoient.
+2. La lumière née dans l'eau (lueur, matière éclairée, fond éclairé) est rassemblée par 48 cônes par cellule, avec les
+   reflets sous la surface. Elle relit l'image précédente, ce qui donne un rebond de plus à chaque image.
+3. L'eau, le fond et les objets lisent tous cette même texture.
+
+Rien n'est lu par le solveur : l'eau bouge exactement pareil.
+
+**Pour essayer** : `?light=1&lamp=1&milk=1` (lampe, 1 ml de lait pour 10 L) ou `?glow=1&light=1&milk=0.5` (lueur), devant
+`#/play/grand-splash` ou `#/play/calme`.
+
+## Vérifié (GTX 1070, 960 × 600)
+
+- **L'eau est la même au bit près** avec et sans le champ : grand-splash, encre, piscine de nuit, canard, houle, lueur.
+- **Champ coupé** : piscine de nuit et canard identiques à la base, 1 pixel sur grand-splash (la base en a autant avec
+  elle-même), environ 4 sur l'encre, à 9/255 au plus.
+- **Atténuation du soleil dans l'eau** : 1,03 par mètre mesuré, 1,05 attendu. La couche de cellules où passe la surface lit
+  environ 5 % trop bas.
+- **Contre une référence lente** (256 cônes fins) : lumière moyenne juste à 1 % près dans le volume, 7 à 11 % trop faible
+  au fond ; erreur locale de 9 à 16 % dans le volume, de 13 à 18 % au fond.
+- **Pas de scintillement** : sur une eau au repos, l'écart entre deux images voisines est le même avec et sans (0,58 et
+  0,58 au soleil, 0,49 et 0,48 sous la lampe, sur 255).
+- **Contrôles** : 33 modules de shaders valides sous Naga, types, analyse, construction, 1 055 tests. Seul
+  `nextContracts.prop.test.ts` n'a pas pu tourner : `fast-check` n'est pas installé sur cette machine.
+
+### Coût, GPU sans autre charge
+
+| Bac calme sous la lampe | Sans | Avec | Écart | Dont calcul du champ |
+| --- | --- | --- | --- | --- |
+| Standard | 3,52 ms | 4,87 ms | +1,35 | 0,77 |
+| Haute | 5,30 ms | 6,77 ms | +1,47 | 0,85 |
+| Ultra | non mesuré | 9,18 ms | | 1,06 |
+
+Le reste de l'écart est surtout la lecture du champ dans l'image finale. Temps de rendu seul, solveur non compris.
+
+## Limites
+
+- Bocal rond et scènes de paillasse : non pris en charge, le champ s'y coupe.
+- Les LED et néons immergés gardent leur ancien halo ; ils n'éclairent pas encore par le champ.
+- La lampe n'a ni objet visible ni réglage dans l'interface ; ses caustiques s'arrêtent au fond du bac, pas sur la table.
+- Le faisceau de la lampe s'atténue d'un seul bloc, sans changer de couleur avec la profondeur.
+- Un faisceau plus fin que 2 cm serait flou : c'est environ deux cellules.
+- Non mesuré : Mac M4, téléphone, cadence en direct.
+
+## Suite proposée, dans l'ordre
+
+1. **Rendre la lueur nette.** C'est le défaut le plus visible de la cuve. L'excitation est déjà portée par chaque
+   particule : la dessiner à la maille de la surface plutôt qu'à celle du solveur, avec quelques points brillants.
+2. **La lampe et la goutte de lait dans le panneau Lumière**, avec une lampe visible au-dessus du bac.
+3. **Les LED et néons dans le champ**, à la place de leur halo. La piscine de nuit en profiterait tout de suite.
+4. **La cuve ronde (K4)**, champ compris, puis le pinceau (K3) et le débordement (K5).
+
+En plein jour le champ peut rester coupé : on n'y paie rien.
+
+## Autres sources
+
+Smith et Baker 1981, Pope et Fry 1997 (absorption et diffusion de l'eau) ; Jensen, Marschner, Levoy et Hanrahan 2001
+(lait) ; [revue du rendu sous-marin](https://www.mdpi.com/2313-433X/12/12/660) ;
+[caustiques volumétriques de NVIDIA](https://developer.nvidia.com/blog/generating-ray-traced-caustic-effects-in-unreal-engine-4-part-2/).

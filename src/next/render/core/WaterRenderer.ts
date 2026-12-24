@@ -1,3 +1,4 @@
+import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
 import { WATER_SHADER, waterShaderLocation } from './water';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
@@ -119,7 +120,8 @@ const FRAME_FLOATS =
   3 * 4 + // O3: level marks and their scales
   4 + // O3: calm water drawn flat
   8 + // G1a: the grid of the water spilled on the desk
-  8; // K1: glowing water
+  8 + // K1: glowing water
+  28; // the light in the water, and its lamp
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -377,6 +379,12 @@ export class WaterRenderer {
   calmLevel = 0;
   /** K1: glowing plankton; null leaves the water as it is. */
   glow: GlowSpec | null = null;
+  /** The light in the water (15-light.wgsl), a trial; null: the flat colours and the caustics on the floor. See `enableLight`. */
+  light: LightVolumeSpec | null = null;
+  /** A lamp over the tank, drawn by the light volume only. */
+  lamp: LightLamp | null = null;
+  private lightVolume: LightVolume | null = null;
+  private lightPipelines: LightPipelines | null = null;
   /** K2: where the water glows, and the lamp it makes for the room (liquid/apic/GlowField.ts); null: dark water. */
   glowField: { readonly view: GPUTextureView; readonly lamp: GPUBuffer } | null = null;
   /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
@@ -1094,6 +1102,8 @@ export class WaterRenderer {
   ): void {
     const data = new Float32Array(FRAME_FLOATS),
       look = this.glow ?? WATER_LOOKS[this.look],
+      // Suspended matter takes light out of a ray as well: a scattered ray is lost for the eye.
+      haze = this.light?.scatteringPerMetre ?? [0, 0, 0],
       sun = Math.hypot(...this.sun);
     // The camera carries the inverse tank motion: view·M, M = tank frame → room.
     const toRoom = tankToRoom(tank, this.tankMotion),
@@ -1125,7 +1135,7 @@ export class WaterRenderer {
       [...volume.dims, LOOK.iso],
       [...drawnTank.min, glassMetres],
       [...drawnTank.max, bodySlots],
-      [...look.absorb, particles.count],
+      [...look.absorb.map((v, i) => v + haze[i]), particles.count],
       [...look.scatter],
       [
         DEFAULT_SCENE.glass.ior,
@@ -1319,6 +1329,7 @@ export class WaterRenderer {
         [...glow.colorLinear, glow.radiancePerMetre, ...glow.speedMPerSecond, glow.dropGain, glow.foamMetres],
         viewAt + 32,
       );
+    if (this.lightVolume && this.light) data.set(this.lightVolume.frameRows(this.light, this.lamp), viewAt + 40);
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {
@@ -1971,12 +1982,93 @@ export class WaterRenderer {
       causticPass.draw(6 * (columns - 1) * (rows - 1));
     }
     causticPass.end();
+    this.buildLight(encoder, group, built, bodies);
     if (this.stepSeconds > 0 && !this.popPending && this.popStaging.mapState === 'unmapped') {
       encoder.copyBufferToBuffer(this.popCount, 0, this.popStaging, 0, 16);
       encoder.copyBufferToBuffer(this.pops, 0, this.popStaging, 16, POP_CAPACITY * 16);
       encoder.clearBuffer(this.popCount);
       this.popPending = true;
     }
+  }
+
+  /** Compiles the light volume's passes; `light` is ignored until then, in the round bowl and on the desk. */
+  async enableLight(spec: LightVolumeSpec): Promise<void> {
+    const module = this.device.createShaderModule({ label: 'water light', code: WATER_SHADER });
+    const compile = (entryPoint: string) =>
+      this.device.createComputePipelineAsync({
+        label: `water ${entryPoint}`,
+        layout: 'auto',
+        compute: { module, entryPoint },
+      });
+    const [castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight] = await Promise.all(
+      ['castLight', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
+    );
+    this.lightPipelines = { castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
+    this.light = spec;
+  }
+  /** The light volume of this tank, made or thrown away before the frame uniform is written. */
+  private ensureLight(tank: Aabb): void {
+    const wanted = this.light && this.lightPipelines && !this.bowl && !this.deskFloor;
+    const box = this.boxBounds ?? tank;
+    const dims = wanted
+      ? LightVolume.dimsFor(box.max.map((v, i) => v - box.min[i]) as unknown as V3, this.light!.cells)
+      : null;
+    if (dims && this.lightVolume && dims.every((d, i) => d === this.lightVolume!.dims[i])) return;
+    this.lightVolume?.dispose();
+    this.lightVolume = dims ? new LightVolume(this.device, dims) : null;
+  }
+  private buildLight(
+    encoder: GPUCommandEncoder,
+    group: (
+      pipeline: GPURenderPipeline | GPUComputePipeline,
+      entries: [number, GPUBindingResource][],
+    ) => GPUBindGroup,
+    built: {
+      readonly volume: NonNullable<WaterRenderer['volume']>;
+      readonly ripple: NonNullable<WaterRenderer['ripple']>;
+    },
+    bodies: BodyBufferView | null,
+  ): void {
+    const volume = this.lightVolume,
+      pipelines = this.lightPipelines,
+      { ripple } = built;
+    if (!volume || !pipelines || !this.light) return;
+    volume.timings = this.timings;
+    const frame: [number, GPUBindingResource] = [0, { buffer: this.frame }],
+      water: [number, GPUBindingResource] = [4, built.volume.texture.createView()],
+      clamped: [number, GPUBindingResource] = [11, this.clampSampler];
+    const objects: [number, GPUBindingResource][] = [
+      [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+      [9, this.shapes.distance.createView()],
+      [16, { buffer: bodies?.poses ?? this.emptyPoses }],
+    ];
+    const shared: Record<keyof LightPipelines, [number, GPUBindingResource][]> = {
+      castLight: [
+        frame,
+        water,
+        clamped,
+        ...objects,
+        [17, this.dye?.view ?? this.noDye.createView()],
+        [22, this.materials?.view ?? this.noDye.createView()],
+        [27, ripple.fields[ripple.current].createView()],
+        [33, { buffer: this.rippleUniform }],
+        [38, ripple.slopes.createView()],
+      ],
+      resolveSun: [frame],
+      resolveFloor: [frame],
+      bornLight: [
+        frame,
+        water,
+        clamped,
+        ...objects,
+        [70, (this.glow && this.glowField?.view) || this.noDye.createView()],
+      ],
+      halveLight: [],
+      gatherLight: [frame, water, clamped],
+    };
+    volume.encode(encoder, pipelines, this.light, { sun: this.sunLight !== null, lamp: this.lamp !== null }, (entry, own) =>
+      group(pipelines[entry], [...shared[entry], ...own]),
+    );
   }
 
   /** What the solver moves on by itself during a held view: the objects, and the puddle on the desk. */
@@ -2033,6 +2125,7 @@ export class WaterRenderer {
     const [sceneWidth, sceneHeight] = taa ? sceneSize(width, height, this.renderScale) : [width, height];
     const upsampling = sceneWidth !== width || sceneHeight !== height,
       jitter = taa ? taaJitter(taa.index, upsampling) : null;
+    this.ensureLight(tank);
     this.writeFrame(
       sceneWidth,
       sceneHeight,
@@ -2076,6 +2169,7 @@ export class WaterRenderer {
         surface,
         gravity,
       );
+    const lightView = this.lightVolume?.view() ?? this.noDye.createView();
     const bodyBuffer = kept?.bodies ?? bodies?.buffer ?? this.emptyBodies,
       poseBuffer = kept?.poses ?? bodies?.poses ?? this.emptyPoses,
       puddle = kept?.puddle ?? this.deskWater?.volume ?? this.emptyDesk;
@@ -2162,6 +2256,7 @@ export class WaterRenderer {
             [68, { buffer: puddle }],
             [69, { buffer: this.deskWater?.blocked ?? this.emptyDesk }],
             [70, glowView],
+            [71, lightView],
             // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several
             // liquids stopped at their first frame from 10 to 12 December), and the plain one has no oil columns.
             ...((oil
@@ -2843,6 +2938,8 @@ export class WaterRenderer {
     this.volume?.blur.forEach((buffer) => buffer.destroy());
     this.volume?.texture.destroy();
     this.volume = null;
+    this.lightVolume?.dispose();
+    this.lightVolume = null;
     this.targets?.hdr.destroy();
     this.targets?.levels.forEach((level) => level.destroy());
     this.targets?.uniforms.forEach((buffer) => buffer.destroy());

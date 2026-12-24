@@ -95,7 +95,7 @@ fn waterLightCount() -> u32 { return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMo
 fn waterLightSource(i: u32, p: vec3f) -> vec3f {
   let posKind = F.waterLights[3u * i];
   let axisSize = F.waterLights[3u * i + 1u];
-  if (posKind.w == 2.0) {
+  if (posKind.w > 1.5 && posKind.w < 2.5) {
     let axis = normalize(axisSize.xyz + vec3f(1e-6, 0.0, 0.0));
     let halfLen = max(axisSize.w, 0.02);
     let proj = clamp(dot(p - posKind.xyz, axis), -halfLen, halfLen);
@@ -148,7 +148,7 @@ fn waterLightsDiffuse(p: vec3f, n: vec3f, inWater: bool) -> vec3f {
     let posKind = F.waterLights[3u * i];
     let colInt = F.waterLights[3u * i + 2u];
     if (colInt.w <= 0.001) { continue; }
-    if (posKind.w > 2.5) { acc += glowLampLight(i, p, n, 0.0, inWater); continue; }
+    if (posKind.w > 2.5) { if (!(inWater && lightOn())) { acc += glowLampLight(i, p, n, 0.0, inWater); } continue; }
     let src = waterLightSource(i, p);
     let delta = src - p;
     let d2 = dot(delta, delta);
@@ -303,7 +303,8 @@ fn waterLightVolumeGlow(ro: vec3f, rd: vec3f, travelled: f32) -> vec3f {
 fn floorLight(p: vec3f, inWater: bool) -> vec3f {
   let up = vec3f(0.0, 1.0, 0.0);
   let occlusion = bodyOcclusion(p, up);
-  let subLights = waterLightsDiffuse(p, up, inWater);
+  var subLights = waterLightsDiffuse(p, up, inWater);
+  if (lightOn() && inWater) { subLights += innerIrradiance(p, up); if (spotOn()) { subLights += spotFloor(p); } }
   if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(vec3f(1.0), causticTint(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())) + subLights; }
   let incoming = -lightDirection();
   // Under water the sun arrives refracted by the flat surface (the caustic map holds the departures from it).
@@ -410,6 +411,12 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     let wlDiff = waterLightsDiffuse(point, n, inWater);
     let wlSpec = waterLightsSpec(point, n, v, alpha);
     colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
+  }
+  if (lightOn() && inWater) { colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * innerIrradiance(point + n * 0.5 * lightCell().x, n) * occlusion; }
+  if (lightOn() && spotOn()) {
+    var lamp = vec3f(0.0);
+    if (inWater) { lamp = spotOnBody(point, n); } else { lamp = spotInAir(point, n); }
+    colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * lamp;
   }
   // Analytic 1-bounce indirect light from the lit tank floor (including caustics & submerged LEDs) onto the underside.
   let downFacing = max(-n.y, 0.0);
@@ -598,6 +605,13 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
     colour += top.albedo * lampCol * max(dot(top.normal, lampDir), 0.0) * (1.0 - fresnel);
     colour += lampCol * ggxSpecular(shine, v, lampDir, max(alpha, 0.014 * water.cover)) * 1.4;
   }
+  if (lightOn() && spotOn()) {
+    // The lamp beside the tank; under it, what is left past the panes and the water (its caustics there are not traced).
+    let to = normalize(F.spotPlace.xyz - receiver); let span = boxHit(receiver, to, F.tankMin.xyz, F.tankMax.xyz);
+    var left = 1.0;
+    if (span.x < span.y && span.y > 0.0) { left = select(0.8, 0.25, wet(receiver + to * (max(span.x, 0.0) + 0.01))); }
+    colour += top.albedo * spotInAir(receiver, toTankDir(top.normal)) * left * (1.0 - fresnel);
+  }
   // Subtle coloured glow spilling out through the tank glass onto the oak table when underwater LEDs/neons are on.
   if (waterLightCount() > 0u) {
     colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * select(0.42, 1.0, glowing());
@@ -738,6 +752,10 @@ fn surfaceSpecular(p: vec3f, v: vec3f, facing: vec3f) -> vec3f {
     let h = normalize(l + v);
     let f = dielectricFresnel(max(dot(v, h), 0.0), 1.0, WATER_IOR);
     spec += F.sunLight.rgb * (0.9 * PI) * f * ggxLobe(facing, v, l, 0.014) * bodyShadow(p + facing * 2e-3, l);
+  }
+  if (lightOn() && spotOn()) {
+    let l = normalize(F.spotPlace.xyz - p); let h = normalize(l + v);
+    spec += F.spotColour.rgb * spotReach(p) * dielectricFresnel(max(dot(v, h), 0.0), 1.0, WATER_IOR) * ggxLobe(facing, v, l, 0.02);
   }
   if (roomLampAmount() > 0.01) {
     let l = toTankDir(normalize(vec3f(0.76, 0.28, -0.58)));
@@ -979,7 +997,8 @@ fn tankRay(ray: TankRay) -> vec3f {
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
-      colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
+      if (lightOn()) { colour += throughput * lightAlong(origin, direction, travelled, transmission); }
+      else { colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g); }
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
       if (waterLightCount() > 0u) { colour += throughput * waterLightVolumeGlow(origin, direction, travelled); }
       if (glowing()) { colour += throughput * glowAlong(origin, direction, travelled, transmission); }
@@ -1117,7 +1136,8 @@ fn oilTankRay(ray: TankRay) -> vec3f {
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
-      colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
+      if (lightOn()) { colour += throughput * lightAlong(origin, direction, travelled, transmission); }
+      else { colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g); }
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
       if (glowing()) { colour += throughput * glowAlong(origin, direction, travelled, transmission); }
       throughput *= transmission;
