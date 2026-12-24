@@ -32,7 +32,7 @@ modules.push({
   from: solver,
   code: spillTraceShader(solver.map((f) => sources[f]).join('\n')),
 });
-for (const name of ['materials', 'pump', 'matter', 'narrowBand']) join(name, particle, apic(name));
+for (const name of ['materials', 'pump', 'matter', 'glow', 'narrowBand']) join(name, particle, apic(name));
 for (const name of [
   'pressureMg',
   'pressureExport',
@@ -80,6 +80,7 @@ const SITES: Readonly<Record<string, number>> = {
   'dev/WaveBeach.ts': 1,
   'liquid/apic/ApicSim3d.ts': 3,
   'liquid/apic/CapillaryForce.ts': 1,
+  'liquid/apic/GlowField.ts': 1,
   'liquid/apic/MaterialSystem.ts': 2,
   'liquid/apic/MatterTransport.ts': 1,
   'liquid/apic/NarrowBand.ts': 1,

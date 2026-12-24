@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { GLOW_DECAY_SECONDS } from '../src/next/liquid/apic/GlowField';
+import { PLANKTON_GLOW } from '../src/next/render/core/WaterRenderer';
+
+const water = (file: string) => readFileSync(`src/next/render/core/water/${file}.wgsl`, 'utf8');
+
+/** The shader's sum (08-splashes `glowAlong`), for one channel of water glowing evenly. */
+function glowAlong(absorb: number, travelled: number, steps: number): number {
+  const loss = Math.exp((-absorb * travelled) / steps);
+  let reach = Math.sqrt(loss),
+    light = 0;
+  for (let i = 0; i < steps; i++) {
+    light += reach;
+    reach *= loss;
+  }
+  return (light * travelled) / steps;
+}
+
+describe('K1: water that lights up where it moves', () => {
+  it('is off unless asked for, and every use in the shaders is behind its switch', () => {
+    const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
+    const runtime = readFileSync('src/next/liquid/runtime.ts', 'utf8');
+    expect(renderer).toContain('glow: GlowSpec | null = null;');
+    expect(runtime).toContain("if (query.get('glow') === '1') {");
+    expect(runtime.match(/renderer\.glow = /g)).toHaveLength(1);
+    expect(water('08-splashes')).toContain('fn glowing() -> bool { return F.glow.w > 0.0; }');
+    for (const file of ['06-shading', '08-splashes', '10-cloud', '11-jets'])
+      for (const line of water(file).split('\n'))
+        if (/\+= .*glow(Along|Source|AtSpeed)\(/.test(line) && !line.includes('light += reach'))
+          expect(line).toContain('if (glowing()');
+  });
+  it('adds up to the light of an even water: (1 - exp(-a s)) / a', () => {
+    for (const [absorb, travelled] of [
+      [6, 0.6],
+      [1.6, 0.6],
+      [1.6, 0.02],
+    ] as const) {
+      const exact = (1 - Math.exp(-absorb * travelled)) / absorb;
+      const steps = Math.min(40, Math.ceil(travelled / 0.0174));
+      expect(Math.abs(glowAlong(absorb, travelled, steps) / exact - 1)).toBeLessThan(0.01);
+    }
+  });
+  it('starts above the speeds of resting water and is a blue-green seen through a darker water', () => {
+    const [start, full] = PLANKTON_GLOW.speedMPerSecond;
+    expect(start).toBeGreaterThanOrEqual(0.03);
+    expect(full).toBeGreaterThan(start);
+    const [r, g, b] = PLANKTON_GLOW.colorLinear;
+    expect(r).toBeLessThan(g);
+    expect(g).toBeLessThan(b);
+  });
+  it('rides on the particles beside the solver, which reads none of it', () => {
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    const field = readFileSync('src/next/liquid/apic/GlowField.ts', 'utf8');
+    const kernels = readFileSync('src/next/liquid/apic/glow.wgsl', 'utf8');
+    // Outside its module the excitation is only checkpointed, saved and restored; its kernels never store a particle.
+    expect(sim).toContain('...(this.glow ? [this.glow.excitation] : []),');
+    expect(sim).toContain('this.glow?.advance(encoder);');
+    expect(kernels).not.toMatch(/storeParticle|particles\[[^\]]*\](\.\w+)* = /);
+    expect(field).toContain('Math.exp(-quantumSeconds / spec.decaySeconds)');
+  });
+  it('fades to nothing: under 1 % after five decay times, whatever the quantum', () => {
+    for (const quantum of [1 / 120, 1 / 60]) {
+      let light = 1;
+      for (let t = 0; t < 5 * GLOW_DECAY_SECONDS; t += quantum)
+        light *= Math.exp(-quantum / GLOW_DECAY_SECONDS);
+      expect(light).toBeLessThan(0.01);
+    }
+  });
+});

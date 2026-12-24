@@ -33,6 +33,7 @@ fn bubbleAmbient(world: vec3f, up: vec3f) -> vec3f {
     lit = mix(lit, vec3f(luma) * vec3f(0.84, 0.94, 1.16), 0.78 * nAmt);
   }
   if (waterLightCount() > 0u) { lit += waterLightsSimple(world, up) * 0.8; }
+  if (glowing()) { lit += glowSource(world) * F.glowRange.w; }
   return lit;
 }
 @fragment
@@ -87,6 +88,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
     var light = 0.85 * diffuseLight(up);
     if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * (0.25 + 0.6 * pow(max(dot(-toEye, lightDirection()), 0.0), 6.0)); }
     if (waterLightCount() > 0u) { light += waterLightsSimple(in.world, up) * 0.4; }
+    if (glowing()) { light += glowAtSpeed(length(in.normal)) * F.glowRange.w; }
     return vec4f(light, in.style.y * 0.025 * exp(-3.0 * r2) * (1.0 - r2));
   }
   if (kind == 1.0) { // foam: a patch of bubbles on the surface, lit along the water's normal
@@ -109,6 +111,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
     colour = dropLens(lateral, in.world, in.style.w, vec2i(in.clip.xy)) + vec3f(highlight);
     alpha = in.style.y * (1.0 - smoothstep(0.6, 1.0, r2));
   }
+  if (glowing() && kind == 0.0) { colour += glowAtSpeed(length(in.normal)) * 2.0 * in.style.w * F.glowRange.z; }
   if (kind == 2.0) {
     if (fineInCloud(in.foam.x) || density(in.world) < 0.48) { discard; } // R5: drawn in the cloud, strictly underwater
     let underwaterEye = eyeInTank() && wet(F.eye.xyz);

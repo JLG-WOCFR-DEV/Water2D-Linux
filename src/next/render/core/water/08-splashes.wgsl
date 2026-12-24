@@ -8,6 +8,31 @@ fn fluidVelocity(p: vec3f) -> vec3f {
   let uvw = (solverAt(p) - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).gba;
 }
+// K1, K2: water that lights up where it moves, as plankton does when the flow shears it, and fades in under a second. The
+// solver's grid is far too coarse to resolve the shear that sets off a real cell (0.02 to 0.3 N/m2, Latz, Nauen & Rohr
+// 2004): what lights it here is a visual setting (GlowField.ts). Radiance added per metre of water (linear).
+fn glowing() -> bool { return F.glow.w > 0.0; }
+fn glowAtSpeed(speed: f32) -> vec3f { return F.glow.rgb * F.glow.w * smoothstep(F.glowRange.x, F.glowRange.y, speed); }
+fn glowSource(p: vec3f) -> vec3f {
+  let uvw = (p - F.particle.xyz) / (F.particle.w * vec3f(textureDimensions(glowVolume)));
+  return F.glow.rgb * F.glow.w * textureSampleLevel(glowVolume, clampSampler, uvw, 0.0).r;
+}
+const GLOW_MAX_STEPS = 40u; // one midpoint sample per voxel up to this many: a longer path takes longer steps
+// The light of a water segment that reaches its start: each point's, dimmed by the water before it. `transmission` is the
+// whole segment's, dyes included.
+fn glowAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec3f) -> vec3f {
+  if (travelled <= 1e-4) { return vec3f(0.0); }
+  let count = clamp(u32(ceil(travelled / F.volumeMin.w)), 1u, GLOW_MAX_STEPS);
+  let ds = travelled / f32(count);
+  let stepLoss = pow(max(transmission, vec3f(1e-6)), vec3f(1.0 / f32(count)));
+  var reach = sqrt(stepLoss);
+  var light = vec3f(0.0);
+  for (var i = 0u; i < count; i++) {
+    light += reach * glowSource(origin + direction * ((f32(i) + 0.5) * ds));
+    reach *= stepLoss;
+  }
+  return light * ds;
+}
 // Same softened-quadratic-v1 profile, authored order and scope as apic3d.wgsl gravityAt, in metres here.
 fn gravityAt(p: vec3f) -> vec3f {
   var acceleration = F.gravity.xyz;
@@ -413,7 +438,7 @@ struct SpriteOut {
   @location(0) uv: vec2f,
   @location(1) @interpolate(flat) style: vec4f, // kind (0 spray, 1 foam, 2 bubble, 3 droplet), opacity, view depth, radius (droplet: how much it overlaps others, 0 to 1)
   @location(2) world: vec3f,
-  @location(3) @interpolate(flat) normal: vec3f, // foam: the water's outward normal, the plane of its disc; droplet: screen axis of its streak (xy), half-length in radii (z)
+  @location(3) @interpolate(flat) normal: vec3f, // foam: the water's outward normal, the plane of its disc; droplet: screen axis of its streak (xy), half-length in radii (z); spray, mist: velocity (m/s)
   @location(4) @interpolate(flat) foam: vec2f, // foam: its own offset in the bubble pattern, its remaining life (s); bubble: radius (m)
   @location(5) @interpolate(flat) stretch: f32, // foam: how much longer than wide the patch is drawn (R5)
 }
@@ -576,6 +601,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
     return out;
   }
   out.clip = billboard(d.pos.xyz, size, out.uv);
+  out.normal = d.vel.xyz; // K1: spray and mist light up by their own speed, the volume holding none in the air
   return out;
 }
 // A foam patch at a fragment: its light (rgb, premultiplied) and how much of the pixel it covers (a).
@@ -620,6 +646,7 @@ fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
     light += F.sunLight.rgb * (0.9 * max(dot(in.normal, l), 0.0) + glint);
   }
   if (waterLightCount() > 0u) { light += waterLightsSimple(in.world, in.normal) * 0.6; }
+  if (glowing()) { light += glowSource(in.world) * F.glowRange.w; } // lit through by the water it lies on
   return vec4f(0.92 * light * cover, cover);
 }
 // Whether a sprite's fragment is hidden: behind an opaque thing, behind a jet's surface (R4) or, but for bubbles, behind

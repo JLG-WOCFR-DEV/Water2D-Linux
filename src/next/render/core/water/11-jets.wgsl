@@ -260,6 +260,7 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   }
   // P8: the light guided along a lit jet, scattered over the water crossed (as jetLight in the traced water).
   if (jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(world - n * 0.5 * crossed) * crossed * 60.0; }
+  if (glowing()) { colour += glowSource(world - n * 0.5 * crossed) * crossed * F.glowRange.z; }
   // Development views (renderer.jetDebug): 1 the normal, 2 the thickness (one particle diameter white).
   if (F.jetCounts.w == 1.0) { return vec4f(nView * 0.5 + 0.5, 1.0); }
   if (F.jetCounts.w == 2.0) { return vec4f(vec3f(thickness / (2.0 * radius)), 1.0); }
@@ -342,6 +343,7 @@ fn dropletFs(in: SpriteOut) -> @location(0) vec4f {
     alpha *= (1.0 - smoothstep(1.0 - 2.0 / max(in.foam.y, 1.0), 1.0, r2)) / (1.0 + in.normal.z);
   }
   if (jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
+  if (glowing()) { colour += glowSource(in.world) * 2.0 * in.foam.x * F.glowRange.z; }
   // A streak's ends fade, as in an exposure: overlapping streaks blend into one rod with no row of round tips. Only
   // where drops overlap: a lone streak of spray keeps its whole length.
   alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w);

@@ -74,6 +74,8 @@ struct Frame {
                                  // plus 8 x R13 meniscus slope a/w in thousandths (07-ripples meniscusNormal; 0 = off)
   deskWater: vec4f,              // G1a: grid of the water spilled on the desk (14-desk-water)
   deskCells: vec4f,
+  glow: vec4f,                   // K1 glowing plankton (08-splashes glowSource): linear colour, radiance per metre of fully lit water (0 = off)
+  glowRange: vec4f,              // K1: speed where spray starts to light and where it is full (m/s), gain of drops and of foam
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;
@@ -120,6 +122,8 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 @group(0) @binding(24) var oilColumns: texture_2d<f32>;
 // Two indirect draws, plain then oil. Column writers agree on the same integer counts (no reduction order).
 @group(0) @binding(26) var<storage, read_write> oilDraws: array<atomic<u32>>;
+// K2: light of the water per solver cell, 0 to 1 (liquid/apic/glow.wgsl; the solver's grid: origin and cell of F.particle).
+@group(0) @binding(70) var glowVolume: texture_3d<f32>;
 @group(0) @binding(20) var tapColour: texture_2d<f32>;
 @group(0) @binding(21) var tapDepth: texture_2d<f32>;
 // The solver's walls of glass are two cells thick (15 mm), the panes drawn 5 mm (liquid/shownGlass.ts). Outside them the
