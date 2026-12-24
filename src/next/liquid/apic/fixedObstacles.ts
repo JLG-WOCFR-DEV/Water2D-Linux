@@ -9,6 +9,9 @@ export interface FixedBox {
   readonly axes: readonly Vec3[];
   /** Bocal rond: not a box but the outside of a sphere (centre `center`, radius `half[0]`, cells): the water is inside. */
   readonly cavity?: true;
+  /** Round vessel (K4): the outside of an upright cylinder (axis through `center`, radius `half[0]`, cells), without end:
+   * the tank bounds are its floor, and it goes on above the rim for the drops in flight. */
+  readonly vessel?: true;
 }
 /** Fontaine: eight boxes (two wall basins of four); four until 11 November 2026. Same limit in fixedObstacles.wgsl. */
 export const MAX_FIXED_BOXES = 8;
@@ -73,6 +76,13 @@ export function fixedBoxes(
 export const LIVELY_METRES_PER_SECOND = 0.3;
 /** S3: viscosity of the same water once nearly still, against waves a few cells long (SLOW_VISCOSITY, apic3d.wgsl). */
 export const SLOW_VISCOSITY_M2_PER_SECOND = 3e-4;
+/**
+ * Water against a curved wall, per second (24 December). The density correction holds the level but moves water without
+ * slowing it: in the round bowl a wave 1.5 mm high grew to 4.9 mm in six seconds, then turned into a swirl; in the round
+ * vessel a slosh of 60 mm/s stood at 150 forty seconds later. Corrected less at the surface, it died in two seconds
+ * instead. This takes that energy back at every speed; at 0.35 the smallest waves still gained some.
+ */
+export const ROUND_DAMPING_PER_SECOND = 0.5;
 /** S1: which of a scene's fixed boxes are upright glass panes, one bit per box (GLASS_BOXES, fixedObstacles.wgsl). */
 export function glassBoxMask(
   scene: Pick<SceneDoc4, 'world' | 'colliders'>,
@@ -81,7 +91,9 @@ export function glassBoxMask(
   const glass = new Set(scene.world.glassColliderIds ?? []);
   return boxes.reduce(
     (mask, box, i) =>
-      !box.cavity && glass.has(scene.colliders[i]?.id) && box.axes[1][1] > 0.9999 ? mask | (1 << i) : mask,
+      !box.cavity && !box.vessel && glass.has(scene.colliders[i]?.id) && box.axes[1][1] > 0.9999
+        ? mask | (1 << i)
+        : mask,
     0,
   );
 }
@@ -97,7 +109,8 @@ export function fixedGeometry(
   checkThickness = true,
 ): Result<readonly FixedBox[]> {
   const boxes = fixedBoxes(scene.colliders, layout, checkThickness);
-  if (!boxes.ok || scene.world.tankShape !== 'sphere') return boxes;
+  if (!boxes.ok || !scene.world.tankShape) return boxes;
+  if (scene.world.tankShape === 'cylinder') return vesselGeometry(scene, layout, boxes.value);
   if (boxes.value.length) return refusal('unsupported', 'A spherical tank takes no fixed box collider');
   const { min, max } = scene.tank.bounds,
     size = max.map((v, a) => v - min[a]);
@@ -131,6 +144,39 @@ export function fixedGeometry(
     },
   ]);
 }
+/**
+ * K4: the round open vessel, the upright cylinder inscribed in the tank bounds (square seen from above). Its floor and
+ * its rim are the tank's own; only the side wall is a fixed obstacle. The initial water is made of level layers.
+ */
+function vesselGeometry(
+  scene: SceneDoc4,
+  layout: ApicLayout,
+  boxes: readonly FixedBox[],
+): Result<readonly FixedBox[]> {
+  if (boxes.length) return refusal('unsupported', 'A round vessel takes no fixed box collider');
+  const { min, max } = scene.tank.bounds,
+    radius = (max[0] - min[0]) / 2,
+    centre = [min[0] + radius, (min[1] + max[1]) / 2, min[2] + radius];
+  if (Math.abs(max[2] - min[2] - 2 * radius) > 1e-9)
+    return refusal('invalid-input', 'A round vessel needs bounds as wide as they are deep');
+  for (const box of fluidBoxes(scene))
+    if ([0, 2].some((a) => box.min[a] > min[a] + 1e-9 || box.max[a] < max[a] - 1e-9))
+      return refusal('unsupported', 'In a round vessel the initial water spans the whole vessel');
+  if (scene.drains.some((drain) => drain.enabled) || scene.emitters.length)
+    return refusal('unsupported', 'A round vessel has no emitter or drain');
+  return success([
+    {
+      center: centre.map((v, a) => (v - layout.originMetres[a]) / layout.dxMetres) as unknown as Vec3,
+      half: [radius / layout.dxMetres, (max[1] - min[1]) / 2 / layout.dxMetres, radius / layout.dxMetres],
+      axes: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      vessel: true,
+    },
+  ]);
+}
 /** Volume (m³) of a level fill of a sphere up to `height` above its lowest point: the spherical cap, pi h² (3R - h) / 3. */
 export const sphericalCapVolume = (radius: number, height: number): number => {
   const h = Math.min(Math.max(height, 0), 2 * radius);
@@ -139,6 +185,7 @@ export const sphericalCapVolume = (radius: number, height: number): number => {
 export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
   if (box.cavity)
     return box.half[0] - Math.hypot(p[0] - box.center[0], p[1] - box.center[1], p[2] - box.center[2]);
+  if (box.vessel) return box.half[0] - Math.hypot(p[0] - box.center[0], p[2] - box.center[2]);
   const d = box.center.map((v, i) => p[i] - v),
     q = box.axes.map((a, i) => Math.abs(dot(a, d)) - box.half[i]);
   return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0);
@@ -156,6 +203,13 @@ export function fixedFluidVolume(scene: SceneDoc4, boxes: readonly FixedBox[], l
     const radius = cavity.half[0] * layout.dxMetres,
       bottom = layout.originMetres[1] + cavity.center[1] * layout.dxMetres - radius;
     return fluidBoxes(scene).reduce((sum, box) => sum + sphericalCapVolume(radius, box.max[1] - bottom), 0);
+  }
+  const vessel = boxes.find((box) => box.vessel);
+  if (vessel) {
+    // vesselGeometry checked that every region is a layer across the whole vessel
+    const floor = scene.tank.bounds.min[1],
+      area = Math.PI * (vessel.half[0] * layout.dxMetres) ** 2;
+    return fluidBoxes(scene).reduce((sum, box) => sum + area * (box.max[1] - Math.max(box.min[1], floor)), 0);
   }
   let total = 0;
   for (const bounds of fluidBoxes(scene)) {
@@ -238,7 +292,7 @@ export function encodeFixedBoxes(boxes: readonly FixedBox[]): ArrayBuffer {
     const k = 4 + i * 20;
     f.set(b.center, k);
     f.set(b.half, k + 4);
-    f[k + 7] = b.cavity ? 1 : 0;
+    f[k + 7] = b.cavity ? 1 : b.vessel ? 2 : 0;
     b.axes.forEach((a, j) => f.set(a, k + 8 + j * 4));
   });
   return out;

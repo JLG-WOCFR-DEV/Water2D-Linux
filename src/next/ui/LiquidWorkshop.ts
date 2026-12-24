@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
 import {
+  DEFAULT_BRUSH,
   LIQUID_LIMITS,
   type BoxBoundsSpec,
+  type BrushTool,
   type DyePigment,
   type GraphicsSpec,
   type LightSpec,
@@ -44,19 +46,20 @@ import { TRAY_OBJECTS, traySize, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
 import {
   liftMakesSense,
-  pistonOnly,
   reserveFullest,
   reserveRanDry,
   sloshFrequencyHz,
   gravityFromDial,
   tiltFromDrag,
   tiltRelaxed,
+  takesNozzles,
   waveFrequencyHz,
   type WorkshopPreset,
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
+import { BrushMenu, BrushRing } from './BrushMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
 import { MenuCloseButton, closeOtherMenus } from './menuClose';
@@ -562,6 +565,13 @@ export function LiquidWorkshop({
   /** O3: the engine's chunk could not be fetched; the loading screen offers a retry. */
   const [engineFailed, setEngineFailed] = useState(false);
   const [gesture, setGesture] = useState<PointerTool | null>(null);
+  /** K3: what a drag in the water does; a chosen gesture comes before moving the attractor. */
+  const [brush, setBrush] = useState<BrushTool>(DEFAULT_BRUSH);
+  const brushHeld = useRef(false);
+  brushHeld.current = brush.shape !== 'push';
+  useEffect(() => {
+    runtime?.setBrush?.(brush);
+  }, [runtime, brush]);
   // P15 first launch: three gestures, each done by doing it; the single hint stays for the other routes.
   const [tourActive, setTourActive] = useState(() => tour && !readTourDone());
   const [tourDone, setTourDone] = useState<TourStep[]>([]);
@@ -1774,7 +1784,12 @@ export function LiquidWorkshop({
         setGesture('grab');
         return;
       }
-      if (pointerTool === 'stir' && forcesRef.current.attractorActive && attracting.current === null) {
+      if (
+        pointerTool === 'stir' &&
+        !brushHeld.current &&
+        forcesRef.current.attractorActive &&
+        attracting.current === null
+      ) {
         attracting.current = event.pointerId;
         forcesRef.current.dragAttractor(translated.canvasCssPixels, 'start');
         canvas.current?.setPointerCapture(event.pointerId);
@@ -1796,6 +1811,7 @@ export function LiquidWorkshop({
       const origin = pressOrigin.current.get(event.pointerId);
       if (
         pointerTool === 'stir' &&
+        !brushHeld.current &&
         visibleRef.current.includes('matter') &&
         origin &&
         Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) < DRAG_THRESHOLD_PX
@@ -1957,6 +1973,7 @@ export function LiquidWorkshop({
       },
     }),
     forces.attractorMark,
+    ready && h(BrushRing, { canvas, runtime, brush }),
     h('p', { id: 'liquid-summary', class: 'ui-sr-only' }, summary),
     h('p', { id: 'liquid-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.gestureHint)),
     h('p', { id: 'liquid-keyboard-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.keyboardHint)),
@@ -2221,7 +2238,7 @@ export function LiquidWorkshop({
                 ),
               ),
               visible.includes('forces') &&
-                !pistonOnly(scene.id) &&
+                takesNozzles(scene) &&
                 h(
                   'button',
                   {
@@ -2240,6 +2257,7 @@ export function LiquidWorkshop({
                 ),
             ),
           ),
+        visible.includes('stir') && h(BrushMenu, { brush, disabled: !ready, onChange: setBrush }),
         visible.includes('waves') &&
           h(
             'button',
@@ -2338,7 +2356,8 @@ export function LiquidWorkshop({
             pouring: pourId !== null,
             empty: pourEmpty,
             remainingMl: runtime?.stats ? runtime.stats().remainingLitres * 1000 : null,
-            canPour: scene.world.tankShape !== 'sphere',
+            // K4: a litre more would stand over the round rim, and until K5 it has nowhere to run.
+            canPour: scene.world.tankShape !== 'cylinder',
             canDye: (status?.capabilities ?? []).includes('dye'),
             pigment,
             viz: view.viz,
@@ -2362,8 +2381,11 @@ export function LiquidWorkshop({
           box,
           canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
           canResizeBox: runtime?.canResizeBox ?? false,
+          // K4: over a round rim the water has nowhere to go yet; K5 gives it the table.
           canOpenTop:
-            scene.world.tankTopBoundary === 'open' && (status?.capabilities ?? []).includes('overflow'),
+            scene.world.tankTopBoundary === 'open' &&
+            !scene.world.tankShape &&
+            (status?.capabilities ?? []).includes('overflow'),
           overflowOpen: status?.overflowOpen ?? false,
           disabled: !ready,
           onChange: applyViewSpec,

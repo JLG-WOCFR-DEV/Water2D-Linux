@@ -1,5 +1,6 @@
 // ---------- water field ----------
 const BOWL_FIELD_INSET = 2.0; // voxels
+const VESSEL_FIELD_INSET = 0.25; // the vessel's wall mirrors the splat (01-density)
 fn density(point: vec3f) -> f32 {
   var p = point;
   if (bowl()) {
@@ -7,6 +8,10 @@ fn density(point: vec3f) -> f32 {
     // box tank mirrors the field at its panes instead, 01-density): near the glass the sphere reads it from just inside.
     let d = p - bowlCentre(); let r = length(d); let inner = bowlRadius() - BOWL_FIELD_INSET * F.volumeMin.w;
     if (r > inner) { p = bowlCentre() + d * (inner / r); }
+  }
+  if (vessel()) {
+    let middle = bowlCentre().xz; let d = p.xz - middle; let r = length(d); let inner = bowlRadius() - VESSEL_FIELD_INSET * F.volumeMin.w;
+    if (r > inner) { let q = middle + d * (inner / r); p = vec3f(q.x, p.y, q.y); }
   }
   let uvw = (solverAt(p) - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;

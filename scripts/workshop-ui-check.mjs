@@ -54,6 +54,36 @@ const focused = (page) =>
   });
 
 try {
+  await scenario('a chosen gesture acts while pressed', async () => {
+    const { page, close } = await open('#/play/calme', { width: 390, height: 844, touch: true });
+    await page.tap('.liquid-brush-menu summary');
+    await page.tap('.liquid-brush-choices button:nth-child(3)');
+    await page.tap('.liquid-brush-menu .liquid-menu-close');
+    const held = () => page.evaluate(() => globalThis.__water2dDev.runtime.sim.brushClock.held);
+    const send = (type) =>
+      page.evaluate((type) => {
+        const { runtime } = globalThis.__water2dDev,
+          canvas = document.querySelector('canvas.liquid-workshop-canvas'),
+          rect = canvas.getBoundingClientRect(),
+          [x, y] = runtime.screenPoint([0, 0.18, 0]);
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            clientX: rect.left + x,
+            clientY: rect.top + y,
+            pointerId: 1,
+            pointerType: 'mouse',
+            bubbles: true,
+          }),
+        );
+      }, type);
+    await send('pointerdown');
+    await page.waitForTimeout(300);
+    const ring = await page.getAttribute('.liquid-brush-ring polygon', 'points'),
+      during = await held();
+    await send('pointercancel');
+    expect('a chosen gesture acts while pressed', during && ring && !(await held()), { during, ring });
+    await close();
+  });
   await scenario('keyboard on a phone', async () => {
     const { page, close } = await open('#/play/canard', { width: 390, height: 844, touch: true });
     await page.waitForSelector('[data-body]');

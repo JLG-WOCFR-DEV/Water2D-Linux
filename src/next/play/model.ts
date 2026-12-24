@@ -5,6 +5,7 @@ import { runtimeFor } from '../liquid/capabilities';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
 import { AQUARIUM_TABLE_IDS, AQUARIUM_TABLE_TRIALS } from '../content/scenes/aquariumTableScene';
+import { CUVE_ID } from '../content/scenes/cuveScene';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { journeyRouteOf } from './journeys';
 
@@ -31,22 +32,41 @@ export const isHomeHash = (hash: string): boolean => hash === '' || hash === '#'
 
 /**
  * E1b: the same aquarium on two narrower trays (aquariumTableScene.ts). Dev builds only: a bench opens them by their
- * route; no list, card or journey shows them, and the published build does not know them.
+ * route; no list, card or journey shows them, and the published build does not know them. K4: the round vessel too,
+ * until K7 makes an experience of it.
  */
 const BENCH_EXPERIENCES: readonly ExperienceDef[] = import.meta.env.DEV
-  ? AQUARIUM_TABLE_TRIALS.map(([band, id]) => ({
-      id,
-      tranche: 'T6',
-      title: { fr: `Aquarium sur la table, pilote (${band})`, en: `Aquarium on the table, pilot (${band})` },
-      summary: {
-        fr: 'Banc E1b : le galet et le débordement.',
-        en: 'E1b bench: the pebble and the overflow.',
+  ? [
+      ...AQUARIUM_TABLE_TRIALS.map(([band, id]): ExperienceDef => ({
+        id,
+        tranche: 'T6',
+        title: {
+          fr: `Aquarium sur la table, pilote (${band})`,
+          en: `Aquarium on the table, pilot (${band})`,
+        },
+        summary: {
+          fr: 'Banc E1b : le galet et le débordement.',
+          en: 'E1b bench: the pebble and the overflow.',
+        },
+        scene: id,
+        tools: ['stir', 'grab', 'time', 'orbit'],
+        requires: ['rewind'],
+        science: null,
+      })),
+      {
+        id: CUVE_ID,
+        tranche: 'T6',
+        title: { fr: 'Cuve ronde, pilote', en: 'Round vessel, pilot' },
+        summary: {
+          fr: 'Banc K4 : une cuve ronde ouverte.',
+          en: 'K4 bench: a round open vessel.',
+        },
+        scene: CUVE_ID,
+        tools: ['stir', 'light', 'forces', 'time', 'orbit'],
+        requires: ['rewind'],
+        science: null,
       },
-      scene: id,
-      tools: ['stir', 'grab', 'time', 'orbit'],
-      requires: ['rewind'],
-      science: null,
-    }))
+    ]
   : [];
 
 /** The experience a route names: one of the catalogue, or a bench pilot in a dev build. */

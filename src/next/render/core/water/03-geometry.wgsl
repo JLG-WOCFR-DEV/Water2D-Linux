@@ -8,7 +8,14 @@ fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
   return vec2f(max(max(tMin.x, tMin.y), tMin.z), min(min(tMax.x, tMax.y), tMax.z));
 }
 // Bocal rond: the tank is the glass sphere inscribed in the (cubic) tank bounds, its shell tankMin.w thick outwards.
-fn bowl() -> bool { return F.frameColour.w > 0.5; }
+// Written into the shader of each scene (index.ts, waterShader), so that a box tank compiles nothing of the round ones.
+const TANK_SHAPE = 0u; // 0 box, 1 sphere, 2 cylinder
+fn bowl() -> bool { return TANK_SHAPE == 1u; }
+// K4, round vessel: an open upright cylinder of glass inscribed in the tank bounds, on a thick clear base.
+fn vessel() -> bool { return TANK_SHAPE == 2u; }
+fn insideVessel(p: vec3f) -> bool { let off = p.xz - bowlCentre().xz; return dot(off, off) < bowlRadius() * bowlRadius(); }
+// From the inside's floor down to the table: the glass under the tank.
+fn baseThickness() -> f32 { return F.tankMin.w * select(1.0, 2.5, vessel()); }
 fn diorama() -> bool { return F.viewFlags.x > 0.5; }
 fn vizMode() -> u32 { return u32(max(F.viewFlags.y, 0.0) + 0.5); }
 fn bowlCentre() -> vec3f { return 0.5 * (F.tankMin.xyz + F.tankMax.xyz); }
@@ -21,6 +28,34 @@ fn sphereHit(origin: vec3f, direction: vec3f, centre: vec3f, radius: f32) -> vec
   if (h < 0.0) { return vec2f(1.0, -1.0); }
   let s = sqrt(h);
   return vec2f(-b - s, -b + s);
+}
+// The same for an upright cylinder about the vessel's axis, between two heights.
+fn vesselHit(origin: vec3f, direction: vec3f, radius: f32, lo: f32, hi: f32) -> vec2f {
+  let oc = origin.xz - bowlCentre().xz;
+  let a = dot(direction.xz, direction.xz); let b = dot(oc, direction.xz); let c = dot(oc, oc) - radius * radius;
+  var span = vec2f(-1e9, 1e9);
+  if (a > 1e-9) {
+    let h = b * b - a * c;
+    if (h < 0.0) { return vec2f(1.0, -1.0); }
+    let s = sqrt(h); span = vec2f(-b - s, -b + s) / a;
+  } else if (c > 0.0) { return vec2f(1.0, -1.0); }
+  let t = (vec2f(lo, hi) - origin.y) / select(direction.y, 1e-9, abs(direction.y) < 1e-9);
+  return vec2f(max(span.x, min(t.x, t.y)), min(span.y, max(t.x, t.y)));
+}
+// Where a ray is inside the tank, and the outward normal of the face it meets there.
+fn tankSpan(origin: vec3f, direction: vec3f) -> vec2f {
+  if (vessel()) { return vesselHit(origin, direction, bowlRadius(), F.tankMin.y, F.tankMax.y); }
+  return boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+}
+fn vesselFace(p: vec3f, lo: f32, radius: f32) -> vec3f {
+  let off = p.xz - bowlCentre().xz; let r = max(length(off), 1e-6);
+  let flat = min(abs(p.y - lo), abs(F.tankMax.y - p.y));
+  if (abs(radius - r) < flat) { return vec3f(off.x / r, 0.0, off.y / r); }
+  return vec3f(0.0, select(-1.0, 1.0, abs(p.y - lo) > abs(F.tankMax.y - p.y)), 0.0);
+}
+fn tankFace(p: vec3f) -> vec3f {
+  if (vessel()) { return vesselFace(p, F.tankMin.y, bowlRadius()); }
+  return faceNormal(p, F.tankMin.xyz, F.tankMax.xyz);
 }
 fn outerLo() -> vec3f { return F.tankMin.xyz - F.tankMin.w; }
 fn outerHi() -> vec3f { return F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w); }
@@ -56,7 +91,7 @@ fn dielectricFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
 // stands at an x of the tank frame (F.levelScales). Coverage in [0, 1] at a point of the outer glass whose outward
 // normal is n; the ticks keep at least about a pixel's width at any distance.
 fn levelMarkCoverage(p: vec3f, n: vec3f) -> f32 {
-  if (F.levelMarks.w < 0.5 || abs(n.z) < 0.5 || diorama() || bowl()) { return 0.0; }
+  if (F.levelMarks.w < 0.5 || abs(n.z) < 0.5 || diorama() || bowl() || vessel()) { return 0.0; }
   let h = p.y - F.tankMin.y;
   let stepM = F.levelMarks.x;
   let k = round(h / stepM);

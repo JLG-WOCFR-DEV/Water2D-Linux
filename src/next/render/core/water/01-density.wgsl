@@ -4,6 +4,17 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
   let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
   let velocity = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
+  if (vessel()) {
+    // A round wall mirrors on a circle, on every side. Further out than what it mirrors, the image counts for a little
+    // more, so that the water beyond the glass is as dense as before it.
+    splatShare(world, velocity, 1.0, false);
+    let off = world.xz - bowlCentre().xz; let r = length(off);
+    if (bowlRadius() - r < GHOST_VOXELS * F.volumeMin.w * f32(surfaceStride())) {
+      let normal = off / r; let mirrored = bowlCentre().xz + normal * (2.0 * bowlRadius() - r); let turned = reflect(velocity.xz, normal);
+      splatShare(vec3f(mirrored.x, world.y, mirrored.y), vec3f(turned.x, velocity.y, turned.y), 2.0 * bowlRadius() / r - 1.0, true);
+    }
+    return;
+  }
   // Images across the high x and z walls (both in that corner), velocity mirrored.
   let near = F.tankMax.xz - world.xz < vec2f(GHOST_VOXELS * F.volumeMin.w * f32(surfaceStride()));
   let image = 2.0 * F.tankMax.xz - world.xz;
@@ -14,7 +25,9 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
     splatAt(vec3f(xz.x, world.y, xz.y), vec3f(vxz.x, velocity.y, vxz.y));
   }
 }
-fn splatAt(world: vec3f, velocity: vec3f) {
+fn splatAt(world: vec3f, velocity: vec3f) { splatShare(world, velocity, 1.0, false); }
+// An image does not fold back at the low walls, as the water itself does there.
+fn splatShare(world: vec3f, velocity: vec3f, share: f32, image: bool) {
   let q = (world - F.volumeMin.xyz) / F.volumeMin.w;
   let cell = floor(q);
   let f = q - cell - 0.5;
@@ -24,7 +37,8 @@ fn splatAt(world: vec3f, velocity: vec3f) {
   for (var k = 0; k < 3; k++) { for (var j = 0; j < 3; j++) { for (var i = 0; i < 3; i++) {
     let c = max(base + vec3i(i, j, k), vec3i(MARGIN));
     if (any(c < vec3i(0)) || any(c >= d)) { continue; }
-    let weight = w[i].x * w[j].y * w[k].z;
+    if (image && (base.x + i < MARGIN || base.z + k < MARGIN)) { continue; }
+    let weight = w[i].x * w[j].y * w[k].z * share;
     let slot = voxelIndex(c) * 4u;
     atomicAdd(&densityAcc[slot], i32(round(weight * SPLAT_SCALE)));
     atomicAdd(&densityAcc[slot + 1u], i32(round(weight * velocity.x * MOMENTUM_SCALE)));

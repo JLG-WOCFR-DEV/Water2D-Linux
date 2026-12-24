@@ -161,11 +161,12 @@ fn castEmitters(@builtin(global_invocation_id) id: vec3u) {
 // a level surface: fluence, and `flux` towards where it comes from.
 fn emitterImages(p: vec3f, flux: ptr<function, vec3f>) -> vec3f {
   var sum = vec3f(0.0);
+  let sides = select(5u, 1u, vessel()); // a round wall mirrors no lamp as a flat one does: its light is gathered only
   for (var i = 0u; i < waterLightCount(); i++) {
     if (!emitterLit(i)) { continue; }
     let centre = F.waterLights[3u * i].xyz; let axis = emitterAxis(i);
     let level = columnHeight(centre.x, centre.z);
-    for (var side = 0u; side < 5u; side++) {
+    for (var side = 0u; side < sides; side++) {
       var normal = vec3f(0.0, 1.0, 0.0); var plane = level;
       if (side == 1u) { normal = vec3f(1.0, 0.0, 0.0); plane = F.tankMin.x; }
       if (side == 2u) { normal = vec3f(1.0, 0.0, 0.0); plane = F.tankMax.x; }
@@ -301,11 +302,11 @@ fn castLight(@builtin(global_invocation_id) id: vec3u) {
     origin = F.spotPlace.xyz; direction = axis * c + (e * cos(a) + cross(axis, e) * sin(a)) * s;
     power = vec3f(smoothstep(F.spotPlace.w, F.spotAxis.w, c) * 2.0 * PI * (1.0 - F.spotPlace.w) * F.spotColour.w / (side * side) / volume);
   }
-  var box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+  var box = tankSpan(origin, direction);
   if (box.x >= box.y || box.y <= 0.0) { return; }
   let inside = box.x <= 0.0; // the lamp hangs in the tank
   origin += direction * max(box.x, 0.0);
-  let entry = faceNormal(origin, F.tankMin.xyz, F.tankMax.xyz);
+  let entry = tankFace(origin);
   var inWater = false;
   if (inside) { inWater = wet(origin); }
   else if (entry.y < 0.5) {
@@ -320,7 +321,7 @@ fn castLight(@builtin(global_invocation_id) id: vec3u) {
   let stride = min(0.8 * F.volumeMin.w, min(lightCell().x, min(lightCell().y, lightCell().z)));
   let walked = stride * fract(F.lightRays.w + dot(vec2f(id.xy), vec2f(0.7548777, 0.5698403)));
   for (var event = 0; event < 6; event++) {
-    box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+    box = tankSpan(origin, direction);
     let limit = max(min(box.y, min(bodyHit(origin, direction).x, solidHit(origin, direction))), 0.0);
     let stopped = limit < box.y - 1e-5;
     var t = 0.0; var crossed = false;
@@ -362,7 +363,7 @@ fn castLight(@builtin(global_invocation_id) id: vec3u) {
     if (lamp && !stopped && p.y <= F.tankMin.y + 1e-4) { addFloor(p, power.g * volume); }
     if (stopped || !inWater || p.y <= F.tankMin.y + 1e-4 || max(power.r, max(power.g, power.b)) < 1e-6) { return; }
     // A pane from the water: out of it, or mirrored past the critical angle.
-    let inward = -faceNormal(p, F.tankMin.xyz, F.tankMax.xyz);
+    let inward = -tankFace(p);
     if (abs(dot(inward, direction)) > COS_CRITICAL) { return; }
     direction = reflect(direction, inward); origin = p + inward * 1e-4;
   }
@@ -400,7 +401,7 @@ fn bornLight(@builtin(global_invocation_id) id: vec3u) {
   let p = F.tankMin.xyz + (vec3f(id) + 0.5) * lightCell();
   if (insideBody(p) || insideObstacle(p, 0.0) >= 0) { textureStore(lightEmitOut, id, vec4f(0.0, 0.0, 0.0, 1.0)); return; }
   var born = vec3f(0.0);
-  if (wet(p)) {
+  if (wet(p) && (!vessel() || insideVessel(p))) {
     let beam = beams(p);
     var here = beam.rgb + beam.a * F.spotColour.rgb + innerLight(p, 0.0);
     if (emittersOn()) { here += emittersAt(p); }
@@ -432,18 +433,30 @@ fn coneLight(start: vec3f, direction: vec3f, spread: f32, fromWater: bool) -> ve
   let size = F.tankMax.xyz - F.tankMin.xyz; let cell = lightCell(); let fine = min(cell.x, min(cell.y, cell.z));
   let far = 2.5 * length(size);
   var t = 0.0; var kept = vec3f(1.0); var light = vec3f(0.0);
+  var begun = start; var aim = direction; // turned at each reflection off a round wall
   var mirrorAt = 1e9; // height of the water surface that sent the path back down
   for (var i = 0u; i < u32(F.lightField.z); i++) {
     let wide = max(2.0 * fine, 2.0 * spread * t);
     let dt = F.lightField.w * wide;
-    let free = start + direction * (t + 0.5 * dt);
+    let free = begun + aim * (t + 0.5 * dt);
     var p = free;
     if (p.y > mirrorAt) { p.y = 2.0 * mirrorAt - p.y; }
-    let q = p.xz - F.tankMin.xz;
-    let out = (q < vec2f(0.0)) | (q > size.xz);
-    if ((out.x && abs(direction.x) > COS_CRITICAL) || (out.y && abs(direction.z) > COS_CRITICAL)) { break; }
-    let turn = q - 2.0 * size.xz * floor(q / (2.0 * size.xz));
-    p = vec3f(F.tankMin.x + size.x - abs(turn.x - size.x), p.y, F.tankMin.z + size.z - abs(turn.y - size.z));
+    if (vessel()) {
+      let middle = bowlCentre().xz; let off = p.xz - middle; let r = length(off);
+      if (r > bowlRadius()) {
+        let normal = off / r;
+        if (abs(dot(aim.xz, normal)) > COS_CRITICAL) { break; }
+        let turned = reflect(aim.xz, normal); let back = middle + normal * max(2.0 * bowlRadius() - r, 0.0);
+        aim = vec3f(turned.x, aim.y, turned.y); p = vec3f(back.x, p.y, back.y);
+        let base = back - turned * (t + 0.5 * dt); begun = vec3f(base.x, begun.y, base.y);
+      }
+    } else {
+      let q = p.xz - F.tankMin.xz;
+      let out = (q < vec2f(0.0)) | (q > size.xz);
+      if ((out.x && abs(direction.x) > COS_CRITICAL) || (out.y && abs(direction.z) > COS_CRITICAL)) { break; }
+      let turn = q - 2.0 * size.xz * floor(q / (2.0 * size.xz));
+      p = vec3f(F.tankMin.x + size.x - abs(turn.x - size.x), p.y, F.tankMin.z + size.z - abs(turn.y - size.z));
+    }
     if (p.y < F.tankMin.y) { light += kept * floorRadiance(vec3f(p.x, F.tankMin.y, p.z)); break; }
     if (p.y > F.tankMax.y) { break; }
     if (!wet(p)) {

@@ -90,7 +90,13 @@ import {
   type PlaybackRate,
   type TimeControl,
   type BodyKind,
+  BRUSH_RADIUS_METRES,
+  DEFAULT_BRUSH,
+  HELD_SHAPES,
+  type BrushTool,
+  type HeldShape,
 } from './api';
+import { heldBrush } from './apic/brush';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { GLOW_DECAY_SECONDS, GLOW_RANGES } from './apic/GlowField';
@@ -115,6 +121,7 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes } from './shownGlass';
+import { intoRoundTank } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
 import {
   FRAME_BUDGET_MS,
@@ -291,10 +298,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     x: number;
     y: number;
     point: V3 | null;
+    /** K3: the held gesture, its water level (kept for the whole gesture: a whirl digs the surface) and size. */
+    held?: { shape: HeldShape; level: number; radiusMetres: number };
     /** `offset`: from the grabbed point to the body's centre, kept while carrying (the body does not jump to the
      * pointer); `held`: it was already held (E1b: a body held at start), so a tap without a move keeps it held. */
     grabbed?: { slot: number; depth: number; offset: Vec3; held: boolean; from: Vec2; moved: boolean };
   } | null = null;
+  private brush: BrushTool = DEFAULT_BRUSH;
   /** E1b: the timeline just before the latest release of a held body (`retakeBody`). */
   private releaseCursor: TimelineCursor | null = null;
   private bodyStates: BodyState[] = [];
@@ -590,7 +600,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         loadBakedBodies().then((shapes) =>
           ApicSim3d.create(device, this.options.scene, solverTier, shapes, new Set(this.options.heldBodies)),
         ),
-        WaterRenderer.create(device, format),
+        WaterRenderer.create(device, format, this.options.scene.world.tankShape),
       ]).finally(() => compilation?.stop());
       // The night pool opens with its LEDs lit: their light in the water is compiled ahead, not after the first image.
       if (this.options.scene.id === 'piscine-nuit') renderer.compileLight().catch(() => {});
@@ -692,14 +702,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         fineSurface: this.graphicsSpec.fineSurface,
       };
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
-      renderer.bowl = this.options.scene.world.tankShape === 'sphere';
-      // Spray, foam, bubbles and ripples know the box tank only: in the round bowl they would be drawn through the glass.
-      if (renderer.bowl) {
+      // Spray, foam and bubbles know the box tank only: in a round tank they would be drawn through the glass. In the bowl
+      // the ripples and the caustics too: they need a level floor under the water.
+      if (renderer.shape !== 'box') {
         renderer.splashes = false;
         renderer.foamLayer = false;
         renderer.bubbleCloud = false;
-        renderer.ripples = false;
-        renderer.caustics = false;
+        renderer.ripples = renderer.caustics = renderer.shape === 'cylinder';
       }
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       renderer.nozzles = this.drawnNozzles();
@@ -1560,7 +1569,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return { viewProj: multiply(m.viewProj, toRoom), eye: transformPoint(invert(toRoom), this.camera.eye) };
   }
   /** Where a stir under the pointer acts: the water ball's near side around an attractor, else the resting water plane. */
-  private surfacePoint(css: readonly [number, number]): V3 | null {
+  private surfacePoint(css: readonly [number, number], level = this.restLevel() - 0.02): V3 | null {
     const { origin, direction } = this.ray(css),
       tank = this.options.scene.tank.bounds,
       ball = this.waterBall();
@@ -1571,18 +1580,89 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const t = disc >= 0 ? -b - Math.sqrt(disc) : -b; // just inside the near surface, or the ray's closest approach
       if (t <= 0) return null;
       const p = origin.map((v, i) => v + direction[i] * t);
-      return p.map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as V3;
+      return this.insideTank(
+        p.map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as V3,
+        0.03,
+      );
     }
-    const level = (this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15) - 0.02;
     if (Math.abs(direction[1]) < 1e-4) return null;
     const t = (level - origin[1]) / direction[1];
     if (t <= 0) return null;
     const p = origin.map((o, i) => o + direction[i] * t);
-    return [
-      Math.min(tank.max[0] - 0.03, Math.max(tank.min[0] + 0.03, p[0])),
-      p[1],
-      Math.min(tank.max[2] - 0.03, Math.max(tank.min[2] + 0.03, p[2])),
-    ];
+    return this.insideTank(
+      [
+        Math.min(tank.max[0] - 0.03, Math.max(tank.min[0] + 0.03, p[0])),
+        p[1],
+        Math.min(tank.max[2] - 0.03, Math.max(tank.min[2] + 0.03, p[2])),
+      ],
+      0.03,
+    );
+  }
+  /** K4: in a round vessel, a point of its bounds brought back inside the glass; elsewhere the point itself. */
+  private insideTank(point: V3, margin = 0): V3 {
+    const { world, tank } = this.options.scene;
+    return world.tankShape === 'cylinder' ? intoRoundTank(point, tank.bounds, margin) : point;
+  }
+
+  /** Top of the scene's first water (m). */
+  private restLevel(): number {
+    const { initialFluidRegions, tank } = this.options.scene;
+    return initialFluidRegions?.[0]?.bounds.max[1] ?? tank.bounds.min[1] + 0.15;
+  }
+  /** K3: the middle height of the water seen by the last height read-back, or the scene's first level. */
+  private waterLevel(): number {
+    const heights = heightSurfaceSupported(this.renderGravity)
+      ? this.surfaceSnapshot?.heights.filter((height) => height > 0).sort()
+      : undefined;
+    return heights?.length ? heights[heights.length >> 1] : this.restLevel();
+  }
+
+  setBrush(brush: BrushTool): Result<void> {
+    const { shape, radiusMetres } = brush;
+    if (shape !== 'push' && !HELD_SHAPES.includes(shape)) return refusal('invalid-input', 'Unknown gesture');
+    if (!(radiusMetres >= BRUSH_RADIUS_METRES.min && radiusMetres <= BRUSH_RADIUS_METRES.max))
+      return refusal('invalid-input', 'Brush size out of range');
+    this.brush = { shape, radiusMetres };
+    return success(undefined);
+  }
+  /** K3: the ring of the chosen gesture on the water under the pointer (canvas CSS pixels), or null off the water. */
+  brushRing(css: Vec2): Vec2[] | null {
+    if (!this.ready().ok || (!this.drag?.held && this.gestureAt(css, 0, false) !== 'stir')) return null;
+    const held = this.drag?.held,
+      radius = held?.radiusMetres ?? this.brush.radiusMetres,
+      centre = this.surfacePoint(css, held?.level ?? this.waterLevel()),
+      tank = this.options.scene.tank.bounds;
+    if (!centre) return null;
+    const points: Vec2[] = [];
+    for (let i = 0; i < 40; i++) {
+      const angle = (2 * Math.PI * i) / 40;
+      const point = this.screenPoint(
+        this.insideTank([
+          Math.min(tank.max[0], Math.max(tank.min[0], centre[0] + radius * Math.cos(angle))),
+          centre[1],
+          Math.min(tank.max[2], Math.max(tank.min[2], centre[2] + radius * Math.sin(angle))),
+        ]),
+      );
+      if (!point) return null;
+      points.push(point);
+    }
+    return points;
+  }
+  /** K3: puts the held gesture under the pointer; off the water it stays where it was. */
+  private holdBrush(css: readonly [number, number]): void {
+    const held = this.drag?.held;
+    if (!held || !this.sim) return;
+    const point = this.surfacePoint(css, held.level);
+    if (!point) return;
+    const ball = this.waterBall(),
+      floor = this.options.scene.tank.bounds.min[1];
+    this.sim.setBrush(
+      heldBrush(held.shape, held.radiusMetres, {
+        surface: point,
+        centre: ball?.centre ?? null,
+        depth: ball ? 1.7 * ball.radius : held.level - floor,
+      }),
+    );
   }
 
   pointer(event: ToolPointerEvent, tool: LiquidTool): void {
@@ -1594,6 +1674,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
       if (tool === 'stir') {
         if (!this.activeGesture) this.openGesture('stir', 'pointer');
+        const { shape, radiusMetres } = this.brush;
+        if (shape !== 'push') {
+          this.drag.held = { shape, level: this.waterLevel(), radiusMetres };
+          this.holdBrush(css);
+          return;
+        }
         if (this.drag.point)
           this.renderer?.addRippleDrops(pointerDrops(null, [this.drag.point[0], this.drag.point[2]], 0)); // R1: the finger dips in
       }
@@ -1637,6 +1723,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         if (this.sim.releaseGrab(grabbed.slot).ok) this.publishHeld();
         else void this.trackGesturePromise(this.sim.updateBody(grabbed.slot, { grabMetres: null }));
       }
+      if (this.drag?.held) this.sim.setBrush(null);
       this.drag = null;
       if (this.activeGesture?.owner === 'pointer') this.closeGesture('pointer');
       return;
@@ -1664,11 +1751,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       return;
     }
     if (drag.tool !== 'stir') return;
+    if (drag.held) {
+      this.holdBrush(css);
+      return;
+    }
     const point = this.surfacePoint(css);
     if (point && drag.point) {
       // the gesture sets a velocity, never a simulation step: displacement over one display frame (~1/60 s)
       const velocity = point.map((v, i) => Math.max(-1.5, Math.min(1.5, (v - drag.point![i]) * 60)));
-      this.sim.impulse([point[0], point[1] - 0.02, point[2]], 0.06, [velocity[0], -0.15, velocity[2]]);
+      this.sim.impulse([point[0], point[1] - 0.02, point[2]], this.brush.radiusMetres, [
+        velocity[0],
+        -0.15,
+        velocity[2],
+      ]);
       this.renderer?.addRippleDrops(
         pointerDrops(
           [drag.point[0], drag.point[2]],
@@ -1904,16 +1999,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   view(): Required<ViewSpec> {
     return this.viewSpec;
   }
-  /** O3: graduations need flat front and back panes: not the bowl, nor the desk, whose aquarium is made of colliders. */
+  /** O3: graduations need flat front and back panes: not the bowl or the round vessel, nor the desk, whose aquarium is made of colliders. */
   get canShowLevelMarks(): boolean {
     const world = this.options.scene.world;
-    return world.tankShape !== 'sphere' && world.surface !== 'desk';
+    return !world.tankShape && world.surface !== 'desk';
   }
   get canResizeBox(): boolean {
     const s = this.options.scene;
-    return (
-      s.world.tankShape !== 'sphere' && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled)
-    );
+    return !s.world.tankShape && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled);
   }
   liveTankBounds(): Aabb {
     return this.canResizeBox && this.sim ? this.sim.liveTankBounds() : this.options.scene.tank.bounds;
@@ -1945,9 +2038,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.graphicsSpec = next;
     this.invalidatePausedFrame();
     if (this.renderer) {
-      const bowl = this.options.scene.world.tankShape === 'sphere';
+      const { tankShape } = this.options.scene.world,
+        bowl = tankShape === 'sphere';
       this.renderer.caustics = !bowl && next.caustics;
-      this.renderer.splashes = !bowl && next.splashes;
+      this.renderer.splashes = !tankShape && next.splashes;
       this.renderer.ripples = !bowl && next.ripples;
       this.renderer.taa = next.taa;
       this.renderer.bloom = next.bloom;

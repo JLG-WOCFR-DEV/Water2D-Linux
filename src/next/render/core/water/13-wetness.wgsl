@@ -35,7 +35,7 @@ const GLASS_U = 96u;
 const GLASS_V = 64u;
 const GLASS_DRY_SECONDS = 18.0; // s: beads on a vertical pane thin out over tens of seconds (visual choice)
 const GLASS_BASE = 8u * WET_LON * WET_LAT;
-fn wetGlassOn() -> bool { return fract(F.calmLevel.w * 0.5) >= 0.5 && !bowl() && !diorama(); }
+fn wetGlassOn() -> bool { return fract(F.calmLevel.w * 0.5) >= 0.5 && !bowl() && !vessel() && !diorama(); }
 // Pane p (0: -x, 1: +x, 2: -z, 3: +z): a point on its inner face at (u, v) in [0, 1]^2 (u along x or z, v up).
 fn glassPoint(pane: u32, uv: vec2f) -> vec3f {
   let lo = F.tankMin.xyz;

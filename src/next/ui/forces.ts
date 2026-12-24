@@ -297,6 +297,9 @@ export function pulseLabel(
 /** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach). */
 const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage']);
 export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
+/** Nozzles sit on flat walls and pour into the tank: none on the beach, none on the round vessel (K4). */
+export const takesNozzles = (scene: SceneDoc4) =>
+  !pistonOnly(scene.id) && scene.world.tankShape !== 'cylinder';
 /** A stroke can start when no piston moves: none at all, or a stroke's piston back at the wall. */
 export const pulseCanStart = (piston: WaveMakerStatus | null | undefined) =>
   !piston || (piston.mode === 'pulse' && piston.phase === 'parked');

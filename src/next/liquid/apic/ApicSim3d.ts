@@ -17,6 +17,7 @@ import {
   fixedGeometry,
   glassBoxMask,
   LIVELY_METRES_PER_SECOND,
+  ROUND_DAMPING_PER_SECOND,
   SLOW_VISCOSITY_M2_PER_SECOND,
   fixedDistance,
   fixedFractions,
@@ -29,6 +30,7 @@ import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Aabb, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
 import { encodeGravityFields, fieldCenterUpdate, GRAVITY_FIELDS_BYTES } from './gravityFields';
+import { BrushClock, BRUSH_BYTES, checkBrush, type BrushSpec, type BrushState } from './brush';
 import { encodeWaveMaker, WaveMakerClock, WAVE_MAKER_BYTES, type WaveMakerState } from './waveMaker';
 import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionState } from './tankMotion';
 import {
@@ -106,10 +108,11 @@ const CALM_OFFSET_BYTES = 9 * 16;
 const BOX_BYTES = 3 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
 const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
-const MATTER_ENTRIES = ['applyImpulses', 'g2p'];
+const MATTER_ENTRIES = ['applyImpulses', 'applyBrush', 'g2p'];
 const POPULATION_ENTRIES = [
   'reframeParticles',
   'applyImpulses',
+  'applyBrush',
   'p2g',
   'binParticles',
   'scatterIndices',
@@ -224,14 +227,14 @@ export function fixedBoxSubsteps(tier: ApicTier, quantumSeconds: number): number
   return Math.max(tier.substepsPerQuantum, Math.ceil(quantumSeconds * reference * cells - 1e-6));
 }
 /**
- * Only fixed-box scenes with a spherical cavity, active emitters/drains, or split hydrostatic levels
+ * Only fixed-box scenes with a round wall (bowl, vessel), active emitters/drains, or split hydrostatic levels
  * (`bocal-rond`, `fontaine-vasques`, `jets-torricelli`, `debordement`, `vases-communicants`) sustain the high-speed
  * wall pinching that needs the short CFL substep at High/Ultra. Open terrain (`ile`, `plage`) keeps the tier's
  * substeps (3× faster with identical level and compaction under rest, wave and body impact).
  */
 export function needsFixedBoxSubsteps(scene: SceneDoc4, boxes: readonly FixedBox[]): boolean {
   if (!boxes.length) return false;
-  if (boxes.some((b) => b.cavity)) return true;
+  if (boxes.some((b) => b.cavity || b.vessel)) return true;
   if (scene.drains.some((d) => d.enabled) || scene.emitters.some((e) => e.enabled && e.massKgPerSecond > 0))
     return true;
   return (scene.initialFluidRegions?.length ?? 0) > 1;
@@ -290,6 +293,7 @@ type PhysicsCommand =
   | { kind: 'grab'; slot: number; target: Vec3 }
   | { kind: 'release'; slot: number }
   | { kind: 'impulse'; center: Vec3; radius: number; delta: Vec3 }
+  | { kind: 'brush'; value: BrushSpec | null }
   | { kind: 'gravity'; value: Vec3 }
   | { kind: 'fields'; value: readonly GravityField[] }
   | { kind: 'shake'; value: ShakeSpec | null }
@@ -313,6 +317,8 @@ type ControlState = {
   fieldDescriptors: readonly GravityField[];
   impulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[];
   waveMaker: WaveMakerState | null;
+  /** K3: the held gesture; absent when there is none. */
+  brush?: BrushState;
   band?: { active: boolean; disabled: boolean };
   /** O3: tick of the last action on the water (calm.ts); absent in older snapshots. */
   lastActivityTick?: number;
@@ -411,6 +417,8 @@ export class ApicSim3d {
   private readonly motionUpload: GPUBuffer;
   private readonly motion: TankMotionClock;
   private readonly waveMakerClock: WaveMakerClock;
+  private readonly brushClock: BrushClock;
+  private readonly brushBuffer: GPUBuffer;
   private boxTarget: BoxFractions = DEFAULT_BOX_FRACTIONS;
   private boxWater = { particles: 0, slots: 0 };
   private boxUpload: GPUBuffer | null = null;
@@ -461,6 +469,8 @@ export class ApicSim3d {
   private readonly fixedGeometry: readonly FixedBox[];
   /** The round bowl: the water lies inside the one fixed obstacle. */
   private readonly cavity: boolean;
+  /** The water stands against a curved wall: the bowl's sphere or the round vessel's cylinder (K4). */
+  private readonly roundWall: boolean;
   /** S1: the upright glass panes among them, one bit each. */
   private readonly glassBoxes: number;
   private readonly shapes: BakedBodies | null;
@@ -548,6 +558,7 @@ export class ApicSim3d {
     this.layout = layout;
     this.fixedGeometry = boxes;
     this.cavity = boxes.some((box) => box.cavity === true);
+    this.roundWall = this.cavity || boxes.some((box) => box.vessel === true);
     this.glassBoxes = glassBoxMask(scene, boxes);
     this.tier = tier;
     this.tuning = tuningFromTier(tier);
@@ -615,6 +626,7 @@ export class ApicSim3d {
     }
     this.motion = new TankMotionClock(this.quantumSeconds);
     this.waveMakerClock = new WaveMakerClock(this.quantumSeconds);
+    this.brushClock = new BrushClock(this.quantumSeconds);
     this.liveLo = [...layout.lo] as Vec3;
     this.liveHi = [...layout.hi] as Vec3;
     this.liveTank = layout.tank;
@@ -700,6 +712,11 @@ export class ApicSim3d {
     this.impulseBuffer = device.createBuffer({
       label: 'apic impulses',
       size: MAX_IMPULSES * 32,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+    this.brushBuffer = device.createBuffer({
+      label: 'apic held gesture',
+      size: BRUSH_BYTES,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     this.gravityFieldBuffer = device.createBuffer({
@@ -1419,6 +1436,7 @@ export class ApicSim3d {
         FIXED_CAVITY: Number(this.cavity),
         GLASS_BOXES: this.glassBoxes,
         LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
+        ROUND_DAMPING: this.roundWall ? ROUND_DAMPING_PER_SECOND : 0,
         LIVELY_FLIP_GAIN: this.fixedUniform ? 1 : (this.tier.livelyFlipGain ?? 1),
         SURFACE_DENSITY_SHARE: this.fixedUniform ? 1 : (this.tier.surfaceDensityShare ?? 1),
         CELL_METRES: this.layout.dxMetres,
@@ -1473,6 +1491,7 @@ export class ApicSim3d {
       'reframeParticles',
       'reframeBodies',
       'applyImpulses',
+      'applyBrush',
       'p2g',
       'binParticles',
       'scanBlocks',
@@ -1774,6 +1793,7 @@ export class ApicSim3d {
       33: this.motionBuffer,
     });
     bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
+    bind('applyBrush', 'applyBrush', { 0: P, 1: this.particles, 51: this.brushBuffer });
     bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum });
     const S = this.sortBuffers;
     bind('binParticles', 'binParticles', { 0: P, 1: this.particles, 19: S.blockCount, 21: S.particleBin });
@@ -2284,6 +2304,20 @@ export class ApicSim3d {
     return success(undefined);
   }
 
+  /** K3: starts, moves or lets go (null) the held gesture; it acts on every quantum until then. */
+  setBrush(spec: BrushSpec | null): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (spec) {
+      if (this.band) return refusal('unsupported', 'Held gestures are not supported with the narrow band');
+      const checked = checkBrush(spec);
+      if (!checked.ok) return checked;
+    } else if (!this.brushClock.held) return success(undefined);
+    const logged = this.record({ kind: 'brush', value: spec });
+    if (!logged.ok) return logged;
+    this.brushClock.set(spec, this.ticks);
+    return success(undefined);
+  }
+
   /** Queue-ordered replacement; no simulation step, partial update or caller-owned memory is retained. */
   setFields(fields: readonly GravityField[]): Result<void> {
     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
@@ -2633,6 +2667,7 @@ export class ApicSim3d {
         piston = this.waveMakerClock.at(tick);
       const driven =
         held ||
+        this.brushClock.active(tick) ||
         boxMoving[q] ||
         (emissions[q] ?? 0) > 0 ||
         this.motion.omega !== 0 ||
@@ -2780,6 +2815,8 @@ export class ApicSim3d {
       );
       this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
     }
+    if (this.brushClock.active(this.ticks))
+      this.device.queue.writeBuffer(this.brushBuffer, 0, this.brushClock.encode(this.layout));
     const boxMoving = boxSteps.map((step) => step.wallVel.slice(0, 3).some((v) => v !== 0));
     const boxChanges = boxSteps.some((step) => step.active);
     if (boxChanges) {
@@ -2941,6 +2978,7 @@ export class ApicSim3d {
           if (this.bodySlots) run('reframeBodies', 'reframeBodies', 1);
         }
         if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
+        if (s === 0 && this.brushClock.active(this.ticks)) run('applyBrush', 'applyBrush', particleGroups);
         if (this.band?.active) {
           if (bandStart && s === 0) this.band.initialize(dispatch);
           this.band.prepare(
@@ -3086,10 +3124,10 @@ export class ApicSim3d {
           shared.pass = null;
           this.spill.observer.copyBefore(encoder, q * steps + s, this.count);
         }
-        // The density shift is read where the particles are now, so in the round bowl it goes before they move. After the
+        // The density shift is read where the particles are now, so in the round bowl and the round vessel it goes before they move. After the
         // transfer (11 December, for the bodies of Eureka) it missed the fast water of a hard slosh, which gathered up to
         // 1 720 particles in one point. The other scenes keep the order they were qualified with.
-        if (runShift && this.cavity) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && this.roundWall) run('applyShift', 'applyShift', particleGroups);
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
         if (this.spill) {
@@ -3110,7 +3148,7 @@ export class ApicSim3d {
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
-        if (runShift && !this.cavity) run('applyShift', 'applyShift', particleGroups);
+        if (runShift && !this.roundWall) run('applyShift', 'applyShift', particleGroups);
         if (captureSubstep) {
           shared.pass?.end();
           shared.pass = null;
@@ -3159,6 +3197,7 @@ export class ApicSim3d {
       this.glow?.advance(encoder);
       this.ticks++;
     }
+    this.brushClock.settle(this.ticks);
     this.glow?.publish(encoder);
     this.updateBandDisplay(encoder);
     this.pendingDeltaOmega = 0;
@@ -4064,6 +4103,7 @@ export class ApicSim3d {
   }
 
   private controls(): ControlState {
+    const brush = this.brushClock.save();
     return structuredClone({
       bodySpecs: Array.from({ length: this.bodySlots }, (_, i) => this.bodySpecs[i] ?? null),
       bodySlots: this.bodySlots,
@@ -4072,6 +4112,7 @@ export class ApicSim3d {
       fieldDescriptors: this.liveFields,
       impulses: this.pendingImpulses,
       waveMaker: this.waveMakerClock.save(),
+      ...(brush ? { brush } : {}),
       ...(this.band ? { band: this.band.state() } : {}),
       lastActivityTick: this.lastActivityTick,
       tuning: this.tuning,
@@ -4093,6 +4134,7 @@ export class ApicSim3d {
     this.fieldState = [...control.fields];
     this.liveFields = structuredClone(control.fieldDescriptors);
     this.waveMakerClock.restore(control.waveMaker ?? null);
+    this.brushClock.restore(control.brush ?? null);
     const fields = new Uint8Array(this.fieldState);
     this.hasGravityFields = new Uint32Array(fields.buffer)[0] > 0;
     this.device.queue.writeBuffer(this.gravityFieldBuffer, 0, fields);
@@ -4283,6 +4325,7 @@ export class ApicSim3d {
       this.truncateTo(cut);
       h.onBranch?.();
       this.releaseOrphans('slot' in command ? command.slot : -1);
+      if (command.kind !== 'brush') this.setBrush(null);
     }
     const appended = h.journal.append(this.ticks, command);
     if (appended.ok) {
@@ -4314,6 +4357,9 @@ export class ApicSim3d {
         break;
       case 'impulse':
         result = this.impulse(command.center, command.radius, command.delta);
+        break;
+      case 'brush':
+        result = this.setBrush(command.value);
         break;
       case 'gravity':
         result = this.setGravity(command.value);
@@ -4656,7 +4702,10 @@ export class ApicSim3d {
     if (this.band && !state.control?.band) this.band.restore({ active: false, disabled: true });
     if (state.tankMotion) this.motion.restore(state.tankMotion);
     this.pendingDeltaOmega = state.deltaOmega ?? 0;
-    if (!state.control) this.pendingImpulses = [];
+    if (!state.control) {
+      this.pendingImpulses = [];
+      this.brushClock.restore(null);
+    }
     if (state.materials) this.materials.restore(state.materials);
     if (this.materials.population) this.matter.enablePopulation(this.materials.capacity, this.count);
     this.matter.restore(state.matter);
@@ -4703,6 +4752,7 @@ export class ApicSim3d {
       ...Object.values(this.buffers),
       ...this.params,
       this.impulseBuffer,
+      this.brushBuffer,
       this.bodyBuffer,
       this.bodyForceBuffer,
       this.bodyForceLast,

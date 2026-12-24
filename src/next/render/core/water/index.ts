@@ -41,6 +41,17 @@ export const WATER_SHADER_SECTIONS = Object.freeze([
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');
 
+export type TankShape = 'box' | 'sphere' | 'cylinder';
+const SHAPE_LINE = 'const TANK_SHAPE = 0u;';
+/** The same shader for a tank of this shape. Lines keep their numbers (`waterShaderLocation`). */
+export function waterShader(shape: TankShape): string {
+  if (!WATER_SHADER.includes(SHAPE_LINE)) throw new Error('TANK_SHAPE is missing from the water shader');
+  return WATER_SHADER.replace(
+    SHAPE_LINE,
+    `const TANK_SHAPE = ${['box', 'sphere', 'cylinder'].indexOf(shape)}u;`,
+  );
+}
+
 /** A one-based line of the joined shader (a WebGPU diagnostic) as its section file and line, or null. */
 export function waterShaderLocation(line: number): { file: string; line: number } | null {
   if (!Number.isInteger(line) || line < 1) return null;

@@ -397,7 +397,9 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         tankTopBoundary: literal('open', 'closed'),
         exteriorColliderIds: list(id),
         ...(Object.hasOwn(record(value, path), 'overflow') ? { overflow: boolean } : {}),
-        ...(Object.hasOwn(record(value, path), 'tankShape') ? { tankShape: literal('sphere') } : {}),
+        ...(Object.hasOwn(record(value, path), 'tankShape')
+          ? { tankShape: literal('sphere', 'cylinder') }
+          : {}),
         ...(Object.hasOwn(record(value, path), 'levelMarks')
           ? {
               levelMarks: (marks: unknown, p: string) => {
@@ -437,6 +439,8 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         fail(path, 'overflow requires an open tank top');
       if (world.tankShape === 'sphere' && world.tankTopBoundary !== 'closed')
         fail(path, 'a spherical tank is closed');
+      if (world.tankShape === 'cylinder' && world.tankTopBoundary !== 'open')
+        fail(path, 'a round vessel is open');
     };
     fields.gravityFields = list(fieldCheck(dimension));
     if (Object.hasOwn(envelope, 'initialFluidRegions'))

@@ -62,6 +62,16 @@ export type LiquidPhase = 'loading' | 'ready' | 'fault';
 export type LiquidBackendKind = 'mpm' | 'pbf' | 'fake';
 export type BodyShape = 'sphere' | 'box' | 'capsule';
 export type LiquidTool = 'stir' | 'grab' | 'orbit';
+/** K3: what a drag in the water does. `push` is the everyday stir; the others act for as long as the pointer is down. */
+export const HELD_SHAPES = ['spout', 'swirl', 'attract'] as const;
+export type HeldShape = (typeof HELD_SHAPES)[number];
+export type BrushShape = 'push' | HeldShape;
+export interface BrushTool {
+  readonly shape: BrushShape;
+  readonly radiusMetres: number;
+}
+export const DEFAULT_BRUSH: BrushTool = Object.freeze({ shape: 'push', radiusMetres: 0.06 });
+export const BRUSH_RADIUS_METRES = Object.freeze({ min: 0.03, max: 0.1 });
 export const PLAYBACK_RATES = [1, 0.5, 0.25, 0.1] as const;
 export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
@@ -441,6 +451,8 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   onProgress(listener: (progress: LoadProgress) => void): () => void;
   /** Gesture input; timestamps are input timing only, never a simulation step. */
   pointer(event: ToolPointerEvent, tool: LiquidTool): void;
+  /** K3: what the next `stir` does, and how wide; a setting of the hand, not of the water (nothing is journaled). */
+  setBrush?(brush: BrushTool): Result<void>;
   command(command: SimCommand): Result<void>;
   addBody(request: AddBodyRequest): Result<string>;
   setBody(id: string, patch: BodyPatch): Result<void>;

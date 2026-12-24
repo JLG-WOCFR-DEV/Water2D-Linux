@@ -30,6 +30,10 @@ import {
   Link,
   CircleStop,
   Layers,
+  MoveRight,
+  ArrowUpFromDot,
+  Tornado,
+  Shrink,
 } from 'lucide';
 
 const icons = {
@@ -62,6 +66,10 @@ const icons = {
   link: Link,
   record: CircleStop,
   view: Layers,
+  push: MoveRight,
+  spout: ArrowUpFromDot,
+  swirl: Tornado,
+  attract: Shrink,
 };
 export type IconId = keyof typeof icons;
 export function Icon({ name }: { name: IconId }) {

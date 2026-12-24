@@ -13,12 +13,16 @@ struct FixedBoxes { counts: vec4u, items: array<FixedBox,8> }
 fn fixedLocal(b: FixedBox, x: vec3f) -> vec3f { let d=x-b.center.xyz; return vec3f(dot(d,b.a0.xyz),dot(d,b.a1.xyz),dot(d,b.a2.xyz)); }
 fn fixedWorld(b: FixedBox, x: vec3f) -> vec3f { return b.a0.xyz*x.x+b.a1.xyz*x.y+b.a2.xyz*x.z; }
 // Bocal rond: extent.w = 1 marks the outside of a sphere (centre, radius extent.x): the water is inside it.
+// K4: extent.w = 2 marks the outside of an endless upright cylinder (axis through the centre, radius extent.x).
+fn roundVessel(b: FixedBox) -> bool { return b.extent.w>1.5; }
 fn fixedBoxDistance(b: FixedBox, x: vec3f) -> f32 {
+  if(roundVessel(b)) { return b.extent.x-length(x.xz-b.center.xz); }
   if(b.extent.w>0.5) { return b.extent.x-length(x-b.center.xyz); }
   let q=abs(fixedLocal(b,x))-b.extent.xyz;
   return length(max(q,vec3f(0.0)))+min(max(q.x,max(q.y,q.z)),0.0);
 }
 fn fixedBoxNormal(b: FixedBox, x: vec3f) -> vec3f {
+  if(roundVessel(b)) { let d=b.center.xz-x.xz; let l=length(d); return select(vec3f(1.0,0.0,0.0),vec3f(d.x,0.0,d.y)/l,l>1e-6); }
   if(b.extent.w>0.5) { let d=b.center.xyz-x; let l=length(d); return select(vec3f(0.0,1.0,0.0),d/l,l>1e-6); }
   let local=fixedLocal(b,x); let q=abs(local)-b.extent.xyz;
   let outside=max(q,vec3f(0.0));
@@ -58,8 +62,9 @@ fn fixedContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
   for(var sweep=0;sweep<4;sweep++) { for(var i=0u;i<F.counts.x;i++) {
     let b=F.items[i];
     if(b.extent.w>0.5) { // a convex cavity cannot be tunnelled out of: the end point is brought back inside
-      let d=result.position-b.center.xyz; let r=length(d); let limit=max(b.extent.x-reach-0.001,0.0);
-      if(r>limit) { result.normal=-d/r; result.position=b.center.xyz+d*(limit/r); }
+      var middle=b.center.xyz; if(roundVessel(b)) { middle.y=result.position.y; }
+      let d=result.position-middle; let r=length(d); let limit=max(b.extent.x-reach-0.001,0.0);
+      if(r>limit) { result.normal=-d/r; result.position=middle+d*(limit/r); }
       continue;
     }
     let extent=b.extent.xyz+reach+0.001;

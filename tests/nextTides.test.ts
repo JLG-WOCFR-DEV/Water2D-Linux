@@ -78,6 +78,7 @@ describe('P17 first views', () => {
       'aquarium-table-etroit',
       'aquarium-table-moyen',
       'courant-densite',
+      'cuve-ronde', // K4 bench pilot
       'debordement',
       'feuilles-the',
       'fontaine-vasques',

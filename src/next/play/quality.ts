@@ -39,6 +39,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'aquarium-table', // Le galet et l'aquarium and its two bench trials (aquariumTableScene.ts), as `debordement`
   'aquarium-table-moyen',
   'aquarium-table-etroit',
+  'cuve-ronde', // K4 bench
 ]);
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null =>
