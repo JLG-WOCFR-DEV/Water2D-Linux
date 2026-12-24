@@ -32,8 +32,8 @@ export const isHomeHash = (hash: string): boolean => hash === '' || hash === '#'
 
 /**
  * E1b: the same aquarium on two narrower trays (aquariumTableScene.ts). Dev builds only: a bench opens them by their
- * route; no list, card or journey shows them, and the published build does not know them. K4: the round vessel too,
- * until K7 makes an experience of it.
+ * route; no list, card or journey shows them, and the published build does not know them. K4: the round vessel by day
+ * too; « La mer qui s'allume » (K7) is the same one in the dark.
  */
 const BENCH_EXPERIENCES: readonly ExperienceDef[] = import.meta.env.DEV
   ? [

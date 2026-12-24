@@ -1393,6 +1393,49 @@
       }
     },
     {
+      "id": "mer-lumineuse",
+      "tranche": "T6",
+      "title": {
+        "fr": "La mer qui s’allume",
+        "en": "The sea that lights up"
+      },
+      "summary": {
+        "fr": "Une eau noire, dans le noir : passez le doigt, elle s’allume en bleu, puis s’éteint.",
+        "en": "Black water in a dark room: run a finger through it and it lights up blue, then fades."
+      },
+      "scene": "mer-lumineuse",
+      "tools": [
+        "stir",
+        "light",
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Certaines nuits, la mer s’allume sous les rames : son plancton, surtout des dinoflagellés, émet un éclair bleu quand l’eau le cisaille. Ici, chaque goutte d’eau simulée s’allume selon sa vitesse, garde sa lumière en se déplaçant et la perd en une seconde environ ; ce qui déborde brille aussi sur la table. La simulation ne calcule ni les organismes, ni leur fatigue après plusieurs éclairs, ni leur luminosité réelle : le seuil, l’éclat et la durée sont choisis pour l’œil.",
+          "en": "On some nights the sea lights up under the oars: its plankton, mostly dinoflagellates, gives a blue flash when the water shears it. Here each drop of simulated water lights up with its speed, keeps its light as it moves and loses it in about a second; what spills over glows on the table too. The simulation computes neither the organisms, nor how they tire after several flashes, nor their true brightness: the threshold, the brightness and the duration are chosen for the eye."
+        },
+        "sources": [
+          {
+            "title": "Haddock, Moline & Case, Bioluminescence in the Sea, pp.443–493",
+            "publisher": "Annual Review of Marine Science 2",
+            "year": 2010,
+            "url": "https://doi.org/10.1146/annurev-marine-120308-081028"
+          },
+          {
+            "title": "Latz et al., Bioluminescence response of four species of dinoflagellates to fully developed pipe flow, pp.1529–1546",
+            "publisher": "Oxford University Press, Journal of Plankton Research 26",
+            "year": 2004,
+            "url": "https://doi.org/10.1093/plankt/fbh141"
+          }
+        ]
+      }
+    },
+    {
       "id": "aquarium-table",
       "tranche": "T6",
       "title": {

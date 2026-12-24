@@ -1,6 +1,6 @@
 # Water2D
 
-Atelier d'eau 3D interactif dans le navigateur : 41 expériences jouables, 24 défis, un premier parcours guidé (*Où va le volume du rocher ?*), un bac en verre que l'on agite, des objets qui flottent ou coulent, des fontaines, des vagues et des fluides multiples.
+Atelier d'eau 3D interactif dans le navigateur : 42 expériences jouables, 24 défis, un premier parcours guidé (*Où va le volume du rocher ?*), un bac en verre que l'on agite, des objets qui flottent ou coulent, des fontaines, des vagues et des fluides multiples.
 
 Simulation 3D APIC sur grille MAC avec projection de pression MGPCG, correction de densité, rendu raymarché WebGPU et interface Preact (FR/EN).
 
@@ -50,7 +50,7 @@ Sur Linux, les bancs sans fenêtre utilisent le shell Chromium de Playwright ave
 | `src/next/liquid/` | Solveur APIC (`apic/ApicSim3d.ts`, `apic/apic3d.wgsl`), pompes, runtime et API de l'atelier |
 | `src/next/render/core/` | Rendu raymarché de l'eau, des verres, des objets et des effets (`water/`) |
 | `src/next/ui/`, `src/next/play/` | Accueil, parcours guidé (`journeys.ts`), atelier, inspecteur, barre de temps ; textes FR/EN dans `ui/copy/` |
-| `src/next/content/` | 41 expériences, 24 défis, scènes et matières sourcées (JSON), vignettes (`thumbnails/`) |
+| `src/next/content/` | 42 expériences, 24 défis, scènes et matières sourcées (JSON), vignettes (`thumbnails/`) |
 | `src/next/contracts/`, `src/next/scene-v2/` | Types partagés et format de scène |
 | `src/next/dev/` | Bancs GPU (`apicCheck`, `pumpCheck`, `lobovskyCheck`, `plageCheck`, `challengeCheck`) |
 
@@ -65,5 +65,5 @@ Sur Linux, les bancs sans fenêtre utilisent le shell Chromium de Playwright ave
 | `npm run liquid:suite` | Suite liquide de référence sur GPU, sous verrou GPU |
 | `npm run liquid:smoke` | Ouvre des expériences, vérifie l'absence d'erreur et capture l'image |
 | `node scripts/build-artifact.mjs` | Construit le paquet statique autonome dans `output/artifact/` |
-| `node scripts/artifact-check.mjs` | Ouvre et recharge les 41 expériences du paquet `output/artifact/` sur GPU |
+| `node scripts/artifact-check.mjs` | Ouvre et recharge les 42 expériences du paquet `output/artifact/` sur GPU |
 | `npm run docs:check` | Contrôle des liens de la documentation |

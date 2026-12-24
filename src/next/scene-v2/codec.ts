@@ -400,6 +400,7 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         ...(Object.hasOwn(record(value, path), 'tankShape')
           ? { tankShape: literal('sphere', 'cylinder') }
           : {}),
+        ...(Object.hasOwn(record(value, path), 'glow') ? { glow: literal('plankton') } : {}),
         ...(Object.hasOwn(record(value, path), 'levelMarks')
           ? {
               levelMarks: (marks: unknown, p: string) => {

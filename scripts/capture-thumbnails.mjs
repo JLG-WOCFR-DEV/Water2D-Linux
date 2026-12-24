@@ -58,6 +58,7 @@ const SHOTS = [
   ['debordement', 6], // L'aquarium qui déborde: water running over the glass onto the desk
   ['fontaine-vasques', 8], // Fontaine: both basins spilling, the pool stirred
   ['bocal-rond', 2], // Bocal rond: the bowl at rest, the table seen through the water
+  ['mer-lumineuse', 0.8], // La mer qui s'allume: one second into a held spout, the water over the rim
   ['canard-jet', 1.6], // Le canard sous le jet: the jet on the duck's back
   ['vases-communicants', 2],
   ['jets-torricelli', 4], // Jets de Torricelli: the three jets out, the basin still shallow
@@ -127,6 +128,16 @@ try {
           runtime.releaseBody('body-0');
           return runtime.status().simSeconds;
         });
+      if (route === 'mer-lumineuse') {
+        // The gesture of the Gesture menu, at the middle of the water: without it the picture is black.
+        const box = await page.locator('canvas.liquid-workshop-canvas').boundingBox();
+        await page.evaluate(() =>
+          globalThis.__water2dDev.runtime.setBrush({ shape: 'spout', radiusMetres: 0.03 }),
+        );
+        await page.mouse.move(box.x + box.width / 2, box.y + 0.28 * box.height);
+        await page.mouse.down();
+        seconds += await page.evaluate(() => globalThis.__water2dDev.runtime.status().simSeconds);
+      }
       await page.waitForFunction((at) => globalThis.__water2dDev.runtime.status().simSeconds >= at, seconds, {
         timeout: 600_000,
         polling: 40,

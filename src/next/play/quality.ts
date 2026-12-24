@@ -43,3 +43,10 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null =>
   FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;
+
+/**
+ * K7: experiences that open in « Légère » on a card that cannot play them in real time at the normal quality (decision
+ * of the user, 24 December 2026). The card is timed once the water is ready (LiquidRuntime, `easeTier`); a quality chosen
+ * by the visitor, or by the address, is kept as it is, and the measure is never saved as a preference.
+ */
+export const EASED_EXPERIENCES: ReadonlySet<string> = new Set(['mer-lumineuse']);

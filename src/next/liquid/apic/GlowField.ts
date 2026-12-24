@@ -13,6 +13,9 @@ export interface GlowFieldSpec {
   readonly decaySeconds: number;
   readonly colorLinear: Vec3;
   readonly radiancePerMetre: number;
+  /** K7: time for the light to rise (GLOW_RISE_SECONDS), and whether a few particles sparkle (they do). */
+  readonly riseSeconds?: number;
+  readonly sparks?: boolean;
 }
 /** Visual settings per trigger, not thresholds measured on plankton (see glowSource in 08-splashes.wgsl). */
 export const GLOW_RANGES: Readonly<Record<GlowTrigger, readonly [number, number]>> = {
@@ -29,6 +32,8 @@ export const sparkCells = (dxMetres: number): number =>
 export const GLOW_DECAY_SECONDS = 0.8;
 /** Time for the light to cover 63 % of the way to that of a steady motion: long enough to skip one-quantum kicks. */
 export const GLOW_RISE_SECONDS = 0.05;
+/** K7, a system that asks for less motion: the light comes and goes slowly, dimmer, and nothing twinkles. Visual choices. */
+export const SOFT_GLOW = { riseSeconds: 0.4, decaySeconds: 2.5, sparks: false, radianceShare: 0.15 } as const;
 export interface GlowView {
   /**
    * Light of the water, 0 to 1, `GLOW_DETAIL` cells to a solver cell (r; rgba16float for filtering); in as many slices
@@ -100,9 +105,9 @@ export class GlowField {
         layout.dxMetres,
         ...spec.colorLinear,
         spec.radiancePerMetre,
-        1 - Math.exp(-quantumSeconds / GLOW_RISE_SECONDS),
+        1 - Math.exp(-quantumSeconds / (spec.riseSeconds ?? GLOW_RISE_SECONDS)),
         GLOW_DETAIL,
-        Math.min(1, SPARKS_PER_LITRE * 1000 * (layout.dxMetres ** 3 / 8)), // eight particles to a solver cell
+        spec.sparks === false ? 0 : Math.min(1, SPARKS_PER_LITRE * 1000 * (layout.dxMetres ** 3 / 8)), // eight particles to a solver cell
         sparkCells(layout.dxMetres),
       ],
       4,

@@ -32,7 +32,7 @@ import { vasesScene } from './vasesScene';
 import { torricelliScene } from './torricelliScene';
 import { debordementScene } from './debordementScene';
 import { AQUARIUM_TABLE_TRIALS, aquariumTableScene } from './aquariumTableScene';
-import { CUVE_ID, cuveScene } from './cuveScene';
+import { CUVE_ID, cuveScene, GLOWING_SEA_ID, glowingSeaScene } from './cuveScene';
 import canardJetJson from './canard-jet.json';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
@@ -126,6 +126,8 @@ export const T6_SCENES = Object.freeze({
   'jets-torricelli': validatedScene('jets-torricelli', torricelliScene, 'T6'),
   // The duck's tank with a wall nozzle aimed at the duck and a floor drain that feeds it back (recirculating).
   'canard-jet': validatedScene('canard-jet', canardJetJson, 'T6'),
+  // K7: the round vessel in the dark, its water lit where it moves.
+  [GLOWING_SEA_ID]: validatedScene(GLOWING_SEA_ID, glowingSeaScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({
   encre: validatedScene('encre', inkJson, 'T3'),
@@ -136,7 +138,7 @@ export const T3_SCENES = Object.freeze({
   'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3'),
 });
 
-/** E1b: the pebble's aquarium on two narrower trays (aquariumTableScene.ts); K4: the round vessel. Out of the catalogue. */
+/** E1b: the pebble's aquarium on two narrower trays (aquariumTableScene.ts); K4: the round vessel by day. Out of the catalogue. */
 // Development builds only: the published bundle carries neither their scenes nor their routes.
 export const BENCH_SCENES: Readonly<Record<string, SceneDoc4>> = Object.freeze(
   import.meta.env.DEV

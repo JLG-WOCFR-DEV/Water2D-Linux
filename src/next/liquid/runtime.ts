@@ -17,6 +17,7 @@ import {
   PLANKTON_GLOW,
   WaterRenderer,
   tankToRoom,
+  type GlowSpec,
   type LevelMarksSpec,
   type WaterLook,
 } from '../render/core/WaterRenderer';
@@ -99,7 +100,7 @@ import {
 import { heldBrush } from './apic/brush';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
-import { GLOW_DECAY_SECONDS, GLOW_RANGES } from './apic/GlowField';
+import { GLOW_DECAY_SECONDS, GLOW_RANGES, SOFT_GLOW } from './apic/GlowField';
 import { matterConfig } from './apic/matter';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
 import {
@@ -130,6 +131,7 @@ import {
   REFRESH_MS,
   SmoothView,
   SubmissionClock,
+  playsInRealTime,
   type ViewKind,
 } from './smoothView';
 import {
@@ -244,11 +246,24 @@ export interface LiquidRuntimeOptions {
   readonly minimumTier?: LiquidTier | null;
   /** E1b: ids of the scene's bodies that start held where they stand; « Lâcher » (`releaseBody`) lets them fall. */
   readonly heldBodies?: readonly string[];
+  /**
+   * K7: when nobody chose a quality (neither preference nor address) and the card cannot play the water in real time at
+   * the normal one, the scene opens in the light one.
+   */
+  readonly easeTier?: boolean;
+  /** K7: the light of the first image; the caller sets any other light once the water is ready. */
+  readonly light?: LightSpec;
+  /** K7: the system asks for less motion: glowing water lights up and fades slowly, without sparks. */
+  readonly softGlow?: boolean;
 }
 
 /** O3: seconds over which calm water drawn flat goes back to the splatted surface after an action. */
 const CALM_LEVEL_RELEASE_SECONDS = 0.6;
 
+/** K7: quanta in each batch of the quality trial, as in an ordinary picture. */
+const TRIAL_QUANTA = 2;
+/** K7: scenes already timed since the page opened: « Recommencer » does not time them again. */
+const REAL_TIME = new Map<string, boolean>();
 /** N5: number of identical paused frames to render so TAA/TAAU (Halton-16) converges before idling GPU submits. */
 export const PAUSE_TAA_STABLE_FRAMES = 16;
 
@@ -516,7 +531,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         isLiquidTier(override) || preference !== null || selected !== chosen
           ? TIERS[selected]
           : (this.options.tier ?? TIERS[selected]);
-      const tierName =
+      let tierName =
         (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(
           (name) => TIERS[name].targetParticles === tier.targetParticles,
         ) ?? selected;
@@ -595,17 +610,37 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       });
       this.context = context;
       // A4: the renderer compiles and fetches its maps while the baked shapes arrive; the solver needs them first.
-      const [created, renderer] = await Promise.all([
+      const solver = (tier: ApicTier) =>
         // duck, cube and pebble couple with their shapes (S2); null keeps spheres; E1b: some start held
         loadBakedBodies().then((shapes) =>
-          ApicSim3d.create(device, this.options.scene, solverTier, shapes, new Set(this.options.heldBodies)),
-        ),
+          ApicSim3d.create(device, this.options.scene, tier, shapes, new Set(this.options.heldBodies)),
+        );
+      const [made, renderer] = await Promise.all([
+        solver(solverTier),
         WaterRenderer.create(device, format, this.options.scene.world.tankShape),
       ]).finally(() => compilation?.stop());
+      let created = made;
       // The night pool opens with its LEDs lit: their light in the water is compiled ahead, not after the first image.
       if (this.options.scene.id === 'piscine-nuit') renderer.compileLight().catch(() => {});
       if (created.ok)
         writePipelineCount(browserStorage(), this.options.scene.id, tierName, compilation.resolved);
+      // K7: nobody chose the quality, and this experience would rather be light than slow. The renderer does not depend on
+      // it: only the water is made again.
+      if (
+        this.options.easeTier &&
+        created.ok &&
+        tierName === 'default' &&
+        preference === null &&
+        !isLiquidTier(override) &&
+        !this.disposed &&
+        !(await this.holdsRealTime(created.value))
+      ) {
+        created.value.dispose();
+        tierName = this.activeTier = 'low';
+        this.pace = new PaceGovernor(tierName);
+        this.structureDefaults = structureFromTier(TIERS.low);
+        created = await solver(applyStructure(TIERS.low, overrides.structure));
+      }
       if (this.disposed || this.current.phase === 'fault') {
         renderer.dispose();
         if (created.ok) created.value.dispose();
@@ -649,20 +684,27 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           16,
           Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)),
         );
-      // K1, K2, a trial behind `?glow=1`: water that lights up where it moves, in a dark room (applyLight).
+      // K1, K2, K7: water that lights up where it moves, in a dark room (applyLight). `?glow=1` tries it in any scene.
       const query = new URLSearchParams(location.search);
-      if (query.get('glow') === '1') {
+      const sceneGlow = this.options.scene.world.glow;
+      if (sceneGlow || query.get('glow') === '1') {
         // K2: the light rides with the water. `glowTrigger=strain` and `glowTau=0.4` for comparison.
-        const trigger = query.get('glowTrigger') === 'strain' ? 'strain' : 'speed';
+        const trigger = query.get('glowTrigger') === 'strain' ? 'strain' : 'speed',
+          soft = this.options.softGlow ? SOFT_GLOW : null,
+          glow = soft
+            ? { ...PLANKTON_GLOW, radiancePerMetre: PLANKTON_GLOW.radiancePerMetre * soft.radianceShare }
+            : PLANKTON_GLOW,
+          decay = soft?.decaySeconds ?? GLOW_DECAY_SECONDS;
         const glowing = await this.sim.enableGlow({
           trigger,
           range: GLOW_RANGES[trigger],
-          decaySeconds: Math.min(10, Math.max(0.05, Number(query.get('glowTau')) || GLOW_DECAY_SECONDS)),
-          colorLinear: PLANKTON_GLOW.colorLinear,
-          radiancePerMetre: PLANKTON_GLOW.radiancePerMetre,
+          decaySeconds: Math.min(10, Math.max(0.05, Number(query.get('glowTau')) || decay)),
+          colorLinear: glow.colorLinear,
+          radiancePerMetre: glow.radiancePerMetre,
+          ...(soft ? { riseSeconds: soft.riseSeconds, sparks: soft.sparks } : {}),
         });
         if (this.disposed || this.status().phase === 'fault') return;
-        if (glowing.ok) renderer.glow = PLANKTON_GLOW;
+        if (glowing.ok) this.glow = { spec: glow, always: !sceneGlow };
         else console.warn(`Glow not available: ${glowing.detail}`);
       }
       // The light in the water (render/core/lightVolume.ts) is on with a lamp, milk or the glow; `?light=1` forces it.
@@ -683,6 +725,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.lightForced = query.get('light') === '1';
       if (query.has('milk')) this.lightSpec = { ...this.lightSpec, milk: Math.min(3, Math.max(0, number('milk', 0))) };
       if (query.get('lamp') === '1') this.lightSpec = lampLightSpec(this.lightSpec, this.options.scene.world.bounds);
+      if (this.options.light) this.lightSpec = { ...this.options.light, spot: this.lightSpec.spot ?? this.options.light.spot };
+      renderer.glow = this.shownGlow();
       await this.lightTheWater();
       if (this.disposed || this.status().phase === 'fault') return;
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
@@ -763,6 +807,33 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         error instanceof LiquidGpuError ? error.code : 'initialization-failed',
       );
     }
+  }
+
+  /** Times the solver on this card, once a visit, before anything is recorded, then puts the water back as it was. */
+  private async holdsRealTime(sim: ApicSim3d): Promise<boolean> {
+    const { id } = this.options.scene,
+      known = REAL_TIME.get(id);
+    if (known !== undefined) return known;
+    const { queue } = this.device!,
+      before = await sim.snapshot(),
+      run = async (batches: number) => {
+        const from = performance.now();
+        for (let i = 0; i < batches; i++) {
+          const encoder = this.device!.createCommandEncoder({ label: 'liquid quality trial' });
+          sim.encodeQuanta(encoder, TRIAL_QUANTA);
+          queue.submit([encoder.finish()]);
+        }
+        await queue.onSubmittedWorkDone();
+        return (performance.now() - from) / (batches * TRIAL_QUANTA);
+      };
+    await run(2); // the first batches wake the card up
+    const quantumMs = await run(8);
+    if (this.disposed) return true;
+    const restored = sim.restore(before);
+    if (!restored.ok) console.warn(`Water not put back after the quality trial: ${restored.detail}`);
+    const holds = playsInRealTime(quantumMs, sim.quantumSeconds);
+    REAL_TIME.set(id, holds);
+    return holds;
   }
 
   /** N5: marks the paused presentation stale so the next animation frame submits fresh GPU work immediately. */
@@ -1962,13 +2033,22 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const checked = checkLight(light);
     if (!checked.ok) return checked;
     this.lightSpec = checked.value;
-    if (this.renderer) applyLight(this.renderer, this.lightSpec);
+    if (this.renderer) {
+      this.renderer.glow = this.shownGlow();
+      applyLight(this.renderer, this.lightSpec);
+    }
     void this.lightTheWater();
     this.invalidatePausedFrame();
     return success(undefined);
   }
   light(): LightSpec {
     return this.lightSpec;
+  }
+  /** K7: the light of the water, and whether it shows whatever the room's light (`?glow=1`). */
+  private glow: { readonly spec: GlowSpec; readonly always: boolean } | null = null;
+  /** By day the eye does not see it: the water goes back to its ordinary look, its light kept by the solver. */
+  private shownGlow(): GlowSpec | null {
+    return this.glow && (this.glow.always || this.lightSpec.ambiance === 'night') ? this.glow.spec : null;
   }
   /** The light volume is made for what shows it: a lamp, matter in the water, water that glows. By day it changes nothing. */
   private async lightTheWater(): Promise<void> {
@@ -3123,7 +3203,7 @@ export function blackbodyLinear(kelvin: number): V3 {
 const LAMP_KELVIN = 4500;
 function applyLight(renderer: WaterRenderer, light: LightSpec): void {
   const { sun } = light;
-  const dark = renderer.glow !== null; // K1: the glow is only seen in a dark room, whatever the scene's light
+  const dark = renderer.glow !== null; // K1: the glow is only seen in a dark room
   const night = dark || light.ambiance === 'night';
   renderer.sun = sunDirection(sun.azimuthDeg, sun.elevationDeg);
   renderer.sunLight =
@@ -3132,7 +3212,7 @@ function applyLight(renderer: WaterRenderer, light: LightSpec): void {
       : null;
   renderer.roomMood = {
     nightAmount: night ? 1 : 0,
-    roomLamp: night && !dark && light.roomLamp !== false ? 1 : 0,
+    roomLamp: night && light.roomLamp !== false ? 1 : 0,
     windowGlow: 1,
   };
   const { spot } = light;

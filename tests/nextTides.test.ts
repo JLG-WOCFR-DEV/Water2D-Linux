@@ -85,6 +85,7 @@ describe('P17 first views', () => {
       'ile',
       'jets-torricelli',
       'marees',
+      'mer-lumineuse', // K7
       'ondes-faraday',
       'piscine',
       'plage',

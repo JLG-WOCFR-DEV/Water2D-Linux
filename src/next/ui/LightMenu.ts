@@ -249,6 +249,11 @@ export function aquariumNightLightSpec(water: { readonly min: Vec3; readonly max
 /** The light a scene opens with: its lamps in the night pool, the low sun a desk aquarium's glass and puddles shine in. */
 export function openingLight(scene: Pick<SceneDoc4, 'id' | 'tank' | 'world' | 'colliders'>): LightSpec {
   if (scene.id === 'piscine-nuit') return nightPoolLightSpec(scene.tank.bounds);
+  // K7: glowing water opens in the dark, not even a lamp in the room.
+  if (scene.world.glow) {
+    const { sun } = LIGHT_PRESETS.find((item) => item.id === 'night')!;
+    return { sun: { ...sun }, spot: null, ambiance: 'night', roomLamp: false, waterLights: [] };
+  }
   const sun = scene.world.glassColliderIds?.length
     ? LIGHT_PRESETS.find((item) => item.id === 'lowsun')!.sun
     : DEFAULT_LIGHT.sun;

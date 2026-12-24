@@ -57,6 +57,10 @@ const MOVING_VIEW_MS = 6.5;
 /** New water under a still camera, under a moving one, a view of the last water, an ordinary picture with its simulation. */
 export type ViewKind = 'full' | 'turned' | 'held' | 'whole';
 
+/** K7: whether a card that takes `quantumMs` for a quantum keeps the water on the clock and draws it under a moving camera. */
+export const playsInRealTime = (quantumMs: number, quantumSeconds: number): boolean =>
+  (quantumMs * REFRESH_MS) / 1000 / quantumSeconds + MOVING_VIEW_MS <= USABLE_MS;
+
 export class SmoothView {
   private on = false;
   private inPieces = false;
