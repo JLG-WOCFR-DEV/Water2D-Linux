@@ -1,11 +1,11 @@
 // K2: light carried by the water. Each particle holds an excitation from 0 to 1, raised by the motion of the water and
 // fading on its own; it travels with the particle. The solver reads none of this: light never acts on the water.
 struct Params {
-  dims: vec4u,     // cells per axis, particle slots
+  dims: vec4u,     // cells of the light per axis (rise.y to a solver cell), particle slots
   trigger: vec4f,  // share kept per quantum, where the light starts and where it is full (m/s, or 1/s), 1 = strain rate
-  light: vec4f,    // SI origin (m), cell size (m)
+  light: vec4f,    // SI origin (m), solver cell size (m)
   colour: vec4f,   // linear colour, radiance per metre of fully lit water
-  rise: vec4f,     // x: share of the way to the motion's light covered per quantum
+  rise: vec4f,     // x: share of the way to the motion's light covered per quantum, y: light cells to a solver cell, z: share of the particles that sparkle
 }
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(2) var<storage, read> codes: array<u32>; // 0: empty slot
@@ -14,10 +14,17 @@ struct Params {
 @group(0) @binding(5) var output: texture_storage_3d<rgba16float, write>;
 @group(0) @binding(6) var<storage, read_write> total: array<atomic<u32>, 4>; // light, light x position (fixed point)
 @group(0) @binding(7) var<storage, read_write> lamp: array<vec4f, 3>; // one entry of F.waterLights (kind 3)
+// The brightest sparkling particle of each light cell: brightness (11 bits), then its place in the cell (7 bits an axis).
+@group(0) @binding(8) var<storage, read_write> sparks: array<atomic<u32>>;
 const SCALE = 65536.0;
 const DARK = 0.002; // under it a particle is dark for good, instead of fading for ever
 
 fn cellIndex(c: vec3u) -> u32 { return (c.z * P.dims.y + c.y) * P.dims.x + c.x; }
+fn hash(seed: u32) -> f32 {
+  var x = seed * 747796405u + 2891336453u;
+  x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
+  return f32((x >> 22u) ^ x) / 4294967295.0;
+}
 fn empty(i: u32) -> bool { return codes[i] == 0u || particles[i].pos.w < 0.0; }
 
 @compute @workgroup_size(64)
@@ -40,13 +47,13 @@ fn excite(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // Whole units per unit of light, so that neither the sum over every particle nor its moment can overflow 32 bits.
-fn totalScale() -> f32 { return floor(4.0e9 / (f32(P.dims.w) * f32(max(P.dims.x, max(P.dims.y, P.dims.z))))); }
+fn totalScale() -> f32 { return floor(4.0e9 * P.rise.y / (f32(P.dims.w) * f32(max(P.dims.x, max(P.dims.y, P.dims.z))))); }
 
 @compute @workgroup_size(64)
 fn splat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || empty(id.x)) { return; }
   let position = particles[id.x].pos.xyz; let light = excitation[id.x];
-  let q = position - 0.5; let base = floor(q); let f = q - base;
+  let q = position * P.rise.y - 0.5; let base = floor(q); let f = q - base;
   for (var k = 0u; k < 8u; k++) {
     let corner = vec3u(k & 1u, (k >> 1u) & 1u, k >> 2u);
     let c = clamp(vec3i(base) + vec3i(corner), vec3i(0), vec3i(P.dims.xyz) - 1);
@@ -59,6 +66,13 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
     let unit = light * totalScale();
     atomicAdd(&total[0], u32(unit + 0.5));
     for (var a = 0u; a < 3u; a++) { atomicAdd(&total[1u + a], u32(unit * max(position[a], 0.0) + 0.5)); }
+    // A few particles sparkle, some far more than others, always the same ones: they are followed as they drift.
+    if (hash(id.x) < P.rise.z) {
+      let place = clamp(position * P.rise.y, vec3f(0.0), vec3f(P.dims.xyz) - 0.01); let cell = vec3u(place);
+      let within = vec3u(fract(place) * 128.0);
+      let strength = light * light * mix(0.15, 1.0, pow(hash(id.x ^ 0x5bd1e995u), 3.0));
+      atomicMax(&sparks[cellIndex(cell)], (u32(strength * 2047.0) << 21u) | (within.x << 14u) | (within.y << 7u) | within.z);
+    }
   }
 }
 
@@ -78,6 +92,10 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
     }}}
   }
   textureStore(output, id, vec4f(light / max(weight, 1.0), 0.0, 0.0, 0.0));
+  // The sparks, in the slices behind: place in the cell (0 to 1), brightness.
+  let spark = atomicLoad(&sparks[cellIndex(id)]);
+  let within = (vec3f(vec3u(spark >> 14u, spark >> 7u, spark) & vec3u(127u)) + 0.5) / 128.0;
+  textureStore(output, id + vec3u(0u, 0u, P.dims.z), vec4f(within, f32(spark >> 21u) / 2047.0));
 }
 
 // The glowing water as one lamp, for the table and the objects: at the middle of its light, as wide as the ball of its

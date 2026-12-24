@@ -23,9 +23,11 @@
   d'une particule doit accepter une particule hors de la grille. Couronne de gouttes et bulles de cavité (`emitCrown`,
   `emitCavity`) sont dessinées seulement. En ligne.
 
-- **Cuve lumineuse** (proposée le 23 décembre, demande de l'utilisateur, rien de codé) : [fiches K0 à K8](docs/refonte-2026-10/roadmap-cuve-lumineuse-2026-12.md).
-  Commencer par K0 et K1 (lueur selon la vitesse, `?glow=1`, bac existant), puis attendre le verdict. A3 reste la suite
-  de l'atelier.
+- **Cuve lumineuse** ([fiches K0 à K8](docs/refonte-2026-10/roadmap-cuve-lumineuse-2026-12.md)) : K0 à K2 faits, et un champ
+  de lumière dans l'eau (24 décembre, [étude](docs/refonte-2026-10/journal/lumiere-eau-2026-12.md)), branche
+  `feat/lumiere-eau`. Lampe et lait au menu Lumière ; la lueur reste derrière `?glow=1`. Le champ ne s'allume qu'avec une
+  lampe, du lait ou la lueur ; `scripts/light-check.mjs` le mesure. L'image finale est à 16 textures, la limite par défaut.
+
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).

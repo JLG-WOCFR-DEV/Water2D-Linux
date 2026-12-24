@@ -2,8 +2,9 @@
 
 Demande de l'utilisateur : passer à la [cuve lumineuse](../roadmap-cuve-lumineuse-2026-12.md), étudier pour de bon la
 lumière à travers l'eau, voir ce qui tient en temps réel et améliorer le rendu. Branche `feat/lumiere-eau`, au-dessus de
-[K1](K1.md) et [K2](K2.md). Tout est derrière `?light=1` ; sans ce paramètre, l'image reste celle d'avant.
-**L'image attend le verdict de l'utilisateur.**
+[K1](K1.md) et [K2](K2.md). **L'utilisateur a accepté l'image sous la lampe le 24 décembre** et demandé la lampe dans
+l'interface et une lueur nette : voir [la suite](#la-suite-lampe-et-lueur-nette-24-décembre). Le champ ne s'allume qu'avec
+une lampe, du lait ou la lueur ; sinon le rendu suit l'ancien chemin.
 
 ## Réponse courte
 
@@ -11,8 +12,8 @@ lumière à travers l'eau, voir ce qui tient en temps réel et améliorer le ren
   GTX 1070, en Standard comme en Haute.
 - **La nuit, sous une lampe, il change l'image** : faisceau dans l'eau, ombre et anneau de lumière du galet, fond éclairé.
 - **En plein jour il ne change presque rien**, et c'est juste : l'eau claire n'a rien pour montrer un rayon.
-- La lueur de l'eau éclaire maintenant le galet et le fond de tous les côtés, mais **elle reste floue** : ce flou vient de
-  la maille où elle est calculée (17 mm), pas de l'éclairage.
+- La lueur de l'eau éclaire maintenant le galet et le fond de tous les côtés. Elle restait floue à cause de la maille où
+  elle est calculée (17 mm), pas de l'éclairage : corrigé dans la suite.
 
 ![La nuit sous une lampe](lumiere-eau/lampe.jpg)
 ![La lueur](lumiere-eau/lueur.jpg)
@@ -73,8 +74,9 @@ Rien n'est lu par le solveur : l'eau bouge exactement pareil.
 ## Vérifié (GTX 1070, 960 × 600)
 
 - **L'eau est la même au bit près** avec et sans le champ : grand-splash, encre, piscine de nuit, canard, houle, lueur.
-- **Champ coupé** : piscine de nuit et canard identiques à la base, 1 pixel sur grand-splash (la base en a autant avec
-  elle-même), environ 4 sur l'encre, à 9/255 au plus.
+- **Champ coupé** : piscine de nuit et canard identiques à la base. Sur grand-splash, 160 à 330 pixels sur 576 000
+  diffèrent, à 5/255 au plus ; deux passages du même code diffèrent autant. Sur l'encre, 1 465 pixels diffèrent, dont 22
+  de 5/255 ou plus et 9/255 au plus, de façon reproductible : l'écart vient de cette branche, sa cause n'est pas cherchée.
 - **Atténuation du soleil dans l'eau** : 1,03 par mètre mesuré, 1,05 attendu. La couche de cellules où passe la surface lit
   environ 5 % trop bas.
 - **Contre une référence lente** (256 cônes fins) : lumière moyenne juste à 1 % près dans le volume, 7 à 11 % trop faible
@@ -98,20 +100,46 @@ Le reste de l'écart est surtout la lecture du champ dans l'image finale. Temps 
 
 - Bocal rond et scènes de paillasse : non pris en charge, le champ s'y coupe.
 - Les LED et néons immergés gardent leur ancien halo ; ils n'éclairent pas encore par le champ.
-- La lampe n'a ni objet visible ni réglage dans l'interface ; ses caustiques s'arrêtent au fond du bac, pas sur la table.
+- Les caustiques de la lampe s'arrêtent au fond du bac, pas sur la table.
 - Le faisceau de la lampe s'atténue d'un seul bloc, sans changer de couleur avec la profondeur.
 - Un faisceau plus fin que 2 cm serait flou : c'est environ deux cellules.
 - Non mesuré : Mac M4, téléphone, cadence en direct.
 
-## Suite proposée, dans l'ordre
+## La suite : lampe et lueur nette (24 décembre)
 
-1. **Rendre la lueur nette.** C'est le défaut le plus visible de la cuve. L'excitation est déjà portée par chaque
-   particule : la dessiner à la maille de la surface plutôt qu'à celle du solveur, avec quelques points brillants.
-2. **La lampe et la goutte de lait dans le panneau Lumière**, avec une lampe visible au-dessus du bac.
-3. **Les LED et néons dans le champ**, à la place de leur halo. La piscine de nuit en profiterait tout de suite.
-4. **La cuve ronde (K4)**, champ compris, puis le pinceau (K3) et le débordement (K5).
+![Lueur en Haute, lampe](lumiere-eau/lueur-et-lampe.jpg)
 
-En plein jour le champ peut rester coupé : on n'y paie rien.
+**La lampe** (menu Lumière, « Lampe et eau trouble ») : un abat-jour émaillé suspendu à son fil, à 7 cm au-dessus du bord,
+visible, reflété dans l'eau. Elle fait la nuit en s'allumant. Réglages : place, largeur du faisceau, puissance, et lait dans
+l'eau de 0 à 3 ml pour 10 L ([panneau](lumiere-eau/panneau.jpg)). Le lait est seulement dessiné et marche aussi en plein jour.
+Section absente du bocal, des scènes de paillasse et des aquariums de verre, où le champ n'est pas pris en charge ou pas vérifié.
+Première mise en route : 0,5 à 0,7 s, le temps de compiler. Grand-splash reste à 60 images par seconde (960 × 600, Standard).
+
+**La lueur** (toujours derrière `?glow=1`, qui allume maintenant le champ tout seul) :
+
+- le champ de lueur a deux cellules par maille du solveur, environ une particule chacune ;
+- 500 particules par litre portent un point brillant qui les suit, et 30 % de la lumière passe par ces points. Le plancton
+  brille ainsi, cellule par cellule ; leur nombre et leur éclat sont des choix visuels, pas des mesures ;
+- chaque point est cherché cellule après cellule le long du rayon, donc net à toute distance, réfracté et reflété comme le
+  reste.
+
+| Lueur, galet lâché puis sillage | Avant | Maintenant |
+| --- | --- | --- |
+| Rendu, Standard | 6,69 ms | 6,0 à 6,4 ms (dispersion entre passages) |
+| Image finale, Standard | 3,15 ms | 3,47 à 3,58 ms |
+| Image finale, Haute | 3,33 ms | 4,16 à 4,30 ms |
+| Calcul de la lueur, Standard / Haute | non mesuré par ce banc | 0,38 / 1,45 ms |
+
+En Haute le calcul de la lueur est à alléger avant d'en faire une expérience.
+
+Vérifié : eau identique au bit près (galet, tourbillon, grand-splash, encre, piscine, canard) ; 1 058 tests ; 33 modules de
+shaders ; contrôles d'interface et de retour arrière verts sur leurs 25 points.
+
+## Suite proposée
+
+1. **Les LED et néons dans le champ**, à la place de leur halo. La piscine de nuit en profiterait tout de suite.
+2. **Le pinceau (K3)**, puis la cuve ronde (K4), champ compris, et le débordement (K5).
+3. L'expérience « La mer qui s'allume » (K7), quand l'utilisateur aura jugé la lueur.
 
 ## Autres sources
 

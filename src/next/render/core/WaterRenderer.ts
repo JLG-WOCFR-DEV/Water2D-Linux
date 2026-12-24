@@ -379,11 +379,12 @@ export class WaterRenderer {
   calmLevel = 0;
   /** K1: glowing plankton; null leaves the water as it is. */
   glow: GlowSpec | null = null;
-  /** The light in the water (15-light.wgsl), a trial; null: the flat colours and the caustics on the floor. See `enableLight`. */
+  /** The light in the water (15-light.wgsl); null: the flat colours and the caustics on the floor. Needs `compileLight`. */
   light: LightVolumeSpec | null = null;
   /** A lamp over the tank, drawn by the light volume only. */
   lamp: LightLamp | null = null;
   private lightVolume: LightVolume | null = null;
+  private lightCompilation: Promise<void> | null = null;
   private lightPipelines: LightPipelines | null = null;
   /** K2: where the water glows, and the lamp it makes for the room (liquid/apic/GlowField.ts); null: dark water. */
   glowField: { readonly view: GPUTextureView; readonly lamp: GPUBuffer } | null = null;
@@ -1103,7 +1104,7 @@ export class WaterRenderer {
     const data = new Float32Array(FRAME_FLOATS),
       look = this.glow ?? WATER_LOOKS[this.look],
       // Suspended matter takes light out of a ray as well: a scattered ray is lost for the eye.
-      haze = this.light?.scatteringPerMetre ?? [0, 0, 0],
+      haze = (this.lightVolume && this.light?.scatteringPerMetre) || [0, 0, 0],
       sun = Math.hypot(...this.sun);
     // The camera carries the inverse tank motion: view·M, M = tank frame → room.
     const toRoom = tankToRoom(tank, this.tankMotion),
@@ -1991,8 +1992,11 @@ export class WaterRenderer {
     }
   }
 
-  /** Compiles the light volume's passes; `light` is ignored until then, in the round bowl and on the desk. */
-  async enableLight(spec: LightVolumeSpec): Promise<void> {
+  /** Compiles the light volume's passes, once; `light` is ignored until then, in the round bowl and on the desk. */
+  compileLight(): Promise<void> {
+    return (this.lightCompilation ??= this.compileLightPasses());
+  }
+  private async compileLightPasses(): Promise<void> {
     const module = this.device.createShaderModule({ label: 'water light', code: WATER_SHADER });
     const compile = (entryPoint: string) =>
       this.device.createComputePipelineAsync({
@@ -2004,7 +2008,6 @@ export class WaterRenderer {
       ['castLight', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
     );
     this.lightPipelines = { castLight, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
-    this.light = spec;
   }
   /** The light volume of this tank, made or thrown away before the frame uniform is written. */
   private ensureLight(tank: Aabb): void {

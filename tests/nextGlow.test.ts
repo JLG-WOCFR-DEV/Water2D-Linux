@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GLOW_DECAY_SECONDS } from '../src/next/liquid/apic/GlowField';
+import { GLOW_DECAY_SECONDS, GLOW_DETAIL } from '../src/next/liquid/apic/GlowField';
 import { PLANKTON_GLOW } from '../src/next/render/core/WaterRenderer';
 
 const water = (file: string) => readFileSync(`src/next/render/core/water/${file}.wgsl`, 'utf8');
@@ -58,6 +58,12 @@ describe('K1: water that lights up where it moves', () => {
     expect(sim).toContain('this.glow?.advance(encoder);');
     expect(kernels).not.toMatch(/storeParticle|particles\[[^\]]*\](\.\w+)* = /);
     expect(field).toContain('Math.exp(-quantumSeconds / spec.decaySeconds)');
+  });
+  it('is as fine for the image as it is written: same cells, sparks behind the light', () => {
+    const kernels = readFileSync('src/next/liquid/apic/glow.wgsl', 'utf8');
+    expect(water('08-splashes')).toContain(`const GLOW_DETAIL = ${GLOW_DETAIL.toFixed(1)};`);
+    expect(kernels).toContain('textureStore(output, id + vec3u(0u, 0u, P.dims.z), vec4f(within,');
+    expect(water('08-splashes')).toContain('clamp((p - F.particle.xyz) / glowCell(), vec3f(0.5), size - 0.5)');
   });
   it('fades to nothing: under 1 % after five decay times, whatever the quantum', () => {
     for (const quantum of [1 / 120, 1 / 60]) {

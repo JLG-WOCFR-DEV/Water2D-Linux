@@ -20,7 +20,7 @@ import {
   type LevelMarksSpec,
   type WaterLook,
 } from '../render/core/WaterRenderer';
-import { LIGHT_VOLUME, milkInWater } from '../render/core/lightVolume';
+import { LIGHT_VOLUME, milkInWater, type LightVolumeSpec } from '../render/core/lightVolume';
 import { fetchTapVertices, tapPlacement } from '../render/core/tap/Tap';
 import {
   browserStorage,
@@ -46,6 +46,7 @@ import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
   BODY_KINDS,
   DEFAULT_LIGHT,
+  lampLightSpec,
   LIQUID_API_VERSION,
   LIQUID_LIMITS,
   checkBodyRequest,
@@ -321,8 +322,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
-  /** `?light=1&lamp=1`, a trial: a lamp over the tank in the dark, whatever the scene's light. */
-  private trialSpot: LightSpec['spot'] = null;
+  private lightVolumeSpec: LightVolumeSpec = LIGHT_VOLUME;
+  private lightForced = false;
   private activeTier: LiquidTier = 'default';
   private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false, levelMarks: false };
   private graphicsSpec: Required<GraphicsSpec> = {
@@ -652,39 +653,28 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         if (glowing.ok) renderer.glow = PLANKTON_GLOW;
         else console.warn(`Glow not available: ${glowing.detail}`);
       }
-      // The light in the water, a trial behind `?light=1`: shafts, light sent back by the matter and by the floor
-      // (render/core/lightVolume.ts). `milk=0.5`: that many millilitres of milk in ten litres. The rest is for measuring.
-      if (query.get('light') === '1') {
-        const number = (name: string, fallback: number) => {
-          const value = query.get(name);
-          return value === null || !Number.isFinite(Number(value)) ? fallback : Number(value);
-        };
-        const milk = milkInWater(number('milk', 0));
-        await renderer.enableLight({
-          ...LIGHT_VOLUME,
-          scatteringPerMetre: milk.scatter,
-          cells: number('lightCells', LIGHT_VOLUME.cells),
-          photons: number('lightPhotons', LIGHT_VOLUME.photons),
-          cones: number('lightCones', LIGHT_VOLUME.cones),
-          coneSteps: number('lightSteps', LIGHT_VOLUME.coneSteps),
-          coneStride: number('lightStride', LIGHT_VOLUME.coneStride),
-          blend: number('lightBlend', LIGHT_VOLUME.blend),
-        });
-        if (this.disposed || this.status().phase === 'fault') return;
-        if (query.get('lamp') === '1') {
-          const { min, max } = this.options.scene.world.bounds;
-          const x = (min[0] + max[0]) / 2 + 0.02,
-            z = (min[2] + max[2]) / 2;
-          this.trialSpot = {
-            positionMetres: [x, max[1] + 0.35, z],
-            targetMetres: [x, min[1], z],
-            coneDeg: 34,
-            intensity: 2,
-          };
-        }
-      }
+      // The light in the water (render/core/lightVolume.ts) is on with a lamp, milk or the glow; `?light=1` forces it.
+      // `lamp=1`, `milk=0.5` light it without the menu; the rest is for measuring.
+      const number = (name: string, fallback: number) => {
+        const value = query.get(name);
+        return value === null || !Number.isFinite(Number(value)) ? fallback : Number(value);
+      };
+      this.lightVolumeSpec = {
+        ...LIGHT_VOLUME,
+        cells: number('lightCells', LIGHT_VOLUME.cells),
+        photons: number('lightPhotons', LIGHT_VOLUME.photons),
+        cones: number('lightCones', LIGHT_VOLUME.cones),
+        coneSteps: number('lightSteps', LIGHT_VOLUME.coneSteps),
+        coneStride: number('lightStride', LIGHT_VOLUME.coneStride),
+        blend: number('lightBlend', LIGHT_VOLUME.blend),
+      };
+      this.lightForced = query.get('light') === '1';
+      if (query.has('milk')) this.lightSpec = { ...this.lightSpec, milk: Math.min(3, Math.max(0, number('milk', 0))) };
+      if (query.get('lamp') === '1') this.lightSpec = lampLightSpec(this.lightSpec, this.options.scene.world.bounds);
+      await this.lightTheWater();
+      if (this.disposed || this.status().phase === 'fault') return;
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
-      applyLight(renderer, this.shownLight());
+      applyLight(renderer, this.lightSpec);
       renderer.diorama = this.viewSpec.diorama || renderer.deskFloor; // the desk scene has no tank to draw
       renderer.vizMode = this.viewSpec.viz;
       if (this.options.scene.world.levelMarks) this.viewSpec = { ...this.viewSpec, levelMarks: true };
@@ -1865,18 +1855,31 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const checked = checkLight(light);
     if (!checked.ok) return checked;
     this.lightSpec = checked.value;
-    if (this.renderer) applyLight(this.renderer, this.shownLight());
+    if (this.renderer) applyLight(this.renderer, this.lightSpec);
+    void this.lightTheWater();
     this.invalidatePausedFrame();
     return success(undefined);
   }
   light(): LightSpec {
     return this.lightSpec;
   }
-  private shownLight(): LightSpec {
-    const { lightSpec: light, trialSpot: spot } = this;
-    return spot
-      ? { ...light, sun: { ...light.sun, intensity: 0 }, spot, ambiance: 'night', roomLamp: false }
-      : light;
+  /** The light volume is made for what shows it: a lamp, matter in the water, water that glows. By day it changes nothing. */
+  private async lightTheWater(): Promise<void> {
+    const { renderer } = this;
+    if (!renderer) return;
+    const milk = this.lightSpec.milk ?? 0;
+    const wanted = this.lightForced || this.lightSpec.spot !== null || milk > 0 || renderer.glow !== null;
+    renderer.light = wanted
+      ? { ...this.lightVolumeSpec, scatteringPerMetre: milkInWater(milk).scatter }
+      : null;
+    if (!wanted) return;
+    try {
+      await renderer.compileLight();
+    } catch (error) {
+      console.warn(`Light in the water not available: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (!this.disposed && this.renderer === renderer) this.invalidatePausedFrame();
   }
   setView(view: ViewSpec): void {
     const diorama = view.diorama ?? this.viewSpec.diorama;

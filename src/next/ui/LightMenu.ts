@@ -292,6 +292,8 @@ export interface LightMenuProps {
   readonly tankBounds?: { readonly min: Vec3; readonly max: Vec3 };
   /** A desk aquarium: night lights its lamps, which its panes carry to their edges. */
   readonly aquarium?: boolean;
+  /** The tank a lamp can hang over; omitted where the light in the water is not drawn (round bowl, desk). */
+  readonly lampTank?: { readonly min: Vec3; readonly max: Vec3 };
   readonly disabled: boolean;
   /** Applies a full LightSpec (sun + day/night ambiance + underwater neons/LEDs); false when refused. */
   readonly apply: (light: LightSpec) => boolean;
@@ -300,7 +302,7 @@ export interface LightMenuProps {
 const LightPanel = deferred<LightPanelProps>(() => import('./LightPanel').then((module) => module.default));
 
 /** « Lumière »: day/night room presets, underwater neons & coloured LEDs, and live sun sliders. */
-export function LightMenu({ light, tankBounds, aquarium, disabled, apply }: LightMenuProps) {
+export function LightMenu({ light, tankBounds, aquarium, lampTank, disabled, apply }: LightMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null),
     [opened, setOpened] = useState(false);
   // The presets and sliders stay open while one plays with the water; « Fermer » closes the menu.
@@ -322,7 +324,7 @@ export function LightMenu({ light, tankBounds, aquarium, disabled, apply }: Ligh
     h(
       'div',
       { class: 'liquid-menu-options liquid-light-panel', role: 'group', 'aria-label': text(c.light) },
-      h(LightPanel, { light, tankBounds, aquarium, disabled, apply, active: !disabled || opened }),
+      h(LightPanel, { light, tankBounds, aquarium, lampTank, disabled, apply, active: !disabled || opened }),
       h(MenuCloseButton, null),
     ),
   );

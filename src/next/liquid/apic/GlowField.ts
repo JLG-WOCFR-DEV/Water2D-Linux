@@ -19,11 +19,18 @@ export const GLOW_RANGES: Readonly<Record<GlowTrigger, readonly [number, number]
   speed: [0.06, 0.45],
   strain: [3, 14],
 };
+/** Cells of the light to a solver cell: about one particle each, so that a wake is drawn as fine as it is carried. */
+export const GLOW_DETAIL = 2;
+/** Particles that sparkle, per litre of glowing water: as many whatever the quality. A visual choice. */
+const SPARKS_PER_LITRE = 500;
 export const GLOW_DECAY_SECONDS = 0.8;
 /** Time for the light to cover 63 % of the way to that of a steady motion: long enough to skip one-quantum kicks. */
 const GLOW_RISE_SECONDS = 0.05;
 export interface GlowView {
-  /** Light of the water, 0 to 1, per solver cell (r; rgba16float for filtering). */
+  /**
+   * Light of the water, 0 to 1, `GLOW_DETAIL` cells to a solver cell (r; rgba16float for filtering); in as many slices
+   * behind, the spark of each cell: its place in it (rgb, 0 to 1) and its brightness (a).
+   */
   readonly view: GPUTextureView;
   /** One WaterRenderer light entry (three vec4f, kind 3), written by the GPU. */
   readonly lamp: GPUBuffer;
@@ -31,8 +38,8 @@ export interface GlowView {
 
 const ENTRIES = {
   excite: [0, 1, 2, 3],
-  splat: [0, 1, 2, 3, 4, 6],
-  resolve: [0, 4, 5],
+  splat: [0, 1, 2, 3, 4, 6, 8],
+  resolve: [0, 4, 5, 8],
   gatherLamp: [0, 6, 7],
 } as const;
 type Entry = keyof typeof ENTRIES;
@@ -48,6 +55,9 @@ export class GlowField {
   private readonly params: GPUBuffer;
   private readonly sums: GPUBuffer;
   private readonly total: GPUBuffer;
+  private readonly sparks: GPUBuffer;
+  /** Cells of the light per axis. */
+  private readonly dims: Vec3;
   private readonly lamp: GPUBuffer;
   private readonly texture: GPUTexture;
   private readonly output: GlowView;
@@ -56,12 +66,13 @@ export class GlowField {
 
   constructor(
     private readonly device: GPUDevice,
-    private readonly layout: ApicLayout,
+    layout: ApicLayout,
     private readonly capacity: number,
     quantumSeconds: number,
     spec: GlowFieldSpec,
   ) {
-    const cells = layout.dims.reduce((a, b) => a * b),
+    this.dims = layout.dims.map((cells) => cells * GLOW_DETAIL) as unknown as Vec3;
+    const cells = this.dims.reduce((a, b) => a * b),
       storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
     const make = (label: string, size: number) =>
       device.createBuffer({ label: `glow ${label}`, size, usage: storage });
@@ -69,13 +80,14 @@ export class GlowField {
     this.sums = make('light and weight per cell', cells * 8);
     this.total = make('light and its moment', 16);
     this.lamp = make('lamp', 48);
+    this.sparks = make('brightest spark per cell', cells * 4);
     this.params = device.createBuffer({
       label: 'glow params',
       size: 80,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const data = new ArrayBuffer(80);
-    new Uint32Array(data).set([...layout.dims, capacity]);
+    new Uint32Array(data).set([...this.dims, capacity]);
     new Float32Array(data).set(
       [
         Math.exp(-quantumSeconds / spec.decaySeconds),
@@ -86,6 +98,8 @@ export class GlowField {
         ...spec.colorLinear,
         spec.radiancePerMetre,
         1 - Math.exp(-quantumSeconds / GLOW_RISE_SECONDS),
+        GLOW_DETAIL,
+        Math.min(1, SPARKS_PER_LITRE * 1000 * (layout.dxMetres ** 3 / 8)), // eight particles to a solver cell
       ],
       4,
     );
@@ -93,7 +107,7 @@ export class GlowField {
     this.texture = device.createTexture({
       label: 'glow light volume',
       dimension: '3d',
-      size: [...layout.dims],
+      size: [this.dims[0], this.dims[1], this.dims[2] * 2],
       format: 'rgba16float',
       usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
     });
@@ -116,6 +130,7 @@ export class GlowField {
       5: this.output.view,
       6: { buffer: this.total },
       7: { buffer: this.lamp },
+      8: { buffer: this.sparks },
     };
     for (const [entry, bindings] of Object.entries(ENTRIES) as [Entry, readonly number[]][]) {
       const pipeline = await this.device.createComputePipelineAsync({
@@ -150,11 +165,12 @@ export class GlowField {
   publish(encoder: GPUCommandEncoder): void {
     encoder.clearBuffer(this.sums);
     encoder.clearBuffer(this.total);
+    encoder.clearBuffer(this.sparks);
     const pass = encoder.beginComputePass({
       label: 'glow publish',
       timestampWrites: this.timings?.('glow.publish'),
     });
-    const [nx, ny, nz] = this.layout.dims;
+    const [nx, ny, nz] = this.dims;
     this.run(pass, 'splat', Math.ceil(this.capacity / 64));
     this.run(pass, 'resolve', Math.ceil(nx / 4), Math.ceil(ny / 4), Math.ceil(nz / 4));
     this.run(pass, 'gatherLamp', 1);
@@ -164,7 +180,7 @@ export class GlowField {
     return this.output;
   }
   dispose(): void {
-    for (const buffer of [this.excitation, this.params, this.sums, this.total, this.lamp]) buffer.destroy();
+    for (const buffer of [this.excitation, this.params, this.sums, this.total, this.lamp, this.sparks]) buffer.destroy();
     this.texture.destroy();
   }
 }

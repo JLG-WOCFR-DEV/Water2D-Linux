@@ -284,13 +284,15 @@ try {
         const read = await page.evaluate(async () => {
           const { runtime, renderer } = globalThis.__water2dDev;
           await new Promise((done) => setTimeout(done, 60));
-          const kernels = (runtime.takeGpuProfile()?.kernels ?? []).filter((k) => k.label.startsWith('render.'));
+          const profile = runtime.takeGpuProfile()?.kernels ?? [];
+          const kernels = profile.filter((k) => k.label.startsWith('render.'));
           const frames = Math.max(...kernels.map((k) => (k.label === 'render.water composite' ? k.count : 0)), 1);
           // The TAA and the light settle on the frozen instant.
           for (let i = 0; i < 24; i++) runtime.benchFrame(0);
           await renderer.device.queue.onSubmittedWorkDone();
           return {
             frames,
+            glowMs: +(profile.filter((k) => k.label.startsWith('glow.')).reduce((sum, k) => sum + k.ms, 0) / frames).toFixed(3),
             dims: renderer.lightVolume?.dims ?? null,
             passes: Object.fromEntries(kernels.map((k) => [k.label.slice(7), +(k.ms / frames).toFixed(3)])),
           };

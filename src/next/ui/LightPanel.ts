@@ -1,7 +1,8 @@
 import { Fragment, h } from 'preact';
 import { useId, useState } from 'preact/hooks';
-import { LIQUID_LIMITS, MAX_WATER_LIGHTS, type WaterLightKind, type WaterLightSpec } from '../liquid/api';
+import { LIQUID_LIMITS, MAX_WATER_LIGHTS, lampLightSpec, type LightSpec, type WaterLightKind, type WaterLightSpec } from '../liquid/api';
 import { liquidWorkshopCopy as c } from './copy';
+import { say } from './state';
 import {
   LIGHT_PRESETS,
   PRESET_COPY,
@@ -16,7 +17,7 @@ import {
 
 export type LightPanelProps = LightMenuProps;
 
-const { elevationDeg, colorTemperatureK, intensity } = LIQUID_LIMITS.light;
+const { elevationDeg, colorTemperatureK, intensity, milk } = LIQUID_LIMITS.light;
 /** The four sliders, applied as they move (the light is presentation: no simulated state changes). */
 const SLIDERS = [
   {
@@ -54,12 +55,15 @@ const SLIDERS = [
 ] as const;
 
 let nextWaterLightSeq = 1;
+/** One decimal, written the French and the English way. */
+const decimal = (value: number): [string, string] => [value.toFixed(1).replace('.', ','), value.toFixed(1)];
 
 /** The presets, underwater neon/LED controls, and the four sun sliders inside « Lumière ». */
 export default function LightPanel({
   light,
   tankBounds,
   aquarium = false,
+  lampTank,
   disabled,
   apply,
 }: LightPanelProps) {
@@ -70,6 +74,63 @@ export default function LightPanel({
   const waterLights = light.waterLights ?? [];
   const sun = light.sun;
   const current = presetOf(sun, ambiance);
+
+  const { spot } = light;
+  /** One of the lamp's sliders, or the milk's: same markup as the sun's. */
+  const slider = (
+    key: string,
+    label: string,
+    range: { readonly min: number; readonly max: number; readonly step: number },
+    value: number,
+    shown: string,
+    change: (value: number) => LightSpec,
+  ) =>
+    h(
+      'div',
+      { key, class: 'liquid-light-slider' },
+      h('label', { for: `${id}-${key}` }, label),
+      h('output', { for: `${id}-${key}` }, shown),
+      h('input', {
+        id: `${id}-${key}`,
+        type: 'range',
+        ...range,
+        value,
+        disabled,
+        'aria-valuetext': shown,
+        onInput: (event: Event) => {
+          apply(change(Number((event.currentTarget as HTMLInputElement).value)));
+        },
+      }),
+    );
+  const lampSliders = (tank: NonNullable<LightPanelProps['lampTank']>) => {
+    if (!spot) return null;
+    const middle = 0.5 * (tank.min[0] + tank.max[0]),
+      reach = 0.4 * (tank.max[0] - tank.min[0]);
+    const place = Math.round(((spot.positionMetres[0] - middle) / reach) * 100);
+    return [
+      slider('lamp-place', text(c.lightLampPlace), { min: -100, max: 100, step: 1 }, place, `${String(place).replace('-', '−')} %`, (v) => {
+        const x = middle + (v / 100) * reach;
+        const at = (p: typeof spot.positionMetres) => [x, p[1], p[2]] as const;
+        return { ...light, spot: { ...spot, positionMetres: at(spot.positionMetres), targetMetres: at(spot.targetMetres) } };
+      }),
+      slider(
+        'lamp-width',
+        text(c.lightLampWidth),
+        { min: 8, max: 70, step: 1 },
+        spot.coneDeg,
+        `${Math.round(spot.coneDeg)}°`,
+        (coneDeg) => ({ ...light, spot: { ...spot, coneDeg } }),
+      ),
+      slider(
+        'lamp-power',
+        text(c.lightLampPower),
+        { min: 0.1, max: intensity.max, step: 0.05 },
+        spot.intensity,
+        `${Math.round(spot.intensity * 100)} %`,
+        (power) => ({ ...light, spot: { ...spot, intensity: power } }),
+      ),
+    ];
+  };
 
   const addWaterLight = (kind: WaterLightKind) => {
     const min = tankBounds?.min ?? [-0.3, 0, -0.2];
@@ -185,6 +246,36 @@ export default function LightPanel({
             apply({ ...light, roomLamp: (event.currentTarget as HTMLInputElement).checked });
           },
         }),
+      ),
+    lampTank &&
+      h(
+        'div',
+        { class: 'liquid-water-lights liquid-lamp' },
+        h('p', { class: 'liquid-water-lights-title' }, text(c.lightLampSection)),
+        h(
+          'label',
+          { class: 'liquid-light-toggle' },
+          h('span', null, text(c.lightLamp)),
+          h('input', {
+            type: 'checkbox',
+            checked: spot !== null,
+            disabled,
+            onChange: (event: Event) => {
+              const on = (event.currentTarget as HTMLInputElement).checked;
+              // Turned on, it darkens the room, where its beam is seen; turned off, the room lamp takes over at night.
+              apply(on ? lampLightSpec(light, lampTank) : { ...light, spot: null, roomLamp: ambiance === 'night' });
+            },
+          }),
+        ),
+        lampSliders(lampTank),
+        slider(
+          'milk',
+          text(c.lightMilk),
+          { ...milk, step: 0.1 },
+          light.milk ?? 0,
+          `${say(...decimal(light.milk ?? 0))} ${text(c.lightMilkUnit)}`,
+          (amount) => ({ ...light, milk: amount }),
+        ),
       ),
     h(
       'div',

@@ -14,8 +14,46 @@ fn fluidVelocity(p: vec3f) -> vec3f {
 fn glowing() -> bool { return F.glow.w > 0.0; }
 fn glowAtSpeed(speed: f32) -> vec3f { return F.glow.rgb * F.glow.w * smoothstep(F.glowRange.x, F.glowRange.y, speed); }
 fn glowSource(p: vec3f) -> vec3f {
-  let uvw = (p - F.particle.xyz) / (F.particle.w * vec3f(textureDimensions(glowVolume)));
-  return F.glow.rgb * F.glow.w * textureSampleLevel(glowVolume, clampSampler, uvw, 0.0).r;
+  let size = glowSize();
+  let cell = clamp((p - F.particle.xyz) / glowCell(), vec3f(0.5), size - 0.5); // never into the sparks behind
+  return F.glow.rgb * F.glow.w * textureSampleLevel(glowVolume, clampSampler, cell / (size * vec3f(1.0, 1.0, 2.0)), 0.0).r;
+}
+const GLOW_DETAIL = 2.0; // GlowField.ts
+fn glowCell() -> f32 { return F.particle.w / GLOW_DETAIL; }
+fn glowSize() -> vec3f { return vec3f(textureDimensions(glowVolume)) * vec3f(1.0, 1.0, 0.5); }
+// A living sea glows by points: part of the light is gathered in a few of the particles (glow.wgsl), found one cell after
+// the other along the segment. Each is a ball of light GLOW_SPARK wide, or as wide as a pixel, for the same light.
+const GLOW_SPARK = 0.0007;      // radius (m)
+const GLOW_SPARK_SHARE = 0.3;  // share of the light in the sparks
+const GLOW_SPARK_LIGHT = 5.5e-6; // water whose light the brightest sparks gather (m3): 1 / SPARKS_PER_LITRE over their mean brightness, 0.36
+fn sparksAlong(origin: vec3f, direction: vec3f, begin: f32, end: f32) -> vec3f {
+  let size = glowSize(); let cellSize = glowCell();
+  let way = select(direction, vec3f(1e-7), abs(direction) < vec3f(1e-7)) / cellSize;
+  let start = (origin - F.particle.xyz) / cellSize;
+  var cell = floor(start + way * (begin + 1e-5));
+  let forward = sign(way); let across = abs(1.0 / way);
+  var next = (cell + max(forward, vec3f(0.0)) - start) / way;
+  let pixel = 1.2 * F.viewport.w / max(F.proj[1][1], 1e-3); // 0.6 of a pixel, per metre
+  var light = vec3f(0.0); var t = begin;
+  for (var i = 0u; i < 400u && t < end; i++) {
+    if (all(cell >= vec3f(0.0)) && all(cell < size)) {
+      let spark = textureLoad(glowVolume, vec3i(cell) + vec3i(0, 0, i32(size.z)), 0);
+      if (spark.a > 0.0) {
+        let place = F.particle.xyz + (cell + spark.rgb) * cellSize;
+        let along = dot(place - origin, direction);
+        let aside = place - origin - direction * along;
+        let radius = max(GLOW_SPARK, pixel * length(place - F.eye.xyz));
+        let shape = exp(-dot(aside, aside) / (radius * radius));
+        if (along > begin && along < end && shape > 0.01) {
+          light += exp(-F.absorb.rgb * along) * (spark.a * shape / (PI * radius * radius));
+        }
+      }
+    }
+    t = min(next.x, min(next.y, next.z));
+    let step = vec3f(next.xyz <= vec3f(t));
+    cell += step * forward; next += step * across;
+  }
+  return F.glow.rgb * F.glow.w * GLOW_SPARK_SHARE * GLOW_SPARK_LIGHT * light;
 }
 const GLOW_MAX_STEPS = 40u; // one midpoint sample per voxel up to this many: a longer path takes longer steps
 // The light of a water segment that reaches its start: each point's, dimmed by the water before it. `transmission` is the
@@ -27,11 +65,16 @@ fn glowAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec3
   let stepLoss = pow(max(transmission, vec3f(1e-6)), vec3f(1.0 / f32(count)));
   var reach = sqrt(stepLoss);
   var light = vec3f(0.0);
+  var first = count; var last = 0u; // the sparks are looked for in the lit part only
   for (var i = 0u; i < count; i++) {
-    light += reach * glowSource(origin + direction * ((f32(i) + 0.5) * ds));
+    let source = glowSource(origin + direction * ((f32(i) + 0.5) * ds));
+    if (source.b > 0.0) { first = min(first, i); last = i + 1u; }
+    light += reach * source;
     reach *= stepLoss;
   }
-  return light * ds;
+  if (last == 0u) { return vec3f(0.0); }
+  let begin = max(f32(first) - 0.5, 0.0) * ds; let end = min((f32(last) + 0.5) * ds, travelled);
+  return light * ds * (1.0 - GLOW_SPARK_SHARE) + sparksAlong(origin, direction, begin, end);
 }
 // Same softened-quadratic-v1 profile, authored order and scope as apic3d.wgsl gravityAt, in metres here.
 fn gravityAt(p: vec3f) -> vec3f {

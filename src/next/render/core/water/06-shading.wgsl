@@ -636,6 +636,8 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
 }
 // Table top (textured within its extent), with the water spilled on it, or the environment.
 fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
+  let lamp = lampHit(tankOrigin, tankDirection);
+  if (lamp < 1e8) { return shadeLamp(tankOrigin, tankDirection, lamp); }
   let tableY = F.tankMin.y - F.tankMin.w;
   let origin = toWorldPoint(tankOrigin);
   let direction = toWorldDir(tankDirection);
@@ -743,6 +745,8 @@ fn surfaceReflection(p: vec3f, direction: vec3f, facing: vec3f) -> vec3f {
   if (body.y >= 0.0 && body.x < box.y) {
     return shadeBody(u32(body.y), reflOrigin + reflDir * body.x, reflDir, false);
   }
+  let lamp = lampHit(reflOrigin, reflDir);
+  if (lamp < 1e8) { return shadeLamp(reflOrigin, reflDir, lamp); }
   return environmentRadiance(reflDir);
 }
 fn surfaceSpecular(p: vec3f, v: vec3f, facing: vec3f) -> vec3f {
@@ -1454,7 +1458,7 @@ var<private> firstWater: f32 = 1e6;
 fn meetWater(p: vec3f) { firstWater = min(firstWater, distance(F.eye.xyz, p)); }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
-  var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), solidHit(eye, direction)), 1e6);
+  var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), min(solidHit(eye, direction), lampHit(eye, direction))), 1e6);
   if (direction.y < -1e-4) {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;
@@ -1556,6 +1560,8 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
     if (tapAt < first) { entry.colour = textureLoad(tapColour, vec2i(fragment.xy), 0).rgb; return entry; }
   }
   if (!(outer.x > 0.0 && outer.x < outer.y)) { leave(eye, direction, vec3f(1.0)); return entry; }
+  let lamp = lampHit(eye, direction);
+  if (lamp < outer.x) { entry.colour = shadeLamp(eye, direction, lamp); return entry; }
   let point = eye + direction * outer.x;
   let flat = faceNormal(point, outerLo(), outerHi());
   if (frameAtPoint(point)) {

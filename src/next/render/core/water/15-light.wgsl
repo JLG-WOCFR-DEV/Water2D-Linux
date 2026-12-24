@@ -41,6 +41,57 @@ fn spotDirection(p: vec3f) -> vec3f {
   let straight = normalize(p - F.spotPlace.xyz);
   return select(straight, refract(straight, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR), straight.y < -1e-3);
 }
+// The lamp itself: an enamelled shade, a cone open downwards round its bulb, hung on a cord. Distance along a ray, 1e9 on
+// a miss, as for the other objects drawn.
+const LAMP_LIP = 0.012;     // the shade's rim below the bulb (m)
+const LAMP_HEIGHT = 0.065;
+const LAMP_WIDE = 0.045;    // radii of the rim and of the top
+const LAMP_NARROW = 0.013;
+const LAMP_BULB = 0.016;
+const LAMP_SLOPE = (LAMP_NARROW - LAMP_WIDE) / LAMP_HEIGHT;
+fn lampDrawn() -> bool { return lightOn() && spotOn(); }
+fn lampTop() -> vec3f { return F.spotPlace.xyz - F.spotAxis.xyz * (LAMP_HEIGHT - LAMP_LIP); }
+fn lampShadeHit(origin: vec3f, direction: vec3f) -> f32 {
+  let up = -F.spotAxis.xyz; let reached = origin - (F.spotPlace.xyz - up * LAMP_LIP);
+  let climb = dot(direction, up); let height = dot(reached, up);
+  let across = direction - climb * up; let off = reached - height * up;
+  let radius = LAMP_WIDE + LAMP_SLOPE * height; let widen = LAMP_SLOPE * climb;
+  let a = dot(across, across) - widen * widen; let b = dot(across, off) - widen * radius; let c = dot(off, off) - radius * radius;
+  let disc = b * b - a * c;
+  if (disc < 0.0 || abs(a) < 1e-9) { return 1e9; }
+  let first = (-b - sqrt(disc)) / a; let second = (-b + sqrt(disc)) / a;
+  for (var k = 0u; k < 2u; k++) {
+    let t = select(max(first, second), min(first, second), k == 0u);
+    let h = height + t * climb;
+    if (t > 1e-4 && h >= 0.0 && h <= LAMP_HEIGHT) { return t; }
+  }
+  return 1e9;
+}
+fn lampBulbHit(origin: vec3f, direction: vec3f) -> f32 {
+  let span = sphereHit(origin, direction, F.spotPlace.xyz, LAMP_BULB);
+  return select(1e9, span.x, span.x > 1e-4 && span.x < span.y);
+}
+fn lampHit(origin: vec3f, direction: vec3f) -> f32 {
+  if (!lampDrawn()) { return 1e9; }
+  let top = lampTop(); let up = vec3f(0.0, 1.0, 0.0);
+  let cap = cylinderHit(origin, direction, top, -F.spotAxis.xyz, 0.014, LAMP_NARROW);
+  let cord = cylinderHit(origin, direction, top, up, 4.0, 0.0016);
+  return min(min(cap, cord), min(lampShadeHit(origin, direction), lampBulbHit(origin, direction)));
+}
+fn shadeLamp(origin: vec3f, direction: vec3f, t: f32) -> vec3f {
+  let p = origin + direction * t;
+  if (lampBulbHit(origin, direction) <= t) { return F.spotColour.rgb * 9.0; } // far under its true radiance: bloom does the rest
+  let up = -F.spotAxis.xyz; let reached = p - (F.spotPlace.xyz - up * LAMP_LIP);
+  let height = dot(reached, up); let off = reached - height * up;
+  let radial = off / max(length(off), 1e-6);
+  if (lampShadeHit(origin, direction) <= t) {
+    let n = normalize(radial - LAMP_SLOPE * up);
+    // Inside: white enamel lit by the bulb.
+    if (dot(n, direction) > 0.0) { return F.spotColour.rgb * mix(1.6, 0.7, clamp(height / LAMP_HEIGHT, 0.0, 1.0)); }
+    return shadeSurfacePbr(n, -direction, vec3f(0.07, 0.19, 0.17), 0.0, 0.3);
+  }
+  return shadeSurfacePbr(radial, -direction, vec3f(0.05), 0.0, 0.5);
+}
 fn floorMapSize() -> vec2u { return 4u * vec2u(F.lightGrid.xz); }
 fn floorMapTexel(at: vec2i) -> vec3u {
   let size = floorMapSize(); let d = vec3u(lightDims());

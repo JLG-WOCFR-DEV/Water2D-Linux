@@ -2319,6 +2319,12 @@ export function LiquidWorkshop({
             light,
             tankBounds: litWaterBounds(scene),
             aquarium: (scene.world.glassColliderIds?.length ?? 0) > 0,
+            lampTank:
+              scene.world.tankShape === 'sphere' ||
+              scene.world.surface === 'desk' ||
+              scene.world.glassColliderIds?.length
+                ? undefined
+                : scene.tank.bounds,
             disabled: !ready,
             apply: applyLightSpec,
           }),
