@@ -143,8 +143,8 @@ export function ProbeHandle({
         )
       : null;
   const hint = say(
-    'Glissez la sonde dans l’eau. Flèches : 1 cm ; Page haut/bas : profondeur de champ.',
-    'Drag the probe through the water. Arrows: 1 cm; Page Up/Down: towards or away from you.',
+    'Glissez la sonde dans l’eau. Flèches : 1 cm ; Page haut/bas : plus loin ou plus près.',
+    'Drag the probe through the water. Arrows: 1 cm; Page Up/Down: farther or closer.',
   );
   const accessibleName = say(
     `Sonde de pression : ${detail ? `${text} (${detail})` : text}`,

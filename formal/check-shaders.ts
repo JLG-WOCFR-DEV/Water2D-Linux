@@ -43,6 +43,7 @@ for (const name of [
 ])
   join(name, apic(name));
 join('spillTransfer', 'liquid/spill/units.wgsl', apic('spillTransfer'));
+join('spillSpread', 'liquid/spill/units.wgsl', apic('spillSpread'));
 join('objectives', 'liquid/objectives/objectives.wgsl');
 join('post', 'render/core/post.wgsl');
 join('taa', 'render/core/taa.wgsl');
@@ -86,6 +87,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/apic/VorticityConfinement.ts': 1,
   'liquid/apic/pressureExport.ts': 1,
   'liquid/apic/spillObserver.ts': 2,
+  'liquid/apic/spillSpread.ts': 1,
   'liquid/developmentThrottle.ts': 1,
   'liquid/objectives/GpuObjectives.ts': 1,
   'render/core/WaterRenderer.ts': 3,

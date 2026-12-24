@@ -22,6 +22,13 @@ export function pigments(concentration: number, color: Vec4): Vec3 {
   return color.slice(0, 3).map((c) => Math.max(0, Math.min(1, concentration * (1 - c)))) as unknown as Vec3;
 }
 
+/** One explicit exchange per solver quantum. The stability check and the GPU must use the same dt. */
+export function diffusionCoefficients(scene: SceneDoc4, dxMetres: number, quantumSeconds: number) {
+  const scale = quantumSeconds / dxMetres ** 2;
+  const dye = matterConfig(scene).dyeDiffusivity * scale;
+  return [dye, dye, dye, SALT_DIFFUSIVITY * scale] as const;
+}
+
 /** Equal reference masses (Boussinesq): salinity changes the gravitational force, not the inertial particle mass. */
 export function matterConfig(scene: SceneDoc4) {
   const referenceDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2;

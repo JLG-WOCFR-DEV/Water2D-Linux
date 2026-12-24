@@ -42,6 +42,12 @@ describe('P8 tick journal and lossless checkpoint admission', () => {
     expect(plan.ok && plan.value.bytes <= 256 * 1024 ** 2).toBe(true);
     expect(rewindPlan(90 * 1024 ** 2)).toMatchObject({ code: 'budget' });
     expect(rewindPlan(100, 299)).toMatchObject({ code: 'budget' });
+    // High, 1/60 s a tick: ten seconds are 600 ticks, so the same memory halves what one step back replays.
+    expect(plan.ok && plan.value.intervalTicks).toBe(240);
+    expect(rewindPlan(33 * 1024 ** 2, undefined, 600)).toMatchObject({
+      ok: true,
+      value: { intervalTicks: 120, slots: 7 },
+    });
   });
 });
 describe('P8 capillarity and directed emission', () => {

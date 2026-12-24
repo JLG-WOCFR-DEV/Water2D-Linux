@@ -95,25 +95,9 @@ export function ViewMenu({
   onProbeChange,
 }: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = useState(false);
   const boxResized =
     canResizeBox && box !== undefined && (box.widthFraction < 0.995 || box.depthFraction < 0.995);
   const active = view.diorama || view.noclip || view.viz !== 'water' || boxResized || overflowOpen || probeOn;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && details.current) {
-        details.current.open = false;
-        setOpen(false);
-        details.current.querySelector<HTMLElement>('summary')?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
 
   return h(
     'details',
@@ -121,7 +105,6 @@ export function ViewMenu({
       ref: details,
       class: 'liquid-menu liquid-view-menu',
       'data-active': active ? 'true' : undefined,
-      onToggle: (event: Event) => setOpen((event.currentTarget as HTMLDetailsElement).open),
     },
     h(
       'summary',
@@ -303,7 +286,6 @@ export function ViewMenu({
       h(MenuCloseButton, {
         onClose: () => {
           if (details.current) details.current.open = false;
-          setOpen(false);
         },
       }),
     ),
@@ -317,6 +299,9 @@ const ARROW_COLOURS: Record<ForceArrow['kind'], string> = {
   gravity: '#c084fc',
 };
 
+/** A legend's entry: the colour is on the mark alone, the word stays readable on the light glass. */
+const legendKey = (colour: string, label: string) =>
+  h('span', null, h('i', { 'aria-hidden': true, style: `color:${colour}` }, '●'), ' ', label);
 export function PhysicsOverlay({
   runtime,
   viz,
@@ -436,25 +421,25 @@ export function PhysicsOverlay({
         h(
           'div',
           { class: 'liquid-viz-force-keys' },
-          h('span', { style: 'color:#38bdf8' }, say('● Eau', '● Water')),
-          h('span', { style: 'color:#818cf8' }, say('● Salée', '● Salt')),
-          h('span', { style: 'color:#facc15' }, say('● Huile', '● Oil')),
-          h('span', { style: 'color:#fb923c' }, say('● Miel', '● Honey')),
+          legendKey('#38bdf8', say('Eau', 'Water')),
+          legendKey('#818cf8', say('Salée', 'Salt')),
+          legendKey('#facc15', say('Huile', 'Oil')),
+          legendKey('#fb923c', say('Miel', 'Honey')),
         ),
       viz === 'pressure' &&
         h(
           'div',
           { class: 'liquid-viz-force-keys' },
-          h('span', { style: 'color:#a855f7' }, say('● Succion (sous 0 Pa)', '● Suction (below 0 Pa)')),
+          legendKey('#a855f7', say('Succion (sous 0 Pa)', 'Suction (below 0 Pa)')),
         ),
       viz === 'forces' &&
         h(
           'div',
           { class: 'liquid-viz-force-keys' },
-          h('span', { style: 'color:#fb7185' }, say('P Poids', 'P Weight')),
-          h('span', { style: 'color:#38bdf8' }, say('Π Archimède', 'Π Buoyancy')),
-          h('span', { style: 'color:#fbbf24' }, say('v Vitesse', 'v Velocity')),
-          h('span', { style: 'color:#c084fc' }, 'g'),
+          legendKey('#fb7185', say('P Poids', 'P Weight')),
+          legendKey('#38bdf8', say('Π Archimède', 'Π Buoyancy')),
+          legendKey('#fbbf24', say('v Vitesse', 'v Velocity')),
+          legendKey('#c084fc', 'g'),
         ),
     ),
   );

@@ -1,4 +1,4 @@
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import { MATTER_LANES } from '../liquid/apic/matter';
 import type { ApicTier } from '../liquid/apic/layout';
 import type { DyeRequest } from '../liquid/api';
@@ -104,11 +104,11 @@ export async function dyeCheck(device: GPUDevice, tier: ApicTier) {
         0.12 * Math.sin(phase * 1.7),
         -0.45 * Math.sin(phase),
       ]);
-      await advance(device, sim, 60);
+      await advance(device, sim, Math.round(0.5 / sim.quantumSeconds));
       const state = await sim.snapshot(),
         scalar = matterTotals(state.particles);
       samples.push({
-        seconds: sim.completedTicks * QUANTUM_SECONDS,
+        seconds: sim.completedTicks * sim.quantumSeconds,
         ...scalar,
         relativeDrift: drift(initial.totals, scalar.totals),
       });
@@ -169,7 +169,7 @@ export async function rayleighCheck(device: GPUDevice, tier: ApicTier) {
       let atFive = null;
       let restoredExactly = true;
       for (let second = 0; second <= stop; second++) {
-        if (second) await advance(device, sim, 120);
+        if (second) await advance(device, sim, Math.round(1 / sim.quantumSeconds));
         if (second > 10 && second % 30 && second !== stop) continue;
         const state = await sim.snapshot(),
           scalar = matterTotals(state.particles),
@@ -193,7 +193,7 @@ export async function rayleighCheck(device: GPUDevice, tier: ApicTier) {
           if (!stable) {
             slice(sim, grid.concentrations, 'Rayleigh instable à 5 s : fraction de sel', 3);
             sim.restore(initialState);
-            await advance(device, sim, 600);
+            await advance(device, sim, Math.round(5 / sim.quantumSeconds));
             const replay = await sim.snapshot();
             restoredExactly =
               identical(state.particles, replay.particles) && identical(state.pressure, replay.pressure);

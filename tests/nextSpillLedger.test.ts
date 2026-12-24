@@ -217,7 +217,7 @@ describe('Arrivals on a surface (lot 1)', () => {
 });
 
 describe('The desk of the pilot (lot 1)', () => {
-  const pilot = BENCH_SCENES[AQUARIUM_TABLE_IDS.large];
+  const pilot = sceneById(AQUARIUM_TABLE_IDS.large)!;
 
   it('closes the aquarium, opening included, and the tray rims, on cells aligned with the solver', () => {
     const surface = value(tableSurface(pilot, { cellMetres: DX / 2 }));
@@ -256,17 +256,13 @@ describe('The desk of the pilot (lot 1)', () => {
     });
   });
 
-  it('observes the wide pilot, allows dev ?spill=transfer only there, and is off everywhere else', () => {
-    expect(spillModeOf('aquarium-table')).toBe('observe');
+  it("spills in the pebble's aquarium, watches it on demand, and is off everywhere else", () => {
+    expect(spillModeOf('aquarium-table')).toBe('transfer');
     expect(spillModeOf('aquarium-table', '?spill=off')).toBe('off');
-    expect(spillModeOf('aquarium-table', '?spill=transfer')).toBe('transfer');
-    for (const id of [
-      ...Object.keys(BENCH_SCENES).filter((name) => name !== 'aquarium-table'),
-      'debordement',
-      'x',
-    ]) {
+    expect(spillModeOf('aquarium-table', '?spill=observe')).toBe('observe');
+    for (const id of [...Object.keys(BENCH_SCENES), 'debordement', 'x']) {
       expect(spillModeOf(id)).toBe('off');
-      expect(spillModeOf(id, '?spill=transfer')).toBe('off');
+      expect(spillModeOf(id, '?spill=observe')).toBe('off');
     }
     expect(sceneById('debordement')).toBeDefined();
   });

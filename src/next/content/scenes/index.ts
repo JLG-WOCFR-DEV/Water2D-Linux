@@ -31,7 +31,7 @@ import { piscineNuitScene } from './piscineNuitScene';
 import { vasesScene } from './vasesScene';
 import { torricelliScene } from './torricelliScene';
 import { debordementScene } from './debordementScene';
-import { AQUARIUM_TABLE_IDS, aquariumTableScene, type AquariumTableBand } from './aquariumTableScene';
+import { AQUARIUM_TABLE_TRIALS, aquariumTableScene } from './aquariumTableScene';
 import canardJetJson from './canard-jet.json';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
@@ -119,6 +119,7 @@ export const T6_SCENES = Object.freeze({
   'fontaine-vasques': validatedScene('fontaine-vasques', fontaineScene, 'T6'),
   'bocal-rond': validatedScene('bocal-rond', bocalScene, 'T6'),
   'piscine-nuit': validatedScene('piscine-nuit', piscineNuitScene, 'T6'),
+  'aquarium-table': validatedScene('aquarium-table', aquariumTableScene('large'), 'T6'),
   debordement: validatedScene('debordement', debordementScene, 'T6'),
   'vases-communicants': validatedScene('vases-communicants', vasesScene, 'T6'),
   'jets-torricelli': validatedScene('jets-torricelli', torricelliScene, 'T6'),
@@ -134,14 +135,14 @@ export const T3_SCENES = Object.freeze({
   'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3'),
 });
 
-/** E1b: the bench pilot of the overflowing aquarium at three tray widths (aquariumTableScene.ts); out of the catalogue. */
-// Development builds only: the published bundle carries neither the pilot's scene nor its route.
+/** E1b: the pebble's aquarium on two narrower trays (aquariumTableScene.ts); out of the catalogue. */
+// Development builds only: the published bundle carries neither their scenes nor their routes.
 export const BENCH_SCENES: Readonly<Record<string, SceneDoc4>> = Object.freeze(
   import.meta.env.DEV
     ? Object.fromEntries(
-        Object.entries(AQUARIUM_TABLE_IDS).map(([band, id]) => [
+        AQUARIUM_TABLE_TRIALS.map(([band, id]) => [
           id,
-          validatedScene(id, aquariumTableScene(band as AquariumTableBand), 'T6'),
+          validatedScene(id, aquariumTableScene(band), 'T6'),
         ]),
       )
     : {},

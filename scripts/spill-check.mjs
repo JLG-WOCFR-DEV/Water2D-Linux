@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Lot 2 of the spilled water (docs/refonte-2026-10/journal/opus-eau-surfaces.md): checks the observer of the wide pilot
 // on the live solver. Development server only (`globalThis.__water2dDev`), headless, under the GPU lock, a minute a case.
-//   node scripts/spill-check.mjs --base=http://127.0.0.1:4394 --case=impact|coin-droit|coin-gauche|bord|lent|rewind|all
+//   node scripts/spill-check.mjs --base=http://127.0.0.1:4394 --case=impact|coin-droit|coin-gauche|bord|lent|suinte|rewind|all
 //     [--until=9] [--no-bits]
 // For each case: the solver's bits with the observer and with `?spill=off` at every reading, the GPU's classification
-// against spill/impacts.ts for every particle of the last substep, and the totals.
+// against spill/impacts.ts for every particle of the last substep, and the totals. `suinte` (S1): the pebble lowered at
+// 2 cm/s leaves the water 3 mm under the brim; less than 1 mL may cross it in 14 s (28 mL in 10 s before the fix).
 import { chromium } from 'playwright';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 
@@ -21,6 +22,7 @@ const CASES = {
   'coin-gauche': { until: 4, place: [-0.058, 0.2, 0.022] },
   bord: { until: 4, place: [0.115, 0.2, 0.02] },
   lent: { until: 8, slow: true },
+  suinte: { until: 14, slow: true, maxOutsideMl: 1 },
   rewind: { until: 4, rewind: true },
 };
 const names = !args.case || args.case === 'all' ? Object.keys(CASES) : String(args.case).split(',');
@@ -77,6 +79,20 @@ async function play({ until, place, slow, rewind }) {
           cpu.kind === gpu.kind &&
           cpu.resting !== gpu.resting &&
           Math.abs(cpu.fraction - gpu.fraction) < 1e-3;
+        // A path almost along a pane crosses it over a few float steps: where it does is known no better than one step.
+        const alongTheFace = () => {
+          const same = (h) => h.kind === gpu.kind && h.surface === gpu.surface && h.face === gpu.face;
+          if (!same(cpu) || cpu.resting !== gpu.resting) return false;
+          return [0, 1, 2].some((k) => {
+            const step = 2 ** (Math.floor(Math.log2(Math.max(1, Math.abs(a[k])))) - 23);
+            const shares = [-step, step].map((d) => {
+              const moved = (p) => p.map((x, axis) => (axis === k ? x + d : x));
+              const hit = firstHit(observer.geometry, moved(a), moved(b));
+              return same(hit) ? hit.fraction : cpu.fraction;
+            });
+            return gpu.fraction >= Math.min(...shares) && gpu.fraction <= Math.max(...shares);
+          });
+        };
         if (atTheEnd && cpu.kind !== gpu.kind) edge++;
         else if (justTouching) edge++;
         else if (
@@ -87,6 +103,10 @@ async function play({ until, place, slow, rewind }) {
           // The same point to a thousandth of a cell: the share itself means little on a path of no length.
           Math.abs(cpu.fraction - gpu.fraction) * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 1e-3
         ) {
+          if (alongTheFace()) {
+            edge++;
+            continue;
+          }
           wrong++;
           if (mismatches.length < 12) mismatches.push({ tick: row.tick, i, a, b, cpu, gpu });
         }
@@ -147,7 +167,7 @@ async function play({ until, place, slow, rewind }) {
     }
   };
   await look();
-  for (const at of [1, 1.5, 2, 3, 4, 6, 8, 9].filter((t) => t <= until)) {
+  for (const at of [1, 1.5, 2, 3, 4, 6, 8, 9, 11, 14].filter((t) => t <= until)) {
     await to(at);
     await look();
   }
@@ -190,7 +210,7 @@ try {
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)));
       page.on('pageerror', (error) => errors.push(String(error).slice(0, 400)));
       await page.goto(
-        `${base}/?calm=0&paused=1&dynamicScale=0${spill === 'off' ? '&spill=off' : ''}#/play/aquarium-table`,
+        `${base}/?calm=0&paused=1&dynamicScale=0&spill=${spill === 'off' ? 'off' : 'observe'}#/play/aquarium-table`,
       );
       await page.waitForFunction(
         () =>
@@ -210,7 +230,9 @@ try {
     const apart = off ? on.readings.findIndex((row, i) => row.state !== off.readings[i].state) : -1;
     const wrong = on.readings.reduce((sum, row) => sum + (row.wrong ?? 0), 0),
       leaks = on.readings.at(-1).counts?.throughWall ?? null;
-    const ok = apart < 0 && wrong === 0 && leaks === 0 && runs.every((run) => run.errors.length === 0);
+    const outsideMl = on.readings.at(-1).outside * on.litres * 1e6;
+    const dry = outsideMl < (options.maxOutsideMl ?? Infinity);
+    const ok = dry && apart < 0 && wrong === 0 && leaks === 0 && runs.every((run) => run.errors.length === 0);
     failed ||= !ok;
     console.log(
       name,
@@ -221,6 +243,7 @@ try {
         edge: on.readings.reduce((sum, row) => sum + (row.edge ?? 0), 0),
         compared: on.readings.reduce((sum, row) => sum + (row.hits ?? 0), 0),
         leaks,
+        outsideMl: +outsideMl.toFixed(1),
         rewound: on.rewound,
         mismatches: on.mismatches,
         errors: runs.flatMap((run) => run.errors),

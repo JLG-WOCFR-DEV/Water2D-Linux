@@ -163,7 +163,7 @@ export function PerformanceHud({
                 null,
                 realTimeRatio !== null && Number.isFinite(realTimeRatio)
                   ? `${stats.frameMs.toFixed(1)} ms · ×${realTimeRatio.toFixed(2)}`
-                  : `${stats.frameMs.toFixed(1)} ms/frame`,
+                  : `${stats.frameMs.toFixed(1)} ${say('ms par image', 'ms per frame')}`,
               ),
             ),
             h(
@@ -203,7 +203,7 @@ export function PerformanceHud({
                   : undefined,
                 onClick: () => {
                   if (!locked && activeTier !== t.id) {
-                    setOpen(false);
+                    closePanel();
                     onTierChange(t.id);
                   }
                 },

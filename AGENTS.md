@@ -7,11 +7,21 @@
 
 ## Current execution
 
+- **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
+  travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
+  qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,
+  `workshop-ui-check.mjs`, `spill-flight-check.mjs`, `spill-transfer-check.mjs`. Tout état qui agit sur l'eau passe par le
+  journal du retour arrière, parois de la boîte réglable comprises. Ne pas modifier une source servie pendant un banc.
 - **Prochain cycle proposé pour Claude et Neon (12 décembre)** — [roadmap et ordre des livraisons](ROADMAP.md), [plan détaillé et critères par chantier](docs/refonte-2026-10/plan-amelioration-2026-12.md). Le premier lot moteur concerne le débit des pompes, le premier lot produit va de l’accueil au premier geste. Lot 1 de
   Claude fait ([journal](docs/refonte-2026-10/journal/cycle-2026-12-claude-1.md)) : les scènes à plusieurs liquides
   s'arrêtaient à la première image depuis le 10 décembre (liaison 57 passée au rendu huile), corrigé ; avant toute
   publication, `node scripts/artifact-check.mjs` ouvre les 40 expériences du paquet ; `scripts/first-minute-check.mjs`
   déroule la première minute. Plus de bouton Partager ni de bibliothèque : on ne retrouve pas sa composition.
+
+- **Éclaboussures** (24 décembre, [journal](docs/refonte-2026-10/journal/eclaboussures-2026-12.md)) : au-dessus du bord d'un
+  bac fermé une goutte suit la seule pesanteur puis retombe (`freeFlight`) ; tout passage qui lit la grille à la position
+  d'une particule doit accepter une particule hors de la grille. Couronne de gouttes et bulles de cavité (`emitCrown`,
+  `emitCavity`) sont dessinées seulement. En ligne.
 
 - **Cuve lumineuse** (proposée le 23 décembre, demande de l'utilisateur, rien de codé) : [fiches K0 à K8](docs/refonte-2026-10/roadmap-cuve-lumineuse-2026-12.md).
   Commencer par K0 et K1 (lueur selon la vitesse, `?glow=1`, bac existant), puis attendre le verdict. A3 reste la suite

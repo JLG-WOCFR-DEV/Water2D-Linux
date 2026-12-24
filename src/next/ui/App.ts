@@ -9,11 +9,13 @@ import {
   experienceScene,
   experienceState,
   experienceById,
+  HOME_EXPERIENCE,
+  isHomeHash,
   pageTitle,
   routeOf,
 } from '../play/model';
 import { journeyRouteOf, type JourneyRoute } from '../play/journeys';
-import { liquidWorkshopCopy } from './copy';
+import { liquidWorkshopCopy, loadingCopy } from './copy';
 import { WorkshopBanner } from './ExperiencesDrawer';
 import { productBaseScene } from '../liquid/productTank';
 import { loadRuntime } from '../liquid/loadRuntime';
@@ -26,6 +28,45 @@ import './pages.css';
 /** O3: the engine's chunk is fetched at the same time as the workshop's, not once the workshop has mounted. */
 const preloadEngine = () => void loadRuntime().catch(() => {});
 
+type Workshop = typeof import('./LiquidWorkshop').LiquidWorkshop;
+/** The workshop's interface, a chunk of its own, and whether it could not be fetched (offline, or replaced by a new version). */
+function useWorkshop(wanted: boolean): readonly [Workshop | null, boolean] {
+  const [workshop, setWorkshop] = useState<Workshop | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!wanted) return;
+    let mounted = true;
+    preloadEngine();
+    import('./LiquidWorkshop').then(
+      (module) => mounted && setWorkshop(() => module.LiquidWorkshop),
+      () => mounted && setFailed(true),
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [wanted]);
+  return [workshop, failed];
+}
+function WorkshopWaiting({ failed }: { readonly failed: boolean }) {
+  const copy = (key: 'chunkTitle' | 'chunkBody' | 'reload') => say(loadingCopy[key].fr, loadingCopy[key].en);
+  return h(
+    'main',
+    { id: 'main', tabIndex: -1, class: 'ui-workshop' },
+    h(
+      'div',
+      { class: 'ui-water-state', role: failed ? 'alert' : 'status' },
+      h('h1', null, failed ? copy('chunkTitle') : say('Préparation du bassin', 'Preparing the tank')),
+      failed && h('p', null, copy('chunkBody')),
+      failed &&
+        h(
+          'button',
+          { type: 'button', class: 'ui-button ui-primary', onClick: () => location.reload() },
+          copy('reload'),
+        ),
+    ),
+  );
+}
+
 function PlayExperienceRoute({
   id,
   journey = null,
@@ -37,20 +78,7 @@ function PlayExperienceRoute({
   const scene = useMemo(() => (definition ? experienceScene(definition) : null), [definition]);
   const runtime = definition ? experienceRuntime(definition) : null;
   const soon = !definition || experienceState(definition) === 'soon';
-  const [LiquidWorkshop, setLiquidWorkshop] = useState<
-    typeof import('./LiquidWorkshop').LiquidWorkshop | null
-  >(null);
-  useEffect(() => {
-    if (runtime !== 'apic') return;
-    let mounted = true;
-    preloadEngine();
-    void import('./LiquidWorkshop').then((module) => {
-      if (mounted) setLiquidWorkshop(() => module.LiquidWorkshop);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [runtime]);
+  const [LiquidWorkshop, failed] = useWorkshop(runtime === 'apic');
   useEffect(() => {
     if (!definition)
       notify(
@@ -81,19 +109,11 @@ function PlayExperienceRoute({
           openingKey: definition.id,
           journey,
         })
-      : h(
-          'main',
-          { id: 'main', tabIndex: -1, class: 'ui-workshop' },
-          h(
-            'div',
-            { class: 'ui-water-state', role: 'status' },
-            h('h1', null, say('Préparation du bassin', 'Preparing the tank')),
-          ),
-        ),
+      : h(WorkshopWaiting, { failed }),
   );
 }
 
-/** Phase 3: the app opens on the water. A free workshop with every playable action; experiments are in the drawer. */
+/** A free workshop with every playable action (`#/atelier`); experiments are in the drawer. */
 const FREE_TOOLS: readonly ExperienceTool[] = ['stir', 'grab', 'orbit', 'ball', 'waves', 'light', 'forces'];
 /** P10: workshop vignettes of the drawer are settings of the free workshop (`#/atelier/boule`…), not scenes. */
 const PRESET_TITLES = {
@@ -108,19 +128,7 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
     [preset],
   );
   const title = preset ? PRESET_TITLES[preset] : liquidWorkshopCopy.workshopTitle;
-  const [LiquidWorkshop, setLiquidWorkshop] = useState<
-    typeof import('./LiquidWorkshop').LiquidWorkshop | null
-  >(null);
-  useEffect(() => {
-    let mounted = true;
-    preloadEngine();
-    void import('./LiquidWorkshop').then((module) => {
-      if (mounted) setLiquidWorkshop(() => module.LiquidWorkshop);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const [LiquidWorkshop, failed] = useWorkshop(true);
   return h(
     'div',
     null,
@@ -135,19 +143,10 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
           tour: preset === null,
           openingKey: preset ? `atelier-${preset}` : 'atelier',
         })
-      : h(
-          'main',
-          { id: 'main', tabIndex: -1, class: 'ui-workshop' },
-          h(
-            'div',
-            { class: 'ui-water-state', role: 'status' },
-            h('h1', null, say('Préparation du bassin', 'Preparing the tank')),
-          ),
-        ),
+      : h(WorkshopWaiting, { failed }),
   );
 }
-const freeRoute = (hash: string) =>
-  hash === '' || hash === '#' || hash === '#/' || hash === '#/atelier' || presetRoute(hash) !== null;
+const freeRoute = (hash: string) => hash === '#/atelier' || presetRoute(hash) !== null;
 const presetRoute = (hash: string): WorkshopPreset | null => {
   const id = /^#\/atelier\/([a-z]+)$/.exec(hash)?.[1];
   return (WORKSHOP_PRESETS as readonly string[]).includes(id ?? '') ? (id as WorkshopPreset) : null;
@@ -214,8 +213,8 @@ function App() {
               id: journeyRoute.journey.steps[journeyRoute.stepIndex].experienceId,
               journey: journeyRoute,
             })
-          : playRoute.kind === 'experience'
-            ? h(PlayExperienceRoute, { id: playRoute.id })
+          : playRoute.kind === 'experience' || isHomeHash(route)
+            ? h(PlayExperienceRoute, { id: playRoute.kind === 'experience' ? playRoute.id : HOME_EXPERIENCE })
             : h(PlayHome, { focusId: returnFocusId }),
     h(Toast, null),
   );

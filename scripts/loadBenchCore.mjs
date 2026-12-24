@@ -52,7 +52,7 @@ export function parseLoadBenchArgs(args, now = new Date()) {
 }
 
 /** `atelier` is the free workshop the app opens on; any other id is an experience. */
-export const routeHash = (route) => (route === 'atelier' ? '#/' : `#/play/${route}`);
+export const routeHash = (route) => (route === 'atelier' ? '#/atelier' : `#/play/${route}`);
 
 /** Asset family of a URL, for the byte table. */
 export function resourceKind(url) {

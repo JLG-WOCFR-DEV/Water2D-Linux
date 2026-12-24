@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_SCENES, sceneById } from '../src/next/content/scenes';
+import { BENCH_SCENES, sceneById, T6_SCENES } from '../src/next/content/scenes';
 import { debordementScene } from '../src/next/content/scenes/debordementScene';
 import {
   AQUARIUM_TABLE_IDS,
   AQUARIUM_TABLE_PEBBLE,
+  AQUARIUM_TABLE_TRIALS,
   aquariumTableScene,
 } from '../src/next/content/scenes/aquariumTableScene';
 import { HELD_AT_START } from '../src/next/play/held';
@@ -49,7 +50,7 @@ describe('E1b bench pilot: the aquarium on the table', () => {
 
   it('holds its granite pebble 10 cm above the water, clear of the glass, until a release', () => {
     for (const id of Object.values(AQUARIUM_TABLE_IDS)) {
-      const scene = BENCH_SCENES[id];
+      const scene = sceneById(id)!;
       expect(HELD_AT_START[id]).toEqual([AQUARIUM_TABLE_PEBBLE.id]);
       expect(scene.bodies).toHaveLength(1);
       const [pebble] = scene.bodies;
@@ -66,8 +67,11 @@ describe('E1b bench pilot: the aquarium on the table', () => {
     }
   });
 
-  it('opens by its route in a dev build, out of the catalogue', () => {
-    for (const id of Object.values(AQUARIUM_TABLE_IDS)) {
+  it('shows the wide tray in the catalogue, and opens the two trials by their route in a dev build', () => {
+    expect(sceneById(AQUARIUM_TABLE_IDS.large)).toBe(T6_SCENES['aquarium-table']);
+    expect(loadExperiences().some((item) => item.id === AQUARIUM_TABLE_IDS.large)).toBe(true);
+    expect(AQUARIUM_TABLE_TRIALS).toHaveLength(2);
+    for (const [, id] of AQUARIUM_TABLE_TRIALS) {
       expect(sceneById(id)).toBe(BENCH_SCENES[id]);
       expect(loadExperiences().some((item) => item.id === id)).toBe(false);
       expect(experienceById(id)?.scene).toBe(id);

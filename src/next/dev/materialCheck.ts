@@ -1,4 +1,5 @@
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
+import { ticksFor } from './timeCheck';
 import type { ApicTier } from '../liquid/apic/layout';
 import { MATERIALS, particleLitres } from '../liquid/apic/materials';
 import { honeyScene, vinaigretteScene, eurekaScene, densityTowerScene } from '../content/scenes/matterScenes';
@@ -139,7 +140,7 @@ function slice(sim: ApicSim3d, state: Awaited<ReturnType<ApicSim3d['snapshot']>>
 export async function eurekaCheck(device: GPUDevice, tier: ApicTier) {
   const sim = await make(device, eurekaScene, tier);
   try {
-    await advance(device, sim, 600);
+    await advance(device, sim, ticksFor(sim, 5));
     await sim.readOverflow();
     const baseline = totals(sim, await sim.snapshot());
     const rim = sim.layout.tank.max[1],
@@ -154,14 +155,14 @@ export async function eurekaCheck(device: GPUDevice, tier: ApicTier) {
     if (!added.ok) throw new Error(added.detail);
     await sim.updateBody(added.value, { grabMetres: [0, startY, 0] });
     const plungeSeconds = Number(new URLSearchParams(location.search).get('plunge') ?? 10),
-      plungeTicks = Math.round(plungeSeconds * 120);
+      plungeTicks = ticksFor(sim, plungeSeconds);
     for (let tick = 0; tick < plungeTicks; tick++) {
       sim.moveGrab(added.value, [0, startY + ((endY - startY) * (tick + 1)) / plungeTicks, 0]);
       await advance(device, sim, 1);
     }
     const samples = [];
     for (let second = 1; second <= 20; second++) {
-      await advance(device, sim, 120);
+      await advance(device, sim, ticksFor(sim, 1));
       await sim.readOverflow();
       samples.push({ second, ...totals(sim, await sim.snapshot()) });
     }
@@ -201,7 +202,7 @@ export async function vinaigretteCheck(device: GPUDevice, tier: ApicTier) {
     })[] = [];
     let firstSeparationSeconds: number | null = null;
     for (let second = 1; second <= stop; second++) {
-      await advance(device, sim, 120);
+      await advance(device, sim, ticksFor(sim, 1));
       if (second === 10) sim.setShake(null);
       if (second <= 60 || second % 30 === 0 || second === stop) {
         const state = await sim.snapshot(),
@@ -229,10 +230,10 @@ export async function vinaigretteCheck(device: GPUDevice, tier: ApicTier) {
       ),
     );
     sim.restore(start);
-    await advance(device, sim, 120, 1);
+    await advance(device, sim, ticksFor(sim, 1), 1);
     const a = await sim.snapshot();
     sim.restore(start);
-    await advance(device, sim, 120, 10);
+    await advance(device, sim, ticksFor(sim, 1), 10);
     const b = await sim.snapshot();
     const replay = sameState(a, b);
     const firstSustainedSeparationSeconds = samples.find(
@@ -320,16 +321,16 @@ export async function honeyCheck(device: GPUDevice, tier: ApicTier) {
       }
       sim.restore(initial);
       const samples = [];
-      for (let tick = 0; tick <= 1200; tick += 6) {
-        if (tick) await advance(device, sim, 6);
+      for (let sample = 0; sample <= 200; sample++) {
+        if (sample) await advance(device, sim, ticksFor(sim, 0.05));
         const state = await sim.snapshot();
-        samples.push({ seconds: tick * QUANTUM_SECONDS, mode: modalVelocity(sim, state) });
+        samples.push({ seconds: sample / 20, mode: modalVelocity(sim, state) });
       }
       const endurance = [{ second: 10, ...totals(sim, await sim.snapshot()) }];
       if (id === 'miel')
         for (let second = 10; second < stop;) {
           const next = Math.min(stop, second + 30);
-          await advance(device, sim, (next - second) * 120);
+          await advance(device, sim, ticksFor(sim, next - second));
           second = next;
           endurance.push({ second, ...totals(sim, await sim.snapshot()) });
         }
@@ -351,7 +352,7 @@ export async function honeyCheck(device: GPUDevice, tier: ApicTier) {
   const errorRelative = measured / theoretical - 1;
   const jet = await make(device, honeyScene, tier);
   try {
-    await advance(device, jet, 360);
+    await advance(device, jet, ticksFor(jet, 3));
     slice(jet, await jet.snapshot(), 'Jet de miel, t = 3 s');
   } finally {
     jet.dispose();
@@ -403,10 +404,10 @@ export async function pourCheck(device: GPUDevice, tier: ApicTier) {
     const tap = sim.pour({ materialId: 'miel', positionMetres: [0, 0.32, 0], rateLitresPerSecond: 0.1 });
     if (!tap.ok) throw new Error(tap.detail);
     const start = await sim.snapshot();
-    await advance(device, sim, 240, 1);
+    await advance(device, sim, ticksFor(sim, 2), 1);
     const a = await sim.snapshot();
     sim.restore(start);
-    await advance(device, sim, 240, 10);
+    await advance(device, sim, ticksFor(sim, 2), 10);
     const b = await sim.snapshot();
     const replay = sameState(a, b);
     sim.stopPour(tap.value);
@@ -418,10 +419,10 @@ export async function pourCheck(device: GPUDevice, tier: ApicTier) {
       const poured = sim.pour({ materialId, positionMetres: [-0.1, 0.3, 0], rateLitresPerSecond: 0.01 });
       if (!poured.ok) throw new Error(poured.detail);
       const saved = await sim.snapshot();
-      await advance(device, sim, 120, 1);
+      await advance(device, sim, ticksFor(sim, 1), 1);
       const one = await sim.snapshot();
       sim.restore(saved);
-      await advance(device, sim, 120, 10);
+      await advance(device, sim, ticksFor(sim, 1), 10);
       const ten = await sim.snapshot();
       const identical = sameState(one, ten);
       sim.stopPour(poured.value);
@@ -440,7 +441,7 @@ export async function pourCheck(device: GPUDevice, tier: ApicTier) {
       towerSamples.push({ second: 0, ...totals(tower, await tower.snapshot()) });
       for (let second = 0; second < stop;) {
         const next = Math.min(stop, second === 0 ? 10 : second + 30);
-        await advance(device, tower, (next - second) * 120);
+        await advance(device, tower, ticksFor(tower, next - second));
         second = next;
         const state = await tower.snapshot();
         towerSamples.push({ second, ...totals(tower, state) });

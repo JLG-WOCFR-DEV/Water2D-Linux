@@ -1,4 +1,5 @@
-import { ApicSim3d, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
+import { ticksFor } from './timeCheck';
 import type { ApicTier } from '../liquid/apic/layout';
 import { productBaseScene } from '../liquid/productTank';
 import { loadBakedBodies } from '../render/core/bodies/visuals';
@@ -31,7 +32,7 @@ export async function shapeStack(device: GPUDevice, tier: ApicTier) {
         visual: 2,
       });
       if (!lower.ok) throw new Error(lower.detail);
-      await advance(sim, 240);
+      await advance(sim, ticksFor(sim, 2));
       const [base] = await sim.readBodies(),
         [basePose] = await sim.readPoses();
       const baseTop = Math.max(
@@ -50,8 +51,8 @@ export async function shapeStack(device: GPUDevice, tier: ApicTier) {
         velocityMPerSecond: ball ? [0.04, 0, 0] : [0, 0, 0],
       });
       if (!upper.ok) throw new Error(upper.detail);
-      for (let tick = 0; tick < 960; tick += 12) {
-        await advance(sim, 12);
+      for (let sample = 1; sample <= 80; sample++) {
+        await advance(sim, ticksFor(sim, 0.1));
         const bodies = await sim.readBodies(),
           poses = await sim.readPoses();
         const shapePoses: ShapePose[] = bodies.map((b, i) => ({
@@ -60,7 +61,7 @@ export async function shapeStack(device: GPUDevice, tier: ApicTier) {
           massOffset: SHAPE_MASS_OFFSET[poses[i].shape],
         }));
         samples.push({
-          seconds: (tick + 12) * QUANTUM_SECONDS,
+          seconds: sample / 10,
           ...oracle.pair(shapePoses[0], shapePoses[1]),
           centersMetres: bodies.map((b) => b.centerMetres),
           speedsMPerSecond: bodies.map((b) => Math.hypot(...b.velocityMPerSecond)),

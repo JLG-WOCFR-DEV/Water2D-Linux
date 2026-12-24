@@ -66,11 +66,9 @@ describe('the overflowing aquarium on the desk', () => {
     expect(bodies).toContain('fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }');
     expect(bodies).toContain('fn obstacleGlass(i: u32) -> bool { return F.obstacles[3u * i].w > 0.5; }');
     expect(shading.match(/throughGlassObstacle\(u32\(glass\)/g)).toHaveLength(2);
-    expect(shading.match(/if \(deskFloor\(\)\) \{ return colour \+ throughput \* outside\(/g)).toHaveLength(
-      2,
-    );
-    expect(renderer).toContain(
-      '[Math.min(this.obstacles.length, MAX_OBSTACLES), this.deskFloor ? 1 : 0, 0, 0]',
+    expect(shading.match(/if \(deskFloor\(\)\) \{ leave\(/g)).toHaveLength(2);
+    expect(renderer.replace(/\s+/g, ' ')).toContain(
+      'Math.min(this.obstacles.length, MAX_OBSTACLES), this.deskFloor ? 1 : 0, this.glassMap?.wallMetres ?? 0,',
     );
     expect(renderer).toContain('[...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : 0]');
   });

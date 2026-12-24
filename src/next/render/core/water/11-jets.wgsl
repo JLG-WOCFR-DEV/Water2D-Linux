@@ -63,7 +63,7 @@ const STREAM_RHO = 0.62;
 const STREAM_MIN_SPEED = 0.3; // m/s: a tap's stream leaves at about 0.45
 fn streamParticle(i: u32) -> Drop {
   let stride = u32(F.tapFlags.w);
-  var drop = Drop(F.particle.xyz + particles[i * stride].xyz * F.particle.w, vec3f(0.0), 0.0, 1.0);
+  var drop = Drop(shownAt(F.particle.xyz + particles[i * stride].xyz * F.particle.w), vec3f(0.0), 0.0, 1.0);
   let rho = density(drop.centre);
   if (rho >= STREAM_RHO || any(drop.centre < F.tankMin.xyz)) { return drop; }
   drop.velocity = particles[i * stride + 1u].xyz * F.particle.w;
@@ -97,7 +97,7 @@ fn selectJetParticles(@builtin(global_invocation_id) id: vec3u) {
   // Complementary fades: a drop leaving a stream passes from one drawing to the other without a jump.
   let share = streamShare(drop.centre);
   if (share.x < 1.0) {
-    dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(drop.centre, drop.fade * (1.0 - share.x)), vec4f(drop.velocity, drop.crowd));
+    dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(drop.centre, drop.fade * (1.0 - share.x)), vec4f(drop.velocity, packedDrop(id.x, drop.crowd)));
   }
   if (share.x <= 0.0) { return; }
   let slot = atomicAdd(&jetDraw[1], 1u);
@@ -128,7 +128,7 @@ fn jetVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> JetO
   // Crowded drops (a jet, a sheet) are streaked over a longer exposure, so that the particles strung along a stream
   // join into one surface; a lone drop keeps the D1 streak.
   let crowd = p.velocity.w;
-  let capsule = dropCapsule(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, crowd), mix(DROP_EXPOSURE, JET_EXPOSURE, crowd), mix(DROP_MAX_STRETCH, JET_MAX_STRETCH, crowd));
+  let capsule = dropCapsule(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, crowd), mix(DROP_EXPOSURE, JET_EXPOSURE, crowd), mix(DROP_MAX_STRETCH, JET_MAX_STRETCH, crowd), 0.3 * F.particle.w);
   let axis = capsule.xy; let radius = capsule.z; let stretch = capsule.w;
   let view = (F.view * vec4f(p.centre.xyz, 1.0)).xyz;
   let corner = spriteCorner(v);

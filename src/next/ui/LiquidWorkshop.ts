@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
 import {
-  DEFAULT_LIGHT,
   LIQUID_LIMITS,
   type BoxBoundsSpec,
   type DyePigment,
@@ -56,7 +55,7 @@ import {
   type WorkshopPreset,
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
-import { LIGHT_PRESETS, LightMenu, lightLabel, nightPoolLightSpec } from './LightMenu';
+import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
@@ -65,6 +64,8 @@ import { saveTierPreference } from '../liquid/api';
 import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphicsPrefs';
 import { readTierPreference } from '../liquid/tier';
 import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
+import { createStatusGate } from './statusGate';
+import { moveInGroup } from './navigation';
 import { minimumTierFor } from '../play/quality';
 import { thumbnailFor } from '../play/thumbnails';
 import type { JourneyRoute } from '../play/journeys';
@@ -573,10 +574,7 @@ export function LiquidWorkshop({
   const [spin, setSpin] = useState<SpinPresetId>(() =>
     spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond),
   );
-  const defaultLightForScene = (): LightSpec =>
-    scene.id === 'piscine-nuit'
-      ? nightPoolLightSpec(scene.tank.bounds)
-      : { sun: { ...DEFAULT_LIGHT.sun }, spot: null, ambiance: 'day', roomLamp: false, waterLights: [] };
+  const defaultLightForScene = (): LightSpec => openingLight(scene);
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
   const journeyInitialView = journey?.journey.steps[journey.stepIndex]?.initialView;
@@ -621,7 +619,9 @@ export function LiquidWorkshop({
   const [probeOn, setProbeOn] = useState(false);
   useEffect(() => {
     if (runtime && status?.phase === 'ready' && probeOn && !runtime.pressureProbe)
-      runtime.setPressureProbe(probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions));
+      runtime.setPressureProbe(
+        probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions),
+      );
   }, [runtime, status?.phase, probeOn, scene.tank.bounds, scene.initialFluidRegions]);
   const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
@@ -633,6 +633,12 @@ export function LiquidWorkshop({
     // A closed box stops where its water fills it: the sliders show where the walls really go.
     setBox(runtime?.canResizeBox ? runtime.box() : next);
   };
+  // The walls also move by themselves: undone by a rewind, pushed back by water poured in. The sliders follow.
+  useEffect(() => {
+    if (!runtime?.canResizeBox || status?.phase !== 'ready') return;
+    const live = runtime.box();
+    if (live.widthFraction !== box.widthFraction || live.depthFraction !== box.depthFraction) setBox(live);
+  }, [runtime, status]);
   const applyGraphicsSpec = (patch: GraphicsSpec) => {
     if (patch.waterLook !== undefined) waterLookEdited.current = true;
     saveGraphicsPreference(patch);
@@ -669,18 +675,19 @@ export function LiquidWorkshop({
     setGraphics(merged);
     runtime.setGraphics?.(merged);
   }, [runtime, status?.phase]);
-  useEffect(() => {
+  /** On every publication, not every render: a dose measured ten times a second would run over by up to 8 mL. */
+  const followDose = (next: LiquidStatus) => {
     const dose = activeDose.current;
     if (!dose) return;
-    const { next, stopEmitterId } = stepActiveDose(
+    const step = stepActiveDose(
       dose,
-      status?.simSeconds ?? 0,
-      status?.pour?.activeEmitterId ?? null,
-      status?.pour?.remainingParticles ?? null,
+      next.simSeconds,
+      next.pour?.activeEmitterId ?? null,
+      next.pour?.remainingParticles ?? null,
     );
-    activeDose.current = next;
-    if (stopEmitterId) runtimeRef.current?.stopPour(stopEmitterId);
-  }, [status?.simSeconds, status?.pour?.activeEmitterId, status?.pour?.remainingParticles]);
+    activeDose.current = step.next;
+    if (step.stopEmitterId) runtimeRef.current?.stopPour(step.stopEmitterId);
+  };
   const [underwater, setUnderwater] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
@@ -696,6 +703,9 @@ export function LiquidWorkshop({
   }, [gesture]);
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
+  /** The object whose settings sheet is, or was last, open on a phone: the focus goes back to it. */
+  const sheetBody = useRef<string | null>(null);
+  if (selectedId) sheetBody.current = selectedId;
   const suppressFocusOpen = useRef<string | null>(null);
   const [mobile, setMobile] = useState(false);
   const objectLayer = useRef<HTMLDivElement>(null);
@@ -816,8 +826,11 @@ export function LiquidWorkshop({
     setSelectedId(null);
     setPending(null);
     setSelectionAnnouncement('');
+    const gate = createStatusGate(setStatus);
     const detach = instance.subscribe((next) => {
-      if (mounted) setStatus(next);
+      if (!mounted) return;
+      gate.push(next);
+      followDose(next);
     });
     const resize = () => {
       const rect = element.getBoundingClientRect();
@@ -831,6 +844,7 @@ export function LiquidWorkshop({
       mounted = false;
       observer.disconnect();
       detach();
+      gate.dispose();
       instance.dispose();
       activePointers.current.clear();
       touches.current.clear();
@@ -1095,12 +1109,13 @@ export function LiquidWorkshop({
     return true;
   };
   useEffect(() => {
-    if (status?.phase !== 'ready' || scene.id !== 'piscine-nuit') return;
-    const initial = nightPoolLightSpec(scene.tank.bounds);
+    if (status?.phase !== 'ready' || (scene.id !== 'piscine-nuit' && !scene.world.glassColliderIds?.length))
+      return;
+    const initial = openingLight(scene);
     if (runtimeRef.current?.setLight(initial).ok) setLight(initial);
   }, [status?.phase, runtime, scene.id]);
   const safePourOrigin = (outlet: Vec3): Vec3 => {
-    const tank = scene.tank.bounds;
+    const tank = runtimeRef.current?.liveTankBounds?.() ?? scene.tank.bounds;
     const padX = Math.min(0.025, (tank.max[0] - tank.min[0]) * 0.15);
     const padZ = Math.min(0.025, (tank.max[2] - tank.min[2]) * 0.15);
     return [
@@ -1152,7 +1167,12 @@ export function LiquidWorkshop({
       notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
       return;
     }
-    activeDose.current = createActiveDose(result.value, status?.simSeconds ?? 0, pourDoseMl, pourRateLps);
+    activeDose.current = createActiveDose(
+      result.value,
+      instance.status().simSeconds,
+      pourDoseMl,
+      pourRateLps,
+    );
   };
   const dropInk = (dropPigment: DyePigment) => {
     const instance = runtimeRef.current;
@@ -1183,6 +1203,10 @@ export function LiquidWorkshop({
     if (ok) setSoundOn(true);
     else notify(text(liquidWorkshopCopy.soundUnavailable));
   };
+  // A restart or another quality is another runtime: the sound follows it instead of listening to the one left behind.
+  useEffect(() => {
+    if (runtime && soundOn) void sound.current?.enable((listener) => runtime.onEvents(listener));
+  }, [runtime, soundOn]);
   const toggleDive = () => {
     const next = !underwater;
     runtimeRef.current?.setUnderwater(next);
@@ -1351,18 +1375,29 @@ export function LiquidWorkshop({
       if (!p || event.pointerId !== p.pointerId) return;
       press.current = null;
       setDrag(null);
+      // Brought back over the bar: the user gave up.
+      if (
+        p.dragging &&
+        document.elementFromPoint(event.clientX, event.clientY)?.closest('.liquid-workshop-dock')
+      )
+        return;
       if (p.dragging && p.object === 'nozzle') {
         const rect = canvas.current?.getBoundingClientRect();
         if (rect) forcesRef.current.dropNozzle([event.clientX - rect.left, event.clientY - rect.top]);
       } else if (p.dragging && p.object !== 'nozzle') dropHere(p.object, event.clientX, event.clientY);
     };
+    const cancel = (event: PointerEvent) => {
+      if (event.pointerId !== press.current?.pointerId) return;
+      press.current = null;
+      setDrag(null);
+    };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    window.addEventListener('pointercancel', cancel);
     return () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointercancel', cancel);
     };
   }, [scene]);
   const pressNozzle = (event: PointerEvent) => {
@@ -1526,12 +1561,17 @@ export function LiquidWorkshop({
       const contexts = [event.target, document.activeElement, ...event.composedPath()].filter(
         (node): node is Element => node instanceof Element,
       );
-      const shortcut = shortcutFor(event.key, contexts.some(focusInField), {
-        metaKey: event.metaKey,
-        ctrlKey: event.ctrlKey,
-        altKey: event.altKey,
-        altGraph: event.getModifierState('AltGraph'),
-      });
+      // Escape closes the open menu from any of its controls, a slider or a checkbox included.
+      const inOpenMenu = contexts.some((node) => node.closest('details.liquid-menu[open]'));
+      const shortcut =
+        event.key === 'Escape' && inOpenMenu
+          ? 'deselect'
+          : shortcutFor(event.key, contexts.some(focusInField), {
+              metaKey: event.metaKey,
+              ctrlKey: event.ctrlKey,
+              altKey: event.altKey,
+              altGraph: event.getModifierState('AltGraph'),
+            });
       const instance = runtimeRef.current;
       if (
         !shortcut ||
@@ -1895,7 +1935,7 @@ export function LiquidWorkshop({
 
   return h(
     'main',
-    { class: 'ui-workshop liquid-workshop', id: 'main', tabIndex: -1 },
+    { class: 'ui-workshop liquid-workshop', id: 'main', tabIndex: -1, onKeyDown: moveInGroup },
     h('h1', { class: 'ui-sr-only' }, text(title)),
     h('canvas', {
       ref: canvas,
@@ -1963,7 +2003,8 @@ export function LiquidWorkshop({
                 suppressFocusOpen.current = null;
                 return;
               }
-              if (selectedRef.current !== body.id) selectBody(body.id);
+              // On a phone the settings are a modal sheet: opened by the focus alone, it held Tab on the first object.
+              if (selectedRef.current !== body.id && !mobile) selectBody(body.id);
             },
             onClick: () => {
               selectBody(body.id);
@@ -2117,7 +2158,10 @@ export function LiquidWorkshop({
       ),
     h(
       'div',
-      { class: 'ui-workshop-dock liquid-workshop-dock' },
+      {
+        class: 'ui-workshop-dock liquid-workshop-dock',
+        inert: !navigator.gpu || engineFailed || status?.phase === 'fault', // behind the message that covers it
+      },
       h(
         'div',
         {
@@ -2167,7 +2211,9 @@ export function LiquidWorkshop({
                     onClick: (event: MouseEvent) => {
                       if (press.current?.dragging) return;
                       addObject(object);
-                      (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
+                      const menu = (event.currentTarget as HTMLElement).closest('details');
+                      menu?.removeAttribute('open');
+                      menu?.querySelector<HTMLElement>('summary')?.focus(); // the item under the focus goes away
                     },
                   },
                   h('span', { class: `liquid-tray-swatch liquid-tray-${object.id}`, 'aria-hidden': true }),
@@ -2269,7 +2315,13 @@ export function LiquidWorkshop({
             chooseSpin,
           ),
         visible.includes('light') &&
-          h(LightMenu, { light, tankBounds: scene.tank.bounds, disabled: !ready, apply: applyLightSpec }),
+          h(LightMenu, {
+            light,
+            tankBounds: litWaterBounds(scene),
+            aquarium: (scene.world.glassColliderIds?.length ?? 0) > 0,
+            disabled: !ready,
+            apply: applyLightSpec,
+          }),
         scene.world.tankShape !== 'sphere' &&
           !nozzle &&
           h(FluidsMenu, {
@@ -2316,7 +2368,9 @@ export function LiquidWorkshop({
           probeOn,
           onProbeChange: (on: boolean) => {
             runtime?.setPressureProbe(
-              on ? probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions) : null,
+              on
+                ? probeStart(runtime.liveTankBounds?.() ?? scene.tank.bounds, scene.initialFluidRegions)
+                : null,
             );
             setProbeOn(on);
           },
@@ -2407,11 +2461,8 @@ export function LiquidWorkshop({
               },
             },
             h(Icon, { name: soundOn ? 'sound' : 'muted' }),
-            h(
-              'span',
-              { class: 'ui-tool-label' },
-              text(soundOn ? liquidWorkshopCopy.soundOn : liquidWorkshopCopy.soundOff),
-            ),
+            // One name for both states: « Muet, not pressed » said the contrary of what it meant.
+            h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.sound)),
           ),
         visible.includes('dive') &&
           h(
@@ -2516,10 +2567,13 @@ export function LiquidWorkshop({
         Dialog,
         {
           open: mobile && selectedId !== null,
-          onClose: () => selectBody(null),
+          // Told twice, once closed as well: the second time would send the focus to the canvas, away from the object.
+          onClose: () => selectedRef.current && selectBody(null),
           title: selectedName ?? text(inspectorCopy.title),
           sheet: true,
-          returnFocus: () => canvas.current,
+          returnFocus: () =>
+            objectLayer.current?.querySelector<HTMLElement>(`[data-body="${sheetBody.current}"]`) ??
+            canvas.current,
         },
         mobile &&
           selectedId &&

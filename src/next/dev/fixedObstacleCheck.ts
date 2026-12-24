@@ -1,9 +1,9 @@
 import { productBaseScene } from '../liquid/productTank';
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { fixedBoxes, fixedDistance, fixedFractions } from '../liquid/apic/fixedObstacles';
 import type { SceneDoc4 } from '../scene-v2/types';
-import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
+import { advance, fingerprints, fullParticleHash, take, ticksFor } from './timeCheck';
 declare global {
   interface Window {
     __liquidWaitForIdleGpu?: (label: string) => Promise<void>;
@@ -53,7 +53,8 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
     minDistance = Infinity,
     maxRestSpeed = 0;
   const params = new URLSearchParams(location.search),
-    ticks = Number(params.get('ticks') ?? 1200);
+    ticks = Number(params.get('ticks') ?? ticksFor(sim, 10)),
+    restTick = ticksFor(sim, 8);
   try {
     // Every quantum, including startup: an endpoint-only final check is insufficient.
     for (let tick = 0; tick <= ticks; tick++) {
@@ -75,8 +76,8 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
       for (const buffer of [state.particles, state.pressure])
         for (const v of new Float32Array(buffer)) if (!Number.isFinite(v)) nonFinite++;
       if (sim.activeCount !== initialCount) throw new Error('Fixed obstacle changed particle mass');
-      if (tick >= 960) maxRestSpeed = Math.max(maxRestSpeed, maxSpeed);
-      if (tick === 1 || tick % 60 === 0) {
+      if (tick >= restTick) maxRestSpeed = Math.max(maxRestSpeed, maxSpeed);
+      if (tick === 1 || tick % ticksFor(sim, 0.5) === 0) {
         const phi = await sim.readCellPhi(),
           heights: number[] = [];
         let volume = 0;
@@ -112,7 +113,7 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
           }
         samples.push({
           tick,
-          seconds: tick * QUANTUM_SECONDS,
+          seconds: tick * sim.quantumSeconds,
           maxSpeedMPerSecond: maxSpeed,
           pressure: await sim.readPcgStatus(),
           fastestPositionMetres: [0, 1, 2].map((a) => sim.layout.originMetres[a] + p[fastest * 20 + a] * dx),
@@ -126,16 +127,16 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
     }
     // Rewind with an obstacle and the same immutable geometry; different tick batching.
     take(sim.enableRewind());
-    await advance(device, sim, 130);
+    await advance(device, sim, ticksFor(sim, 130 / 120));
     take(sim.impulse([0.35, 0.1, 0], 0.12, [0.1, 0.15, 0]));
-    await advance(device, sim, 130);
+    await advance(device, sim, ticksFor(sim, 130 / 120));
     const hash = async () => ({
       ...(await fingerprints(await sim.snapshot())),
       full: await fullParticleHash(device, sim),
     });
     const before = await hash();
     take(sim.rewind(1));
-    await advance(device, sim, 120, 7);
+    await advance(device, sim, ticksFor(sim, 1), 7);
     const after = await hash();
     // Density repeats content/solids.json's granite fixture: Wikipedia, Granite, 2026,
     // https://en.wikipedia.org/wiki/Granite (catalogue consulted 2026-10-23).
@@ -151,8 +152,8 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
     const slot = take(sim.addBody(sphere));
     let bodyPenetrations = 0,
       minimumBodyGap = Infinity;
-    for (let tick = 0; tick < 300; tick++) {
-      if (tick === 180) take(await sim.updateBody(slot, { grabMetres: [1.1, 0.02, 0] }));
+    for (let tick = 0; tick < ticksFor(sim, 2.5); tick++) {
+      if (tick === ticksFor(sim, 1.5)) take(await sim.updateBody(slot, { grabMetres: [1.1, 0.02, 0] }));
       await advance(device, sim, 1);
       const body = (await sim.readBodies())[0],
         cells = body.centerMetres.map((v, a) => (v - sim.layout.originMetres[a]) / dx);
@@ -160,7 +161,7 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
       minimumBodyGap = Math.min(minimumBodyGap, gap);
       if (gap < -1e-6) bodyPenetrations++;
     }
-    const settled = samples.filter((s) => s.tick >= 960),
+    const settled = samples.filter((s) => s.tick >= restTick),
       maxRange = Math.max(...settled.map((s) => s.surfaceRangeMetres));
     const volumes = settled.map((s) => s.probeVolumeM3),
       volumeDrift = volumes.length ? Math.max(...volumes) / Math.min(...volumes) - 1 : Infinity;
@@ -191,7 +192,12 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
       tolerance: { restSpeedMPerSecond: 0.005, surfaceRangeCells: 0.5, probeVolumeRelativeDrift: 0.01 },
       samples,
       rewind: { before, after, exact: JSON.stringify(before) === JSON.stringify(after) },
-      bodies: { overlapRefused, bodyPenetrations, minimumBodyGapMetres: minimumBodyGap, ticks: 300 },
+      bodies: {
+        overlapRefused,
+        bodyPenetrations,
+        minimumBodyGapMetres: minimumBodyGap,
+        ticks: ticksFor(sim, 2.5),
+      },
     };
   } finally {
     sim.dispose();

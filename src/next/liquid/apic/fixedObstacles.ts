@@ -65,6 +65,27 @@ export function fixedBoxes(
   return success(boxes);
 }
 /**
+ * S1: between glass panes, water slower than a quarter of this keeps a FLIP share of 0.1 at most (SLOW_FLIP, g2p), and
+ * gets the tier's own share back at this speed. With Standard's 0.7 everywhere the density projection keeps the surface
+ * stirring at 3 cm/s along the glass, and water at rest 3 mm under the brim lost 0.25 mL/s over it; with 0.2 everywhere
+ * a dropped pebble threw out 21 % less water (journal/opus-eau-surfaces.md, S1).
+ */
+export const LIVELY_METRES_PER_SECOND = 0.3;
+/** S3: viscosity of the same water once nearly still, against waves a few cells long (SLOW_VISCOSITY, apic3d.wgsl). */
+export const SLOW_VISCOSITY_M2_PER_SECOND = 3e-4;
+/** S1: which of a scene's fixed boxes are upright glass panes, one bit per box (GLASS_BOXES, fixedObstacles.wgsl). */
+export function glassBoxMask(
+  scene: Pick<SceneDoc4, 'world' | 'colliders'>,
+  boxes: readonly FixedBox[],
+): number {
+  const glass = new Set(scene.world.glassColliderIds ?? []);
+  return boxes.reduce(
+    (mask, box, i) =>
+      !box.cavity && glass.has(scene.colliders[i]?.id) && box.axes[1][1] > 0.9999 ? mask | (1 << i) : mask,
+    0,
+  );
+}
+/**
  * Bocal rond: the fixed boxes of the scene, and after them the spherical wall of a `tankShape: 'sphere'` world, the
  * sphere inscribed in the tank bounds. Same cut cells, ghosts and contacts as a box, with a radial distance and normal.
  * The initial water must be a level fill (each region spans the sphere sideways and from below): its volume is then a

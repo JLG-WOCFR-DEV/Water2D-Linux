@@ -274,18 +274,25 @@ export function pulseOptionsFor(sceneId: string): readonly PulseOption[] {
     ? Object.entries(PLAGE_PULSES).map(([id, spec]) => ({ id, spec: { ...spec } }))
     : DEFAULT_PULSES;
 }
+const strokeNumbers = { fr: 'fr-FR', en: 'en-GB' } as const;
+const strokeFormats = new Map<string, Intl.NumberFormat>();
 /** A stroke as read in the menu: millimetres, and its duration when the strokes do not all last the same. */
 export function pulseLabel(
   option: PulseOption,
   options: readonly PulseOption[],
   locale: 'fr' | 'en',
 ): string {
-  const number = (n: number, digits: number) =>
-    n.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: digits });
-  const mm = `${number(option.spec.strokeMetres * 1000, 1)} mm`;
+  let format = strokeFormats.get(locale); // building one costs far more than using it
+  if (!format)
+    strokeFormats.set(
+      locale,
+      (format = new Intl.NumberFormat(strokeNumbers[locale], { maximumFractionDigits: 1 })),
+    );
+  const number = format.format.bind(format);
+  const mm = `${number(option.spec.strokeMetres * 1000)} mm`;
   return options.every((item) => item.spec.durationSeconds === option.spec.durationSeconds)
     ? mm
-    : `${mm} · ${number(option.spec.durationSeconds, 1)} s`;
+    : `${mm} · ${number(option.spec.durationSeconds)} s`;
 }
 /** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach). */
 const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage']);

@@ -394,3 +394,355 @@ Mesures sur GTX 1070 / Vulkan (`calm=0`, `spill=off`, galet descendu de `160 mm`
 | `t = 4,0 s` | `62 466` | `0` | `3 273` / `152,71` / `1 684` | **`665` / `31,03`** | `1` (`0,05 mL`) | `0 / 0` | **`0`** | `e02c99c5` |
 | `rewound@2` | `63 054` | `0` | `2 685` / `125,27` / `1 500` | `665` / `31,03` | `1` | `0 / 0` | **`0`** | **`244731c5`** (bit-exact) |
 | `replayed@4` | `62 466` | `0` | `3 273` / `152,71` / `1 684` | `665` / `31,03` | `1` | `0 / 0` | **`0`** | **`e02c99c5`** (bit-exact) |
+
+---
+
+<a id="a3a"></a>
+
+## A3a · La flaque s'étale puis s'arrête (22 décembre 2026)
+
+Jusqu'ici l'eau tombée restait dans la cellule où elle avait atterri. Elle coule maintenant, dans le plateau et sur le
+bois. Toujours en développement seulement (`?spill=transfer` sur `aquarium-table`), et **pas encore dessinée** : c'est G1a.
+
+### La loi
+
+`src/next/liquid/spill/spread.ts` : une nappe d'une cellule d'épaisseur, en entiers de 32 bits. À chaque sous-pas,
+
+1. la différence de niveau pousse l'eau, la viscosité la freine d'autant plus que la nappe est mince ;
+2. chaque face propose un seul volume, le même vu des deux côtés, puis `transport` (lot 1) le déplace sans rien perdre ;
+3. le bord tient tant que l'eau n'y dépasse pas 2,2 mm, vitesse comprise. Un creux du contour se remplit avant une pointe.
+
+Il n'y a ni recul du bord ni mémoire du bois mouillé (A3b). La hauteur de bord et le freinage de 1,5 par seconde sont
+choisis à l'œil dans la plage de l'eau sur du vernis, pas mesurés.
+
+Sur le GPU : `apic/spillSpread.wgsl`, quatre passes et une recopie, encodées par `apic/spillSpread.ts` après les vols.
+Rien n'y survit d'un sous-pas à l'autre, donc aucun nouvel état dans les points de reprise. Le compteur 12 donne l'eau qui
+coule par-dessus le bord du bureau.
+
+### Vérifications (GTX 1070, Vulkan)
+
+`node scripts/spill-spread-check.mjs`, 25 s, sans serveur à lancer : il exécute la classe du produit et la loi TypeScript
+dans la même page.
+
+- Mêmes cellules, mêmes vitesses et mêmes compteurs à chaque sous-pas, sur trois cas (jets entre des boîtes avec bord
+  ouvert, cellules pleines, arrivée oblique dans un bac fermé). Un shader volontairement faussé est repéré dans les trois.
+- 10 000 sous-pas sur la grille du bureau, deux fois chacun, bits identiques :
+
+| Versé | Aire finale | Épaisseur la plus forte | Centre déplacé | Unités perdues | Bouge encore sur la dernière seconde |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 mL | 6,4 cm² | 1,58 mm | 0,001 cellule | 0 | 0 unité |
+| 5 mL | 41,6 cm² | 1,22 mm | 0 | 0 | 0 unité |
+| 10 mL | 85,1 cm² | 1,19 mm | 0 | 0 | 0 unité |
+
+`spill-transfer-check` dans l'atelier : résidu nul à chaque instant, 152,71 mL sortis à 4 s comme avant, reprise à 2 s et
+rejeu jusqu'à 4 s identiques au bit près, vitesses comprises (le contrôle ne les comparait pas). Après le lâcher du galet,
+la flaque du bureau est une nappe étirée dans le sens de la chute, entourée de gouttes.
+
+Coût : 0,45 ms par quantum de 1/120 s. La scène entière en demande 9,7 (8,6 sans aucun suivi de l'eau renversée) pour 8,3
+disponibles : elle tournait déjà sous le temps réel sur cette carte. À traiter avant d'en faire l'accueil.
+
+### Erreurs trouvées en route
+
+- La limite de vitesse, prise axe par axe, envoyait l'eau plus vite en diagonale : flaque en trèfle. Elle porte sur la
+  norme.
+- Un volume lancé vers la droite dérivait vers la gauche. Le test lance maintenant l'eau dans trois directions et leurs opposées.
+- Le lissage arrondi vers le bas laissait une cellule sur deux plus haute pour toujours : un damier de 12 unités sur 400,
+  invisible dans les bilans, visible dès qu'un reflet passera dessus. Arrondi vers le haut, il reste sous 2 unités.
+
+### Limites
+
+- L'eau arrêtée garde une vitesse enregistrée de 3 à 6 mm/s, équilibrée par une pente infime. Aucun volume ne bouge :
+  G1a ne doit pas dessiner de mouvement à partir de cette vitesse.
+- Une goutte de 47 µL occupe jusqu'à cinq cellules : son contour demandera un lissage au dessin.
+- Rien n'est mesuré sur le M4, ni en qualité Haute.
+
+<a id="g1a"></a>
+
+## G1a · La flaque se voit (22 décembre 2026)
+
+Rang 2 de la [feuille de route](../roadmap-atelier-2026-12.md). Toujours réservé au développement
+(`?spill=transfer` sur `aquarium-table`).
+
+### Ce qui est dessiné
+
+`water/14-desk-water.wgsl` lit, là où le rayon touche le bois, les cellules mêmes que le solveur compte. Rien n'est copié ni
+gardé d'une image à l'autre.
+
+- **Contour** : là où la moitié de l'eau des cellules voisines est présente, lissé sur deux cellules. Une ligne droite
+  reste sur le bord des cellules, une cellule seule donne une goutte ronde. Le bord monte à 40° environ sur 4 mm.
+- **Bois mouillé** : plus sombre, la lumière étant renvoyée vers lui par la surface de l'eau. Le chêne numérisé est traité
+  comme un bois à pores ouverts (choix à l'œil, `DESK_SOAK`). Il est vu déplacé, à travers l'eau.
+- **Reflet** : la fenêtre, la lampe, le soleil, et le rebord du plateau, qui cache la fenêtre à son pied. Les objets
+  posés dans l'aquarium n'y sont pas.
+- **Gouttes en vol** : ajoutées à la liste des gouttes seules, donc dessinées comme avant d'avoir franchi le rebord.
+
+### Le temps de compilation, divisé par deux pour toutes les scènes
+
+La première version faisait passer la compilation du rendu de 20 à 94 s, dans toutes les scènes. Un shader recopie une
+fonction à chaque appel, et « ce qu'on voit hors du bac » était appelé à treize endroits dans un programme et seize dans l’autre. Les rayons notent maintenant leur
+sortie et le dehors n'est calculé qu'une fois, à la fin. Un test garde cet appel unique.
+
+| GTX 1070, sans cache du pilote | Avant | Première version | Maintenant |
+| --- | ---: | ---: | ---: |
+| Les deux plus longs programmes, lancés ensemble | 20 et 17 s | 94 et 72 s | **10 et 9 s** |
+| Scène « Calme » prête | 24 à 28 s | — | **14 s** |
+
+Le pilote garde ensuite le résultat : le gain porte sur la première ouverture. Rien n'est mesuré sur le M4 ni sous Safari.
+
+### Vérifications (GTX 1070, Vulkan)
+
+- `node scripts/desk-water-check.mjs`, vu de dessus à 2,5 et 5 s : les 2 109 et 2 115 cellules mouillées changent l'image,
+  les 40 400 cellules sèches non (trois pixels au plus, d'un niveau sur 255, attribués au halo des reflets) ; 194 gouttes en
+  vol, 194 dans la liste. Après 3 s de retour arrière et rejeu, le bureau est identique au bit près. Dessinée trois cellules à
+  côté (`--mutant`), la flaque fait échouer le contrôle.
+- Sept scènes comparées à la version d'avant sur 614 400 pixels : 1 à 25 pixels diffèrent, d'un ou deux niveaux. « Le canard
+  sous le jet » en a une centaine, mais ses images diffèrent aussi d'un lancement à l'autre sans rien changer. Trois scènes
+  en vue sans vitres : 0 à 2 pixels.
+- Coût d'une image de 1 600 × 900, sans simulation : « Calme » 5,5 ms, « Bocal rond » 4,4 ms, comme avant ; le bureau avec sa
+  flaque 8,1 ms, contre 8,0.
+
+### Erreurs trouvées en route
+
+- Noter la sortie du rayon dans une grosse structure coûtait 0,7 ms par image ; trois vecteurs ne coûtent rien.
+- Le bocal perdait 0,7 ms : l'ombre d'un bac rectangulaire y était calculée puis jetée. Elle ne l'est plus.
+- Deux captures d'une même image diffèrent par le lissage dans le temps : le contrôle remet ce lissage à zéro.
+
+### Limites
+
+- Le contour avance par cellules de 3,6 mm : de très près, il reste un peu dentelé.
+- Pas de bois encore humide derrière une flaque qui se retire (A3b).
+- L'aspect est à juger par l'utilisateur ; rien n'est mesuré sur le M4.
+
+<a id="s1"></a>
+
+## S1 · Le bord ne suinte plus (22 décembre)
+
+Un galet descendu à 2 cm/s dans l'aquarium du bureau laisse l'eau 3 mm sous le bord. Elle en sortait quand même, goutte à
+goutte : 28 mL en dix secondes. Il n'en sort plus.
+
+### Les deux causes
+
+1. **Le bord portait l'eau.** Le solveur donne aux nœuds situés dans le verre une vitesse image de l'eau voisine. Près de
+   l'arête, cette image était prise par rapport au *dessus* de la vitre : l'eau collée au verre lisait donc une vitesse
+   verticale inverse de la sienne. Elle restait suspendue, grimpait, puis passait. L'image se prend maintenant par rapport au
+   *côté*, comme plus bas sur la vitre (`fixedGhostAt`, vitres seulement).
+2. **L'eau au repos bouillonnait.** En qualité Standard, la correction de densité entretient des remous de 3 cm/s le long du
+   verre, parce que les particules gardent 70 % de leur propre vitesse. Entre des vitres, l'eau lente (moins de 7,5 cm/s) n'en
+   garde plus que 10 % ; l'eau vive, à partir de 30 cm/s, garde tout.
+
+La première correction seule ramène la fuite à 0,1 mL à 12 s, mais 6 mL à 30 s. Il faut les deux.
+
+### Mesures (GTX 1070, qualité Standard)
+
+| Eau sortie | Avant | Maintenant |
+| --- | ---: | ---: |
+| Galet à 2 cm/s, à 14 s (`spill-check --case=suinte`) | 32,3 mL | **0 mL** |
+| Galet à 2 cm/s, tenu immobile, à 30 s | — | 0 mL |
+| Galet à 4 cm/s, à 24 s | — | 0 mL |
+| Galet lâché de haut, moyenne de cinq endroits, à 4 s | 134,8 mL | 130,8 mL (−3 %) |
+| « L'aquarium qui déborde », robinet ouvert, à 8 s | 1 089 mL | 988 mL |
+
+Sous le robinet, l'eau s'élève un peu plus au-dessus du bord avant de passer : 3,42 L restent dedans à 16 s, contre 3,36.
+
+- Les autres expériences ne changent pas : état identique au bit près après 180 pas sur « Calme », les vases communicants, la
+  fontaine à vasques, le canard, l'île et le bocal.
+- Le temps par pas de « L'aquarium qui déborde » n'a pas bougé (12,2 ms avant et après, carte graphique partagée).
+- `spill-check` a un cas `suinte` : moins de 1 mL dehors en 14 s. L'ancien code y échoue.
+
+### Essais écartés
+
+- **Retenir l'eau lente au bord**, à la hauteur d'un ménisque : 16 mL à 10 s, et une dalle d'eau tenue au-dessus du vide.
+- **Priver de valeur les nœuds de l'arête** : jets à 4 m/s le long du verre.
+- **Moins de vitesse propre partout** (20 %) : 0 mL, mais un galet lâché projette 21 % d'eau en moins.
+- **Moins de vitesse propre près du bord seulement** : 14 mL à 30 s.
+- **Compter les particules près de la surface**, comme pour l'eau calmée : le bac se fige à 1 mm/s et la surface devient lisse,
+  mais une colonne se tasse contre le verre et part d'un coup, jusqu'à 4 m/s. Piste à reprendre avec S2.
+
+### Erreurs trouvées en route
+
+- `smoothstep` entre deux bornes nulles est une erreur de compilation, même dans une branche jamais prise : toutes les scènes
+  *sans* vitre refusaient de démarrer, et `npm run verify` ne le voyait pas. Trouvé en comparant les autres scènes.
+- `desk-water-check` prenait une goutte en vol devant le bois sec pour une flaque mal dessinée. Il écarte ces points et ne
+  tolère que le halo des reflets (deux niveaux sur 255) ; dessinée à côté, la flaque le fait toujours échouer.
+
+### Limites
+
+- Corrigés le lendemain, [section suivante](#s1b) : les quelques gouttes d'un galet tenu plus de 30 s, la surface bosselée
+  avant le calme, la poche noire sous le galet.
+- L'arête des autres boîtes fixes (vases, fontaines, île) garde l'ancienne image. Rien n'est mesuré sur le M4 ni en qualité
+  Haute.
+
+<a id="s1b"></a>
+
+## S1 bis · Surface lisse et poche noire (23 décembre)
+
+Les deux défauts que S1 laissait voir dans l'aquarium. Ils ont disparu en qualité Standard.
+
+### La poche noire sous le galet
+
+Près d'une paroi fixe, le volume de densité dessiné passe par un calcul à part. Il ignorait les objets : le volume du galet,
+vide de particules, y comptait pour de l'air. Entre le galet et la vitre, 45 voxels se dessinaient à sec. Les deux calculs
+partagent maintenant la même règle (`waterAroundBody`, `01-density.wgsl`) : sous l'eau, l'intérieur d'un objet n'est pas de
+l'air. Il en reste 0.
+
+### La surface bosselée
+
+1. **Des couches invisibles.** L'eau lente des vitres n'a plus le bruit qui défaisait les couches trop pleines ou trop vides,
+   et le calcul de densité ne les voit pas (il moyenne deux mailles). Elle compte désormais ses particules maille par maille,
+   comme l'eau calmée.
+2. **Le jet que cela réveillait.** Dans un coin plein à ras bord, la part affine (le gradient de vitesse porté par chaque
+   particule) s'amplifiait seule, de 15 à 100 % par pas, jusqu'à un jet de 4 m/s dans une eau immobile. Sous l'arête, elle ne
+   dépasse plus deux fois la vitesse de sa particule par maille (`besideBrim`, `BRIM_AFFINE`).
+
+### Mesures (GTX 1070, qualité Standard, sans la mise au calme)
+
+| | S1 | Maintenant |
+| --- | ---: | ---: |
+| Bosses de la surface dessinée, galet tenu (écart type) | 1,1 mm | 0,6 mm |
+| Bosses, galet lâché près de la vitre | 1,3 mm | 0,5 mm |
+| Niveau dessiné, 104,8 mm attendus | 106,4 mm | 104,7 mm |
+| Voxels à sec sous l'eau, à 25 s | 45 | 0 |
+| Eau sortie, galet tenu 42 s | environ 5 mL dès 36 s | 0 mL |
+| Galet lâché de haut, moyenne de cinq endroits, à 4 s (134,8 avant S1) | 130,8 mL | 132,4 mL |
+| « L'aquarium qui déborde », à 8 s (1 089 avant S1) | 988 mL | 1 060 mL |
+
+- `scripts/still-tank-check.mjs` garde ces points en deux minutes : rien au-dessus de 0,2 m/s, bosses sous 0,8 mm, aucun voxel
+  à sec. Le code de S1 y échoue.
+- Neuf autres expériences gardent leur état au bit près après 180 pas. Leurs images ne varient pas plus que d'un passage à
+  l'autre. Le pas de « L'aquarium qui déborde » reste à 12,3 ms.
+- `desk-water-check` coupe maintenant le halo des reflets au lieu de le tolérer : aucun point sec ne change de plus d'un
+  niveau sur 255.
+
+### Essais écartés
+
+- Retirer toute la part affine à l'eau lente près de l'arête : aucun jet, mais 104 mL au lieu de 135 quand le galet tombe.
+- La borner aussi au-dessus de l'arête : 119 mL.
+- Compter les particules contre la vitre en tenant compte de la surface : aucun gain.
+
+### Limites
+
+- **Qualité Haute** : l'aquarium s'agite encore. La pointe passe de 3,8 à 1,8 m/s et les bosses de 3,4 à 2,1 mm. Le défaut est
+  antérieur à S1 (519 images sur 540 au-dessus de 0,2 m/s, pointe à 4 m/s). Corrigé par [S3](#s3) ; la cause écrite ici à
+  l'origine, une grille qui ne tombe pas sur les vitres, était fausse.
+- Sous le galet posé, une particule isolée atteint parfois 0,2 m/s.
+- Rien n'est mesuré sur le M4.
+
+<a id="s3"></a>
+
+## S3 · L'eau tranquille le reste, en Haute aussi (23 décembre)
+
+Galet tenu immobile dans l'aquarium, l'eau continuait de se balancer en qualité Haute et sa surface restait ridée.
+
+### Causes et corrections
+
+1. **La correction de densité entretenait le balancement.** Elle déplace les particules sans changer leur vitesse. À la
+   surface, elle poussait à chaque pas sur des écarts qui suivent le ballottement du bac (environ 1,8 Hz) et lui rendait de
+   l'énergie. Entre des vitres, la surface n'est plus corrigée que de 5 % de son écart par pas (`LIVE_SURFACE_GAIN`), et la
+   marge tolérée contre une paroi fixe change progressivement (`liveMargin`).
+2. **Les petites ondes ne s'éteignaient pas.** Sous 15 mm/s, l'eau reçoit une viscosité de 3 × 10⁻⁴ m²/s, qui disparaît à
+   45 mm/s (`SLOW_VISCOSITY`). Une eau qui bouge vraiment ne la sent pas.
+3. **La couche de rides fines tissait un motif sur l'eau immobile.** Là où la surface est raide, elle ramenait la ride vers
+   zéro ; la différence entre voisins grandissait seule, sur trois points. Elle la ramène maintenant vers la moyenne des
+   voisins (`07-ripples.wgsl`). Ce point concerne le dessin seul. Le motif ne sort qu'une fois l'eau calmée en Haute :
+   0,25 mm d'un point à l'autre sans cette correction, 0 avec ; 0 aussi sur l'eau agitée de S1 bis.
+
+Les points 1 et 2 ne valent que dans les scènes à vitres (`glassColliderIds`).
+
+### Mesures (GTX 1070, sans la mise au calme)
+
+| Galet tenu, à 12 s | S1 bis | Maintenant |
+| --- | ---: | ---: |
+| Haute, balancement (vitesse moyenne) | 26 mm/s | 0 mm/s |
+| Haute, bosses de la surface | 1,9 mm | 0,2 mm |
+| Haute, niveau (104,8 mm attendus) | 103,8 mm | 105,3 mm |
+| Haute, particules sorties du bac | 989 | 0 |
+| Ultra, balancement | 6 mm/s | 1 mm/s |
+| Ultra, bosses | 0,9 mm | 0,1 mm |
+| Standard, galet à moitié sorti, balancement | 24 mm/s, croissant | 0 mm/s |
+
+| Eau sortie | S1 bis | Maintenant |
+| --- | ---: | ---: |
+| Galet lâché de haut, Standard, moyenne de cinq endroits, à 4 s | 132,5 mL | 130,6 mL |
+| Même lâcher, Haute, un endroit | 200 mL | 195 mL |
+| « L'aquarium qui déborde », à 8 s | 1 060 mL | 993 mL |
+
+- Pas de calcul : 12,5 ms avant et après sur « L'aquarium qui déborde » ; 34,3 puis 33,3 ms sur l'aquarium en Haute.
+- Dix autres expériences, dont le grand splash en Haute, gardent l'état du solveur au bit près après 120 pas.
+- `still-tank-check.mjs` a deux cas de plus, `half` et `high`, avec le balancement et le motif tissé. Le code de S1 bis échoue
+  aux deux.
+- `spill-check.mjs` : une trajectoire presque parallèle à la vitre la traverse sur quelques pas de flottant. Le point de
+  contact du GPU y est accepté s'il tient dans un pas de flottant du calcul exact ; ces cas restent comptés à part (`edge`).
+
+### Essais écartés
+
+- **Aligner la grille sur les vitres** (maille de 4,8 mm, bords sur les plans de la grille) : l'agitation restait. Avec les
+  corrections ci-dessus, la grille d'origine est calme elle aussi.
+- Viscosité jusqu'à 300 mm/s : l'eau sortie au lâcher tombait de 132 à 113 mL.
+
+### Limites
+
+- « L'aquarium qui déborde » laisse sortir 6 % d'eau de moins à 8 s qu'à S1 bis (988 mL à S1).
+- Après un lâcher, le balancement s'éteint en une dizaine de secondes au premier endroit essayé, mais se maintient vers
+  17 mm/s au quatrième (11 à 24 avant).
+- Rien n'est mesuré sur le M4.
+
+<a id="v1"></a>
+
+## V1 · Un verre qu'on voit, une flaque qui brille, une eau qui se pose (23 décembre)
+
+L'utilisateur a jugé les films de S3 : on ne voit pas le verre, la flaque se remarque peu, la surface remue encore après
+7 s. Puis, en cours de travail : bords verts, défauts de vitre, éclairage néon la nuit, néons fins « comme des pailles »,
+verre trop épais, gouttes séchées trop grosses.
+
+### Le verre
+
+- **Il réfracte.** Les rayons le traversaient en ligne droite, d'où l'aspect de gelée. Ils sont maintenant déviés à
+  l'entrée et à la sortie, et réfléchis à l'intérieur (`throughGlassObstacle`, `04-bodies.wgsl`). Les tranches deviennent
+  bleu-vert, les arêtes polies accrochent la lumière, les coins doublent ce qu'il y a derrière.
+- **Il fait 5 mm au lieu de 15.** Le solveur a besoin de deux mailles entre l'eau du dedans et celle du dehors : ses parois
+  gardent 14,8 mm. Seul le dessin change (`liquid/shownGlass.ts`) : l'espace dessiné autour du bac est resserré contre la
+  vitre, sans saut ni inversion, et rejoint celui du solveur au plateau. L'eau dehors touche donc la vitre fine.
+- **Il a servi.** Des gouttes d'eau calcaire séchées sous le bord, de moins d'un millimètre, et un voile très léger.
+
+### La flaque et la lumière
+
+- La flaque reflète la fenêtre à sa luminosité de jour, et son bord garde l'épaisseur d'une goutte posée.
+- Les aquariums s'ouvrent sous un **soleil bas venant de la fenêtre** (nouveau réglage « Soleil par la fenêtre »). L'eau
+  n'est pas teintée : en si faible épaisseur, elle n'a pas de couleur.
+- **Défaut trouvé au passage** : tous les soleils chauds étaient rouge sang. La formule de couleur (`blackbodyLinear`) attend
+  des centaines de kelvins et en recevait des milliers. « Matin » et « Soir » changent donc dans toutes les expériences.
+- **Nuit** : trois néons bleus de 5 mm de diamètre, en bas et dans les coins de la vitre arrière. Le verre conduit leur
+  lumière jusqu'à ses arêtes. Un néon ajouté à la main dans un aquarium a la même finesse.
+
+### La surface qui remuait
+
+En Haute, la correction de densité déplace l'eau sans la ralentir : ce qu'elle soulève retombe et rend de l'énergie au
+ballottement. Elle en rendait autant qu'il en perdait. Sans elle, le balancement tombait de 39 à 7,5 mm/s ; avec elle, il
+restait à 45. La Standard, qui corrige deux fois plus souvent et deux fois moins fort, se calmait au centre.
+Aucune branche de la correction ne peut être coupée seule : chaque essai aggravait le mouvement ou le niveau.
+
+L'eau lente entre des vitres perd donc 0,8 par seconde de sa vitesse, sous 75 mm/s ; rien au-dessus de 240 mm/s
+(`SLOSH_DAMPING`). C'est une compensation de l'énergie rendue, pas une correction de sa source.
+
+| Vitesse moyenne de l'eau (GTX 1070, sans la mise au calme) | Avant, à 8 s | Après, à 8 s | Eau sortie avant | Après |
+| --- | ---: | ---: | ---: | ---: |
+| Haute, galet au centre | 45 mm/s | 7 mm/s | 98 mL | 78 mL |
+| Haute, à mi-chemin | 34 mm/s | 6 mm/s | 199 mL | 181 mL |
+| Haute, vers le coin | 29 mm/s | 6 mm/s | 128 mL | 100 mL |
+| Standard, vers le coin | 43 mm/s | 3 mm/s | 102 mL | 84 mL |
+
+### Contrôles
+
+- `still-tank-check.mjs` a un cas de plus, `drop` : 5 mm/s à 8 s, 15 au plus.
+- `spill-check.mjs` (cinq cas) et `desk-water-check.mjs` passent. Ce dernier cherche l'eau là où elle est dessinée : 100 % des
+  cellules mouillées sont vues, et la version volontairement fausse échoue.
+- Neuf autres expériences gardent l'état du solveur au bit près après 120 pas. Leur image est identique, à un niveau de
+  couleur près sur dix valeurs au plus.
+- Coût : 1,3 ms de plus par image en 1280 × 720 sur les aquariums. Le temps de chargement ne change pas.
+
+### Limites
+
+- Il sort 9 à 22 % d'eau de moins au lâcher, parce que le ballottement qui suit déborde moins longtemps.
+- L'aquarium au galet, la flaque sur la table et les gouttes qui tombent n'existent qu'en développement. En ligne,
+  « L'aquarium qui déborde » reçoit le verre, la lumière et l'eau qui se pose.
+- L'épaisseur de 5 mm est un choix visuel. Rien n'est mesuré sur le M4.

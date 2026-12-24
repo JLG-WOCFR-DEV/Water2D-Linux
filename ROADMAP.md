@@ -16,6 +16,30 @@ une cuve de verre ronde, une eau noire qui luit sous le geste puis s'éteint, un
 Les étapes 1 et 2 sont indépendantes du bureau et peuvent avancer en parallèle. L'étape 08 (A3, la flaque qui s'étale) reste la
 suite de l'atelier et conditionne K5. La verrerie à assembler (K8) attend un cycle séparé.
 
+## Éclaboussures · 24 décembre 2026
+
+[Journal](docs/refonte-2026-10/journal/eclaboussures-2026-12.md) : l'eau passe au-dessus du bord et retombe, couronne de
+gouttes à l'impact, jet blanc, bulles derrière l'objet qui coule. En ligne. Reste une mesure sur le M4 et sur téléphone.
+
+## Le galet à l'accueil · 23 décembre 2026
+
+[Journal](docs/refonte-2026-10/journal/accueil-galet.md) : l'application s'ouvre sur « Le galet et l'aquarium », 41ᵉ
+expérience, avec l'eau débordée sur la table (décision de l'utilisateur). L'atelier libre est à `#/atelier`. Restent la
+mesure sur le M4 et sur un téléphone réel.
+
+## Vue fluide · 23 décembre 2026
+
+[Journal](docs/refonte-2026-10/journal/vue-fluide.md) : quand la carte ne suit pas, l'eau ralentit et la caméra reste à
+60 images par seconde (20 avant dans « L'aquarium qui déborde », GTX 1070). Depuis le 24 décembre l'eau garde la même
+vitesse, qu'on tourne ou non. Reste une mesure sur le M4.
+
+## Point du 22 décembre 2026
+
+[Bilan et corrections](docs/refonte-2026-10/journal/bilan-2026-12-22.md) ·
+[Ordre révisé des travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md#0-point-au-22-décembre-et-ordre-révisé).
+Étapes 01 à 07 faites, la 02 en partie. Ensuite : étaler l'eau débordée, la dessiner, supprimer le suintement du bord, puis faire juger le
+bureau. La qualification sur le M4 suit cette revue.
+
 ## Atelier · Créativité, graphisme, performance et architecture · 20 décembre 2026
 
 [Plan transversal et fiches d’exécution](docs/refonte-2026-10/roadmap-atelier-2026-12.md) · Sur la branche de réalisme,

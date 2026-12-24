@@ -1393,6 +1393,42 @@
       }
     },
     {
+      "id": "aquarium-table",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le galet et l’aquarium",
+        "en": "The pebble and the aquarium"
+      },
+      "summary": {
+        "fr": "Lâchez le galet : la vague passe par-dessus le verre et laisse une flaque sur le bureau.",
+        "en": "Drop the pebble: the wave runs over the glass and leaves a puddle on the desk."
+      },
+      "scene": "aquarium-table",
+      "tools": [
+        "stir",
+        "grab",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le galet de granit occupe 0,18 litre, et il reste environ 0,29 litre de place sous le bord du verre : posé doucement au fond, il ne ferait rien déborder. Lâché de haut, il chasse l’eau d’un coup, et c’est la vague de sa chute qui passe par-dessus le bord. L’eau tombée sur le bureau y reste ; remontez le temps pour la reprendre.",
+          "en": "The granite pebble takes up 0.18 litres, and about 0.29 litres of room are left under the rim: set down gently, it would spill nothing. Dropped from above, it pushes the water aside all at once, and the wave of its fall runs over the rim. Water that lands on the desk stays there; rewind to take it back."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Archimedes' principle",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Archimedes%27_principle"
+          }
+        ]
+      }
+    },
+    {
       "id": "debordement",
       "tranche": "T6",
       "title": {

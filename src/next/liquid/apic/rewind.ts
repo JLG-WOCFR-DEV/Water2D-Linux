@@ -1,5 +1,7 @@
 import { refusal, success, type Result } from '../../contracts/common';
 
+export const REWIND_SECONDS = 10;
+/** The window at 1/120 s a tick; High and Ultra keep the same ten seconds in half as many. */
 export const REWIND_TICKS = 1200;
 export const REWIND_GPU_BUDGET = 256 * 1024 ** 2;
 export const REWIND_JOURNAL_BUDGET = 4 * 1024 ** 2;
@@ -7,6 +9,7 @@ export const REWIND_JOURNAL_BUDGET = 4 * 1024 ** 2;
 export function rewindPlan(
   snapshotBytes: number,
   budget = REWIND_GPU_BUDGET,
+  windowTicks = REWIND_TICKS,
 ): Result<{ intervalTicks: number; slots: number; bytes: number }> {
   if (
     !Number.isSafeInteger(snapshotBytes) ||
@@ -16,7 +19,8 @@ export function rewindPlan(
   )
     return refusal('invalid-input', 'Invalid rewind budget');
   for (const intervalTicks of [60, 120, 240, 600, 1200]) {
-    const slots = REWIND_TICKS / intervalTicks + 2,
+    if (intervalTicks > windowTicks) break;
+    const slots = Math.ceil(windowTicks / intervalTicks) + 2,
       bytes = slots * snapshotBytes;
     if (bytes <= budget) return success({ intervalTicks, slots, bytes });
   }

@@ -59,7 +59,7 @@ describe('O3: water against a fixed obstacle (the partition of the communicating
   it('reads particles packed against a solid face as rest density, only under the free surface', () => {
     expect(density).toContain('const BULK_DEPTH = 3;');
     expect(density).toContain(
-      'nearObstacleTaps(vec3i(id) + vec3i(0, 2 * stride, 0), nearMask, nObs, stride)',
+      'nearObstacleTaps(vec3i(id) + vec3i(0, 2 * stride, 0), nearMask, nObs, stride, false)',
     );
     expect(density).toContain('packed = max(packed, deep.sum / (deep.weight * rest));');
     expect(density).toContain('densityVal /= packed;');

@@ -54,6 +54,7 @@ const SHOTS = [
   ['ile', 1.4],
   ['piscine', 3],
   ['piscine-nuit', 3], // Piscine LED de nuit: night LEDs glowing through ripples
+  ['aquarium-table', 0.6], // Le galet et l'aquarium: seconds after the pebble is let go, its wave over the glass
   ['debordement', 6], // L'aquarium qui déborde: water running over the glass onto the desk
   ['fontaine-vasques', 8], // Fontaine: both basins spilling, the pool stirred
   ['bocal-rond', 2], // Bocal rond: the bowl at rest, the table seen through the water
@@ -93,7 +94,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-webgpu', ...(process.platform === 'linux' ? linuxGpu : [])],
 });
 try {
-  for (const [route, seconds] of SHOTS) {
+  for (let [route, seconds] of SHOTS) {
     if (only && !only.includes(route)) continue;
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
@@ -120,6 +121,12 @@ try {
       await page.bringToFront();
       await page.goto(urlOf(route), { waitUntil: 'domcontentloaded', timeout: 180_000 });
       await page.waitForFunction(ready, undefined, { timeout: 300_000 });
+      if (route === 'aquarium-table')
+        seconds += await page.evaluate(() => {
+          const { runtime } = globalThis.__water2dDev;
+          runtime.releaseBody('body-0');
+          return runtime.status().simSeconds;
+        });
       await page.waitForFunction((at) => globalThis.__water2dDev.runtime.status().simSeconds >= at, seconds, {
         timeout: 600_000,
         polling: 40,

@@ -4,7 +4,7 @@ import type { Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import type { DyeRequest } from '../api';
 import { toCells, type ApicLayout } from './layout';
-import { matterConfig, SALT_DIFFUSIVITY } from './matter';
+import { diffusionCoefficients, matterConfig } from './matter';
 
 /** Cell-centred CMY + salt fractions, dimensionless [0,1], zero in empty cells. Linear-filterable rgba16float. */
 export interface DyeVolumeView {
@@ -23,6 +23,8 @@ export class MatterTransport {
   salinity: boolean;
   population = false;
   private capacity = 0;
+  /** Slots ever filled: the passes stop there, the reserve behind them is empty. */
+  private used = 0;
   active: boolean;
   private readonly sums: GPUBuffer;
   private readonly mass: GPUBuffer;
@@ -42,6 +44,7 @@ export class MatterTransport {
     private readonly layout: ApicLayout,
     private readonly count: number,
     scene: SceneDoc4,
+    quantumSeconds: number,
     active: boolean,
     hasSalt: boolean,
   ) {
@@ -75,13 +78,9 @@ export class MatterTransport {
     });
     const data = new ArrayBuffer(48);
     new Uint32Array(data).set([...layout.dims, count]);
-    const alpha = (d: number) => d / 120 / layout.dxMetres ** 2;
     new Float32Array(data).set(
       [
-        alpha(config.dyeDiffusivity),
-        alpha(config.dyeDiffusivity),
-        alpha(config.dyeDiffusivity),
-        alpha(SALT_DIFFUSIVITY),
+        ...diffusionCoefficients(scene, layout.dxMetres, quantumSeconds),
         config.referenceDensity,
         config.saltDensity,
         0,
@@ -162,8 +161,9 @@ export class MatterTransport {
   get pendingCount(): number {
     return this.pending.length;
   }
-  enablePopulation(capacity: number): void {
+  enablePopulation(capacity: number, used: number): void {
     this.capacity = capacity;
+    this.used = used;
     if (!this.population) {
       this.device.queue.writeBuffer(this.params, 12, new Uint32Array([capacity]));
       this.population = true;
@@ -196,7 +196,7 @@ export class MatterTransport {
     pass.setBindGroup(0, this.groups.get(key)!);
     pass.dispatchWorkgroups(
       Math.ceil(
-        (entry === 'resolve' ? this.grid.size / 16 : this.population ? this.capacity : this.count) / 64,
+        (entry === 'resolve' ? this.grid.size / 16 : this.population ? this.used : this.count) / 64,
       ),
     );
     pass.end();
@@ -242,14 +242,17 @@ export class MatterTransport {
     );
     for (const p of state?.pending ?? []) this.queuePaint(p);
   }
-  async readCells(): Promise<{ concentrations: Float32Array; mass: Float32Array }> {
+  /** Only the carry test needs the fixed-point sums, before the final float division. */
+  async readCells(withSums = false) {
+    const sumsOffset = this.grid.size + this.mass.size;
     const staging = this.device.createBuffer({
-      size: this.grid.size + this.mass.size,
+      size: sumsOffset + (withSums ? this.sums.size : 0),
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     });
     const encoder = this.device.createCommandEncoder();
     encoder.copyBufferToBuffer(this.grid, 0, staging, 0, this.grid.size);
     encoder.copyBufferToBuffer(this.mass, 0, staging, this.grid.size, this.mass.size);
+    if (withSums) encoder.copyBufferToBuffer(this.sums, 0, staging, sumsOffset, this.sums.size);
     this.device.queue.submit([encoder.finish()]);
     await staging.mapAsync(GPUMapMode.READ);
     const data = staging.getMappedRange().slice(0);
@@ -257,7 +260,8 @@ export class MatterTransport {
     staging.destroy();
     return {
       concentrations: new Float32Array(data.slice(0, this.grid.size)),
-      mass: new Float32Array(data.slice(this.grid.size)),
+      mass: new Float32Array(data, this.grid.size, this.mass.size / 4),
+      sums: withSums ? new Uint32Array(data, sumsOffset) : undefined,
     };
   }
   dispose(): void {

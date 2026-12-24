@@ -31,7 +31,7 @@ describe('A4 load bench', () => {
     });
     expect(() => parseLoadBenchArgs(['--prefix', '/a/'])).toThrow(/static/);
     expect(() => parseLoadBenchArgs(['--caches', 'hot'])).toThrow();
-    expect(routeHash('atelier')).toBe('#/');
+    expect(routeHash('atelier')).toBe('#/atelier');
     expect(routeHash('miel')).toBe('#/play/miel');
   });
 

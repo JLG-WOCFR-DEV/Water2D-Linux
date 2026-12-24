@@ -6,10 +6,14 @@ import {
   type SpillCounts,
   type SpillGeometry,
 } from '../spill/impacts';
+import type { DeskWaterView } from '../../render/core/deskWater';
+import { spreadLaw } from '../spill/spread';
 import type { SpillSurface } from '../spill/types';
+import { unitLitres } from '../spill/units';
 import unitsShader from '../spill/units.wgsl?raw';
 import { PARTICLE_STRIDE_BYTES } from './particleLayout';
 import observerShader from './spillObserver.wgsl?raw';
+import { SpillSpread } from './spillSpread';
 import transferShader from './spillTransfer.wgsl?raw';
 
 /**
@@ -185,10 +189,14 @@ export interface SpillTransferReading {
   readonly tableUnits: number;
   readonly exitedParticles: number;
   readonly exitedUnits: number;
+  /** Units in the air, recounted from the pool itself. */
+  readonly pooledFlightUnits: number;
   readonly activeFlightParticles: number;
   readonly activeFlightUnits: number;
   readonly deskLandedParticles: number;
   readonly deskLandedUnits: number;
+  /** Units the puddle lost over the edge of the desk; `exitedUnits` counts them too. */
+  readonly runOffUnits: number;
   readonly refusedCapacity: number;
   readonly refusedBlocked: number;
   readonly volume: Uint32Array;
@@ -197,9 +205,12 @@ export interface SpillTransferReading {
   readonly blocked: Uint8Array;
 }
 
+/** Drops in the air at once, not in all: a landed drop gives its place back. */
 const MAX_SPILL_FLIGHTS = 8192;
+/** Storage buffers bound by `spillTransfer`, over its two groups. */
+export const SPILL_TRANSFER_BUFFERS = 9;
 
-/** A1 + A2 (Lots 3 & 4): conservative GPU transfer into tray cells and ballistic flights onto the wooden desk. */
+/** A1 + A2 + A3a: conservative GPU transfer into tray cells, ballistic flights onto the wooden desk, then its flow. */
 export class SpillTransfer {
   private readonly params: GPUBuffer;
   private readonly blockedBuf: GPUBuffer;
@@ -207,6 +218,7 @@ export class SpillTransfer {
   private readonly momBuf: GPUBuffer;
   private readonly counters: GPUBuffer;
   private readonly flightsBuf: GPUBuffer;
+  private readonly spread: SpillSpread;
   private transferPipe: GPUComputePipeline | null = null;
   private flightPipe: GPUComputePipeline | null = null;
   private transferGroup0: GPUBindGroup | null = null;
@@ -243,8 +255,19 @@ export class SpillTransfer {
     device.queue.writeBuffer(this.blockedBuf, 0, Uint32Array.from(surface.blocked));
     this.volumeBuf = make('volume', cells * 4);
     this.momBuf = make('momentum', cells * 8);
-    this.counters = make('counters', 48);
+    this.counters = make('counters', 64 + MAX_SPILL_FLIGHTS * 4); // spillTransfer.wgsl: 16 counts, then the free places
     this.flightsBuf = make('flights', MAX_SPILL_FLIGHTS * 32);
+    this.spread = new SpillSpread(
+      device,
+      surface,
+      spreadLaw({
+        dxMetres: surface.cellMetres * 2, // installSpillObserver: half a cell of the solver
+        cellMetres: surface.cellMetres,
+        stepSeconds: dtSubstep,
+        gravity: -gravity[1],
+      }),
+      { blocked: this.blockedBuf, volume: this.volumeBuf, momentum: this.momBuf, counters: this.counters },
+    );
   }
 
   async compile(
@@ -268,6 +291,7 @@ export class SpillTransfer {
         layout: 'auto',
         compute: { module, entryPoint: 'stepFlights' },
       }),
+      this.spread.compile(),
     ]);
     this.transferPipe = transferPipe;
     this.flightPipe = flightPipe;
@@ -320,6 +344,22 @@ export class SpillTransfer {
     pass.setBindGroup(1, this.flightGroup1!);
     pass.dispatchWorkgroups(Math.ceil(MAX_SPILL_FLIGHTS / 64));
     pass.end();
+    this.spread.encode(encoder);
+  }
+
+  /** G1a: what the renderer reads to draw this water. */
+  deskWater(): DeskWaterView {
+    const { originMetres, cellMetres, dims } = this.surface;
+    return {
+      volume: this.volumeBuf,
+      blocked: this.blockedBuf,
+      flights: this.flightsBuf,
+      flightSlots: MAX_SPILL_FLIGHTS,
+      originMetres: [originMetres[0], originMetres[2]],
+      cellMetres,
+      dims,
+      unitMetres: unitLitres(cellMetres * 2) / 1000 / cellMetres ** 2,
+    };
   }
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
@@ -327,15 +367,8 @@ export class SpillTransfer {
     return [this.volumeBuf, this.momBuf, this.counters, this.flightsBuf];
   }
 
-  restart(encoder: GPUCommandEncoder): void {
-    encoder.clearBuffer(this.volumeBuf);
-    encoder.clearBuffer(this.momBuf);
-    encoder.clearBuffer(this.counters);
-    encoder.clearBuffer(this.flightsBuf);
-  }
-
   async read(): Promise<SpillTransferReading> {
-    const sources = [this.counters, this.volumeBuf, this.momBuf];
+    const sources = [this.counters, this.volumeBuf, this.momBuf, this.flightsBuf];
     const staging = sources.map((source) =>
       this.device.createBuffer({
         size: source.size,
@@ -347,7 +380,7 @@ export class SpillTransfer {
       sources.forEach((source, i) => encoder.copyBufferToBuffer(source, 0, staging[i], 0, source.size));
       this.device.queue.submit([encoder.finish()]);
       await Promise.all(staging.map((buffer) => buffer.mapAsync(GPUMapMode.READ)));
-      const [cRaw, vRaw, mRaw] = staging.map((buffer) => buffer.getMappedRange().slice(0));
+      const [cRaw, vRaw, mRaw, fRaw] = staging.map((buffer) => buffer.getMappedRange().slice(0));
       const c = new Uint32Array(cRaw);
       const volume = new Uint32Array(vRaw);
       const momInterleaved = new Int32Array(mRaw);
@@ -368,10 +401,12 @@ export class SpillTransfer {
         exitedUnits: c[3],
         refusedCapacity: c[4],
         refusedBlocked: c[5],
+        pooledFlightUnits: new Uint32Array(fRaw).reduce((sum, word, i) => sum + (i % 8 === 3 ? word : 0), 0),
         activeFlightParticles: c[6],
         activeFlightUnits: c[7],
         deskLandedParticles: c[9],
         deskLandedUnits: c[10],
+        runOffUnits: c[12],
         volume,
         momU,
         momV,
@@ -383,6 +418,7 @@ export class SpillTransfer {
   }
 
   dispose(): void {
+    this.spread.dispose();
     for (const buffer of [
       this.params,
       this.blockedBuf,

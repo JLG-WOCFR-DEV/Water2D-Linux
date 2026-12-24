@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   diffuseReference1d,
+  diffusionCoefficients,
+  SALT_DIFFUSIVITY,
   MATTER_LANES,
   matterConfig,
   pigments,
@@ -15,6 +17,15 @@ import type { SceneDoc4 } from '../src/next/scene-v2/types';
 import { sceneById } from '../src/next/content/scenes';
 
 describe('APIC matter: independent finite-volume diffusion reference', () => {
+  it.each([60, 120, 240])('integrates all four scalar lanes over one physical second at %i Hz', (hz) => {
+    const scene = ink as unknown as SceneDoc4;
+    const dx = 0.008;
+    const coefficients = diffusionCoefficients(scene, dx, 1 / hz);
+    coefficients.forEach((value, i) => {
+      const expected = i === 3 ? SALT_DIFFUSIVITY : matterConfig(scene).dyeDiffusivity;
+      expect(value * hz * dx ** 2).toBeCloseTo(expected, 17);
+    });
+  });
   it('exchanges equal and opposite masses for unequal cell masses', () => {
     const mass = [2, 7, 1, 4],
       c = [1, 0.4, 0, 0.8],

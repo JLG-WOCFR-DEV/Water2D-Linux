@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sceneById } from '../src/next/content/scenes';
+import { aquariumTableScene } from '../src/next/content/scenes/aquariumTableScene';
+import { debordementScene } from '../src/next/content/scenes/debordementScene';
 import { torricelliScene } from '../src/next/content/scenes/torricelliScene';
 import { needsFixedBoxSubsteps } from '../src/next/liquid/apic/ApicSim3d';
-import { fixedGeometry } from '../src/next/liquid/apic/fixedObstacles';
+import { fixedGeometry, glassBoxMask } from '../src/next/liquid/apic/fixedObstacles';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
 import { WATER_SHADER } from '../src/next/render/core/water';
 
@@ -11,13 +13,71 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
   it('opens the solver ceiling to atmospheric air under downward gravity while keeping solid lids for inverted/zero-g/cavity', () => {
     const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
     const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
+    // Leaning gravity rests the water against the lid: past 20 degrees it is solid again.
+    expect(solver).toContain('length(P.gravity.xz) < -OPEN_CEILING_LEAN * P.gravity.y');
+    expect(solver).toContain('return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && upright);');
+    // Water thrown over the rim flies on; only a box being resized keeps the lid under an open ceiling.
     expect(solver).toContain(
-      'return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && P.gravity.y < -0.5);',
+      'fn freeFlight() -> bool { return !USE_OPEN_TOP && P.wallVel.w <= 0.5 && openCeiling(); }',
     );
+    expect(solver).toContain('if (freeFlight()) { top.y = FLIGHT_CEILING; }');
     expect(solver).toContain(
-      'if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
+      'if (!USE_OPEN_TOP && openCeiling() && !freeFlight() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
     );
     expect(fixed).toContain('if(openCeiling()) { hi.y=i32(P.dims.y)-2; }');
+  });
+
+  it('mirrors the brim of the glass panes across their side, and only theirs (S1)', () => {
+    const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
+    expect(fixed).toContain('if(q.y>-BRIM_DEPTH.x && q[side]>-BRIM_DEPTH.y) {');
+    expect(fixed).toContain('let reflected=fixedGridSample(point-2.0*depth*normal);');
+    for (const scene of [debordementScene, aquariumTableScene('large')]) {
+      const layout = apicLayout(scene, TIERS.default);
+      if (!layout.ok) throw new Error(layout.detail);
+      const boxes = fixedGeometry(scene, layout.value);
+      if (!boxes.ok) throw new Error(boxes.detail);
+      const mask = glassBoxMask(scene, boxes.value);
+      const glass = scene.world.glassColliderIds ?? [];
+      expect(glass.length).toBeGreaterThan(0);
+      scene.colliders.forEach((collider, i) =>
+        expect((mask >> i) & 1).toBe(Number(glass.includes(collider.id))),
+      );
+    }
+    const torricelli = apicLayout(torricelliScene, TIERS.default);
+    if (!torricelli.ok) throw new Error(torricelli.detail);
+    const boxes = fixedGeometry(torricelliScene, torricelli.value);
+    if (!boxes.ok) throw new Error(boxes.detail);
+    expect(glassBoxMask(torricelliScene, boxes.value)).toBe(0);
+  });
+
+  it('bounds the affine term under the brim of a glass pane by the speed of its particle (S2)', () => {
+    const fixed = readFileSync('src/next/liquid/apic/fixedObstacles.wgsl', 'utf8');
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    expect(fixed).toContain('if((GLASS_BOXES&(1u<<i))==0u) { continue; }');
+    expect(fixed).toContain('if(q.y<0.0 && q.y>-BRIM_REACH && max(q.x,q.z)<BRIM_REACH) { return true; }');
+    expect(solver).toContain('if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {');
+    expect(solver).toContain('let limit = BRIM_AFFINE * length(v) /');
+    expect(solver).toContain('for (var a = 0; a < 3; a++) { rows[a] *= min(limit, 1.0); }');
+  });
+
+  it('damps the waves of a few cells in nearly still water between glass panes only (S3)', () => {
+    const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
+    const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
+    expect(solver).toContain('override SLOW_VISCOSITY: f32 = 0.0;');
+    // Above 45 mm/s nothing is taken: up to LIVELY_SPEED, a dropped pebble threw out 15 % less water.
+    expect(solver).toContain('const STILL_BAND = vec2f(0.05, 0.15);');
+    expect(solver).toContain('min(8.0 * SLOW_VISCOSITY * P.sim.x, 1.0);');
+    expect(sim).toContain(
+      'SLOW_VISCOSITY: this.glassBoxes ? SLOW_VISCOSITY_M2_PER_SECOND / this.layout.dxMetres ** 2 : 0,',
+    );
+  });
+
+  it('fades the fine ripples towards their neighbours, never towards zero, where the level is steep (S3)', () => {
+    // Pulled to zero along a glass wall, their height kept a step there that fed them until they covered still water.
+    expect(WATER_SHADER).toContain(
+      'let height = mix(around, clamp(h, -RIPPLE_MAX_MM, RIPPLE_MAX_MM), calm);',
+    );
+    expect(WATER_SHADER).toContain('vec4f(height, calm * here.g, 1.0, level), free));');
   });
 
   it('spreads pumped and poured particles along the quantum travel segment to prevent discrete stream pulses', () => {
@@ -42,7 +102,7 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
     expect(bodies).toContain('fn obstacleSignedDist(i: u32, p: vec3f) -> f32');
     expect(bodies).toContain('insideObstacle(p + cand * 0.0006, -0.0001) < 0');
-    expect(bodies).toContain('if (sk.y > max(sk.x, 0.0) && sk.x <= exitT + 1.5e-3 && sk.y > exitT)');
+    expect(bodies).toContain('if (span.y > max(span.x, 0.0) && span.x <= out.t + 5e-4 && span.y > out.t)');
     expect(density).toContain('fn bodyIndexAt(p: vec3f) -> i32');
     expect(density).toContain('if (wetSides > 0u && wetSides * 2u >= validSides)');
   });
@@ -72,7 +132,7 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     }
   });
 
-  it('reads the glass as solid and separates particles pressed into one point, leaving the round bowl alone', () => {
+  it('reads the glass as solid and separates particles pressed into one point, the round bowl keeping its own level set', () => {
     const solver = readFileSync('src/next/liquid/apic/apic3d.wgsl', 'utf8');
     const sim = readFileSync('src/next/liquid/apic/ApicSim3d.ts', 'utf8');
     const between = (from: string, to: string) =>
@@ -84,14 +144,15 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(sim).toContain("|| entry === 'levelSet'");
     // Deep water beside the glass is corrected both ways.
     expect(between('fn cellDensity', '@compute')).toContain(
-      'if (cellPhi(c) < -2.0) { return CellDensity(densityBesideFixed(c), true, true); }',
+      'if (cellPhi(c) < -2.0) { return CellDensity(liveMargin(densityBesideFixed(c), 0.05), true, true); }',
     );
     // Missing ghost nodes at an edge must not read a plain fall as a gradient.
     expect(between('fn g2pParticle', 'fn accumulateBodyForces')).toContain(
       'if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }',
     );
     const shift = between('fn applyShift', 'fn diagnoseDivergence');
-    expect(shift).toContain('if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {');
+    // In the round bowl too: its water gathered in one point after a hard slosh (24 December).
+    expect(shift).toContain('if (USE_FIXED_OBSTACLES) {');
     expect(shift.indexOf('crowdDirection(id.x)')).toBeLessThan(shift.indexOf('fixedContact('));
   });
 

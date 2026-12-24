@@ -1,5 +1,5 @@
 import { resonanceScene, crossedFountainsScene, satelliteScene } from '../content/scenes/forcesScenes';
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { emittedParticles, particleLitres } from '../liquid/apic/materials';
 import { referenceGravityFieldAcceleration } from '../scene-v2/gravity';
@@ -29,11 +29,12 @@ export async function resonanceCheck(device: GPUDevice, tier: ApicTier) {
       samples = [];
     try {
       const initialCount = sim.count;
-      for (let tick = 2; tick <= 1200; tick += 2) {
-        await advance(device, sim, 2);
+      for (let frame = 1; frame <= 600; frame++) {
+        const tick = Math.round(frame / 60 / sim.quantumSeconds);
+        await advance(device, sim, tick - sim.completedTicks);
         const phi = await sim.readCellPhi(),
           x = scene.tank.bounds.max[0] - 2 * sim.layout.dxMetres;
-        samples.push({ seconds: tick * QUANTUM_SECONDS, heightMetres: midFlumeHeight(phi, sim, x) });
+        samples.push({ seconds: tick * sim.quantumSeconds, heightMetres: midFlumeHeight(phi, sim, x) });
       }
       const window = samples.filter((p) => p.seconds >= 8),
         heights = window.map((p) => p.heightMetres);
@@ -90,8 +91,9 @@ export async function crossedFountainsCheck(device: GPUDevice, tier: ApicTier) {
     const reached = [false, false, false, false],
       counts = [0, 0, 0, 0];
     let peakNearCentre = 0;
-    for (let tick = 2; tick <= 240; tick += 2) {
-      await advance(device, sim, 2);
+    for (let frame = 1; frame <= 120; frame++) {
+      const tick = Math.round(frame / 60 / sim.quantumSeconds);
+      await advance(device, sim, tick - sim.completedTicks);
       const p = new Float32Array((await sim.snapshot()).particles);
       let near = 0;
       for (let i = 0; i < initialCount; i++) {
@@ -105,8 +107,8 @@ export async function crossedFountainsCheck(device: GPUDevice, tier: ApicTier) {
         });
       }
       peakNearCentre = Math.max(peakNearCentre, near);
-      if (tick % 30 === 0)
-        samples.push({ seconds: tick * QUANTUM_SECONDS, nearCentre: near, population: sim.count });
+      if (frame % 15 === 0)
+        samples.push({ seconds: tick * sim.quantumSeconds, nearCentre: near, population: sim.count });
     }
     const seconds = 2,
       pump = (await sim.readPump())!,
@@ -115,7 +117,7 @@ export async function crossedFountainsCheck(device: GPUDevice, tier: ApicTier) {
     const massKg = (volumeLitres / 1000) * scene.fluidMaterials[0].densityKgPerM3,
       relativeError = massKg / expectedMassKg - 1,
       state = await sim.snapshot();
-    const expectedParticles = 4 * emittedParticles(0.05, 240, dx);
+    const expectedParticles = 4 * emittedParticles(0.05, sim.completedTicks, dx, sim.quantumSeconds);
     return {
       passed:
         descriptors.length === 4 &&
@@ -172,7 +174,7 @@ export async function satelliteCheck(device: GPUDevice, tier: ApicTier) {
     );
     const expectedSpeed = Math.sqrt(acceleration * radius),
       expectedPeriod = (2 * Math.PI * radius) / expectedSpeed;
-    const ticks = Math.ceil((1.25 * expectedPeriod) / QUANTUM_SECONDS / 6) * 6,
+    const ticks = Math.ceil((1.25 * expectedPeriod) / sim.quantumSeconds / 6) * 6,
       angles = [0],
       initialCount = sim.count;
     for (let tick = 0; tick <= ticks; tick += 6) {
@@ -182,7 +184,7 @@ export async function satelliteCheck(device: GPUDevice, tier: ApicTier) {
       const angle = Math.atan2(delta[2], delta[0]);
       if (tick) angles.push(angle);
       samples.push({
-        seconds: tick * QUANTUM_SECONDS,
+        seconds: tick * sim.quantumSeconds,
         radiusMetres: Math.hypot(...delta),
         angleRadians: angle,
         positionMetres: body.centerMetres,

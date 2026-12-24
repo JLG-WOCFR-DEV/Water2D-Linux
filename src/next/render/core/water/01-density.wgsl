@@ -354,6 +354,58 @@ fn bodyNearness(p: vec3f) -> f32 {
   }
   return near;
 }
+// The density of the water around a body, read past it from voxel `id` near one; 0 where the voxel is not under water.
+// `nObs` > 0: beside fixed obstacles, whose taps are left out too.
+fn waterAroundBody(id: vec3u, myPos: vec3f, nearMask: u32, nObs: u32, stride: i32, rest: f32) -> f32 {
+  var underBody = 0.0;
+  // Only under water (two cells up still reads water): at the waterline of a floating duck the spread taps and those
+  // left out inside it raised the water against its side and left dark flecks on the surface around it.
+  // Under a body resting on the floor two cells up is inside it, every tap was left out and the gap between its
+  // underside and the tiles drew as an air pocket: the test looks past the body, from the first voxel above it.
+  var probe = vec3i(id) + vec3i(0, 2 * stride, 0);
+  for (var step = 0; step < 32 && insideBody(F.volumeMin.xyz + (vec3f(probe) + 0.5) * F.volumeMin.w); step++) {
+    probe.y += stride;
+  }
+  if (nObs == 0u) {
+    underBody = binomialTaps(probe, stride, true).sum / (4096.0 * rest);
+  } else {
+    let above = nearObstacleTaps(probe, nearMask, nObs, stride, true);
+    if (above.weight > 0.5) { underBody = above.sum / (above.weight * rest); }
+  }
+  // Floating body (duck, boat): walking straight up exits into air above its top, leaving a mirror air pocket under
+  // its submerged belly. If a body sits directly above this voxel and the water surrounding that body at the voxel's
+  // height is submerged, fill the solver gap under its hull without touching the waterline outside it.
+  if (underBody <= F.volumeDims.w) {
+    var owner = bodyIndexAt(myPos);
+    if (owner < 0) { owner = bodyIndexAt(myPos + vec3f(0.0, F.particle.w, 0.0)); }
+    if (owner < 0) { owner = bodyIndexAt(myPos + vec3f(0.0, 2.0 * F.particle.w, 0.0)); }
+    if (owner >= 0) {
+      let body = bodies[u32(owner)];
+      let centre = bodyCentre(body);
+      let reach = bodyRadius(body) * select(SHAPE_BOUND, 1.0, bodyVisual(body) == 0u) + F.particle.w;
+      let probeY = myPos.y;
+      let dirs = array<vec2f, 4>(vec2f(1.0, 0.0), vec2f(-1.0, 0.0), vec2f(0.0, 1.0), vec2f(0.0, -1.0));
+      var sideSum = 0.0;
+      var wetSides = 0u;
+      var validSides = 0u;
+      for (var s = 0; s < 4; s++) {
+        let sidePos = vec3f(centre.x + dirs[s].x * reach, probeY, centre.z + dirs[s].y * reach);
+        if (any(sidePos.xz < F.tankMin.xz) || any(sidePos.xz > F.tankMax.xz) || sidePos.y < F.tankMin.y || sidePos.y > F.tankMax.y) { continue; }
+        validSides += 1u;
+        let sideVoxel = foldedVoxel(vec3i(floor((sidePos - F.volumeMin.xyz) / F.volumeMin.w)));
+        let sideRho = blurIn[voxelIndex(sideVoxel)].x / (4096.0 * rest);
+        if (sideRho > F.volumeDims.w) {
+          sideSum += sideRho;
+          wetSides += 1u;
+        }
+      }
+      if (wetSides > 0u && wetSides * 2u >= validSides) {
+        underBody = sideSum / f32(wetSides);
+      }
+    }
+  }
+  return select(0.0, underBody, underBody > F.volumeDims.w);
+}
 @compute @workgroup_size(4, 4, 4)
 fn resolve(@builtin(global_invocation_id) id: vec3u) {
   let d = dims();
@@ -366,7 +418,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   if (nObs > 0u) {
     let pad = 2.6 * F.volumeMin.w * f32(stride);
     for (var o = 0u; o < nObs; o++) {
-      if (all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz + pad)) {
+      if (all(abs(obstacleLocal(o, shownAt(myPos))) <= F.obstacles[3u * o + 1u].xyz + pad)) {
         nearMask |= (1u << o);
       }
     }
@@ -377,56 +429,13 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
     let near = bodyNearness(myPos);
     var underBody = 0.0;
     if (near > 0.0) {
-      // Only under water (two cells up still reads water): at the waterline of a floating duck the spread taps and those
-      // left out inside it raised the water against its side and left dark flecks on the surface around it.
-      // Under a body resting on the floor two cells up is inside it, every tap was left out and the gap between its
-      // underside and the tiles drew as an air pocket: the test looks past the body, from the first voxel above it.
-      var probe = vec3i(id) + vec3i(0, 2 * stride, 0);
-      for (var step = 0; step < 32 && insideBody(F.volumeMin.xyz + (vec3f(probe) + 0.5) * F.volumeMin.w); step++) {
-        probe.y += stride;
-      }
-      let above = binomialTaps(probe, stride, true);
-      underBody = above.sum / (4096.0 * rest);
-      // Floating body (duck, boat): walking straight up exits into air above its top, leaving a mirror air pocket under
-      // its submerged belly. If a body sits directly above this voxel and the water surrounding that body at the voxel's
-      // height is submerged, fill the solver gap under its hull without touching the waterline outside it.
-      if (underBody <= F.volumeDims.w) {
-        var owner = bodyIndexAt(myPos);
-        if (owner < 0) { owner = bodyIndexAt(myPos + vec3f(0.0, F.particle.w, 0.0)); }
-        if (owner < 0) { owner = bodyIndexAt(myPos + vec3f(0.0, 2.0 * F.particle.w, 0.0)); }
-        if (owner >= 0) {
-          let body = bodies[u32(owner)];
-          let centre = bodyCentre(body);
-          let reach = bodyRadius(body) * select(SHAPE_BOUND, 1.0, bodyVisual(body) == 0u) + F.particle.w;
-          let probeY = myPos.y;
-          let dirs = array<vec2f, 4>(vec2f(1.0, 0.0), vec2f(-1.0, 0.0), vec2f(0.0, 1.0), vec2f(0.0, -1.0));
-          var sideSum = 0.0;
-          var wetSides = 0u;
-          var validSides = 0u;
-          for (var s = 0; s < 4; s++) {
-            let sidePos = vec3f(centre.x + dirs[s].x * reach, probeY, centre.z + dirs[s].y * reach);
-            if (any(sidePos.xz < F.tankMin.xz) || any(sidePos.xz > F.tankMax.xz) || sidePos.y < F.tankMin.y || sidePos.y > F.tankMax.y) { continue; }
-            validSides += 1u;
-            let sideVoxel = foldedVoxel(vec3i(floor((sidePos - F.volumeMin.xyz) / F.volumeMin.w)));
-            let sideRho = blurIn[voxelIndex(sideVoxel)].x / (4096.0 * rest);
-            if (sideRho > F.volumeDims.w) {
-              sideSum += sideRho;
-              wetSides += 1u;
-            }
-          }
-          if (wetSides > 0u && wetSides * 2u >= validSides) {
-            underBody = sideSum / f32(wetSides);
-          }
-        }
-      }
-      if (underBody > F.volumeDims.w) {
+      underBody = waterAroundBody(id, myPos, 0u, 0u, stride, rest);
+      if (underBody > 0.0) {
         let coarse = binomialTaps(vec3i(id), stride, true);
         taps = BlurTaps(mix(taps.sum, coarse.sum, near), mix(taps.momentum, coarse.momentum, near));
         // The thin gap under a resting body holds no particle at all (its cells are solid for the solver): left empty,
         // it drew a dull slab under the stone. Beside a body and under water, the voxel reads at least the water above.
         underBody = near * min(underBody, 1.0);
-      } else {
-        underBody = 0.0;
       }
     }
     let sum = taps.sum;
@@ -444,7 +453,13 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   }
   // Near fixed stone/basin obstacles: normalized 3x3x3 convolution testing only the local obstacle bitmask.
   // Keeps water dead flat up to every stone wall & floor without bleeding across thin walls or hurting frame rate.
-  let here = nearObstacleTaps(vec3i(id), nearMask, nObs, stride);
+  // A body near the wall and under water, as above: its inside is no air, and the voxel reads at least the water around
+  // it (a pebble resting beside a pane drew an air pocket between the two).
+  let near = bodyNearness(myPos);
+  var underBody = 0.0;
+  if (near > 0.0) { underBody = near * min(waterAroundBody(id, myPos, nearMask, nObs, stride, rest), 1.0); }
+  let submerged = underBody > 0.0;
+  let here = nearObstacleTaps(vec3i(id), nearMask, nObs, stride, submerged);
   let velocity = select(vec3f(0.0), here.momentum / MOMENTUM_SCALE / (here.sum / SPLAT_SCALE), here.sum > 0.01 * SPLAT_SCALE);
   var densityVal = select(0.0, here.sum / (max(here.weight, 1.0) * rest), here.weight > 0.5);
   // O3: the solver packs particles against a solid face, most just under the surface (twice the rest density beside
@@ -453,20 +468,21 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   // column says how packed it is: denser than at rest, it scales this voxel down (never up: near the floor, under an
   // overhang or in air the voxels below read less). Only under the free surface (little water two voxels up): deeper,
   // the flow through a hole packs particles too, and scaling there drew air pockets in the water.
-  let over = nearObstacleTaps(vec3i(id) + vec3i(0, 2 * stride, 0), nearMask, nObs, stride);
-  if (over.weight <= 0.5 || over.sum / (over.weight * rest) < 0.5 * F.volumeDims.w) {
+  let over = nearObstacleTaps(vec3i(id) + vec3i(0, 2 * stride, 0), nearMask, nObs, stride, false);
+  if (!submerged && (over.weight <= 0.5 || over.sum / (over.weight * rest) < 0.5 * F.volumeDims.w)) {
     var packed = 1.0;
     for (var below = 1; below <= BULK_DEPTH; below++) {
-      let deep = nearObstacleTaps(vec3i(id) - vec3i(0, below * stride, 0), nearMask, nObs, stride);
+      let deep = nearObstacleTaps(vec3i(id) - vec3i(0, below * stride, 0), nearMask, nObs, stride, false);
       if (deep.weight > 0.5) { packed = max(packed, deep.sum / (deep.weight * rest)); }
     }
     densityVal /= packed;
   }
+  densityVal = max(densityVal, underBody);
   // Inside an obstacle the voxel carries the water beside it (its unblocked taps), levelled at that water's column: the
   // surface then meets the face at the level it has beside it. Rays never march inside the solid; its faces sample it.
   var inObstacle = false;
   for (var o = 0u; o < nObs; o++) {
-    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, myPos)) <= F.obstacles[3u * o + 1u].xyz)) {
+    if ((nearMask & (1u << o)) != 0u && all(abs(obstacleLocal(o, shownAt(myPos))) <= F.obstacles[3u * o + 1u].xyz)) {
       inObstacle = true;
     }
   }
@@ -476,8 +492,9 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
 const BULK_DEPTH = 3;
 struct ObstacleTaps { sum: f32, weight: f32, momentum: vec3f, centroid: vec2f }
 // The 3x3x3 binomial taps around voxel `centre`, `spacing` voxels apart (one solver cell), that lie outside the nearby
-// obstacles (a tap counts as blocked from 0.05 voxel inside one), their weight, and the mean xz of those taps.
-fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32) -> ObstacleTaps {
+// obstacles (a tap counts as blocked from 0.05 voxel inside one) and, with `skipBodies`, outside the objects; their
+// weight, and the mean xz of those taps.
+fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32, skipBodies: bool) -> ObstacleTaps {
   let taps3 = array<f32, 3>(1.0, 2.0, 1.0);
   var out = ObstacleTaps(0.0, 0.0, vec3f(0.0), vec2f(0.0));
   for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
@@ -486,12 +503,12 @@ fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32) -> Ob
     var blocked = false;
     for (var o = 0u; o < nObs; o++) {
       if ((nearMask & (1u << o)) == 0u) { continue; }
-      if (all(abs(obstacleLocal(o, tapPos)) <= F.obstacles[3u * o + 1u].xyz - 0.05 * F.volumeMin.w)) {
+      if (all(abs(obstacleLocal(o, shownAt(tapPos))) <= F.obstacles[3u * o + 1u].xyz - 0.05 * F.volumeMin.w)) {
         blocked = true;
         break;
       }
     }
-    if (blocked) { continue; }
+    if (blocked || (skipBodies && insideBody(tapPos))) { continue; }
     let tap = taps3[i + 1] * taps3[j + 1] * taps3[k + 1];
     out.weight += tap;
     out.centroid += tap * tapPos.xz;

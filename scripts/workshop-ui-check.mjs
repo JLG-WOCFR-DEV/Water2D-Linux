@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+// What the workshop's interface must keep doing (GPU, headless, about a minute): the keyboard, the menus on small screens,
+// a cancelled drag, the sound after a restart, and the screens shown when the engine cannot start.
+//   node scripts/workshop-ui-check.mjs --base=http://127.0.0.1:4394
+import { launchHeadless } from './headless-gpu.mjs';
+import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
+
+const base = process.argv.find((arg) => arg.startsWith('--base='))?.slice(7) ?? 'http://127.0.0.1:4186';
+const lock = defaultLockPath();
+if (!acquire(lock, 'workshop-ui-check', { ttlMinutes: 10 }).ok) {
+  console.error('GPU busy');
+  process.exit(1);
+}
+const browser = await launchHeadless('--autoplay-policy=no-user-gesture-required');
+const errors = [],
+  results = [];
+const expect = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
+/** A case that throws is a failed case; the next ones still run. */
+async function scenario(name, run) {
+  try {
+    await run();
+  } catch (error) {
+    expect(name, false, String(error).slice(0, 300));
+  }
+}
+async function open(route, { width = 1280, height = 800, touch = false, ready = true, before = null } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  await context.addInitScript(() => {
+    localStorage.setItem('water2d.tour', 'done');
+    localStorage.setItem('water2d.gestureHintSeen', '1');
+  });
+  const page = await context.newPage();
+  if (before) await before(page);
+  else page.on('pageerror', (error) => errors.push(String(error).slice(0, 300)));
+  await page.goto(`${base}/${route}`);
+  if (ready)
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.time-bar button:not(:disabled)') && !document.querySelector('.loading-view'),
+      null,
+      { timeout: 60000 },
+    );
+  return { page, close: () => context.close() };
+}
+const focused = (page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    return {
+      tag: el?.tagName,
+      id: el?.id,
+      body: el?.dataset?.body,
+      text: el?.textContent?.trim().slice(0, 30),
+    };
+  });
+
+try {
+  await scenario('keyboard on a phone', async () => {
+    const { page, close } = await open('#/play/canard', { width: 390, height: 844, touch: true });
+    await page.waitForSelector('[data-body]');
+    const id = await page.evaluate(() => {
+      const button = document.querySelector('[data-body]');
+      button.focus();
+      return button.dataset.body;
+    });
+    await page.waitForTimeout(300);
+    expect('the focus alone opens no sheet', (await focused(page)).body === id, await focused(page));
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(100);
+    expect('Tab goes past the object', (await focused(page)).body !== id, await focused(page));
+    await page.evaluate(() => document.querySelector('[data-body]').focus());
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    const inSheet = await focused(page);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    const after = await focused(page);
+    expect('Enter opens the sheet, Escape gives the focus back', inSheet.body !== id && after.body === id, {
+      inSheet,
+      after,
+    });
+    await close();
+  });
+  for (const [width, height] of [
+    [844, 390],
+    [390, 844],
+    [360, 640],
+    [1280, 800],
+  ])
+    await scenario(`menus at ${width} × ${height}`, async () => {
+      const { page, close } = await open('#/atelier', { width, height, touch: width < 1000 });
+      const bad = await page.evaluate(async () => {
+        const out = [];
+        for (const menu of document.querySelectorAll('.liquid-workshop-dock details.liquid-menu')) {
+          const summary = menu.querySelector('summary');
+          if (!summary.getClientRects().length) continue;
+          summary.click();
+          await new Promise((done) => setTimeout(done, 250));
+          const panel = [...menu.children].find(
+            (child) => child !== summary && child.getClientRects().length,
+          );
+          if (!panel) {
+            out.push({ menu: menu.className, closed: true });
+            continue;
+          }
+          const box = panel.getBoundingClientRect();
+          const controls = [...panel.querySelectorAll('button, input, select, a')].filter(
+            (el) => el.getClientRects().length,
+          );
+          const last = controls.at(-1);
+          last?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          await new Promise((done) => setTimeout(done, 60));
+          const r = last?.getBoundingClientRect();
+          const hit =
+            r && document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + r.height / 2, innerHeight - 1));
+          if (
+            box.left < -1 ||
+            box.top < -1 ||
+            box.right > innerWidth + 1 ||
+            box.bottom > innerHeight + 1 ||
+            (last &&
+              !(
+                hit === last ||
+                last.contains(hit) ||
+                hit?.contains(last) ||
+                hit?.closest('label')?.contains(last)
+              ))
+          )
+            out.push({
+              menu: menu.className,
+              box: [box.left, box.top, box.right, box.bottom].map(Math.round),
+              last: last?.textContent?.slice(0, 30) || last?.type,
+              hit: hit?.className,
+            });
+          summary.click();
+          await new Promise((done) => setTimeout(done, 60));
+        }
+        return out;
+      });
+      expect(`every menu fits at ${width} × ${height}, down to its last control`, bad.length === 0, bad);
+      await close();
+    });
+  await scenario('keyboard in the menus', async () => {
+    const { page, close } = await open('#/atelier');
+    await page.evaluate(() => document.querySelector('.liquid-view-menu > summary').click());
+    await page.waitForTimeout(200);
+    const slider = await page.evaluate(() => {
+      const input = document.querySelector('.liquid-view-menu input');
+      input?.focus();
+      return input?.type;
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    const closed = await page.evaluate(() => ({
+      open: document.querySelector('.liquid-view-menu').open,
+      onSummary: document.activeElement === document.querySelector('.liquid-view-menu > summary'),
+    }));
+    expect(
+      'Escape closes the menu from one of its fields',
+      slider && !closed.open && closed.onSummary,
+      closed,
+    );
+    const moved = await page.evaluate(async () => {
+      document.querySelector('.liquid-add-menu > summary').click();
+      await new Promise((done) => setTimeout(done, 100));
+      const items = [...document.querySelectorAll('.liquid-add-menu [role=menuitem]')];
+      items[0].focus();
+      const press = (key) =>
+        document.activeElement.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        );
+      press('ArrowDown');
+      const second = document.activeElement === items[1];
+      press('End');
+      const last = document.activeElement === items.at(-1);
+      press('ArrowDown');
+      return { second, last, around: document.activeElement === items[0] };
+    });
+    expect('the arrows, End and the way round in a menu', moved.second && moved.last && moved.around, moved);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-body]'), null, { timeout: 8000 });
+    expect(
+      'adding an object gives the focus back to the menu',
+      await page.evaluate(
+        () => document.activeElement === document.querySelector('.liquid-add-menu > summary'),
+      ),
+      await focused(page),
+    );
+    await close();
+  });
+  await scenario('cancelled drag', async () => {
+    const { page, close } = await open('#/atelier');
+    const drag = async (end) => {
+      await page.evaluate(() => (document.querySelector('.liquid-add-menu').open = true));
+      const chip = await page.locator('.liquid-add-menu [role=menuitem]').first().boundingBox();
+      const from = [chip.x + chip.width / 2, chip.y + chip.height / 2];
+      await page.mouse.move(...from);
+      await page.mouse.down();
+      await page.mouse.move(640, 330, { steps: 6 });
+      if (end === 'cancel')
+        await page.evaluate(() => dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
+      if (end === 'back') {
+        const bar = await page.locator('.liquid-add-menu > summary').boundingBox(); // the open menu closes with the drag
+        await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2, { steps: 6 });
+      }
+      await page.mouse.up();
+      // Half a simulated second: a busy card slows the water, and the object with it.
+      await page.evaluate(async () => {
+        const seconds = () => globalThis.__water2dDev.runtime.status().simSeconds,
+          end = seconds() + 0.5;
+        while (seconds() < end) await new Promise(requestAnimationFrame);
+      });
+      return page.locator('[data-body]').count();
+    };
+    const cancelled = await drag('cancel'),
+      back = await drag('back'),
+      dropped = await drag('drop');
+    expect('a cancelled drag or one brought back drops nothing', !cancelled && !back && dropped === 1, {
+      cancelled,
+      back,
+      dropped,
+    });
+    await close();
+  });
+  await scenario('sound after a restart', async () => {
+    const { page, close } = await open('#/play/ecume-bulles');
+    const listeners = () => page.evaluate(() => globalThis.__water2dDev.runtime.eventListeners?.size ?? null);
+    const silent = await listeners();
+    const button = page.getByRole('button', { name: 'Son', exact: true }).first();
+    if (!(await button.count()))
+      return expect('sound after a restart', false, 'no sound button on this scene');
+    await button.click();
+    await page.waitForTimeout(300);
+    const on = await listeners();
+    await page.evaluate(() => (globalThis.previous = globalThis.__water2dDev.runtime));
+    await page.getByRole('button', { name: 'Recommencer' }).first().click();
+    await page.waitForFunction(
+      () =>
+        globalThis.__water2dDev.runtime !== globalThis.previous &&
+        globalThis.__water2dDev.runtime?.status?.().phase === 'ready',
+      null,
+      { timeout: 60000 },
+    );
+    await page.waitForTimeout(300);
+    const after = await listeners();
+    expect('the sound follows a restart', on === silent + 1 && after === on, { silent, on, after });
+    await close();
+  });
+  await scenario('a late card', async () => {
+    const { page, close } = await open('?gpuThrottleMs=60#/atelier');
+    // Counted in frames, not in milliseconds: another program on the card changes the time, not the number.
+    const waiting = await page.evaluate(async () => {
+      const { runtime } = globalThis.__water2dDev;
+      let frames = runtime.framesInFlight,
+        most = 0;
+      // A picture is several submissions since the smooth view: the runtime counts pictures.
+      Object.defineProperty(runtime, 'framesInFlight', {
+        get: () => frames,
+        set: (value) => (most = Math.max(most, (frames = value))),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 6000));
+      return most;
+    });
+    expect('a late card has three frames waiting at most', waiting > 0 && waiting <= 3, { waiting });
+    await close();
+  });
+  await scenario('no engine', async () => {
+    for (const [name, script] of [
+      ['a refused card', () => (GPU.prototype.requestAdapter = async () => null)],
+      ['no WebGPU', () => Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined })],
+    ]) {
+      const { page, close } = await open('#/atelier', {
+        ready: false,
+        before: (target) => target.addInitScript(script),
+      });
+      await page.waitForSelector('#loading-gpu-title', { timeout: 20000 });
+      await page.waitForTimeout(300);
+      const seen = await page.evaluate(() => ({
+        title: document.querySelector('#loading-gpu-title').textContent,
+        focused: document.activeElement?.id === 'loading-gpu-title',
+        reload: [...document.querySelectorAll('.loading-actions button')].map((el) => el.textContent),
+        dockInert: document.querySelector('.liquid-workshop-dock')?.inert ?? true,
+      }));
+      expect(
+        `${name}: said, focused, the dock out of reach`,
+        seen.focused && seen.dockInert && seen.reload.length === (name === 'no WebGPU' ? 0 : 1),
+        seen,
+      );
+      await close();
+    }
+    const { page, close } = await open('#/atelier', {
+      ready: false,
+      before: (target) => target.route(/LiquidWorkshop/, (route) => route.abort()),
+    });
+    await page.waitForSelector('.ui-water-state[role=alert] button', { timeout: 20000 });
+    expect('a workshop that cannot be loaded says so', true);
+    await close();
+  });
+  expect('no page error', errors.length === 0, errors);
+  for (const { name, ok, detail } of results)
+    console.log(`${ok ? 'OK ' : 'NOT'} ${name}${ok ? '' : ` ${JSON.stringify(detail)}`}`);
+  if (results.some(({ ok }) => !ok)) process.exitCode = 1;
+} finally {
+  await browser.close();
+  release(lock, 'workshop-ui-check');
+}

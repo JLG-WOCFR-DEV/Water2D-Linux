@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { StepBack, StepForward } from 'lucide';
 import {
   PLAYBACK_RATES,
-  SIM_QUANTUM_SECONDS,
   type LiquidCapability,
   type LiquidRuntimeHandle,
   type PlaybackRate,
@@ -118,9 +117,9 @@ export function TimeBar({
     if (runtime.time().paused && runtime.status().phase === 'ready' && !runtime.step().ok) refused();
   };
   const back = () => {
-    if (!timeControls(capabilities, runtime.time(), runtime.status().phase === 'ready').stepBackEnabled)
-      return;
-    if (!runtime.setTime({ paused: true }).ok || !runtime.rewind(SIM_QUANTUM_SECONDS).ok) refused();
+    const current = timeControls(capabilities, runtime.time(), runtime.status().phase === 'ready');
+    if (!current.stepBackEnabled) return;
+    if (!runtime.setTime({ paused: true }).ok || !runtime.rewind(current.quantum).ok) refused();
   };
   const begin = () => {
     if (scrub.current) return true;
@@ -146,6 +145,7 @@ export function TimeBar({
     const seconds = rewindTarget(
       Math.min(active.available, runtime.time().rewindAvailableSeconds),
       active.value,
+      runtime.time().quantumSeconds,
     );
     if (seconds > 0 && !runtime.rewind(seconds).ok) refused();
   };
@@ -194,7 +194,9 @@ export function TimeBar({
   const nextRate = () =>
     rate(PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(runtime.time().rate) + 1) % PLAYBACK_RATES.length]);
   const offset =
-    preview === null ? null : rewindTarget(scrub.current?.available ?? controls.available, preview);
+    preview === null
+      ? null
+      : rewindTarget(scrub.current?.available ?? controls.available, preview, controls.quantum);
   return h(
     'section',
     { class: 'time-bar', 'aria-label': text('controls') },
@@ -270,7 +272,7 @@ export function TimeBar({
           type: 'range',
           min: -controls.available,
           max: 0,
-          step: SIM_QUANTUM_SECONDS,
+          step: controls.quantum,
           value: preview ?? 0,
           disabled: !controls.scrubEnabled,
           'aria-describedby': hintId,

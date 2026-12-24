@@ -99,6 +99,21 @@ describe('time bar pure model (A5 / V2-27)', () => {
       }
   });
 
+  it.each([60, 120, 240])('rewinds and announces exactly one solver step at %i Hz', (hz) => {
+    const quantum = 1 / hz;
+    const time = snapshot({ quantumSeconds: quantum, rewindAvailableSeconds: quantum });
+    const controls = timeControls(['rewind'], time);
+    expect(controls.stepBackEnabled).toBe(true);
+    expect(controls.quantum).toBe(quantum);
+    expect(rewindTarget(controls.available, -1, controls.quantum)).toBe(quantum);
+    expect(rewindTarget(1, -0.4 * quantum, controls.quantum)).toBe(0);
+    const message = timeAnnouncement(time, { ...time, simSeconds: time.simSeconds - quantum }, 'fr');
+    expect(message).toBe(
+      timeAnnouncement(snapshot(), snapshot({ simSeconds: 3 - SIM_QUANTUM_SECONDS }), 'fr'),
+    );
+    expect(message).toBeTruthy();
+  });
+
   it('hides all rewind controls without the capability and disables forward stepping while playing', () => {
     expect(timeControls(['bodies', 'waves', 'gravity-vector'], snapshot())).toMatchObject({
       rewindVisible: false,

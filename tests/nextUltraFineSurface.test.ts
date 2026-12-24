@@ -68,8 +68,18 @@ describe('O3: the fine surface (two density voxels per solver cell)', () => {
   });
   it('fills the gap between the particles and an object under water only', () => {
     expect(density).toContain('var probe = vec3i(id) + vec3i(0, 2 * stride, 0);');
-    expect(density).toContain('let above = binomialTaps(probe, stride, true);');
+    expect(density).toContain('underBody = binomialTaps(probe, stride, true).sum / (4096.0 * rest);');
     expect(density).toContain('if (skipBodies && insideBody(tapPos)) { continue; }');
+  });
+  it('gives the voxels beside a fixed box the same rule: no air pocket between a pebble and the glass (S2)', () => {
+    const resolve = density.slice(density.indexOf('fn resolve('), density.indexOf('const BULK_DEPTH'));
+    expect(resolve).toContain('underBody = waterAroundBody(id, myPos, 0u, 0u, stride, rest);');
+    expect(resolve).toContain(
+      'underBody = near * min(waterAroundBody(id, myPos, nearMask, nObs, stride, rest), 1.0);',
+    );
+    expect(resolve).toContain('nearObstacleTaps(vec3i(id), nearMask, nObs, stride, submerged)');
+    expect(resolve).toContain('densityVal = max(densityVal, underBody);');
+    expect(density).toContain('if (blocked || (skipBodies && insideBody(tapPos))) { continue; }');
   });
   it('fills the gap under a body resting on the floor: the under-water test looks past the body', () => {
     expect(density).toMatch(/step < 32 && insideBody\([^)]*\(vec3f\(probe\) \+ 0\.5\)/);
@@ -105,15 +115,21 @@ describe('O3: a large heavy object raises the water by its volume', () => {
     const cell = wgsl.slice(wgsl.indexOf('fn cellDensity'), wgsl.indexOf('fn densityShift'));
     // Count only where nothing cuts the cell, scaled by the part inside the tank; both ways under the surface.
     expect(cell).toContain('let rest = P.sim.z * inside.x * inside.y * inside.z;');
-    expect(cell).toContain('if (whole && P.calm.z > 0.0 && rest >= 0.5 * P.sim.z) {');
+    // Live too between glass panes (S2), where LIVELY_SPEED is set; 0 elsewhere.
+    expect(cell).toContain('if (whole && (P.calm.z > 0.0 || LIVELY_SPEED > 0.0) && rest >= 0.5 * P.sim.z) {');
+    expect(wgsl).toContain('override LIVELY_SPEED: f32 = 0.0;');
     expect(cell).toContain(
-      'if (cellPhi(c) < -1.0) { return CellDensity(particles / rest - 1.0, true, true); }',
+      'if (cellPhi(c) < -1.0) { return CellDensity(liveMargin(particles / rest - 1.0, 0.3), true, true); }',
     );
     // At the surface: excess only, from the wet part of the kernels or the count beyond one particle of noise.
     expect(cell).toContain('let packed = (particles - 1.0) / rest - 1.0;');
+    expect(cell).toContain('let excess = max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed);');
+    expect(cell).toContain('return CellDensity(share * excess, false, true);');
+    // Whole once the water calms; live, between glass panes, a small part, and nothing for a particle or two (S3).
     expect(cell).toContain(
-      'return CellDensity(max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed), false, true);',
+      'let share = select(min(LIVE_SURFACE_GAIN / densityGain(), 1.0), 1.0, P.calm.z > 0.0);',
     );
+    expect(wgsl).toContain('if (LIVELY_SPEED <= 0.0 || P.calm.z > 0.0) { return error; }');
     expect(cell).toContain('return CellDensity(kernel, bulk, true);');
     for (const cut of [
       'FIXED_CAVITY) {\n    whole = false;',
@@ -137,6 +153,11 @@ describe('O3: a large heavy object raises the water by its volume', () => {
     expect(wgsl).toContain('if (!insideCells(nb) || cellType[cellIndex(nb)] == 3u) { continue; }');
     expect(shift).toContain('let distance = bodyDistance(i, shifted);');
     expect(shift).toContain('if (count > P.sim.z)');
-    expect(sim.indexOf("run('applyShift', 'applyShift'")).toBeGreaterThan(sim.indexOf("run('g2p', 'g2p'"));
+    const g2p = sim.indexOf("run('g2p', 'g2p'");
+    expect(sim.indexOf("if (runShift && !this.cavity) run('applyShift'")).toBeGreaterThan(g2p);
+    // The round bowl shifts before the particles move, where the shift was read.
+    const bowl = sim.indexOf("if (runShift && this.cavity) run('applyShift'");
+    expect(bowl).toBeGreaterThan(-1);
+    expect(bowl).toBeLessThan(g2p);
   });
 });

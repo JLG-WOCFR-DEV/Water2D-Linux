@@ -9,9 +9,9 @@ import {
   routeOf,
 } from '../src/next/play/model';
 
-it('validates the complete authored catalogue before exposing its 30 experiences', () => {
+it('validates the complete authored catalogue before exposing its 41 experiences', () => {
   const experiences = loadExperiences();
-  expect(experiences).toHaveLength(40);
+  expect(experiences).toHaveLength(41);
   expect(experiences.map((experience) => experience.id)).toContain('piscine-nuit');
   expect(experiences.map((experience) => experience.id)).toContain('encre');
 });
@@ -75,7 +75,7 @@ it('A2: groups the catalogue in the six tranches, in order, and names the browse
   const { playCopy } = await import('../src/next/ui/copy');
   const groups = byTranche(loadExperiences());
   expect(groups.map((group) => group.tranche)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6']);
-  expect(groups.flatMap((group) => group.definitions)).toHaveLength(40);
+  expect(groups.flatMap((group) => group.definitions)).toHaveLength(41);
   expect(groups[0].definitions[0].id).toBe('calme');
   for (const group of groups)
     for (const locale of ['fr', 'en'] as const)
@@ -83,5 +83,17 @@ it('A2: groups the catalogue in the six tranches, in order, and names the browse
   expect(pageTitle('#/play/vague-solitaire', 'fr', 'Atelier libre')).toBe('Vague solitaire · Water2D');
   expect(pageTitle('#/play/vague-solitaire', 'en', 'Free workshop')).toBe('Solitary wave · Water2D');
   expect(pageTitle('#/play', 'fr', 'Atelier libre')).toBe('Expériences · Water2D');
-  expect(pageTitle('', 'fr', 'Atelier libre')).toBe('Atelier libre · Water2D');
+  expect(pageTitle('#/atelier', 'fr', 'Atelier libre')).toBe('Atelier libre · Water2D');
+  for (const home of ['', '#', '#/'])
+    expect(pageTitle(home, 'fr', 'Atelier libre')).toBe('Le galet et l’aquarium · Water2D');
+});
+
+it('opens on the pebble held above the aquarium, an experience of the catalogue', async () => {
+  const { HOME_EXPERIENCE, isHomeHash } = await import('../src/next/play/model');
+  const { HELD_AT_START } = await import('../src/next/play/held');
+  const home = loadExperiences().find((experience) => experience.id === HOME_EXPERIENCE)!;
+  expect(experienceState(home)).toBe('playable');
+  expect(experienceScene(home).bodies.map((body) => body.id)).toEqual(HELD_AT_START[experienceScene(home).id]);
+  expect(['', '#', '#/'].every(isHomeHash)).toBe(true);
+  expect(isHomeHash('#/atelier')).toBe(false);
 });

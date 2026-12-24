@@ -177,10 +177,19 @@ fn faceIndex(n: vec3i) -> u32 { let d = fdims(); return u32(n.x) + d.x * (u32(n.
 fn insideFace(n: vec3i) -> bool { return all(n >= vec3i(0)) && all(vec3u(n) < fdims()); }
 // Under downward gravity in a rectangular tank, cells above P.hi.y stay atmospheric air (p = 0) instead of a closed
 // Neumann ceiling: splashes reaching the rim fall back instead of sticking under negative suction pressure. Inverted
-// gravity, zero-g, point fields and the spherical bowl keep their solid ceiling.
+// gravity, zero-g, point fields and the spherical bowl keep their solid ceiling. So does gravity leaning past 20 degrees
+// (the dial of the Forces menu): the water then rests against the lid, and with no pressure there to hold it off, a
+// quarter of it packed into the cells under the lid, up to 2 607 particles in one where eight belong.
+const OPEN_CEILING_LEAN = 0.36; // tan 20 degrees
 fn openCeiling() -> bool {
-  return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && P.gravity.y < -0.5);
+  let upright = P.gravity.y < -0.5 && length(P.gravity.xz) < -OPEN_CEILING_LEAN * P.gravity.y;
+  return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && upright);
 }
+// A drop thrown over the rim of a closed tank flies on and falls back (24 December): stopped at the rim's height, spray
+// spread flat under a lid nobody sees. Above P.hi.y it is out of the grid's reach: gravity alone moves it. The walls go on
+// above the rim for it, so that no water is lost. A box being resized keeps its lid, which the squeezed water reaches.
+const FLIGHT_CEILING = 4096.0; // cells
+fn freeFlight() -> bool { return !USE_OPEN_TOP && P.wallVel.w <= 0.5 && openCeiling(); }
 fn cellSolid(c: vec3i) -> bool {
   if (!insideCells(c)) { return true; }
   let x = vec3f(c) + 0.5;
@@ -217,6 +226,7 @@ fn clampInside(x: vec3f) -> vec3f {
   if (USE_WAVE_MAKER) { lo.x = W.w; }
   var top = hi - 0.001;
   if (USE_OPEN_TOP) { top.y = f32(P.dims.y) - 1.001; }
+  if (freeFlight()) { top.y = FLIGHT_CEILING; }
   var r = clamp(x, lo + 0.001, top);
   if (P.wallVel.w > 0.5) {
     if (x.x > top.x) { r.x = top.x - wallDepth(r.y, r.z, 1u); }
@@ -980,6 +990,17 @@ fn densityBesideFixed(c: vec3i) -> f32 {
   }}}
   return held / max(rest, P.sim.z) - 1.0;
 }
+// Share of the density error one application corrects (see DENSITY_GAIN_RATE); whole while no body is in the water.
+fn densityGain() -> f32 { return select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u); }
+const LIVE_SURFACE_GAIN = 0.05; // S3: the same at the free surface between glass panes, until the water calms
+// S3: until the water calms, a count between glass panes is left alone up to this much more: a particle or two crossing
+// a cell face is no packing, and correcting it every quantum fed the slosh, which then grew for as long as one looked.
+fn liveMargin(error: f32, margin: f32) -> f32 {
+  if (LIVELY_SPEED <= 0.0 || P.calm.z > 0.0) { return error; }
+  return sign(error) * max(abs(error) - margin, 0.0);
+}
+override SURFACE_DENSITY_SHARE: f32 = 1.0; // of the excess corrected within two cells of the surface
+const PACK_BAND = vec2f(0.25, 0.75); // excess over the rest density from which the share grows, then is whole
 struct CellDensity { error: f32, bulk: bool, valid: bool }
 // Density error of fluid cell `index` (rho/rho0 - 1 from the six face kernels) and whether it is bulk; not valid where
 // the correction leaves the cell alone (air, solid, narrow-band core, beside a fixed box when it is not corrected).
@@ -1022,7 +1043,7 @@ fn cellDensity(index: u32) -> CellDensity {
       // Under two cells of water, both signs. With the excess alone, each stir pushed water away from the panes and
       // nothing brought it back: after a pebble's drop in the table aquarium the two cells along the glass held 0.75 of
       // their water, the level stood 6 mm above its volume and kept seeping over the rim.
-      if (cellPhi(c) < -2.0) { return CellDensity(densityBesideFixed(c), true, true); }
+      if (cellPhi(c) < -2.0) { return CellDensity(liveMargin(densityBesideFixed(c), 0.05), true, true); }
       let count = f32(atomicLoad(&cellCount[index]));
       let restFixed = max(P.sim.z * openVol, 2.0);
       return CellDensity(max((count - 2.0) / restFixed - 1.0, 0.0), false, true);
@@ -1046,10 +1067,12 @@ fn cellDensity(index: u32) -> CellDensity {
   // fall on cell faces, High has 54.7 cells across 0.6 m, and the cut cells drew the water against the walls).
   let inside = max(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.0));
   let rest = P.sim.z * inside.x * inside.y * inside.z;
-  if (whole && P.calm.z > 0.0 && rest >= 0.5 * P.sim.z) {
+  // S2 (23 December): between glass panes slow water keeps too little FLIP noise to stir the layers away (S1), so it is
+  // counted live too: until it calmed, its surface was drawn as a field of 3 mm bumps, 3 mm under its volume.
+  if (whole && (P.calm.z > 0.0 || LIVELY_SPEED > 0.0) && rest >= 0.5 * P.sim.z) {
     let particles = f32(atomicLoad(&cellCount[index]));
     // At least a cell under the surface, both ways.
-    if (cellPhi(c) < -1.0) { return CellDensity(particles / rest - 1.0, true, true); }
+    if (cellPhi(c) < -1.0) { return CellDensity(liveMargin(particles / rest - 1.0, 0.3), true, true); }
     // At the surface, excess only. Read by count alone there, the noise of one particle pumped water up into a sparse
     // layer (+30 mm); read against all six kernels, a top cell packed to 1.4 x rest under an empty one read about 1,
     // as half of them reach into the air. So the kernels are weighed by the part of each cell under the surface, and
@@ -1057,7 +1080,18 @@ fn cellDensity(index: u32) -> CellDensity {
     // surface up to 0.4 cell above the particles, which still hid that pack).
     let wet = openKernelWeight(c, false, true);
     let packed = (particles - 1.0) / rest - 1.0;
-    return CellDensity(max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed), false, true);
+    let excess = max(sum / (max(wet, 0.5) * P.sim.z) - 1.0, packed);
+    // S3: live, a small part of it. The whole excess, read a quantum late, pushed the surface up where it was already
+    // rising: between the panes the slosh grew by itself to 25 mm/s (High and Ultra, any body in the water).
+    let share = select(min(LIVE_SURFACE_GAIN / densityGain(), 1.0), 1.0, P.calm.z > 0.0);
+    return CellDensity(share * excess, false, true);
+  }
+  // Near the surface the whole excess, read a quantum late, fed the waves: about twenty seconds after a stir, still water
+  // could start boiling again and stand 11 mm too high. A real pack keeps the whole correction: with a share of it, water
+  // tipped by 45 degrees and stood up again held 1 268 particles in one cell.
+  if (whole && !bulk && cellPhi(c) >= -2.0) {
+    let share = mix(SURFACE_DENSITY_SHARE, 1.0, smoothstep(PACK_BAND.x, PACK_BAND.y, kernel));
+    return CellDensity(share * kernel, false, true);
   }
   return CellDensity(kernel, bulk, true);
 }
@@ -1106,7 +1140,7 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let cell = cellDensity(id.x);
   if (!cell.valid) { rhs[id.x] = 0.0; return; }
-  let gain = select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u);
+  let gain = densityGain();
   let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
   let error = cell.error - drift;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
@@ -1129,7 +1163,7 @@ fn densityResidualRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let cell = cellDensity(id.x);
   if (!cell.valid) { rhs[id.x] = 0.0; return; }
-  let gain = select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u);
+  let gain = densityGain();
   let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
   let error = cell.error - drift;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
@@ -1185,7 +1219,8 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   // Particles pressed together on an edge of a fixed box end up at the same point with the same velocity, and the grid
   // then moves them as one for ever (190 of them, 9 mL of water, in one point of the tiered fountain). Past twice the
   // rest density each takes its own small step, always the same way, until the correction above can tell them apart.
-  if (USE_FIXED_OBSTACLES && !FIXED_CAVITY) {
+  // The round bowl gathers them against its glass too (24 December).
+  if (USE_FIXED_OBSTACLES) {
     let c = vec3i(floor(p.pos.xyz));
     if (insideCells(c)) {
       let crowd = f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z - 2.0;
@@ -1270,9 +1305,48 @@ fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
   if (USE_POPULATION && (index == UNBINNED || inactive(index))) { return; }
   g2pParticle(index);
 }
+// S1: in cells/s, the speed from which water between glass panes gets the whole FLIP share (LIVELY_METRES_PER_SECOND,
+// fixedObstacles.ts); 0 elsewhere, where every particle has it.
+override LIVELY_SPEED: f32 = 0.0;
+const SLOW_FLIP = 0.1;
+// Standard quality, 24 December: how many times the core's FLIP share fast water keeps, at the surface too. The 0.6 m slosh
+// kept 86 % of its height over 3 s where theory keeps 97 %. A larger share for all the water cures that, but slow water
+// then never settles. 1: off (scenes with fixed boxes, High and Ultra).
+override LIVELY_FLIP_GAIN: f32 = 1.0;
+override CELL_METRES: f32 = 1.0;
+const LIVELY_BAND = vec2f(0.075, 0.3); // m/s: none below, whole above
+const LIVELY_WALL = vec2f(1.0, 3.0); // cells from the nearest wall: none below, whole above
+// S3: in cells²/s, the viscosity that keeps nearly still water between glass panes from trembling
+// (SLOW_VISCOSITY_M2_PER_SECOND, fixedObstacles.ts); set with LIVELY_SPEED.
+override SLOW_VISCOSITY: f32 = 0.0;
+const SLOSH_DAMPING = 0.8; // per second
+const SLOSH_BAND = vec2f(0.25, 0.8); // of LIVELY_SPEED: whole below 75 mm/s, none above 240
+// Round bowl, per second (24 December). The density correction holds the level but moves water without slowing it: a wave
+// 1.5 mm high grew to 4.9 mm in six seconds, then turned into a swirl. Corrected less at the surface, it died in two
+// seconds instead. This takes that energy back at every speed; at 0.35 the smallest waves still gained some.
+const BOWL_DAMPING = 0.5;
+const STILL_BAND = vec2f(0.05, 0.15); // of LIVELY_SPEED: whole below 15 mm/s, none above 45
+const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
 fn g2pParticle(index: u32) {
   var p = loadParticle(index);
-  let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz)))) * P.calm.y;
+  var flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
+  if (LIVELY_SPEED > 0.0) {
+    // Never 0 in the call below: a smoothstep between equal bounds is an error even where this branch is not taken.
+    let lively = max(LIVELY_SPEED, 1.0);
+    flip = mix(min(flip, SLOW_FLIP), flip, smoothstep(0.25 * lively, lively, length(p.vel.xyz)));
+  }
+  var flips = vec3f(flip); // per component
+  if (LIVELY_FLIP_GAIN > 1.0 && LIVELY_SPEED <= 0.0 && openCeiling()) {
+    // Not towards a wall close by: particles that keep that speed go on pushing against it together, and tipping the tank
+    // then left 1 169 of them in one cell. Along the wall, where a slosh climbs, they keep it. Nor while gravity leans
+    // past 20 degrees (openCeiling), when all the water rushes to one side.
+    let gap = min(p.pos.xyz - P.lo.xyz, P.hi.xyz - p.pos.xyz);
+    let away = smoothstep(vec3f(LIVELY_WALL.x), vec3f(LIVELY_WALL.y), gap);
+    let fast = min(LIVELY_FLIP_GAIN * P.solver.z, 0.98);
+    let lively = smoothstep(LIVELY_BAND.x, LIVELY_BAND.y, length(p.vel.xyz) * CELL_METRES);
+    flips = mix(flips, vec3f(max(flip, fast)), lively * away);
+  }
+  flips *= P.calm.y;
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var slipLo = vec3i(0); var slipHi = vec3i(0);
@@ -1342,11 +1416,38 @@ fn g2pParticle(index: u32) {
     // on the pane shot back up at 2 m/s. The mean is taken out; with every node present this would change nothing.
     if (USE_FIXED_OBSTACLES && !FIXED_CAVITY && gaps && total > 1e-6) { row -= sum / total * lever; }
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
-    if (total > 1e-6) { v[a] = sum / total + flip * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
+    if (total > 1e-6) { v[a] = sum / total + flips[a] * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
+  if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {
+    // S2: under the brim the water reads nodes mirrored in the glass beside others left free above it. In a corner full
+    // of nearly still water the affine term grew by 15 to 100 % a step, alone, until a jet left at 4 m/s. A gradient in
+    // earnest changes the velocity by no more than itself over half a cell; that one was many times the particle's speed.
+    let limit = BRIM_AFFINE * length(v) / max(sqrt(dot(rows[0], rows[0]) + dot(rows[1], rows[1]) + dot(rows[2], rows[2])), 1e-6);
+    for (var a = 0; a < 3; a++) { rows[a] *= min(limit, 1.0); }
+  }
+  if (LIVELY_SPEED > 0.0) {
+    // S3: the density projection moves particles without a velocity, and waves a few cells long grew on that until the
+    // surface trembled. Taking a part of the affine term away damps those waves. Nearly still water only: up to
+    // LIVELY_SPEED, a dropped pebble threw out 15 % less.
+    let still = STILL_BAND * max(LIVELY_SPEED, 1.0);
+    let kept = 1.0 - (1.0 - smoothstep(still.x, still.y, length(v))) * min(8.0 * SLOW_VISCOSITY * P.sim.x, 1.0);
+    for (var a = 0; a < 3; a++) { rows[a] *= kept; }
+  }
+  if (LIVELY_SPEED > 0.0) {
+    // V3: the density correction moves water without slowing it, and what it lifts falls again: at the High quality it
+    // gave a slosh of 45 mm/s all the energy it lost, and the surface never settled after a pebble. This takes that
+    // energy back, and stands for the friction on the panes that a grid cell cannot hold. The splash is spared.
+    let slosh = SLOSH_BAND * max(LIVELY_SPEED, 1.0);
+    v *= 1.0 - SLOSH_DAMPING * P.sim.x * (1.0 - smoothstep(slosh.x, slosh.y, length(v)));
+  }
+  if (FIXED_CAVITY) { v *= 1.0 - BOWL_DAMPING * P.sim.x; }
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;
   rows[0] *= P.calm.x; rows[1] *= P.calm.x; rows[2] *= P.calm.x;
+  if (p.pos.y > P.hi.y && freeFlight()) {
+    v = p.vel.xyz + P.gravity.xyz * P.sim.x;
+    rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+  }
   // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
   let speed = length(v);
   if (speed > P.solver.y) { v *= P.solver.y / speed; }
@@ -1379,7 +1480,7 @@ fn g2pParticle(index: u32) {
     if (x.z < lo.z + 0.001) { v.z = max(v.z, P.wallVel.y); }
     if (x.z > hi.z - 0.001) { v.z = min(v.z, P.wallVel.z); }
   }
-  if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }
+  if (!USE_OPEN_TOP && openCeiling() && !freeFlight() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   // [spill trace] spillObserver.ts replays everything above on a copy: the path before any contact with a fixed solid.

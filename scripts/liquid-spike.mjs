@@ -61,11 +61,8 @@ process.once('SIGINT', () => {
 });
 try {
   if (idleLog) await waitForIdleGpu(idleLog, query);
-  const { chromium } = await import('playwright');
-  browser = await chromium.launch({
-    headless: false,
-    args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'],
-  });
+  const { launchHeadless } = await import('./headless-gpu.mjs');
+  browser = await launchHeadless('--enable-webgpu-developer-features');
   const page = await browser.newPage();
   // A bench can request another idle gate after compiling/warming its resident pipelines, immediately before timing.
   if (idleLog)

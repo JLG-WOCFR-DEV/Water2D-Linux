@@ -8,7 +8,7 @@ fn density(point: vec3f) -> f32 {
     let d = p - bowlCentre(); let r = length(d); let inner = bowlRadius() - BOWL_FIELD_INSET * F.volumeMin.w;
     if (r > inner) { p = bowlCentre() + d * (inner / r); }
   }
-  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  let uvw = (solverAt(p) - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
 }
 fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }
@@ -118,16 +118,6 @@ fn oilNormal(p: vec3f) -> vec3f {
   let dx = (select(centre, xp.x, xp.y >= 0.99) - select(centre, xm.x, xm.y >= 0.99)) / (2.0 * h);
   let dz = (select(centre, zp.x, zp.y >= 0.99) - select(centre, zm.x, zm.y >= 0.99)) / (2.0 * h);
   return normalize(vec3f(dx, -1.0, dz));
-}
-// Exact unpolarised Fresnel for liquid/liquid, including total internal reflection. The existing air/glass
-// Schlick approximation remains untouched.
-fn liquidFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
-  let c = clamp(cosine, 0.0, 1.0); let sin2 = (n1 / n2) * (n1 / n2) * (1.0 - c * c);
-  if (sin2 >= 1.0) { return 1.0; }
-  let ct = sqrt(1.0 - sin2);
-  let rs = (n1 * c - n2 * ct) / max(n1 * c + n2 * ct, 1e-8);
-  let rp = (n2 * c - n1 * ct) / max(n2 * c + n1 * ct, 1e-8);
-  return 0.5 * (rs * rs + rp * rp);
 }
 // Water height above a floor point (column march refined by bisection), for the caustic estimate.
 fn columnHeight(x: f32, z: f32) -> f32 {

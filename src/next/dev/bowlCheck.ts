@@ -1,9 +1,8 @@
-import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { bocalScene } from '../content/scenes/bocalScene';
-import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
+import { advance, fingerprints, fullParticleHash, take, ticksFor } from './timeCheck';
 
-const TICKS_PER_SECOND = Math.round(1 / QUANTUM_SECONDS);
 const R = (bocalScene.tank.bounds.max[0] - bocalScene.tank.bounds.min[0]) / 2;
 const CENTRE = bocalScene.tank.bounds.min.map((v) => v + R);
 
@@ -126,8 +125,8 @@ export async function bowlCheck(device: GPUDevice, tier: ApicTier) {
     twin = await make();
   try {
     const initial = await census(sim);
-    await advance(device, sim, 2 * TICKS_PER_SECOND);
-    await advance(device, twin, 2 * TICKS_PER_SECOND, 7);
+    await advance(device, sim, ticksFor(sim, 2));
+    await advance(device, twin, ticksFor(twin, 2), 7);
     const deterministic =
       JSON.stringify(await fingerprints(await sim.snapshot())) ===
       JSON.stringify(await fingerprints(await twin.snapshot()));
@@ -135,19 +134,19 @@ export async function bowlCheck(device: GPUDevice, tier: ApicTier) {
     const lean = (10 * Math.PI) / 180,
       g = 9.81;
     take(sim.setGravity([g * Math.sin(lean), -g * Math.cos(lean), 0]));
-    await advance(device, sim, TICKS_PER_SECOND);
+    await advance(device, sim, ticksFor(sim, 1));
     take(sim.setGravity([0, -g, 0]));
     const times: number[] = [],
       sideways: number[] = [];
     for (let sample = 0; sample < 240; sample++) {
-      await advance(device, sim, 2);
-      times.push((sample + 1) * 2 * QUANTUM_SECONDS);
+      await advance(device, sim, ticksFor(sim, 1 / 60));
+      times.push((sample + 1) / 60);
       sideways.push((await census(sim)).centroid[0]);
     }
     const slosh = sloshPeriod(times, sideways),
       amplitude = (Math.max(...sideways) - Math.min(...sideways)) / 2;
     take(sim.enableRewind());
-    await advance(device, sim, 4 * TICKS_PER_SECOND);
+    await advance(device, sim, ticksFor(sim, 4));
     const before = {
         ...(await fingerprints(await sim.snapshot())),
         full: await fullParticleHash(device, sim),
@@ -161,19 +160,18 @@ export async function bowlCheck(device: GPUDevice, tier: ApicTier) {
       full: await fullParticleHash(device, sim),
     };
     const rewindExact =
-      JSON.stringify(before) === JSON.stringify(after) &&
-      rewoundTo === tick - Math.round(2 / QUANTUM_SECONDS);
-    await advance(device, sim, 4 * TICKS_PER_SECOND);
+      JSON.stringify(before) === JSON.stringify(after) && rewoundTo === tick - ticksFor(sim, 2);
+    await advance(device, sim, ticksFor(sim, 4));
     const settled = await census(sim);
     // The visitor's gesture: gravity leans 45 degrees one way, then the other, then stands upright.
     const hard = (45 * Math.PI) / 180;
     const shake = async () => {
       for (const side of [1, -1, 1, -1]) {
         take(sim.setGravity([side * g * Math.sin(hard), -g * Math.cos(hard), 0]));
-        await advance(device, sim, TICKS_PER_SECOND);
+        await advance(device, sim, ticksFor(sim, 1));
       }
       take(sim.setGravity([0, -g, 0]));
-      await advance(device, sim, 12 * TICKS_PER_SECOND);
+      await advance(device, sim, ticksFor(sim, 12));
       return census(sim);
     };
     const shaken = await shake(),
@@ -182,7 +180,7 @@ export async function bowlCheck(device: GPUDevice, tier: ApicTier) {
     // water must not rock harder at the end than at the start.
     const swing: number[][] = [];
     for (let sample = 0; sample < 200; sample++) {
-      await advance(device, sim, TICKS_PER_SECOND / 10);
+      await advance(device, sim, ticksFor(sim, 0.1));
       const c = (await census(sim)).centroid;
       swing.push([c[0], c[2]]);
     }
