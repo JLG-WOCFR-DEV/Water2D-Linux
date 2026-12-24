@@ -47,4 +47,26 @@ describe('light in the water', () => {
     ] as const)
       expect(checkLight({ ...DEFAULT_LIGHT, milk }).ok).toBe(ok);
   });
+  test('LEDs and neons light the water once: the volume or their earlier halo, never both', () => {
+    expect(WATER_SHADER).toContain('if (waterLightCount() > 0u && !lightOn()) { colour += throughput * waterLightVolumeGlow(');
+    expect(WATER_SHADER.match(/if \(inWater && emittersOn\(\)\) \{ \w+ = emittersOnSurface\(/g)).toHaveLength(2);
+  });
+  test('the light of a neon is that of a line of points', () => {
+    // emitterLight's closed form against a sum of 4000 points, beside the middle and past an end.
+    for (const [along, height] of [
+      [0, 0.03],
+      [0.05, 0.1],
+      [0.2, 0.05],
+    ]) {
+      const half = 0.11,
+        points = 4000;
+      let sum = 0;
+      for (let i = 0; i < points; i++) {
+        const x = -half + ((i + 0.5) / points) * 2 * half;
+        sum += 1 / points / ((along - x) ** 2 + height ** 2);
+      }
+      const closed = (Math.atan((half - along) / height) + Math.atan((half + along) / height)) / height / (2 * half);
+      expect(closed / sum).toBeCloseTo(1, 4);
+    }
+  });
 });

@@ -1,4 +1,4 @@
-// ---------- The light inside the water (`?light=1`, a trial) ----------
+// ---------- The light inside the water: on with a lamp, LEDs, milk or the glow ----------
 // One volume over the tank, refreshed every frame, that the view, the
 // floor and the objects all read. Two parts in one 3D texture (lightAtlas), so that the composite binds a single one:
 //  - fine cells: the light of the sun that crosses them (rgb, irradiance), and of the lamp (a, its target's irradiance as
@@ -7,6 +7,7 @@
 //  - cells twice as wide: the light born or sent back inside the tank (glowing water, scattering, the lit floor), as its
 //    fluence and its net flux, gathered by cones (gatherLight). It reads the volume of the frame before, so that light
 //    bounces once more every frame.
+//  - fine cells again, behind: the light that reaches each cell straight from the LEDs and the neons (castEmitters).
 // Nothing here is read by the solver.
 @group(0) @binding(71) var lightAtlas: texture_3d<f32>;
 @group(0) @binding(72) var lightOut: texture_storage_3d<rgba16float, write>;
@@ -92,6 +93,94 @@ fn shadeLamp(origin: vec3f, direction: vec3f, t: f32) -> vec3f {
   }
   return shadeSurfacePbr(radial, -direction, vec3f(0.05), 0.0, 0.5);
 }
+// ---------- LEDs and neons in the water ----------
+// Each sends its light the same way all round, weakened by the square of the distance and by the water. Until the volume is
+// on, waterLightsDiffuse and waterLightVolumeGlow stand in for them (06-shading).
+const LED_INTENSITY = 0.028;  // radiance x m2 at intensity 1, set by eye beside the earlier light at 12 cm
+const NEON_INTENSITY = 0.044;
+fn emittersOn() -> bool { return lightOn() && waterLightCount() > 0u; }
+struct Emitter { light: vec3f, towards: vec3f, distance: f32 } // irradiance on a disc facing it, in clear air
+fn emitterLight(i: u32, centre: vec3f, axis: vec3f, p: vec3f) -> Emitter {
+  let kind = F.waterLights[3u * i].w; let size = F.waterLights[3u * i + 1u].w; let colour = F.waterLights[3u * i + 2u];
+  let delta = centre - p;
+  if (kind < 1.5) {
+    let d2 = max(dot(delta, delta), size * size);
+    return Emitter(colour.rgb * (colour.w * LED_INTENSITY / d2), normalize(delta), sqrt(d2));
+  }
+  // A line of points, added up along its length.
+  let half = max(size, 0.02); let along = -dot(delta, axis); let radius = neonRadius(kind);
+  let h = sqrt(max(dot(delta, delta) - along * along, radius * radius));
+  let sum = (atan((half - along) / h) + atan((half + along) / h)) / h;
+  let near = delta + axis * clamp(along, -half, half);
+  return Emitter(colour.rgb * (colour.w * NEON_INTENSITY / (2.0 * half) * sum), normalize(near), max(length(near), radius));
+}
+fn emitterAxis(i: u32) -> vec3f { return normalize(F.waterLights[3u * i + 1u].xyz + vec3f(1e-6, 0.0, 0.0)); }
+fn emitterLit(i: u32) -> bool { return F.waterLights[3u * i + 2u].w > 0.001 && F.waterLights[3u * i].w < 2.5; }
+// Clear of the lamp's own body, which would hide it.
+fn emitterSeen(p: vec3f, to: Emitter) -> f32 {
+  if (solidHit(p, to.towards) < to.distance) { return 0.0; }
+  return bodyShadowWithin(p, to.towards, 0xffffffffu, to.distance);
+}
+// Irradiance over pi on a surface in the water, straight from them.
+fn emittersOnSurface(p: vec3f, n: vec3f) -> vec3f {
+  var sum = vec3f(0.0);
+  for (var i = 0u; i < waterLightCount(); i++) {
+    if (!emitterLit(i)) { continue; }
+    let to = emitterLight(i, F.waterLights[3u * i].xyz, emitterAxis(i), p);
+    let facing = dot(n, to.towards);
+    if (facing <= 0.0) { continue; }
+    sum += to.light * exp(-F.absorb.rgb * to.distance) * (facing * emitterSeen(p + n * 2e-3, to));
+  }
+  return sum / PI;
+}
+fn emitterSlices() -> f32 { let d = lightDims(); return 1.5 * d.z + ceil(16.0 * d.z / d.y); }
+fn emittersAt(p: vec3f) -> vec3f {
+  let at = clamp((p - F.tankMin.xyz) / lightCell(), vec3f(0.5), lightDims() - 0.5) + vec3f(0.0, 0.0, emitterSlices());
+  return textureSampleLevel(lightAtlas, clampSampler, at / atlasDims(), 0.0).rgb;
+}
+@compute @workgroup_size(4, 4, 4)
+fn castEmitters(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= vec3u(lightDims()))) { return; }
+  let p = F.tankMin.xyz + (vec3f(id) + 0.5) * lightCell();
+  var sum = vec3f(0.0);
+  for (var i = 0u; i < waterLightCount(); i++) {
+    if (!emitterLit(i)) { continue; }
+    let to = emitterLight(i, F.waterLights[3u * i].xyz, emitterAxis(i), p);
+    var loss = F.absorb.rgb * to.distance;
+    if (F.dyeDims.w > 0.5) {
+      for (var k = 0u; k < 6u; k++) {
+        let c = dyeAt(p + to.towards * (to.distance * (f32(k) + 0.5) / 6.0));
+        loss += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * (to.distance / 6.0);
+      }
+    }
+    sum += to.light * exp(-loss) * emitterSeen(p, to);
+  }
+  textureStore(lightOut, id + vec3u(0u, 0u, u32(emitterSlices())), vec4f(sum, 0.0));
+}
+// What the panes and the underside of the surface mirror of them past the critical angle, as lamps set behind each, over
+// a level surface: fluence, and `flux` towards where it comes from.
+fn emitterImages(p: vec3f, flux: ptr<function, vec3f>) -> vec3f {
+  var sum = vec3f(0.0);
+  for (var i = 0u; i < waterLightCount(); i++) {
+    if (!emitterLit(i)) { continue; }
+    let centre = F.waterLights[3u * i].xyz; let axis = emitterAxis(i);
+    let level = columnHeight(centre.x, centre.z);
+    for (var side = 0u; side < 5u; side++) {
+      var normal = vec3f(0.0, 1.0, 0.0); var plane = level;
+      if (side == 1u) { normal = vec3f(1.0, 0.0, 0.0); plane = F.tankMin.x; }
+      if (side == 2u) { normal = vec3f(1.0, 0.0, 0.0); plane = F.tankMax.x; }
+      if (side == 3u) { normal = vec3f(0.0, 0.0, 1.0); plane = F.tankMin.z; }
+      if (side == 4u) { normal = vec3f(0.0, 0.0, 1.0); plane = F.tankMax.z; }
+      let mirroredCentre = centre + normal * (2.0 * (plane - dot(centre, normal)));
+      let to = emitterLight(i, mirroredCentre, axis - normal * (2.0 * dot(axis, normal)), p);
+      let total = 1.0 - smoothstep(COS_CRITICAL - 0.06, COS_CRITICAL, abs(dot(to.towards, normal)));
+      if (total <= 0.0 || (side == 0u && p.y > level)) { continue; }
+      let light = to.light * exp(-F.absorb.rgb * to.distance) * total;
+      sum += light; *flux += to.towards * max(light.r, max(light.g, light.b));
+    }
+  }
+  return sum;
+}
 fn floorMapSize() -> vec2u { return 4u * vec2u(F.lightGrid.xz); }
 fn floorMapTexel(at: vec2i) -> vec3u {
   let size = floorMapSize(); let d = vec3u(lightDims());
@@ -151,17 +240,22 @@ fn lightAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec
   if (travelled <= 1e-4 || all(matter <= vec3f(0.0))) { return vec3f(0.0); }
   let incoming = refract(-lightDirection(), vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR);
   let towardsEye = phase(dot(incoming, -direction), F.lightMedium.w);
-  let lamp = spotOn();
+  let lamp = spotOn(); let emitters = emittersOn();
+  let shafts = lamp || F.sunLight.w > 0.5; // without them the light is smooth: longer steps, one reading less
   let cell = min(lightCell().x, min(lightCell().y, lightCell().z));
-  let count = clamp(u32(ceil(travelled / cell)), 1u, 64u);
+  let count = clamp(u32(ceil(travelled / select(1.8 * cell, cell, shafts))), 1u, 64u);
   let ds = travelled / f32(count);
   let loss = pow(max(transmission, vec3f(1e-6)), vec3f(1.0 / f32(count)));
   var reach = sqrt(loss); var light = vec3f(0.0);
   for (var i = 0u; i < count; i++) {
     let p = origin + direction * ((f32(i) + 0.5) * ds);
-    let beam = beams(p);
-    var here = beam.rgb * towardsEye + innerLight(p, 0.0) / (4.0 * PI) + room;
-    if (lamp) { here += F.spotColour.rgb * beam.a * phase(dot(spotDirection(p), -direction), F.lightMedium.w); }
+    var here = innerLight(p, 0.0) / (4.0 * PI) + room;
+    if (shafts) {
+      let beam = beams(p);
+      here += beam.rgb * towardsEye;
+      if (lamp) { here += F.spotColour.rgb * beam.a * phase(dot(spotDirection(p), -direction), F.lightMedium.w); }
+    }
+    if (emitters) { here += emittersAt(p) / (4.0 * PI); }
     light += reach * here;
     reach *= loss;
   }
@@ -308,7 +402,9 @@ fn bornLight(@builtin(global_invocation_id) id: vec3u) {
   var born = vec3f(0.0);
   if (wet(p)) {
     let beam = beams(p);
-    born = F.lightMedium.rgb * (beam.rgb + beam.a * F.spotColour.rgb + innerLight(p, 0.0)) / (4.0 * PI);
+    var here = beam.rgb + beam.a * F.spotColour.rgb + innerLight(p, 0.0);
+    if (emittersOn()) { here += emittersAt(p); }
+    born = F.lightMedium.rgb * here / (4.0 * PI);
     if (glowing()) { born += glowSource(p); }
   }
   textureStore(lightEmitOut, id, vec4f(born, 0.0));
@@ -327,7 +423,8 @@ fn floorRadiance(p: vec3f) -> vec3f {
   let incoming = refract(-lightDirection(), up, 1.0 / WATER_IOR);
   let sun = select(vec3f(0.0), sunFluence(p) * max(-incoming.y, 0.0) / PI, F.sunLight.w > 0.5);
   let lamp = select(vec3f(0.0), beams(p).a * F.spotColour.rgb * max(-spotDirection(p).y, 0.0) / PI, spotOn());
-  return F.floorColour.rgb * (innerIrradiance(p, up) + sun + lamp);
+  let emitters = select(vec3f(0.0), emittersAt(p) * (0.5 / PI), emittersOn()); // from half way up the sky on average
+  return F.floorColour.rgb * (innerIrradiance(p, up) + sun + lamp + emitters);
 }
 // Light arriving at `start` from a cone of half-angle atan(spread). Panes and surface mirror what meets them flatter
 // than the critical angle: the path is folded back into the tank.
@@ -381,6 +478,7 @@ fn gatherLight(@builtin(global_invocation_id) id: vec3u) {
     fluence += light; flux += direction * max(light.r, max(light.g, light.b));
   }
   let solid = 4.0 * PI / count;
+  if (emittersOn() && fromWater) { var images = vec3f(0.0); fluence += emitterImages(p, &images) / solid; flux += images / solid; }
   let blend = F.lightField.x;
   let base = vec3u(0u, 0u, u32(lightDims().z)) + id;
   let next = base + vec3u(dims.x, 0u, 0u);

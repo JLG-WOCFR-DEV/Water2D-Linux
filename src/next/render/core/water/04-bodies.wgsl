@@ -385,7 +385,9 @@ fn ambientGlass(n: vec3f) -> vec3f { return 0.6 * diffuseLight(n) * exp(-GLASS_A
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray). A
 // transparent object lets most of the light through (its focusing is not drawn).
 fn bodyShadow(p: vec3f, light: vec3f) -> f32 { return bodyShadowExcept(p, light, 0xffffffffu); }
-fn bodyShadowExcept(p: vec3f, light: vec3f, skip: u32) -> f32 {
+fn bodyShadowExcept(p: vec3f, light: vec3f, skip: u32) -> f32 { return bodyShadowWithin(p, light, skip, 1e9); }
+// From a light no farther than `reach`: what is behind it casts no shadow.
+fn bodyShadowWithin(p: vec3f, light: vec3f, skip: u32, reach: f32) -> f32 {
   var visibility = 1.0;
   for (var i = 0u; i < u32(F.tankMax.w); i++) {
     let b = bodies[i];
@@ -395,7 +397,7 @@ fn bodyShadowExcept(p: vec3f, light: vec3f, skip: u32) -> f32 {
     let c = bodyCentre(b);
     let r = bodyRadius(b);
     let span = sphereSpan(p, light, c, 2.0 * SHAPE_BOUND * r);
-    if (span.x > span.y || span.y <= 0.0) { continue; }
+    if (span.x > span.y || span.y <= 0.0 || span.x >= reach) { continue; }
     let visual = bodyVisual(b);
     var t = max(span.x, 0.002);
     for (var k = 0; k < 32; k++) {
@@ -403,7 +405,7 @@ fn bodyShadowExcept(p: vec3f, light: vec3f, skip: u32) -> f32 {
       seen = min(seen, clamp(4.0 * d / t, 0.0, 1.0));
       if (d < 0.001 * r) { seen = 0.0; break; }
       t += max(d, 0.01 * r);
-      if (t > span.y) { break; }
+      if (t > span.y || t > reach) { break; }
     }
     visibility = min(visibility, max(seen, clear));
   }

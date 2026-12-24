@@ -592,6 +592,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         ),
         WaterRenderer.create(device, format),
       ]).finally(() => compilation?.stop());
+      // The night pool opens with its LEDs lit: their light in the water is compiled ahead, not after the first image.
+      if (this.options.scene.id === 'piscine-nuit') renderer.compileLight().catch(() => {});
       if (created.ok)
         writePipelineCount(browserStorage(), this.options.scene.id, tierName, compilation.resolved);
       if (this.disposed || this.current.phase === 'fault') {
@@ -1868,7 +1870,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const { renderer } = this;
     if (!renderer) return;
     const milk = this.lightSpec.milk ?? 0;
-    const wanted = this.lightForced || this.lightSpec.spot !== null || milk > 0 || renderer.glow !== null;
+    // A glass aquarium carries its neons' light in its own panes (04-bodies glassLit): it keeps its own way.
+    const emitters = this.lightSpec.waterLights?.length && !this.options.scene.world.glassColliderIds?.length;
+    const wanted =
+      this.lightForced || this.lightSpec.spot !== null || milk > 0 || Boolean(emitters) || renderer.glow !== null;
     renderer.light = wanted
       ? { ...this.lightVolumeSpec, scatteringPerMetre: milkInWater(milk).scatter }
       : null;

@@ -51,6 +51,7 @@ const CASES = {
   eclat: { route: 'grand-splash', at: 0.4, until: 3.4 },
   encre: { route: 'encre', at: 4 },
   piscine: { route: 'piscine-nuit', at: 2 },
+  vases: { route: 'vases-communicants', at: 2 },
   canard: { route: 'canard', at: 2 },
   // A pebble let go over water already stirred, for the clips.
   galet: { route: 'calme', at: 0.4, view: LOW, until: 4, actions: [[0.5, ball(0.02, 0.3, 0, 0.04)]] },
@@ -81,7 +82,18 @@ const lamp = (positionMetres, targetMetres, coneDeg, intensity) =>
     ambiance: 'night',
     roomLamp: false,
   });
+const leds = (ambiance) =>
+  call('setLight', {
+    sun: { azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: ambiance === 'day' ? 1 : 0 },
+    ambiance,
+    roomLamp: false,
+    waterLights: [
+      { id: 'a', kind: 'led', positionMetres: [-0.15, 0.03, 0.08], sizeMetres: 0.015, colorLinear: [0.98, 0.06, 0.68], intensity: 1.85 },
+      { id: 'b', kind: 'neon', positionMetres: [0.12, 0.06, -0.05], axisMetres: [1, 0, 0], sizeMetres: 0.09, colorLinear: [0.04, 0.88, 1], intensity: 1.95 },
+    ],
+  });
 const LIGHTS = {
+  led: leds('night'), ledjour: leds('day'),
   lampe: lamp([-0.32, 0.5, 0.05], [0, 0.08, 0], 14, 2),
   bain: lamp([-0.25, 0.62, 0.1], [0, 0, 0], 30, 0.7),
   plafond: lamp([0.02, 0.75, 0], [0.02, 0, 0], 34, 2), nuit: sun(35, 55, 1.5, { ambiance: 'night', roomLamp: false }), nuitbas: sun(20, 32, 1.5, { ambiance: 'night', roomLamp: false }), bas: sun(35, 30), rasant: sun(90, 18), haut: sun(35, 75), fort: sun(35, 55, 2) };

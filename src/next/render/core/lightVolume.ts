@@ -61,7 +61,7 @@ function lampRows(lamp: LightLamp | null): number[] {
 
 type Bindings = [number, GPUBindingResource][];
 export type LightPipelines = Readonly<
-  Record<'castLight' | 'resolveSun' | 'resolveFloor' | 'bornLight' | 'halveLight' | 'gatherLight', GPUComputePipeline>
+  Record<'castLight' | 'castEmitters' | 'resolveSun' | 'resolveFloor' | 'bornLight' | 'halveLight' | 'gatherLight', GPUComputePipeline>
 >;
 
 /** Textures and passes of the light volume. The frame uniform carries its settings (`frameRows`). */
@@ -82,7 +82,7 @@ export class LightVolume {
       device.createTexture({
         label: `light volume ${i}`,
         dimension: '3d',
-        size: [dims[0], dims[1], 1.5 * dims[2] + Math.ceil((16 * dims[2]) / dims[1])],
+        size: [dims[0], dims[1], 2.5 * dims[2] + Math.ceil((16 * dims[2]) / dims[1])],
         format: 'rgba16float',
         usage,
       });
@@ -141,7 +141,7 @@ export class LightVolume {
     encoder: GPUCommandEncoder,
     pipelines: LightPipelines,
     spec: LightVolumeSpec,
-    sources: { readonly sun: boolean; readonly lamp: boolean },
+    sources: { readonly sun: boolean; readonly lamp: boolean; readonly emitters: boolean },
     bindings: (entry: keyof LightPipelines, own: Bindings) => GPUBindGroup,
   ): void {
     const before = this.view();
@@ -182,6 +182,7 @@ export class LightVolume {
         ],
         [Math.ceil(x / 2), Math.ceil(z / 2), 1],
       );
+    if (sources.emitters) run('light emitters', 'castEmitters', [[72, after]], cells());
     const level = (mip: number) => this.born.createView({ baseMipLevel: mip, mipLevelCount: 1 });
     run(
       'light born',
