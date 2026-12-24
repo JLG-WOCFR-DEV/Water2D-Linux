@@ -22,8 +22,9 @@ describe('K1: water that lights up where it moves', () => {
     const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
     const runtime = readFileSync('src/next/liquid/runtime.ts', 'utf8');
     expect(renderer).toContain('glow: GlowSpec | null = null;');
-    expect(runtime).toContain("if (query.get('glow') === '1') {");
-    expect(runtime.match(/renderer\.glow = /g)).toHaveLength(1);
+    expect(runtime).toContain("if (sceneGlow || query.get('glow') === '1') {");
+    expect(runtime.match(/renderer\.glow = /g)).toHaveLength(2);
+    expect(runtime.match(/renderer\.glow = this\.shownGlow\(\);/g)).toHaveLength(2);
     expect(water('08-splashes')).toContain('fn glowing() -> bool { return F.glow.w > 0.0; }');
     for (const file of ['06-shading', '08-splashes', '10-cloud', '11-jets'])
       for (const line of water(file).split('\n'))

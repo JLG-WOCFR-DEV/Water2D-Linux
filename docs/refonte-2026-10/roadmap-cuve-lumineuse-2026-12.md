@@ -51,7 +51,7 @@ fiche : à geste égal, l'empreinte des positions et des vitesses est la même a
 | K4 | Cuve ronde ouverte (réalise le fût et le fond d'E5) | K0 | grande | oui, cuve immobile |
 | K5 | Débordement sur la table | K4, A3 (étape 08 de l'[atelier](roadmap-atelier-2026-12.md)) | moyenne | oui |
 | K6 | Cadence | K2 à K4 | moyenne | non, chiffres |
-| K7 | Expérience au catalogue, textes FR et EN, vignette | K2, K3, K4, K6 | petite | **décision d'entrée** |
+| K7 | Expérience au catalogue, textes FR et EN, vignette | K2, K3, K4, K6 | petite | **fait** le 24 décembre ([journal](journal/cuve-experience-2026-12.md)), pas en ligne |
 | K8 | Verrerie : tubes, serpentins, jonctions | K7 | grande, cycle séparé | à décider plus tard |
 
 **Chemin court : K0, K1, K3, K2.** Il donne l'essentiel de l'effet dans un bac rectangulaire, sans attendre ni la cuve ni

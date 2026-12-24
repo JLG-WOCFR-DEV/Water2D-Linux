@@ -119,7 +119,7 @@ describe('Round vessel (K4): scene, pointer and picture', () => {
     expect(serializeSceneDoc4(closed, registry).ok).toBe(false);
   });
 
-  it('stays out of the catalogue until K7', () => {
+  it('stays a bench pilot by day, out of the catalogue', () => {
     expect(sceneById(CUVE_ID)?.world.tankShape).toBe('cylinder');
     expect(loadExperiences().some((item) => item.id === CUVE_ID)).toBe(false);
   });

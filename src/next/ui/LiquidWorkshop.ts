@@ -69,7 +69,7 @@ import { readTierPreference } from '../liquid/tier';
 import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
 import { createStatusGate } from './statusGate';
 import { moveInGroup } from './navigation';
-import { minimumTierFor } from '../play/quality';
+import { EASED_EXPERIENCES, minimumTierFor } from '../play/quality';
 import { thumbnailFor } from '../play/thumbnails';
 import type { JourneyRoute } from '../play/journeys';
 import { JourneyCard } from './JourneyCard';
@@ -82,6 +82,7 @@ import { freeArea } from '../render/core/scene/framing';
 import { bubbleFor } from './bubbles';
 import { openingFor } from '../play/openings';
 import { HELD_AT_START } from '../play/held';
+import { INVITATIONS, INVITATION_PAUSE_MS, nextInvitation, type InvitationStep } from '../play/invitations';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
 import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
 import { probeStart } from './probe';
@@ -314,7 +315,7 @@ const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
 /** Height kept free above the dock for a message: the toast (38 px) and its 12 px gap. */
 const TOAST_SLOT = 50;
 /** Said or refused once, not at every experience: the light-quality offer once declined, the note on a kept quality. */
-const session = { paceDeclined: false, qualityNoted: false };
+const session = { paceDeclined: false, qualityNoted: false, invited: false };
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = {
   stir: 'stirHint',
@@ -711,6 +712,23 @@ export function LiquidWorkshop({
   useEffect(() => {
     if (gesture) setHeldTouched(true);
   }, [gesture]);
+  // K7: what the experience invites to do on its still water, from the start of each run.
+  const invitation = INVITATIONS[authoredScene.id];
+  const [inviteStep, setInviteStep] = useState<InvitationStep>('touch');
+  const invite = (event: Parameters<typeof nextInvitation>[1]) =>
+    setInviteStep((step) => {
+      const next = nextInvitation(step, event, { brushHeld: brushHeld.current, already: session.invited });
+      if (next === 'next') session.invited = true;
+      return next;
+    });
+  useEffect(() => setInviteStep('touch'), [runtime]);
+  useEffect(() => {
+    if (!invitation) return;
+    if (gesture === 'stir') invite('gesture');
+    if (gesture !== null || inviteStep !== 'watch') return;
+    const timer = setTimeout(() => invite('faded'), INVITATION_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [gesture, inviteStep]);
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
   /** The object whose settings sheet is, or was last, open on a phone: the focus goes back to it. */
@@ -814,6 +832,9 @@ export function LiquidWorkshop({
       scene: sharedOnPage() ? { ...scene, bodies: [] } : scene,
       minimumTier: minimumTierFor(authoredScene.id),
       heldBodies: heldAtStart,
+      ...(scene.world.glow ? { light: openingLight(scene) } : {}),
+      softGlow: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      easeTier: EASED_EXPERIENCES.has(authoredScene.id),
     });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     instance.setViewAngles(EXPERIENCE_VIEWS[authoredScene.id]?.portrait);
@@ -1485,7 +1506,8 @@ export function LiquidWorkshop({
     tour: tourActive && !!step,
     reserveDry,
     paceOffer: !!suggestedTier,
-    hintPending: !hintSeen && !heldAtStart.length,
+    hintPending: !hintSeen && !heldAtStart.length && !invitation,
+    invitePending: !!invitation && (inviteStep === 'touch' || inviteStep === 'next'),
     releasePending: !!heldBody?.held && !heldTouched,
   });
 
@@ -2160,6 +2182,36 @@ export function LiquidWorkshop({
           { type: 'button', class: 'ui-button ui-primary', 'aria-keyshortcuts': 'L', onClick: dropOrRetake },
           text(liquidWorkshopCopy.releasePebble),
         ),
+      ),
+    bubble === 'invite' &&
+      h(
+        'div',
+        { class: 'liquid-gesture-hint liquid-invitation', role: 'status' },
+        h('p', null, text(inviteStep === 'next' ? invitation.next : invitation.touch)),
+        inviteStep === 'next' &&
+          h(
+            'div',
+            { class: 'liquid-tour-actions' },
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'ui-button ui-primary',
+                onClick: () => {
+                  const next = { ...brush, shape: invitation.gesture };
+                  runtime?.setBrush?.(next); // at once: the press that follows may come before the next picture
+                  setBrush(next);
+                  invite('answered');
+                },
+              },
+              text(invitation.accept),
+            ),
+            h(
+              'button',
+              { type: 'button', class: 'ui-button ui-quiet', onClick: () => invite('answered') },
+              text(liquidWorkshopCopy.paceDismiss),
+            ),
+          ),
       ),
     bubble === 'hint' &&
       h(

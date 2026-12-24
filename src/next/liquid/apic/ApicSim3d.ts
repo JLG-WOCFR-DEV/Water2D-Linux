@@ -2522,7 +2522,7 @@ export class ApicSim3d {
     glow.timings = this.timing;
     await this.spill?.transfer?.enableGlow({
       keptPerQuantum: Math.exp(-this.quantumSeconds / spec.decaySeconds),
-      risePerQuantum: 1 - Math.exp(-this.quantumSeconds / GLOW_RISE_SECONDS),
+      risePerQuantum: 1 - Math.exp(-this.quantumSeconds / (spec.riseSeconds ?? GLOW_RISE_SECONDS)),
       speeds: spec.trigger === 'speed' ? spec.range : GLOW_RANGES.speed, // one cell deep, it has no strain to read
     });
     this.glow = glow;

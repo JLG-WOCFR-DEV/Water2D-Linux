@@ -43,8 +43,15 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'aquarium-table': { yaw: 0.55, pitch: 0.38, distance: 0.82, target: [0, 0.06, 0] },
   'aquarium-table-moyen': { yaw: 0.55, pitch: 0.38, distance: 0.72, target: [0, 0.06, 0] },
   'aquarium-table-etroit': { yaw: 0.55, pitch: 0.38, distance: 0.64, target: [0, 0.06, 0] },
-  // K4 Round vessel (bench): three quarters from above, the rim's ellipse open and the floor in view.
+  // The round vessel, by day (K4 bench) and glowing (K7): three quarters from above, the rim's ellipse open and the
+  // floor in view.
   'cuve-ronde': {
+    yaw: 0.5,
+    pitch: 0.42,
+    distance: 0.46,
+    target: [0, 0.045, 0],
+  },
+  'mer-lumineuse': {
     yaw: 0.5,
     pitch: 0.42,
     distance: 0.46,
