@@ -61,7 +61,7 @@ secondes de calme.
 ## Limites
 
 - **L'eau est coupée à plat au niveau du bord** quand un geste la soulève de plus de 2 cm : la grille s'arrête là, et
-  au-dessus il n'y a que des gouttes en vol. K5 devra monter la grille au-dessus du bord, en même temps que le débordement.
+  au-dessus il n'y a que des gouttes en vol. Corrigé par [K5](cuve-debordement-2026-12.md).
 - « Tenu » dépasse 32 : l'eau s'entasse au doigt, ou au bord quand la cuve est penchée. Tout se défait une fois lâché.
 - La lueur est très vive de près, et trop lente en Haute pour K7.
 - En Haute, l'eau laissée seule prend lentement de la vitesse : 0,2 mm/s à 20 s, 2,5 à 60 s (Standard : 0,3). Le banc coupe

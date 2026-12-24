@@ -122,7 +122,7 @@ jaillissement rejoué donne la même empreinte ; volume conservé hors débordem
 
 **Fait le 24 décembre** ([journal](journal/cuve-ronde-2026-12.md)), en pilote de développement. La grille est l'intérieur de la
 cuve, pas un anneau de verre dans une grille plus large : le débordement passe entièrement à K5, qui doit aussi monter la
-grille au-dessus du bord (l'eau soulevée y est coupée à plat). Verdict attendu.
+grille au-dessus du bord (l'eau soulevée y est coupée à plat). Apparence acceptée le 24 décembre.
 
 Reprendre les fiches [E5](roadmap-environnements-2026-12.md) (géométrie, verre) en plus large : diamètre intérieur 18 cm,
 hauteur 10 cm, 8 cm d'eau, soit 2,04 L. Une seule description, deux récipients : le verre de 25 cl suivra.
@@ -144,6 +144,9 @@ hauteur 10 cm, 8 cm d'eau, soit 2,04 L. Une seule description, deux récipients 
 les gestes (8 semées, 25 pour le bocal corrigé) ; bocal, fontaine et vases inchangés au banc.
 
 ### K5 · Le débordement
+
+**Fait le 24 décembre** ([journal](journal/cuve-debordement-2026-12.md)), en pilote de développement : résidu 0, retour arrière
+au bit près, en Standard et en Haute. Verdict attendu.
 
 Donner au transfert d'A1 et A2 la forme de la cuve : face extérieure cylindrique, pied rond, table alentour. Le bilan
 dans la cuve, en vol, sur la table et sorti reste nul en unités entières. L'eau tombée garde son excitation le temps de

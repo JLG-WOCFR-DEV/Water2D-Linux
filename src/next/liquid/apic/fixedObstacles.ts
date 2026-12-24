@@ -9,8 +9,9 @@ export interface FixedBox {
   readonly axes: readonly Vec3[];
   /** Bocal rond: not a box but the outside of a sphere (centre `center`, radius `half[0]`, cells): the water is inside. */
   readonly cavity?: true;
-  /** Round vessel (K4): the outside of an upright cylinder (axis through `center`, radius `half[0]`, cells), without end:
-   * the tank bounds are its floor, and it goes on above the rim for the drops in flight. */
+  /** Round vessel (K4, K5): the outside of an upright cylinder (axis through `center`, radius `half[0]`, cells) up to its
+   * rim, `half[1]` above the centre. The solid goes on outwards under the rim's height: nothing of the solver's lives
+   * there, the water that has crossed the glass leaves as drops. The floor is the grid's own. */
   readonly vessel?: true;
 }
 /** Fontaine: eight boxes (two wall basins of four); four until 11 November 2026. Same limit in fixedObstacles.wgsl. */
@@ -145,8 +146,8 @@ export function fixedGeometry(
   ]);
 }
 /**
- * K4: the round open vessel, the upright cylinder inscribed in the tank bounds (square seen from above). Its floor and
- * its rim are the tank's own; only the side wall is a fixed obstacle. The initial water is made of level layers.
+ * K4: the round open vessel, the upright cylinder inscribed in the tank bounds (square seen from above). Its floor is the
+ * grid's own; the side wall, up to the rim, is a fixed obstacle. The initial water is made of level layers.
  */
 function vesselGeometry(
   scene: SceneDoc4,
@@ -177,6 +178,11 @@ function vesselGeometry(
     },
   ]);
 }
+/** K5: signed distance to the wall of a round vessel, a solid ring without outer face, cut level at the rim. */
+export function vesselDistance(toGlass: number, aboveRim: number): number {
+  if (aboveRim <= 0) return toGlass >= 0 ? toGlass : Math.max(toGlass, aboveRim);
+  return toGlass > 0 ? Math.hypot(toGlass, aboveRim) : aboveRim;
+}
 /** Volume (m³) of a level fill of a sphere up to `height` above its lowest point: the spherical cap, pi h² (3R - h) / 3. */
 export const sphericalCapVolume = (radius: number, height: number): number => {
   const h = Math.min(Math.max(height, 0), 2 * radius);
@@ -185,7 +191,11 @@ export const sphericalCapVolume = (radius: number, height: number): number => {
 export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
   if (box.cavity)
     return box.half[0] - Math.hypot(p[0] - box.center[0], p[1] - box.center[1], p[2] - box.center[2]);
-  if (box.vessel) return box.half[0] - Math.hypot(p[0] - box.center[0], p[2] - box.center[2]);
+  if (box.vessel)
+    return vesselDistance(
+      box.half[0] - Math.hypot(p[0] - box.center[0], p[2] - box.center[2]),
+      p[1] - box.center[1] - box.half[1],
+    );
   const d = box.center.map((v, i) => p[i] - v),
     q = box.axes.map((a, i) => Math.abs(dot(a, d)) - box.half[i]);
   return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0);

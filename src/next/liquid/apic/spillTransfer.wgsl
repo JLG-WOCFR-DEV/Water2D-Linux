@@ -14,7 +14,7 @@ struct Particle64 {
 }
 struct Flight {
   pos: vec3f,
-  units: u32, // 0 = inactive/landed/exited, >0 = active airborne units
+  units: u32, // 0 = inactive/landed/exited, >0 = active airborne units; K5, bits 16 to 23: how crowded it left the vessel, for the image
   vel: vec3f,
   age: f32,   // seconds since the crossing; < 0 for a drop just launched: minus what is left of its substep
 }
@@ -35,12 +35,28 @@ struct SurfaceParams {
 @group(0) @binding(7) var<storage, read_write> surfaceMom: array<atomic<i32>>; // interleaved [u, v] per cell
 @group(0) @binding(8) var<storage, read_write> transferCounters: array<atomic<u32>>;
 
+// Height of the wood (m), under the tank's floor where the glass has a thick base (K5).
+override DESK_Y: f32 = 0.0;
+// K5: the outer face of a round vessel, x and z of its axis, radius and rim (m): a drop never flies into the glass, even
+// when gravity leans it that way. Radius 0: no vessel.
+override GLASS_X: f32 = 0.0;
+override GLASS_Z: f32 = 0.0;
+override GLASS_R: f32 = 0.0;
+override GLASS_RIM: f32 = 0.0;
+// K5: the round vessel, whose drops leave without a record: what is past its outer face has gone over the rim.
+struct Vessel {
+  grid: vec4f, // SI origin of the solver's cells (m), cell (m)
+  glass: vec4f, // x, z of the axis, outer radius (m), unused
+}
+@group(0) @binding(9) var<uniform> V: Vessel;
+
 // Ninth storage buffer of `spillTransfer` (the limit counts every group): SpillTransfer refuses a device with 8.
 @group(1) @binding(0) var<storage, read_write> flights: array<Flight>;
 
 const HIT_TABLE: u32 = 1u;
 const HIT_EXIT: u32 = 4u;
 const SPEED_LIMIT: f32 = 4.0;
+const FLIGHT_REACH: f32 = 10.0; // m
 const MOM_PER_MPS: f32 = 256.0;
 
 // transferCounters indices (16 u32, then one word per flight: the stack of places given back):
@@ -172,14 +188,42 @@ fn spillTransfer(@builtin(global_invocation_id) id: vec3u) {
   atomicAdd(&transferCounters[1], SPILL_UNITS_PER_PARTICLE);
 }
 
+// K5: the solver's wall ends at the rim (fixedObstacles.wgsl), so a particle past the outer face came over it. It leaves
+// where it is at the end of its substep; stepFlights, next in the same commit, flies it from the following one on.
+@compute @workgroup_size(64)
+fn vesselTransfer(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= S.dims.z || particles[i].pos.w < 0.0) { return; }
+  let at = V.grid.xyz + particles[i].pos.xyz * V.grid.w;
+  let off = at.xz - V.glass.xy; let r = length(off);
+  if (r <= V.glass.z) { return; }
+  let slot = takeFlight();
+  if (slot == NO_SLOT) { atomicAdd(&transferCounters[4], 1u); return; } // it waits on the lip
+  var v = particles[i].vel * V.grid.w;
+  let away = vec3f(off.x, 0.0, off.y) / r;
+  v -= min(dot(v, away), 0.0) * away; // the glass stands behind it
+  let crowd = u32(clamp(particles[i].pos.w, 0.0, 1.0) * 255.0); // its last cell's particles over those of still water
+  flights[slot] = Flight(at, SPILL_UNITS_PER_PARTICLE | (crowd << 16u), v, -1e-9);
+  retireParticle(i);
+  atomicAdd(&transferCounters[6], 1u);
+  atomicAdd(&transferCounters[7], SPILL_UNITS_PER_PARTICLE);
+}
+
+// A point under the glass, or in it, brought out to its outer face.
+fn outsideGlass(p: vec2f) -> vec2f {
+  let axis = vec2f(GLASS_X, GLASS_Z); let off = p - axis; let r = length(off); let least = GLASS_R + 1e-5;
+  if (r >= least) { return p; }
+  return axis + select(vec2f(1.0, 0.0), off / r, r > 1e-6) * least;
+}
 // A2: advances all active ballistic flights by one substep `dt = S.origin.w` under constant gravity,
-// landing analytically on the wooden desk plane `y = 0` or exiting past the open outer desk edge.
+// landing analytically on the wooden desk plane `y = DESK_Y` or exiting past the open outer desk edge.
 @compute @workgroup_size(64)
 fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
   let slot = id.x;
   if (slot >= S.dims.w) { return; }
   let f = flights[slot];
   if (f.units == 0u) { return; }
+  let units = f.units & 0xffffu;
 
   let fresh = f.age < 0.0;
   let dt = select(S.origin.w, -f.age, fresh);
@@ -187,30 +231,46 @@ fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
   let g = S.gravity.xyz;
   let p0 = f.pos;
   let v0 = f.vel;
-  let p1 = p0 + v0 * dt + 0.5 * g * dt * dt;
-  let v1 = v0 + g * dt;
+  var p1 = p0 + v0 * dt + 0.5 * g * dt * dt;
+  var v1 = v0 + g * dt;
 
-  if (p1.y > 0.0) {
+  if (GLASS_R > 0.0 && p1.y < GLASS_RIM) {
+    let beside = outsideGlass(p1.xz);
+    if (any(beside != p1.xz)) {
+      let away = normalize(beside - vec2f(GLASS_X, GLASS_Z)); let inward = min(dot(v1.xz, away), 0.0) * away;
+      p1 = vec3f(beside.x, p1.y, beside.y); v1 -= vec3f(inward.x, 0.0, inward.y);
+    }
+  }
+  if (max(abs(p1.x), max(p1.y, abs(p1.z))) > FLIGHT_REACH) { // under a gravity turned upwards nothing would land
+    endFlight(slot, units);
+    atomicAdd(&transferCounters[2], 1u);
+    atomicAdd(&transferCounters[3], units);
+    return;
+  }
+  if (p1.y > DESK_Y) {
     flights[slot] = Flight(p1, f.units, v1, age);
     return;
   }
 
-  // Exact analytical intercept with desk plane y = 0.
+  // Exact analytical intercept with the desk plane.
   var tHit = 0.0;
-  if (p0.y > 0.0 && g.y < 0.0) {
-    let disc = max(0.0, v0.y * v0.y - 2.0 * g.y * p0.y);
+  if (p0.y > DESK_Y && g.y < 0.0) {
+    let disc = max(0.0, v0.y * v0.y - 2.0 * g.y * (p0.y - DESK_Y));
     tHit = clamp((-v0.y - sqrt(disc)) / g.y, 0.0, dt);
   }
-  let hitX = p0.x + v0.x * tHit;
-  let hitZ = p0.z + v0.z * tHit;
+  var hitX = p0.x + v0.x * tHit;
+  var hitZ = p0.z + v0.z * tHit;
+  if (GLASS_R > 0.0) {
+    let landed = outsideGlass(vec2f(hitX, hitZ)); hitX = landed.x; hitZ = landed.y;
+  }
   let fx = (hitX - S.origin.x) / S.origin.z;
   let fz = (hitZ - S.origin.y) / S.origin.z;
 
   // Outside the extended desk grid -> true open-edge exit.
   if (fx < 0.0 || fz < 0.0 || u32(floor(fx)) >= S.dims.x || u32(floor(fz)) >= S.dims.y) {
-    endFlight(slot, f.units);
+    endFlight(slot, units);
     atomicAdd(&transferCounters[2], 1u);
-    atomicAdd(&transferCounters[3], f.units);
+    atomicAdd(&transferCounters[3], units);
     return;
   }
 
@@ -241,17 +301,17 @@ fn stepFlights(@builtin(global_invocation_id) id: vec3u) {
       return;
     }
   }
-  if (!reserveCell(cell, f.units)) { return; }
-  depositMomentum(cell, v0.x, v0.z, f.units);
+  if (!reserveCell(cell, units)) { return; }
+  depositMomentum(cell, v0.x, v0.z, units);
 
-  endFlight(slot, f.units);
+  endFlight(slot, units);
   atomicAdd(&transferCounters[0], 1u);
-  atomicAdd(&transferCounters[1], f.units);
+  atomicAdd(&transferCounters[1], units);
 
   // Track landings strictly outside the tray outer rim (on the wooden desk).
   let onWood = hitX < S.trayBounds.x || hitX > S.trayBounds.z || hitZ < S.trayBounds.y || hitZ > S.trayBounds.w;
   if (onWood) {
     atomicAdd(&transferCounters[9], 1u);
-    atomicAdd(&transferCounters[10], f.units);
+    atomicAdd(&transferCounters[10], units);
   }
 }

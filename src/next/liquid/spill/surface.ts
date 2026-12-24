@@ -1,3 +1,4 @@
+import { VESSEL_BASE_WALLS } from '../roundTank';
 import { refusal, success, type Result, type Vec2 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { move, type SpillLedger } from './ledger';
@@ -60,6 +61,34 @@ export function restoreSurface(state: SurfaceState, saved: Uint32Array): void {
     state.momentumV[i] = saved[i * 4 + 2];
     state.memory[i] = saved[i * 4 + 3];
   }
+}
+
+/** Half the oak table a round vessel stands on (m), along x and z: the one drawn (WaterRenderer.ts, TABLE_HALF_SIZE). */
+export const VESSEL_TABLE_HALF_METRES: readonly [number, number] = [0.8, 0.45];
+/** K5: that whole table, under the vessel's base: water that spreads as far as its edge falls off it. */
+export function vesselTable(scene: SceneDoc4, options: { readonly cellMetres: number }): SpillSurface {
+  const { cellMetres: cell } = options;
+  const { bounds, wallThicknessMetres: wall } = scene.tank,
+    { min, max } = bounds,
+    foot = (max[0] - min[0]) / 2 + wall,
+    centre = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2],
+    [halfU, halfV] = VESSEL_TABLE_HALF_METRES.map((half) => Math.round(half / cell));
+  // A cell belongs to the foot when its middle does: a drop that falls along the glass then has open wood beside it.
+  const blocked = new Uint8Array(4 * halfU * halfV);
+  for (let v = 0; v < 2 * halfV; v++)
+    for (let u = 0; u < 2 * halfU; u++)
+      if (Math.hypot(u + 0.5 - halfU, v + 0.5 - halfV) * cell < foot) blocked[v * 2 * halfU + u] = 1;
+  return {
+    id: 'table',
+    originMetres: [centre[0] - halfU * cell, min[1] - VESSEL_BASE_WALLS * wall, centre[1] - halfV * cell],
+    uAxis: [1, 0, 0],
+    vAxis: [0, 0, 1],
+    normal: [0, 1, 0],
+    cellMetres: cell,
+    dims: [2 * halfU, 2 * halfV],
+    blocked,
+    edge: 'open',
+  };
 }
 
 /**

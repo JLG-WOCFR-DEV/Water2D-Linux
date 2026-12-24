@@ -9,7 +9,7 @@ fn density(point: vec3f) -> f32 {
     let d = p - bowlCentre(); let r = length(d); let inner = bowlRadius() - BOWL_FIELD_INSET * F.volumeMin.w;
     if (r > inner) { p = bowlCentre() + d * (inner / r); }
   }
-  if (vessel()) {
+  if (vessel() && p.y < F.tankMax.y) {
     let middle = bowlCentre().xz; let d = p.xz - middle; let r = length(d); let inner = bowlRadius() - VESSEL_FIELD_INSET * F.volumeMin.w;
     if (r > inner) { let q = middle + d * (inner / r); p = vec3f(q.x, p.y, q.y); }
   }

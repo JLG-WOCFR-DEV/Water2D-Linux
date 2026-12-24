@@ -1258,7 +1258,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
     let c = vec3i(floor(p.pos.xyz));
     if (insideCells(c)) {
       let count = f32(atomicLoad(&cellCount[cellIndex(c)])) / P.sim.z;
-      if (roundVessel(F.items[0])) {
+      if (roundVessel(F.items[0]) && p.pos.y < F.items[0].center.y + F.items[0].extent.y) {
         // K4: the edge between the round glass and the floor is where they gather, in cells the glass leaves only a part
         // of: counted against that part, and stepped away from the glass and the floor (half of the steps went into them).
         let crowd = count / clamp(0.5 + nearestFixed(vec3f(c) + 0.5).y, 0.25, 1.0) - 2.0;
@@ -1374,6 +1374,7 @@ const SLOSH_DAMPING = 0.8; // per second
 const SLOSH_BAND = vec2f(0.25, 0.8); // of LIVELY_SPEED: whole below 75 mm/s, none above 240
 // Against a curved wall, per second: ROUND_DAMPING_PER_SECOND, fixedObstacles.ts; 0 elsewhere.
 override ROUND_DAMPING: f32 = 0.0;
+override VESSEL_BRIM: bool = false; // K5: a round vessel, whose water leaves over its rim
 const STILL_BAND = vec2f(0.05, 0.15); // of LIVELY_SPEED: whole below 15 mm/s, none above 45
 const BRIM_AFFINE = 2.0; // largest affine term beside a brim, in particle speeds per cell (besideBrim)
 fn g2pParticle(index: u32) {
@@ -1467,7 +1468,7 @@ fn g2pParticle(index: u32) {
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
     if (total > 1e-6) { v[a] = sum / total + flips[a] * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
-  if (LIVELY_SPEED > 0.0 && besideBrim(p.pos.xyz)) {
+  if ((LIVELY_SPEED > 0.0 || VESSEL_BRIM) && besideBrim(p.pos.xyz)) {
     // S2: under the brim the water reads nodes mirrored in the glass beside others left free above it. In a corner full
     // of nearly still water the affine term grew by 15 to 100 % a step, alone, until a jet left at 4 m/s. A gradient in
     // earnest changes the velocity by no more than itself over half a cell; that one was many times the particle's speed.

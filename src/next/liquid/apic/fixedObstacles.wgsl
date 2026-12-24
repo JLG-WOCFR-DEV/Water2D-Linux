@@ -13,16 +13,30 @@ struct FixedBoxes { counts: vec4u, items: array<FixedBox,8> }
 fn fixedLocal(b: FixedBox, x: vec3f) -> vec3f { let d=x-b.center.xyz; return vec3f(dot(d,b.a0.xyz),dot(d,b.a1.xyz),dot(d,b.a2.xyz)); }
 fn fixedWorld(b: FixedBox, x: vec3f) -> vec3f { return b.a0.xyz*x.x+b.a1.xyz*x.y+b.a2.xyz*x.z; }
 // Bocal rond: extent.w = 1 marks the outside of a sphere (centre, radius extent.x): the water is inside it.
-// K4: extent.w = 2 marks the outside of an endless upright cylinder (axis through the centre, radius extent.x).
+// K4, K5: extent.w = 2 marks a round vessel's wall: outside an upright cylinder (axis through the centre, radius extent.x)
+// and under its rim, extent.y above the centre. vesselDistance, fixedObstacles.ts. x: to the glass, inwards; y: above the rim.
 fn roundVessel(b: FixedBox) -> bool { return b.extent.w>1.5; }
+fn vesselPlace(b: FixedBox, x: vec3f) -> vec2f { return vec2f(b.extent.x-length(x.xz-b.center.xz),x.y-b.center.y-b.extent.y); }
+fn vesselDistance(place: vec2f) -> f32 {
+  if(place.y<=0.0) { return select(max(place.x,place.y),place.x,place.x>=0.0); }
+  return select(place.y,length(place),place.x>0.0);
+}
+// Towards the axis, or up over the lip, or away from the edge between the two.
+fn vesselNormal(b: FixedBox, x: vec3f) -> vec3f {
+  let d=b.center.xz-x.xz; let l=length(d); let inward=select(vec3f(1.0,0.0,0.0),vec3f(d.x,0.0,d.y)/l,l>1e-6);
+  let place=vesselPlace(b,x);
+  if(place.y<=0.0) { return select(vec3f(0.0,1.0,0.0),inward,place.x>=place.y); }
+  if(place.x<=0.0) { return vec3f(0.0,1.0,0.0); }
+  return (place.x*inward+vec3f(0.0,place.y,0.0))/length(place);
+}
 fn fixedBoxDistance(b: FixedBox, x: vec3f) -> f32 {
-  if(roundVessel(b)) { return b.extent.x-length(x.xz-b.center.xz); }
+  if(roundVessel(b)) { return vesselDistance(vesselPlace(b,x)); }
   if(b.extent.w>0.5) { return b.extent.x-length(x-b.center.xyz); }
   let q=abs(fixedLocal(b,x))-b.extent.xyz;
   return length(max(q,vec3f(0.0)))+min(max(q.x,max(q.y,q.z)),0.0);
 }
 fn fixedBoxNormal(b: FixedBox, x: vec3f) -> vec3f {
-  if(roundVessel(b)) { let d=b.center.xz-x.xz; let l=length(d); return select(vec3f(1.0,0.0,0.0),vec3f(d.x,0.0,d.y)/l,l>1e-6); }
+  if(roundVessel(b)) { return vesselNormal(b,x); }
   if(b.extent.w>0.5) { let d=b.center.xyz-x; let l=length(d); return select(vec3f(0.0,1.0,0.0),d/l,l>1e-6); }
   let local=fixedLocal(b,x); let q=abs(local)-b.extent.xyz;
   let outside=max(q,vec3f(0.0));
@@ -51,6 +65,20 @@ fn fixedNearInit(@builtin(global_invocation_id) id: vec3u) {
   out.w=f32(packed); textureStore(fixedNearOut,n,out);
 }
 struct FixedContact { position: vec3f, normal: vec3f }
+// K5: a step that meets the round wall under its rim ends inside the glass; one that comes down on the lip stays on it.
+fn vesselContact(b: FixedBox, start: vec3f, end: vec3f, reach: f32) -> FixedContact {
+  let begun=vesselPlace(b,start); let to=vesselPlace(b,end);
+  var crossing=to.y; if(begun.x>0.0 && to.x<0.0) { crossing=mix(begun.y,to.y,begun.x/(begun.x-to.x)); }
+  if(begun.x>=0.0 && crossing<=0.0) {
+    if(to.x>=reach+0.001) { return FixedContact(end,vec3f(0.0)); }
+    let d=b.center.xz-end.xz; let inward=vec3f(d.x,0.0,d.y)/max(length(d),1e-6);
+    return FixedContact(end+inward*(reach+0.001-to.x),inward);
+  }
+  let gap=vesselDistance(to);
+  if(gap>=reach+0.001) { return FixedContact(end,vec3f(0.0)); }
+  let normal=vesselNormal(b,end);
+  return FixedContact(end+normal*(reach+0.001-gap),normal);
+}
 // Continuous slab contact, followed by endpoint projection. Expanding each local extent-extent by reach is a
 // conservative sphere proxy for bodies (and exact point-vs-box for particles). Fixed order, no float atomics.
 fn fixedContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
@@ -59,12 +87,12 @@ fn fixedContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
   // A segment farther than its own length plus that from every box enters no expanded box and ends beyond reach:
   // the sweeps below would return it unchanged.
   if(nearestFixed(start).y>length(end-start)+1.75*(reach+0.001)+0.005) { return result; }
+  if(roundVessel(F.items[0])) { return vesselContact(F.items[0],start,end,reach); } // it stands alone (vesselGeometry)
   for(var sweep=0;sweep<4;sweep++) { for(var i=0u;i<F.counts.x;i++) {
     let b=F.items[i];
     if(b.extent.w>0.5) { // a convex cavity cannot be tunnelled out of: the end point is brought back inside
-      var middle=b.center.xyz; if(roundVessel(b)) { middle.y=result.position.y; }
-      let d=result.position-middle; let r=length(d); let limit=max(b.extent.x-reach-0.001,0.0);
-      if(r>limit) { result.normal=-d/r; result.position=middle+d*(limit/r); }
+      let d=result.position-b.center.xyz; let r=length(d); let limit=max(b.extent.x-reach-0.001,0.0);
+      if(r>limit) { result.normal=-d/r; result.position=b.center.xyz+d*(limit/r); }
       continue;
     }
     let extent=b.extent.xyz+reach+0.001;
@@ -243,6 +271,7 @@ const BRIM_DEPTH = vec2f(1.0,1.5);
 // S2: beside a pane, within BRIM_REACH cells of its side and under its top edge by no more.
 const BRIM_REACH = 1.5;
 fn besideBrim(x: vec3f) -> bool {
+  if(roundVessel(F.items[0])) { let place=vesselPlace(F.items[0],x); return place.y<0.0 && place.y>-BRIM_REACH && place.x<BRIM_REACH; }
   for(var i=0u;i<F.counts.x;i++) {
     if((GLASS_BOXES&(1u<<i))==0u) { continue; }
     let q=abs(fixedLocal(F.items[i],x))-F.items[i].extent.xyz;
@@ -259,6 +288,12 @@ fn fixedGhostAt(node: vec3i, a: i32, near: vec2f) -> FixedGhost {
     let local=fixedLocal(box,point); let q=abs(local)-box.extent.xyz; let side=select(0,2,q.z>q.x);
     if(q.y>-BRIM_DEPTH.x && q[side]>-BRIM_DEPTH.y) {
       normal=fixedWorld(box,axisUnit(side)*select(-1.0,1.0,local[side]>=0.0)); depth=q[side];
+    }
+  }
+  if(roundVessel(box)) { // K5: the same under the rim of the round glass
+    let place=vesselPlace(box,point);
+    if(place.y>-BRIM_DEPTH.x && place.x>-BRIM_DEPTH.y) {
+      let d=box.center.xz-point.xz; normal=vec3f(d.x,0.0,d.y)/max(length(d),1e-6); depth=place.x;
     }
   }
   let reflected=fixedGridSample(point-2.0*depth*normal);

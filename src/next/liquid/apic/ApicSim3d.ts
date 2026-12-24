@@ -63,7 +63,7 @@ import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
-import { GlowField, type GlowFieldSpec, type GlowView } from './GlowField';
+import { GLOW_RANGES, GLOW_RISE_SECONDS, GlowField, type GlowFieldSpec, type GlowView } from './GlowField';
 import { MatterTransport, type DyeVolumeView } from './MatterTransport';
 import { diffusionCoefficients, matterConfig, seedMatter } from './matter';
 import { shapeTractionQuadrature } from './shapeQuadrature';
@@ -216,6 +216,7 @@ const FIXED_ENTRIES = [
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
 export const BODY_SURFACE_SAMPLES = SHAPE_SAMPLES;
+const VESSEL_TABLE_CELL_METRES = 0.003; // K5, at least: finer, the whole table would cost more than it shows
 const BODY_RESTITUTION = 0.25;
 /**
  * Substeps per quantum in a scene with fixed boxes (journal/convergence-2026-12.md): never longer, in cells crossed,
@@ -535,9 +536,10 @@ export class ApicSim3d {
   } | null = null;
 
   private spill: {
-    readonly observer: SpillObserver;
+    /** Null in a round vessel, whose spill needs no record of the particles' paths. */
+    readonly observer: SpillObserver | null;
     readonly transfer: SpillTransfer | null;
-    readonly traceShader: (solver: string) => string;
+    readonly traceShader: ((solver: string) => string) | null;
   } | null = null;
 
   /** The order of everything sent to the card, a batch in pieces included (stepQueue.ts). */
@@ -1085,6 +1087,13 @@ export class ApicSim3d {
       if (heldBodyIds.has(body.id)) sim.sceneHeldSlots.add(added.value);
     }
     // Lot 2 / A1: spilled water, only in the scenes spill/mode.ts names; nothing exists elsewhere.
+    if (scene.world.tankShape === 'cylinder') {
+      const spilling = await sim.installVesselSpill();
+      if (!spilling.ok) {
+        sim.dispose();
+        return spilling;
+      }
+    }
     const spill = spillModeOf(scene.id);
     if (spill !== 'off') {
       const observer = await sim.installSpillObserver(spill);
@@ -1332,6 +1341,7 @@ export class ApicSim3d {
       f.set([1, 1, 0, wallSlip], 36); // O3: live water; R10: wallSlipFactor in calm.w
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
+    if (this.scene.world.tankShape === 'cylinder') this.spill?.transfer?.setGravity(this.gravity()); // K5: the dial leans it
   }
 
   /** Lot 2 / A1: see spillObserver.ts. Before `compile`, which builds its kernels. */
@@ -1401,9 +1411,40 @@ export class ApicSim3d {
     };
     return success(undefined);
   }
+  /** K5: the water that goes over a round vessel's rim leaves as drops, falls on the table and spreads there. */
+  private async installVesselSpill(): Promise<Result<void>> {
+    const [{ SpillTransfer }, { vesselTable }] = await Promise.all([
+        import('./spillObserver'),
+        import('../spill/surface'),
+      ]),
+      { bounds, wallThicknessMetres } = this.scene.tank,
+      g = this.scene.gravityMPerSecond2;
+    if (this.materials.physics || this.matter.salinity || g[0] !== 0 || g[2] !== 0 || g[1] >= 0)
+      return refusal('unsupported', 'A round vessel holds fresh water under a vertical gravity');
+    this.materials.population = true; // retired particles (pos.w < 0) stay inactive
+    const middle = (axis: 0 | 2) => (bounds.min[axis] + bounds.max[axis]) / 2;
+    const transfer = new SpillTransfer(
+      this.device,
+      vesselTable(this.scene, {
+        cellMetres: Math.max(this.layout.dxMetres / 2, VESSEL_TABLE_CELL_METRES),
+      }),
+      this.count,
+      this.dtSubstep,
+      g,
+      [1e9, 1e9, -1e9, -1e9], // no tray: every drop lands on the wood
+      {
+        centreMetres: [middle(0), middle(2)],
+        outerRadiusMetres: (bounds.max[0] - bounds.min[0]) / 2 + wallThicknessMetres,
+        rimMetres: bounds.max[1],
+        grid: this.layout,
+      },
+    );
+    this.spill = { observer: null, transfer, traceShader: null };
+    return success(undefined);
+  }
   /** Lot 2: what the particles met in the last substep, and the totals; null in a scene that does not observe. */
   async readSpill(): Promise<SpillReading | null> {
-    return this.spill && !this.disposed
+    return this.spill?.observer && !this.disposed
       ? this.spill.observer.read(this.ticks, this.tier.substepsPerQuantum)
       : null;
   }
@@ -1437,6 +1478,7 @@ export class ApicSim3d {
         GLASS_BOXES: this.glassBoxes,
         LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
         ROUND_DAMPING: this.roundWall ? ROUND_DAMPING_PER_SECOND : 0,
+        VESSEL_BRIM: Number(this.roundWall && !this.cavity),
         LIVELY_FLIP_GAIN: this.fixedUniform ? 1 : (this.tier.livelyFlipGain ?? 1),
         SURFACE_DENSITY_SHARE: this.fixedUniform ? 1 : (this.tier.surfaceDensityShare ?? 1),
         CELL_METRES: this.layout.dxMetres,
@@ -1640,7 +1682,7 @@ export class ApicSim3d {
             compute: { module, entryPoint: 'g2pSorted', constants },
           });
       }
-    if (this.spill) {
+    if (this.spill?.traceShader) {
       const traceModule = this.device.createShaderModule({
         label: 'apic3d with the spill trace',
         code: this.spill.traceShader(
@@ -2236,7 +2278,7 @@ export class ApicSim3d {
         },
         'g2pSorted',
       );
-    if (this.spill) {
+    if (this.spill?.observer) {
       bind(
         'g2p',
         'spillTrace',
@@ -2254,15 +2296,13 @@ export class ApicSim3d {
         'spillTrace',
       );
       await this.spill.observer.compile();
-      if (this.spill.transfer) {
-        await this.spill.transfer.compile(
-          this.particles,
-          this.spill.observer.records,
-          this.materials.codes,
-          this.materials.overflow,
-        );
-      }
     }
+    await this.spill?.transfer?.compile(
+      this.particles,
+      this.spill.observer?.records ?? null,
+      this.materials.codes,
+      this.materials.overflow,
+    );
     this.groups.set(
       'surfaceHeight',
       this.device.createBindGroup({
@@ -2480,6 +2520,11 @@ export class ApicSim3d {
       return refusal('disposed', 'APIC solver is disposed');
     }
     glow.timings = this.timing;
+    await this.spill?.transfer?.enableGlow({
+      keptPerQuantum: Math.exp(-this.quantumSeconds / spec.decaySeconds),
+      risePerQuantum: 1 - Math.exp(-this.quantumSeconds / GLOW_RISE_SECONDS),
+      speeds: spec.trigger === 'speed' ? spec.range : GLOW_RANGES.speed, // one cell deep, it has no strain to read
+    });
     this.glow = glow;
     const encoder = this.device.createCommandEncoder({ label: 'initial glow volume' });
     glow.publish(encoder);
@@ -2850,7 +2895,7 @@ export class ApicSim3d {
       this.device.queue.writeBuffer(this.calmUpload, 0, data);
     }
     this.calmNow = calm[quanta - 1];
-    this.spill?.observer.prepare(this.ticks, quanta, steps, this.count);
+    this.spill?.observer?.prepare(this.ticks, quanta, steps, this.count);
     if (this.fixedNear && !this.fixedNearReady) {
       const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
         d = this.layout.dims;
@@ -3119,7 +3164,7 @@ export class ApicSim3d {
             Math.ceil((d[2] + 1) / 4),
           );
         }
-        if (this.spill) {
+        if (this.spill?.observer) {
           shared.pass?.end();
           shared.pass = null;
           this.spill.observer.copyBefore(encoder, q * steps + s, this.count);
@@ -3130,7 +3175,7 @@ export class ApicSim3d {
         if (runShift && this.roundWall) run('applyShift', 'applyShift', particleGroups);
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
-        if (this.spill) {
+        if (this.spill?.observer) {
           run('g2p', 'spillTrace', particleGroups, 1, 'spillTrace');
           this.spill.observer.observe(dispatch, this.count);
         }
@@ -3195,6 +3240,7 @@ export class ApicSim3d {
       // The mixtures' densities and colours: plain water has none, however many of its particles come and go.
       if (this.materials.physics || this.matter.salinity) this.materials.gather(encoder);
       this.glow?.advance(encoder);
+      this.spill?.transfer?.advanceGlow(encoder);
       this.ticks++;
     }
     this.brushClock.settle(this.ticks);
@@ -4449,7 +4495,7 @@ export class ApicSim3d {
     this.matter.gather(encoder);
     this.materials.gather(encoder);
     this.glow?.publish(encoder);
-    this.spill?.observer.restart(encoder, point.tick);
+    this.spill?.observer?.restart(encoder, point.tick);
     this.device.queue.submit([encoder.finish()]);
     this.replaySequence = point.sequence;
     // Read by the renderer; a target right on a checkpoint replays no quantum that would set it.
@@ -4799,7 +4845,7 @@ export class ApicSim3d {
     this.vorticity?.dispose();
     this.band?.dispose();
     this.tileCompaction?.dispose();
-    this.spill?.observer.dispose();
+    this.spill?.observer?.dispose();
     this.spill?.transfer?.dispose();
     this.objectives?.dispose();
   }

@@ -131,6 +131,14 @@ export const TIERS = Object.freeze({
   }),
 });
 
+/**
+ * K5: the grid of a round vessel holds more than its inside. Above the rim, the air its water rises into; around the
+ * glass, the cells an overflow crosses before it leaves as drops (`vesselTransfer`, spillTransfer.wgsl). The drops thrown
+ * higher fly by gravity alone, as over any tank (apic3d.wgsl freeFlight).
+ */
+export const VESSEL_HEADROOM_METRES = 0.06;
+const VESSEL_MARGIN_CELLS = 3;
+
 export interface ApicLayout {
   readonly dxMetres: number;
   readonly dims: readonly [number, number, number];
@@ -184,13 +192,17 @@ export function apicLayout(
     Math.cbrt((fluidVolume * PARTICLES_PER_CELL) / tier.targetParticles),
     widest / (APIC_LIMITS.maxCellsPerAxis - 2 * GUARD_CELLS - 1),
   );
-  const cells = [0, 1, 2].map((i) => (tank.max[i] - tank.min[i]) / dx);
+  const round = scene.world.tankShape === 'cylinder',
+    margin = round ? scene.tank.wallThicknessMetres + VESSEL_MARGIN_CELLS * dx : 0,
+    gridMin = tank.min.map((v, i) => (i === 1 ? v : v - margin)),
+    gridMax = tank.max.map((v, i) => (i !== 1 ? v + margin : round ? v + VESSEL_HEADROOM_METRES : v));
+  const cells = [0, 1, 2].map((i) => (gridMax[i] - gridMin[i]) / dx);
   const dims = cells.map((c) => Math.ceil(c) + 2 * GUARD_CELLS) as unknown as [number, number, number];
   if (dims.some((d) => d > APIC_LIMITS.maxCellsPerAxis))
     return refusal('budget', 'Grid exceeds the per-axis cell limit');
   const lo: Vec3 = [GUARD_CELLS, GUARD_CELLS, GUARD_CELLS];
   const hi = cells.map((c) => GUARD_CELLS + c) as unknown as Vec3;
-  const originMetres = tank.min.map((m) => m - GUARD_CELLS * dx) as unknown as Vec3;
+  const originMetres = gridMin.map((m) => m - GUARD_CELLS * dx) as unknown as Vec3;
   return success({ dxMetres: dx, dims, lo, hi, originMetres, tank });
 }
 

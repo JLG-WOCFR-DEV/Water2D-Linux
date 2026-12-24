@@ -15,6 +15,8 @@ export interface BrushSpec {
   readonly radiusMetres: number;
   /** Half length along the axis (a whirl is a column). */
   readonly reachMetres: number;
+  /** K5: share of the speeds of BRUSH_FORCE, 1 when absent: less in a small vessel. */
+  readonly strength?: number;
 }
 
 /** Speed wanted at the strongest place (m/s) and time to come near it (s), set by eye in the resting tank. */
@@ -31,9 +33,9 @@ export const BRUSH_MIN_SECONDS = 0.1;
 export const BRUSH_BYTES = 48;
 
 export function checkBrush(spec: BrushSpec): Result<BrushSpec> {
-  const { centerMetres, axis, radiusMetres, reachMetres } = spec;
+  const { centerMetres, axis, radiusMetres, reachMetres, strength = 1 } = spec;
   if (!HELD_SHAPES.includes(spec.shape)) return refusal('invalid-input', 'Unknown brush shape');
-  if (![...centerMetres, ...axis, radiusMetres, reachMetres].every(Number.isFinite))
+  if (![...centerMetres, ...axis, radiusMetres, reachMetres, strength].every(Number.isFinite))
     return refusal('invalid-input', 'Brush must be finite');
   if (radiusMetres <= 0 || reachMetres <= 0 || Math.abs(Math.hypot(...axis) - 1) > 1e-3)
     return refusal('invalid-input', 'Brush needs positive sizes and a unit axis');
@@ -47,9 +49,14 @@ export function checkBrush(spec: BrushSpec): Result<BrushSpec> {
 export function heldBrush(
   shape: HeldShape,
   radiusMetres: number,
-  at: { readonly surface: Vec3; readonly centre: Vec3 | null; readonly depth: number },
+  at: {
+    readonly surface: Vec3;
+    readonly centre: Vec3 | null;
+    readonly depth: number;
+    readonly strength?: number;
+  },
 ): BrushSpec {
-  const { surface, centre, depth } = at;
+  const { surface, centre, depth, strength } = at;
   // Around a floating ball of water, out of the water is away from its middle.
   const out = centre ? surface.map((v, a) => v - centre[a]) : [0, 1, 0],
     length = Math.hypot(...out);
@@ -61,6 +68,7 @@ export function heldBrush(
         ? depth / 2
         : -0.4 * radiusMetres;
   return {
+    ...(strength === undefined ? {} : { strength }),
     shape,
     axis,
     radiusMetres,
@@ -113,7 +121,7 @@ export class BrushClock {
       ...spec.centerMetres.map((v, a) => (v - layout.originMetres[a]) / dx),
       spec.radiusMetres / dx,
       ...spec.axis,
-      force.speed / dx,
+      ((spec.strength ?? 1) * force.speed) / dx,
       HELD_SHAPES.indexOf(spec.shape),
       1 - Math.exp(-this.quantumSeconds / force.seconds),
       spec.radiusMetres / spec.reachMetres,

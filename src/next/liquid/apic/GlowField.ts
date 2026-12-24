@@ -25,7 +25,7 @@ export const GLOW_DETAIL = 2;
 const SPARKS_PER_LITRE = 500;
 export const GLOW_DECAY_SECONDS = 0.8;
 /** Time for the light to cover 63 % of the way to that of a steady motion: long enough to skip one-quantum kicks. */
-const GLOW_RISE_SECONDS = 0.05;
+export const GLOW_RISE_SECONDS = 0.05;
 export interface GlowView {
   /**
    * Light of the water, 0 to 1, `GLOW_DETAIL` cells to a solver cell (r; rgba16float for filtering); in as many slices

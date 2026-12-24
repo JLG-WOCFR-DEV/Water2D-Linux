@@ -128,6 +128,15 @@ const DIFFUSE_CAPACITY = 131_072;
 const WET_OBJECT_TEXELS = 8 * 32 * 16; // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
 const WET_MAP_TEXELS = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
 const MARGIN_VOXELS = 2;
+/** K5: the drawn water of a round vessel goes on over the rim and past the glass, as far as the solver's (apic/layout.ts). */
+const VESSEL_AIR_METRES = 0.06;
+const aroundVessel = ({ min, max }: Aabb, glass: number, dx: number): Aabb => {
+  const beside = glass + 3 * dx;
+  return {
+    min: [min[0] - beside, min[1], min[2] - beside],
+    max: [max[0] + beside, max[1] + VESSEL_AIR_METRES, max[2] + beside],
+  };
+};
 /** Bubble pops reported per frame at most (water/*.wgsl POP_CAPACITY). */
 const POP_CAPACITY = 64;
 /**
@@ -1781,6 +1790,7 @@ export class WaterRenderer {
           0,
           group(this.pipelines.deskFlights, [
             [0, { buffer: this.frame }],
+            [39, { buffer: jetParticles }],
             [40, { buffer: this.jetDraw }],
             [66, { buffer: dropParticles! }],
             [70, { buffer: this.deskWater.flights }],
@@ -2126,7 +2136,8 @@ export class WaterRenderer {
     targetFormat: 'canvas' | 'rgba8unorm' = 'canvas',
     held = false,
   ): void {
-    const volume = this.ensureVolume(tank, this.volumeVoxel(tank, particles.dxMetres));
+    const drawn = this.shape === 'cylinder' ? aroundVessel(tank, glassMetres, particles.dxMetres) : tank;
+    const volume = this.ensureVolume(drawn, this.volumeVoxel(drawn, particles.dxMetres));
     this.frameIndex++;
     const useTaa = this.taa && targetFormat !== 'rgba8unorm',
       taa = useTaa ? this.ensureTaa(width, height) : null;
