@@ -29,18 +29,23 @@ fn glowSize() -> vec3f { return vec3f(textureDimensions(glowVolume)) * vec3f(1.0
 const GLOW_SPARK = 0.0007;      // radius (m)
 const GLOW_SPARK_SHARE = 0.3;  // share of the light in the sparks
 const GLOW_SPARK_LIGHT = 5.5e-6; // water whose light the brightest sparks gather (m3): 1 / SPARKS_PER_LITRE over their mean brightness, 0.36
+// One spark at most to a box of this many cells a side, about 6 mm: the ray looks into half as many of them as it has cells to
+// cross, and few sparks share one (GlowField.ts sparkCells).
+fn sparkCells() -> f32 { return clamp(round(0.0063 / glowCell()), 1.0, 4.0); }
+var<private> sparkling = true; // K6: not along the mirrored branch of a ray
 fn sparksAlong(origin: vec3f, direction: vec3f, begin: f32, end: f32) -> vec3f {
-  let size = glowSize(); let cellSize = glowCell();
+  let wide = sparkCells(); let size = ceil(glowSize() / wide); let cellSize = glowCell() * wide;
   let way = select(direction, vec3f(1e-7), abs(direction) < vec3f(1e-7)) / cellSize;
   let start = (origin - F.particle.xyz) / cellSize;
   var cell = floor(start + way * (begin + 1e-5));
   let forward = sign(way); let across = abs(1.0 / way);
   var next = (cell + max(forward, vec3f(0.0)) - start) / way;
   let pixel = 1.2 * F.viewport.w / max(F.proj[1][1], 1e-3); // 0.6 of a pixel, per metre
+  let behind = i32(glowSize().z);
   var light = vec3f(0.0); var t = begin;
   for (var i = 0u; i < 400u && t < end; i++) {
     if (all(cell >= vec3f(0.0)) && all(cell < size)) {
-      let spark = textureLoad(glowVolume, vec3i(cell) + vec3i(0, 0, i32(size.z)), 0);
+      let spark = textureLoad(glowVolume, vec3i(cell) + vec3i(0, 0, behind), 0);
       if (spark.a > 0.0) {
         let place = F.particle.xyz + (cell + spark.rgb) * cellSize;
         let along = dot(place - origin, direction);
@@ -77,7 +82,9 @@ fn glowAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec3
   }
   if (last == 0u) { return vec3f(0.0); }
   let begin = max(f32(first) - 0.5, 0.0) * ds; let end = min((f32(last) + 0.5) * ds, travelled);
-  return light * ds * (1.0 - GLOW_SPARK_SHARE) + sparksAlong(origin, direction, begin, end);
+  light *= ds * (1.0 - GLOW_SPARK_SHARE);
+  if (sparkling) { light += sparksAlong(origin, direction, begin, end); }
+  return light;
 }
 // Same softened-quadratic-v1 profile, authored order and scope as apic3d.wgsl gravityAt, in metres here.
 fn gravityAt(p: vec3f) -> vec3f {

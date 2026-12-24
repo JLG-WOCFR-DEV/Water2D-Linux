@@ -23,13 +23,16 @@ export const GLOW_RANGES: Readonly<Record<GlowTrigger, readonly [number, number]
 export const GLOW_DETAIL = 2;
 /** Particles that sparkle, per litre of glowing water: as many whatever the quality. A visual choice. */
 const SPARKS_PER_LITRE = 500;
+/** Light cells a side to the box that holds one spark, about 6 mm; the renderer finds the same (08-splashes.wgsl sparkCells). */
+export const sparkCells = (dxMetres: number): number =>
+  Math.min(4, Math.max(1, Math.round((0.0063 * GLOW_DETAIL) / dxMetres)));
 export const GLOW_DECAY_SECONDS = 0.8;
 /** Time for the light to cover 63 % of the way to that of a steady motion: long enough to skip one-quantum kicks. */
 export const GLOW_RISE_SECONDS = 0.05;
 export interface GlowView {
   /**
    * Light of the water, 0 to 1, `GLOW_DETAIL` cells to a solver cell (r; rgba16float for filtering); in as many slices
-   * behind, the spark of each cell: its place in it (rgb, 0 to 1) and its brightness (a).
+   * behind, the spark of each box of `sparkCells`: its place in it (rgb, 0 to 1) and its brightness (a).
    */
   readonly view: GPUTextureView;
   /** One WaterRenderer light entry (three vec4f, kind 3), written by the GPU. */
@@ -100,6 +103,7 @@ export class GlowField {
         1 - Math.exp(-quantumSeconds / GLOW_RISE_SECONDS),
         GLOW_DETAIL,
         Math.min(1, SPARKS_PER_LITRE * 1000 * (layout.dxMetres ** 3 / 8)), // eight particles to a solver cell
+        sparkCells(layout.dxMetres),
       ],
       4,
     );

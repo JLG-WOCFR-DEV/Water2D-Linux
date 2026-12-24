@@ -5,7 +5,7 @@ struct Params {
   trigger: vec4f,  // share kept per quantum, where the light starts and where it is full (m/s, or 1/s), 1 = strain rate
   light: vec4f,    // SI origin (m), solver cell size (m)
   colour: vec4f,   // linear colour, radiance per metre of fully lit water
-  rise: vec4f,     // x: share of the way to the motion's light covered per quantum, y: light cells to a solver cell, z: share of the particles that sparkle
+  rise: vec4f,     // x: share of the way to the motion's light covered per quantum, y: light cells to a solver cell, z: share of the particles that sparkle, w: light cells a side to a spark's box
 }
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(2) var<storage, read> codes: array<u32>; // 0: empty slot
@@ -14,7 +14,8 @@ struct Params {
 @group(0) @binding(5) var output: texture_storage_3d<rgba16float, write>;
 @group(0) @binding(6) var<storage, read_write> total: array<atomic<u32>, 4>; // light, light x position (fixed point)
 @group(0) @binding(7) var<storage, read_write> lamp: array<vec4f, 3>; // one entry of F.waterLights (kind 3)
-// The brightest sparkling particle of each light cell: brightness (11 bits), then its place in the cell (7 bits an axis).
+// The brightest sparkling particle of each box of rise.w cells a side, the boxes numbered as the cells are: brightness (11
+// bits), then its place in the box (7 bits an axis).
 @group(0) @binding(8) var<storage, read_write> sparks: array<atomic<u32>>;
 const SCALE = 65536.0;
 const DARK = 0.002; // under it a particle is dark for good, instead of fading for ever
@@ -68,7 +69,7 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
     for (var a = 0u; a < 3u; a++) { atomicAdd(&total[1u + a], u32(unit * max(position[a], 0.0) + 0.5)); }
     // A few particles sparkle, some far more than others, always the same ones: they are followed as they drift.
     if (hash(id.x) < P.rise.z) {
-      let place = clamp(position * P.rise.y, vec3f(0.0), vec3f(P.dims.xyz) - 0.01); let cell = vec3u(place);
+      let place = clamp(position * P.rise.y, vec3f(0.0), vec3f(P.dims.xyz) - 0.01) / P.rise.w; let cell = vec3u(place);
       let within = vec3u(fract(place) * 128.0);
       let strength = light * light * mix(0.15, 1.0, pow(hash(id.x ^ 0x5bd1e995u), 3.0));
       atomicMax(&sparks[cellIndex(cell)], (u32(strength * 2047.0) << 21u) | (within.x << 14u) | (within.y << 7u) | within.z);
@@ -92,7 +93,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
     }}}
   }
   textureStore(output, id, vec4f(light / max(weight, 1.0), 0.0, 0.0, 0.0));
-  // The sparks, in the slices behind: place in the cell (0 to 1), brightness.
+  // The sparks, in the slices behind, the boxes from the first corner on: place in the box (0 to 1), brightness.
   let spark = atomicLoad(&sparks[cellIndex(id)]);
   let within = (vec3f(vec3u(spark >> 14u, spark >> 7u, spark) & vec3u(127u)) + 0.5) / 128.0;
   textureStore(output, id + vec3u(0u, 0u, P.dims.z), vec4f(within, f32(spark >> 21u) / 2047.0));

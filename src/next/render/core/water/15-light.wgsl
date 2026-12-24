@@ -243,8 +243,9 @@ fn lightAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec
   let towardsEye = phase(dot(incoming, -direction), F.lightMedium.w);
   let lamp = spotOn(); let emitters = emittersOn();
   let shafts = lamp || F.sunLight.w > 0.5; // without them the light is smooth: longer steps, one reading less
+  // K6: glowing water hides the shafts: its own light, smoother still, is read every third cell
   let cell = min(lightCell().x, min(lightCell().y, lightCell().z));
-  let count = clamp(u32(ceil(travelled / select(1.8 * cell, cell, shafts))), 1u, 64u);
+  let count = clamp(u32(ceil(travelled / select(select(1.8 * cell, cell, shafts), 3.0 * cell, glowing()))), 1u, 64u);
   let ds = travelled / f32(count);
   let loss = pow(max(transmission, vec3f(1e-6)), vec3f(1.0 / f32(count)));
   var reach = sqrt(loss); var light = vec3f(0.0);

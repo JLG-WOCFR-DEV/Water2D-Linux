@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GLOW_DECAY_SECONDS, GLOW_DETAIL } from '../src/next/liquid/apic/GlowField';
+import { GLOW_DECAY_SECONDS, GLOW_DETAIL, sparkCells } from '../src/next/liquid/apic/GlowField';
 import { PLANKTON_GLOW } from '../src/next/render/core/WaterRenderer';
 
 const water = (file: string) => readFileSync(`src/next/render/core/water/${file}.wgsl`, 'utf8');
@@ -63,7 +63,24 @@ describe('K1: water that lights up where it moves', () => {
     const kernels = readFileSync('src/next/liquid/apic/glow.wgsl', 'utf8');
     expect(water('08-splashes')).toContain(`const GLOW_DETAIL = ${GLOW_DETAIL.toFixed(1)};`);
     expect(kernels).toContain('textureStore(output, id + vec3u(0u, 0u, P.dims.z), vec4f(within,');
-    expect(water('08-splashes')).toContain('clamp((p - F.particle.xyz) / glowCell(), vec3f(0.5), size - 0.5)');
+    expect(water('08-splashes')).toContain(
+      'clamp((p - F.particle.xyz) / glowCell(), vec3f(0.5), size - 0.5)',
+    );
+  });
+  it('keeps its sparks in boxes of about 6 mm, the same for the solver and the image (K6)', () => {
+    expect(water('08-splashes')).toContain('return clamp(round(0.0063 / glowCell()), 1.0, 4.0);');
+    // the round vessel in Low, Standard and High, and a tank whose cells are already wider
+    for (const [dx, cells] of [
+      [0.00792, 2],
+      [0.00629, 2],
+      [0.00396, 3],
+      [0.017, 1],
+    ]) {
+      expect(sparkCells(dx)).toBe(cells);
+      const side = (cells * dx) / GLOW_DETAIL;
+      expect(side).toBeGreaterThan(0.005);
+      expect(side).toBeLessThan(0.009);
+    }
   });
   it('fades to nothing: under 1 % after five decay times, whatever the quantum', () => {
     for (const quantum of [1 / 120, 1 / 60]) {
