@@ -166,11 +166,13 @@ Vérifié : eau identique au bit près ; écart entre images voisines au repos d
 première image à froid.
 
 Limites : les reflets sous la surface supposent une eau plate, donc pas de moires mouvantes venues des LED ; la lueur sur la
-table garde l'ancienne loi ; la vignette de la piscine montre l'ancien rendu.
+table garde l'ancienne loi.
+
+L'utilisateur a accepté les LED le 24 décembre : vignette refaite, branche fusionnée, en ligne le même jour.
 
 ## Suite proposée
 
-1. **Le pinceau (K3)**, puis la cuve ronde (K4), champ compris, et le débordement (K5).
+1. Le pinceau (K3) : [fait](pinceau-2026-12.md), à juger. Puis la cuve ronde (K4), champ compris, et le débordement (K5).
 2. L'expérience « La mer qui s'allume » (K7), une fois le calcul de la lueur allégé en Haute.
 
 ## Autres sources

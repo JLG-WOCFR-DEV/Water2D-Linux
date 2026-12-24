@@ -105,6 +105,8 @@ lumière visible 5τ après le dernier geste ; aucune lumière dans l'air.
 
 ### K3 · Le pinceau
 
+**Fait le 24 décembre** ([journal](journal/pinceau-2026-12.md)), en force tenue plutôt qu'en forme d'`Impulse`. Verdict attendu.
+
 1. Étendre `Impulse` : le quatrième nombre de `delta`, inutilisé, porte la forme. `pousser` (actuel, inchangé),
    `jaillir` (du centre vers l'extérieur, avec une part vers le haut), `tourbillon` (`axe × rayon`), `attirer`.
 2. Journaliser la forme dans la commande `impulse`. Un ancien journal sans forme vaut `pousser`.

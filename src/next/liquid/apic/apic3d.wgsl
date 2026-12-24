@@ -483,6 +483,40 @@ fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
   particles[id.x].vel = v;
 }
 
+// K3 (brush.ts): the held gestures, once per quantum. The water is brought towards a wanted speed along one direction, and
+// only sped up along it: holding never adds up. Profiles vanish at the edge; the pull vanishes at its centre too (its
+// peak, at 1/sqrt(5) of the radius, is brought to 1).
+struct Brush { centerRadius: vec4f, axisSpeed: vec4f, form: vec4f } // cells, cells/s; shape, gain, radius / reach, whirl core / radius
+@group(0) @binding(51) var<uniform> brush: Brush;
+@compute @workgroup_size(WG)
+fn applyBrush(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
+  let v = particles[id.x].vel.xyz;
+  let up = brush.axisSpeed.xyz;
+  let r = (particles[id.x].pos.xyz - brush.centerRadius.xyz) / max(brush.centerRadius.w, 1e-3);
+  let along = dot(r, up);
+  let side = r - along * up;
+  let q = length(vec2f(length(side), along * brush.form.z));
+  if (q >= 1.0) { return; }
+  let fade = (1.0 - q * q) * (1.0 - q * q);
+  var way = up + 0.6 * r; // spout: outwards, and mostly up
+  var share = fade;
+  if (brush.form.x == 1.0) {
+    // A core turning as a block, then slower and slower outwards at constant circulation (peak 1 at the core's edge): a
+    // profile falling to nothing inside the brush breaks into waves.
+    let core = brush.form.w;
+    let rho = length(side);
+    way = cross(up, side);
+    share = 2.0 * core * rho / (rho * rho + core * core) * (1.0 - smoothstep(0.7, 1.0, q));
+  }
+  if (brush.form.x == 2.0) { way = -r; share = 3.49 * length(r) * fade; }
+  let size = length(way);
+  if (size < 1e-4) { return; }
+  way /= size;
+  let lack = brush.axisSpeed.w * share - dot(v, way);
+  particles[id.x].vel = v + way * max(lack, 0.0) * brush.form.y;
+}
+
 @compute @workgroup_size(WG)
 fn p2g(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }

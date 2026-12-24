@@ -27,6 +27,8 @@
   de lumière dans l'eau (24 décembre, [étude](docs/refonte-2026-10/journal/lumiere-eau-2026-12.md)), branche
   `feat/lumiere-eau`. Lampe et lait au menu Lumière, en ligne ; la lueur, acceptée, reste derrière `?glow=1`. Le champ ne
   s'allume qu'avec une lampe, des LED ou néons, du lait ou la lueur ; `scripts/light-check.mjs` le mesure. L'image finale est à 16 textures, la limite par défaut.
+  Pinceau (K3, [journal](docs/refonte-2026-10/journal/pinceau-2026-12.md)) : menu Geste, trois forces tenues
+  (`apic/brush.ts`), contrôle `scripts/brush-check.mjs` ; attend le verdict de l'utilisateur.
 
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,

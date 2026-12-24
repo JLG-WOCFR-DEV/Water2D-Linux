@@ -256,6 +256,22 @@ export const liquidWorkshopCopy = {
   summaryShake: { fr: 'Secousse', en: 'Shake' },
   summarySpin: { fr: 'Rotation', en: 'Spin' },
   stirHint: { fr: 'Glissez sur l’eau pour l’agiter.', en: 'Drag across the water to stir it.' },
+  brush: { fr: 'Geste', en: 'Gesture' },
+  brushPush: { fr: 'Pousser', en: 'Push' },
+  brushSpout: { fr: 'Jaillir', en: 'Spout' },
+  brushSwirl: { fr: 'Tourbillon', en: 'Swirl' },
+  brushAttract: { fr: 'Attirer', en: 'Attract' },
+  brushPushHint: { fr: 'Glissez sur l’eau pour la pousser.', en: 'Drag across the water to push it.' },
+  brushSpoutHint: { fr: 'Appuyez sur l’eau : elle jaillit.', en: 'Press on the water: it spouts up.' },
+  brushSwirlHint: {
+    fr: 'Appuyez et maintenez : un tourbillon se creuse.',
+    en: 'Press and hold: a whirlpool forms.',
+  },
+  brushAttractHint: {
+    fr: 'Appuyez et maintenez : l’eau monte vers le doigt.',
+    en: 'Press and hold: the water rises to your finger.',
+  },
+  brushSize: { fr: 'Taille du geste', en: 'Gesture size' },
   grabHint: {
     fr: 'Saisissez une balle et relâchez pour la lancer.',
     en: 'Grab a ball and release to throw it.',
