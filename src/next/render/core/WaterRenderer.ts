@@ -55,6 +55,8 @@ const LOOK = {
 /** P10: nozzles drawn and jets lit at once (the solver's four emitters, water/*.wgsl MAX_JETS). */
 export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
+/** Droplets a lone particle of water is drawn as, at most (08-splashes.wgsl DROP_PARTS). */
+const DROP_PARTS = 12;
 /** 11-jets.wgsl jetDraw: capsules (5 words), padding, full-screen passes (4), lone drops (5), padding. */
 const JET_DRAW_BYTES = 80;
 /** P18: fixed boxes drawn at once (the solver's limit, water/*.wgsl MAX_OBSTACLES). */
@@ -564,10 +566,16 @@ export class WaterRenderer {
     // while letting the GPU reuse four vertex results per instance. Neither shader nor blending changes.
     this.spriteIndices = device.createBuffer({
       label: 'water sprite quad indices',
-      size: 12,
+      size: 12 * DROP_PARTS,
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
-    device.queue.writeBuffer(this.spriteIndices, 0, new Uint16Array([0, 1, 2, 0, 2, 5]));
+    // One quad for every sprite; a lone drop draws DROP_PARTS of them, the droplets it has broken up into.
+    const quad = [0, 1, 2, 0, 2, 5];
+    device.queue.writeBuffer(
+      this.spriteIndices,
+      0,
+      new Uint16Array(Array.from({ length: DROP_PARTS }, (_, part) => quad.map((i) => 6 * part + i)).flat()),
+    );
     this.jetDraw = device.createBuffer({
       label: 'water jet draw',
       size: JET_DRAW_BYTES,
@@ -582,7 +590,7 @@ export class WaterRenderer {
     device.queue.writeBuffer(
       this.jetDrawDefaults,
       0,
-      new Uint32Array([6, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]),
+      new Uint32Array([6, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 6 * DROP_PARTS, 0, 0, 0, 0, 0, 0, 0]),
     );
     this.sampler = device.createSampler({
       magFilter: 'linear',
@@ -828,15 +836,16 @@ export class WaterRenderer {
       cloudSplatPipeline,
       cloudShadePipeline,
     ]);
-    const [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await Promise.all([
-      compute('selectJetParticles'),
-      compute('listDeskFlights'),
-      jetRaster('jetDepthFs'),
-      jetRaster('jetThicknessFs'),
-      jetPass('jetFilterXFs', jetFilterTargets),
-      jetPass('jetFilterYFs', jetFilterTargets),
-      jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }]),
-    ]);
+    const [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] =
+      await Promise.all([
+        compute('selectJetParticles'),
+        compute('listDeskFlights'),
+        jetRaster('jetDepthFs'),
+        jetRaster('jetThicknessFs'),
+        jetPass('jetFilterXFs', jetFilterTargets),
+        jetPass('jetFilterYFs', jetFilterTargets),
+        jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }]),
+      ]);
     const [
       splat,
       anisoSplat,
@@ -1736,6 +1745,7 @@ export class WaterRenderer {
           [0, { buffer: this.frame }],
           [1, { buffer: particles.buffer }],
           [4, volume.texture.createView()],
+          [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
           [11, this.clampSampler],
           [12, { buffer: this.diffuse }],
           [13, { buffer: this.diffuseCursor }],
@@ -2118,6 +2128,12 @@ export class WaterRenderer {
     const jetTiles = this.screenJets
       ? this.encodeJets(encoder, group, jetTargets, jetParticles, depth, targets.hdr)
       : null;
+    // The spray's drops show the scene through them: copied with the jets (encodeJets), or here without them.
+    if (!jetTiles)
+      encoder.copyTextureToTexture({ texture: targets.hdr }, { texture: jetTargets.behind }, [
+        sceneWidth,
+        sceneHeight,
+      ]);
     if (!jetTiles)
       encoder
         .beginRenderPass({
@@ -2254,6 +2270,7 @@ export class WaterRenderer {
           [11, this.clampSampler],
           [14, depth.createView()],
           [15, { buffer: this.diffuse }],
+          [44, jetTargets.behind.createView()],
           [45, jetTargets.depth.createView()],
           [48, foamView],
           [49, foamNearest],

@@ -16,8 +16,13 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     // Leaning gravity rests the water against the lid: past 20 degrees it is solid again.
     expect(solver).toContain('length(P.gravity.xz) < -OPEN_CEILING_LEAN * P.gravity.y');
     expect(solver).toContain('return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && upright);');
+    // Water thrown over the rim flies on; only a box being resized keeps the lid under an open ceiling.
     expect(solver).toContain(
-      'if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
+      'fn freeFlight() -> bool { return !USE_OPEN_TOP && P.wallVel.w <= 0.5 && openCeiling(); }',
+    );
+    expect(solver).toContain('if (freeFlight()) { top.y = FLIGHT_CEILING; }');
+    expect(solver).toContain(
+      'if (!USE_OPEN_TOP && openCeiling() && !freeFlight() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }',
     );
     expect(fixed).toContain('if(openCeiling()) { hi.y=i32(P.dims.y)-2; }');
   });

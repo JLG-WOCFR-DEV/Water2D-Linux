@@ -99,13 +99,16 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let normal = normalize((F.invView * vec4f(viewNormal, 0.0)).xyz);
   let incident = -toEye;
   let fresnel = dielectricFresnel(dot(toEye, normal), 1.0, WATER_IOR);
-  // A drop transmits what lies behind it, which this pass cannot read: it is drawn as its reflection (rim and
-  // highlight) over the composite, transparent in the middle.
   let reflection = environmentRadiance(reflect(incident, normal));
   let sunVis = select(envNightScale(), clamp(dot(F.sunLight.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 2.0), F.sunLight.w > 0.5);
   let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0 * sunVis;
   var colour = reflection + vec3f(highlight);
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
+  if (kind != 2.0) {
+    // Spray: the ball lens of the solver's own drops (11-jets), the scene seen upside down through it.
+    colour = dropLens(lateral, in.world, in.style.w, vec2i(in.clip.xy)) + vec3f(highlight);
+    alpha = in.style.y * (1.0 - smoothstep(0.6, 1.0, r2));
+  }
   if (kind == 2.0) {
     if (fineInCloud(in.foam.x) || density(in.world) < 0.48) { discard; } // R5: drawn in the cloud, strictly underwater
     let underwaterEye = eyeInTank() && wet(F.eye.xyz);

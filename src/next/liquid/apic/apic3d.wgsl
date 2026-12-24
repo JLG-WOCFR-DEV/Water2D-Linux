@@ -185,6 +185,11 @@ fn openCeiling() -> bool {
   let upright = P.gravity.y < -0.5 && length(P.gravity.xz) < -OPEN_CEILING_LEAN * P.gravity.y;
   return USE_OPEN_TOP || (!USE_GRAVITY_FIELDS && !FIXED_CAVITY && upright);
 }
+// A drop thrown over the rim of a closed tank flies on and falls back (24 December): stopped at the rim's height, spray
+// spread flat under a lid nobody sees. Above P.hi.y it is out of the grid's reach: gravity alone moves it. The walls go on
+// above the rim for it, so that no water is lost. A box being resized keeps its lid, which the squeezed water reaches.
+const FLIGHT_CEILING = 4096.0; // cells
+fn freeFlight() -> bool { return !USE_OPEN_TOP && P.wallVel.w <= 0.5 && openCeiling(); }
 fn cellSolid(c: vec3i) -> bool {
   if (!insideCells(c)) { return true; }
   let x = vec3f(c) + 0.5;
@@ -221,6 +226,7 @@ fn clampInside(x: vec3f) -> vec3f {
   if (USE_WAVE_MAKER) { lo.x = W.w; }
   var top = hi - 0.001;
   if (USE_OPEN_TOP) { top.y = f32(P.dims.y) - 1.001; }
+  if (freeFlight()) { top.y = FLIGHT_CEILING; }
   var r = clamp(x, lo + 0.001, top);
   if (P.wallVel.w > 0.5) {
     if (x.x > top.x) { r.x = top.x - wallDepth(r.y, r.z, 1u); }
@@ -1438,6 +1444,10 @@ fn g2pParticle(index: u32) {
   // O3: water left alone loses its slosh (calm.ts); exactly the identity while live.
   v *= P.calm.x;
   rows[0] *= P.calm.x; rows[1] *= P.calm.x; rows[2] *= P.calm.x;
+  if (p.pos.y > P.hi.y && freeFlight()) {
+    v = p.vel.xyz + P.gravity.xyz * P.sim.x;
+    rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+  }
   // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
   let speed = length(v);
   if (speed > P.solver.y) { v *= P.solver.y / speed; }
@@ -1470,7 +1480,7 @@ fn g2pParticle(index: u32) {
     if (x.z < lo.z + 0.001) { v.z = max(v.z, P.wallVel.y); }
     if (x.z > hi.z - 0.001) { v.z = min(v.z, P.wallVel.z); }
   }
-  if (!USE_OPEN_TOP && openCeiling() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }
+  if (!USE_OPEN_TOP && openCeiling() && !freeFlight() && x.y > particleHi().y - 0.001) { v.y = min(v.y, 0.0); }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   // [spill trace] spillObserver.ts replays everything above on a copy: the path before any contact with a fixed solid.

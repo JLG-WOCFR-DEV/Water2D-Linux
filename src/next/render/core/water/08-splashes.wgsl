@@ -62,6 +62,7 @@ fn bubbleRise(radius: f32, g: f32) -> f32 {
   let plateau = 0.23 * sqrt(g / 9.81);
   return 1.0 / (1.0 / max(stokes, 1e-6) + 1.0 / max(plateau, 1e-6));
 }
+const SPRAY_CEILING = 2.0; // m above the rim: spray flies over it as the solver's drops do (apic3d.wgsl freeFlight)
 // Lot 2, mist (kind 4): only fast breaking spray tears into a brief fine haze inside the tank that thins out quickly.
 const MIST_RATE = 2.5;
 const MIST_SPEED = vec2f(1.8, 3.2); // m/s
@@ -120,6 +121,53 @@ fn flowCurl(p: vec3f) -> f32 {
   let dz = (fluidVelocity(p + vec3f(0.0, 0.0, h)) - fluidVelocity(p - vec3f(0.0, 0.0, h))) / (2.0 * h);
   return length(vec3f(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x));
 }
+// The crown (24 December): a body hitting the water throws a ring of drops outward and up from the line where it meets the
+// surface, during the first instants, while its lower half goes in (Worthington 1908; Thoroddsen et al. 2004, "Impact jetting
+// by a solid sphere": ejecta faster than the sphere, then a slower, steeper crown). It is thinner than a cell, so the
+// solver has none. Drawn drops only, as the rest of the spray. The count follows the depth gone in during the frame, not its
+// duration, and the water's area swept: the same crown at any frame rate and mesh.
+const CROWN_SPEED = vec2f(0.8, 2.0); // m/s of plunge at which it starts and is full: a body laid down or bobbing throws nothing
+const CROWN_DROPS = 60000.0;         // drops per m² of the ring at full strength (visual choice: about 400 for a 7 cm pebble)
+const CROWN_FINGERS = 17.0;          // the ring breaks up into jets, it is not even
+const MAX_CROWN_PER_PARTICLE = 8u;
+const CROWN_KIND = 5.0;              // flies like spray, born in the surface layer; gone where it falls back, with no foam
+fn emitCrown(p: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
+  if (rho < 0.2 || rho > 0.9 || density(p - up * 2.0 * F.particle.w) < 0.8) { return; } // the surface layer of a body of water
+  for (var i = 0u; i < min(u32(F.tankMax.w), 8u); i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5) { continue; }
+    let plunge = -dot(b.velocity.xyz, up) * F.particle.w;
+    if (plunge <= CROWN_SPEED.x) { continue; }
+    let radius = bodyRadius(b); let offset = p - shownAt(bodyCentre(b));
+    let height = dot(offset, up);      // of the water above the body's centre, now; at the start of the frame it was
+    let before = height - plunge * dt; // lower by the way the body has gone since
+    let entered = min(height, 0.0) - max(before, -radius);
+    if (entered <= 0.0) { continue; }
+    let radial = offset - up * height; let far = length(radial);
+    if (far < 0.6 * radius || far > 1.15 * radius + F.particle.w) { continue; }
+    let outward = radial / far;
+    let side = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
+    let azimuth = atan2(dot(outward, cross(up, side)), dot(outward, side)) / 6.2832 + 0.5;
+    let finger = hash1(u32(azimuth * CROWN_FINGERS) * 53u + i * 7919u);
+    let area = 0.125 * F.particle.w * F.particle.w; // of surface per particle: eight a cell, two layers deep in this band
+    let expected = CROWN_DROPS * area * smoothstep(CROWN_SPEED.x, CROWN_SPEED.y, plunge) * entered / radius * 2.5 * finger * finger;
+    let count = min(u32(expected + hash1(seed + 60u)), MAX_CROWN_PER_PARTICLE);
+    if (count == 0u) { continue; }
+    let first = atomicAdd(&diffuseCursor, count);
+    for (var k = 0u; k < count; k++) {
+      let s = seed + 64u + 8u * k;
+      // Fast and low first, slower and steeper after; most drops are slow ones.
+      let u = hash1(s + 1u); let fast = u * u;
+      let elevation = 1.25 - 0.45 * hash1(s + 2u) - 0.25 * fast; // rad: 32 to 72 degrees
+      let speed = plunge * (0.45 + 0.35 * finger + 0.75 * fast);
+      let turn = (hash1(s + 3u) - 0.5) * 0.35;
+      let heading = normalize(outward + cross(up, outward) * turn);
+      let velocity = (heading * cos(elevation) + up * sin(elevation)) * speed;
+      let spot = p + outward * max(1.05 * radius - far, 0.0) + (vec3f(hash1(s + 4u), hash1(s + 5u), hash1(s + 6u)) - 0.5) * 0.5 * F.particle.w;
+      diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(spot + up * 0.4 * F.particle.w + velocity * dt * hash1(s + 7u), 1.2), vec4f(velocity, CROWN_KIND + bornTag(s)));
+    }
+  }
+}
 @compute @workgroup_size(64)
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
@@ -139,6 +187,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let up = upAxis(p);
   let seed = id.x * 9781u + u32(F.diffuse.y);
   let perCell = clamp(pow(F.particle.w / REFERENCE_DX, 2.0), 0.05, 1.0);
+  emitCrown(p, rho, up, seed, dt);
   // Eddy bubbles: submerged, the surface within two voxels above, the flow around turning fast.
   if (rho > 0.85 && density(p + up * 2.0 * F.volumeMin.w) < 0.5) {
     let eddy = smoothstep(EDDY_CURL.x, EDDY_CURL.y, flowCurl(p));
@@ -267,6 +316,9 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     // about a centimetre per second); gone in water.
     v = mix(v, -up * 0.01, 1.0 - exp(-5.0 * dt));
     if (rho > 0.5) { d.pos.w = 0.0; }
+  } else if (kind == CROWN_KIND) {
+    v = (v + gravityAt(p) * dt) * (1.0 - 0.4 * dt);
+    if (rho > 0.5 && dot(v, up) < 0.0) { d.pos.w = 0.0; }
   } else if (kind == 1.0) {
     if (rho < 0.16) {
       // Foam detached into air (e.g. a receding wave trough): fall back quickly with gravity and dissolve fast.
@@ -312,7 +364,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // A bubble keeps its whole radius inside the glass; mist dissipates before reaching the panes so puffs never poke out.
   let margin = select(select(0.002, max(0.002, bubbleRadius(tag)), kind == 2.0), 0.012, kind == 4.0);
   let lo = F.tankMin.xyz + margin;
-  let hi = vec3f(F.tankMax.x, select(F.tankMax.y + 0.3, F.tankMax.y, kind == 4.0), F.tankMax.z) - margin;
+  let hi = vec3f(F.tankMax.x, select(F.tankMax.y + SPRAY_CEILING, F.tankMax.y, kind == 4.0), F.tankMax.z) - margin;
   if (any(p < lo) || any(p > hi)) {
     if (kind == 4.0) { d.pos.w = 0.0; }
     else { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
@@ -320,7 +372,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
   let decay = select(select(1.0, select(1.0, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
-  if (p.y <= F.tankMin.y + 0.003 && kind == 0.0) { d.pos.w = 0.0; }
+  if (p.y <= F.tankMin.y + 0.003 && (kind == 0.0 || kind == CROWN_KIND)) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind + fract(d.vel.w));
   diffuse[id.x] = d;
   if (d.pos.w > 0.0) {
@@ -386,11 +438,10 @@ fn detachedDrop(i: u32) -> Drop {
 }
 // A capsule in the view plane, along the velocity as the camera sees it (its depth component foreshortens away): screen
 // axis (xy), radius (m), half-length of the straight part in radii, at most `maxStretch` radii.
-fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32) -> vec4f {
+fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32, roundRadius: f32) -> vec4f {
   let across = (F.view * vec4f(drop.velocity, 0.0)).xy;
   let speed = length(across);
   let axis = select(vec2f(1.0, 0.0), across / max(speed, 1e-6), speed > 1e-4);
-  let roundRadius = 0.3 * F.particle.w;
   let halfLength = min(0.5 * speed * exposure, maxStretch * roundRadius); // m, straight part
   // Where drops crowd (a jet, a sheet: the splatted density is up), a fast one is drawn thinner, as a falling stream
   // narrows: the several particles across a jet then make a rod about as wide as the jet itself, not one drop radius
@@ -402,20 +453,41 @@ fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32) -> vec4f {
 fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let drop = detachedDrop(i);
   if (drop.fade <= 0.0) { return hidden(); }
-  return dropletSprite(drop, v, 0.0);
+  return dropletSprite(drop, v, 0.0, 0.3 * F.particle.w);
 }
 // R19: the lone drops listed by selectJetParticles (11-jets), the streams' particles left out.
 @vertex
 fn dropletListVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let p = jetParticles[i];
-  return dropletSprite(Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, p.velocity.w), v, 1.0);
+  var drop = Drop(p.centre.xyz, p.velocity.xyz, p.centre.w, saturate(fract(p.velocity.w) * 32.0 / 31.0));
+  let whole = 0.3 * F.particle.w;
+  let parts = clamp(ceil(pow(whole / DROP_RADIUS, 3.0)), 1.0, f32(DROP_PARTS));
+  let part = v / 6u;
+  if (part >= u32(parts)) { return hidden(); }
+  if (parts < 2.0) { return dropletSprite(drop, v, 1.0, whole); }
+  let s = u32(p.velocity.w) * 9176u + part * 131u;
+  let direction = normalize(vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5 + vec3f(1e-4));
+  let inside = all(drop.centre.xz > F.tankMin.xz) && all(drop.centre.xz < F.tankMax.xz);
+  drop.centre += direction * DROP_SPREAD * F.particle.w * pow(hash1(s + 4u), 1.0 / 3.0) * (1.0 - 0.6 * drop.crowd);
+  let radius = whole * pow(parts, -1.0 / 3.0) * (0.55 + 0.75 * hash1(s + 5u));
+  if (inside) { drop.centre = vec3f(clamp(drop.centre.xz, F.tankMin.xz + radius, F.tankMax.xz - radius), drop.centre.y).xzy; }
+  return dropletSprite(drop, v % 6u, 1.0, radius);
 }
+// A particle of water that has left stands for up to a millilitre: drawn whole it is a marble a centimetre across, which
+// water never makes (a falling drop breaks up past 5 to 6 mm, those of a splash are 1 to 5 mm). It is drawn as the
+// droplets it would have broken up into, the same water in all, spread over its share of the spray so that no lattice of
+// particles shows; each keeps its place around it. In a small tank (fine cells) the particle already is such a drop.
+const DROP_PARTS = 12u;      // at most (WaterRenderer.ts DROP_PARTS)
+const DROP_RADIUS = 0.0022;  // m, the droplets' usual radius
+const DROP_SPREAD = 0.8;     // cells around the particle (visual choice)
+// The particle's number, which places its droplets, and its crowding in 1/32: 19 + 5 bits, exact in a float.
+fn packedDrop(id: u32, crowd: f32) -> f32 { return f32(id & 0x7ffffu) + floor(saturate(crowd) * 31.0) / 32.0; }
 // R19: a drop is drawn at least DROP_MIN_PIXELS of radius wide, fainter by the area it lacks, so that one smaller than a
 // pixel is a steady faint point instead of one that a pixel's centre catches on one frame and misses on the next.
 const DROP_MIN_PIXELS = 1.0;
 // `lens` (1): the drop shows the scene through it (dropletFs, the composite is copied for the jets); 0: its reflection only.
-fn dropletSprite(drop: Drop, v: u32, lens: f32) -> SpriteOut {
-  let capsule = dropCapsule(drop, DROP_EXPOSURE, DROP_MAX_STRETCH);
+fn dropletSprite(drop: Drop, v: u32, lens: f32, roundRadius: f32) -> SpriteOut {
+  let capsule = dropCapsule(drop, DROP_EXPOSURE, DROP_MAX_STRETCH, roundRadius);
   let axis = capsule.xy; let radius = capsule.z;
   let view = (F.view * vec4f(drop.centre, 1.0)).xyz;
   let pixelsPerMetre = F.proj[1][1] * 0.5 * F.viewport.y / max(-view.z, 1e-4);
@@ -441,6 +513,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
   // A foam disc lying in the surface covers less of the screen than a camera-facing patch did; keep it tight to waves.
   var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(tag * 31u));
   // Mist spreads gently as it ages (3 to 8 mm radius), small enough to stay inside the glass.
+  if (kind == CROWN_KIND) { let h = hash1(tag * 31u); size = 0.0009 + 0.0017 * h * h; }
   if (kind == 4.0) { size = (0.003 + 0.005 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(tag * 31u)); }
   var out: SpriteOut;
   out.uv = spriteCorner(v);

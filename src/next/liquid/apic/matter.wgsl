@@ -21,6 +21,8 @@ fn inactive(i: u32) -> bool { if (USE_POPULATION) { return materialCodes[i] == 0
 const SCALE = 16777216.0;
 fn index(c: vec3u) -> u32 { return (c.z * P.dims.y + c.y) * P.dims.x + c.x; }
 fn coord(i: u32) -> vec3u { return vec3u(i % P.dims.x, (i / P.dims.x) % P.dims.y, i / (P.dims.x * P.dims.y)); }
+// A drop in flight above the tank (apic3d.wgsl freeFlight) has no cell: it keeps its colour and salt until it falls back.
+fn aboveGrid(y: f32) -> bool { return y >= f32(P.dims.y); }
 fn value(i: u32) -> vec4f { return particleMatter[i]; }
 fn writeValue(i: u32, c: vec4f) {
   particleMatter[i] = c;
@@ -38,6 +40,7 @@ fn paint(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(64)
 fn scatter(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
+  if (aboveGrid(particles[id.x].pos.y)) { return; }
   let p = particles[id.x]; let cell = index(vec3u(p.pos.xyz)); var c = value(id.x);
   if (USE_POPULATION) {
     if (materialCodes[id.x] <= 2u) { atomicAdd(&aqueousCount[cell], 1u); }
@@ -69,6 +72,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(64)
 fn diffuse(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
+  if (aboveGrid(particles[id.x].pos.y)) { return; }
   let p = particles[id.x]; let c = vec3i(p.pos.xyz); let ownMass = mass[index(vec3u(c))];
   let before = value(id.x); var delta = vec4f(0.0);
   // The grid mean advances by symmetric pair fluxes. Each particle takes the same bounded exchange fraction,

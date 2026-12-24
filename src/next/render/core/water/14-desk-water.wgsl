@@ -112,5 +112,5 @@ fn listDeskFlights(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.deskCells.z)) { return; }
   let drop = deskFlights[id.x];
   if (drop.units == 0u) { return; }
-  dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(shownAt(drop.centre), 1.0), vec4f(drop.velocity, 0.0));
+  dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(shownAt(drop.centre), 1.0), vec4f(drop.velocity, packedDrop(id.x, 0.0)));
 }
