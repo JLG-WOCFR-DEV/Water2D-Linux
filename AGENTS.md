@@ -32,7 +32,9 @@
   Cuve ronde (K4, [journal](docs/refonte-2026-10/journal/cuve-ronde-2026-12.md)) : `world.tankShape: 'cylinder'`, pilote de
   développement `#/play/cuve-ronde`, banc `apicCheck` `scenario=vessel` ; hors paquet jusqu'à K7.
   Débordement (K5, [journal](docs/refonte-2026-10/journal/cuve-debordement-2026-12.md)) : l'eau passe le bord, s'étale sur toute la
-  table, luit puis s'éteint ; résidu 0, retour arrière exact ; attend le verdict. Suite : K6, la cadence.
+  table, luit puis s'éteint ; résidu 0, retour arrière exact ; accepté.
+  Cadence (K6, [journal](docs/refonte-2026-10/journal/cuve-cadence-2026-12.md)) : image avec lueur −37 % ; sur la GTX 1070 la
+  qualité basse tient le temps réel, pas Standard ; M4 à mesurer. Suite : K7, décision d'entrée au catalogue.
 
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables (35 depuis la fontaine et le bocal), 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,

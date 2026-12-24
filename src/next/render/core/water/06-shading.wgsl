@@ -984,6 +984,10 @@ fn partialReflection(origin: vec3f, direction: vec3f, throughput: vec3f, reflect
   return weight * environmentRadiance(direction);
 }
 
+// K6, in glowing water and in the round vessel: a ray that brings back less than this share of the light it meets is not
+// followed further; the mirrored branch, fainter to begin with, gives up sooner.
+const FAINT_RAY = vec2f(0.02, 0.04);
+const RAY_EVENTS = vec2i(8, 4);
 // A ray inside the tank interior: alternate water/air spans through the field, then floor, body, pane or open top.
 fn traceInterior(start: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   var colour = vec3f(0.0);
@@ -992,6 +996,7 @@ fn traceInterior(start: vec3f, direction: vec3f, inWater: bool) -> vec3f {
     let ray = mirrored;
     mirrored.weight = vec3f(0.0);
     if (all(ray.weight <= vec3f(0.0))) { break; }
+    sparkling = branch == 0u;
     colour += tankRay(ray);
   }
   branch = 0u;
@@ -1005,7 +1010,10 @@ fn tankRay(ray: TankRay) -> vec3f {
   var throughput = ray.weight;
   let nudge = 0.6 * F.volumeMin.w;
   if (inWater) { meetWater(origin); }
-  for (var event = 0; event < 8; event++) {
+  let brief = vessel() || glowing();
+  let events = select(RAY_EVENTS.x, RAY_EVENTS[branch], brief);
+  for (var event = 0; event < events; event++) {
+    if (brief && all(throughput < vec3f(FAINT_RAY[branch]))) { return colour; }
     var box = traceSpan(origin, direction);
     if (bowl()) { box = sphereHit(origin, direction, bowlCentre(), bowlRadius()); }
     let body = bodyHit(origin, direction);

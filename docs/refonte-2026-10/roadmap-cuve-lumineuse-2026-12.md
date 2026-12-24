@@ -146,7 +146,7 @@ les gestes (8 semées, 25 pour le bocal corrigé) ; bocal, fontaine et vases inc
 ### K5 · Le débordement
 
 **Fait le 24 décembre** ([journal](journal/cuve-debordement-2026-12.md)), en pilote de développement : résidu 0, retour arrière
-au bit près, en Standard et en Haute. Verdict attendu.
+au bit près, en Standard et en Haute. Accepté et fusionné le 24 décembre.
 
 Donner au transfert d'A1 et A2 la forme de la cuve : face extérieure cylindrique, pied rond, table alentour. Le bilan
 dans la cuve, en vol, sur la table et sorti reste nul en unités entières. L'eau tombée garde son excitation le temps de
@@ -156,6 +156,9 @@ jaillissement pour que l'eau reste dans la cuve, plutôt que de la faire dispara
 **Sortie** : résidu de 0 unité, retour arrière au bit près, aucune double image entre particules et flaque.
 
 ### K6 · La cadence
+
+**Fait le 24 décembre sur la GTX 1070** ([journal](journal/cuve-cadence-2026-12.md)) : image finale avec lueur 20,5 → 12,9 ms ;
+la qualité basse tient le temps réel, Standard 59 à 67 %. Le M4 reste à mesurer.
 
 Cible proposée : 60 i/s en Standard sur le M4, au plus fort du geste. La GTX 1070 est une vieille carte : 60 i/s n'y est
 pas exigé (décision de l'utilisateur, 23 décembre), on y note la cadence sans bloquer. Haute y est peu probable : `rupture-barrage` à 262 k coûte déjà 20,6 ms par quantum de 16,7 ms avec 356 000 mailles, et une scène à

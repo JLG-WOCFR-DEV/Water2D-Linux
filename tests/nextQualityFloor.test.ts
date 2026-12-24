@@ -18,7 +18,7 @@ describe('P15 normal quality kept where the light tier is not qualified', () => 
     for (const id of FULL_QUALITY_EXPERIENCES)
       expect(ids.has(id) || experienceById(id) !== undefined).toBe(true);
     expect([...FULL_QUALITY_EXPERIENCES].filter((id) => ids.has(id))).toHaveLength(16);
-    expect(FULL_QUALITY_EXPERIENCES.size).toBe(19); // two aquarium pilots and the round vessel out of the catalogue
+    expect(FULL_QUALITY_EXPERIENCES.size).toBe(18); // two aquarium pilots out of the catalogue
     expect(minimumTierFor('vague-solitaire')).toBeNull(); // held for its challenge only
     expect(minimumTierFor('doigts-rayleigh')).toBe('default');
     expect(minimumTierFor('calme')).toBeNull();
