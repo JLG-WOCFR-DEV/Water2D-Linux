@@ -14,7 +14,7 @@ En ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, 
 | **4 · Appareils réels** | M4, Safari, un téléphone : contrôles, cadence par scène, puis verdict garder ou retirer pour chaque option en attente (tension équilibrée, glissement aux parois, surface anisotrope) | Tableau publié, échecs compris. Chaque option est adoptée ou supprimée du code | La machine et le téléphone de l'utilisateur |
 | **5 · La mémoire de l'eau** | A3b, trace humide qui sèche sur le bois ; puis A5, gouttes qui glissent sur la vitre et rejoignent la flaque | Bilan d'eau nul, retour arrière exact, coût ≤ 0,5 ms par image | Verdict sur l'image (O1) ou accord explicite |
 | **6 · Vitesse du solveur** ✓ | Itérations de pression comptées par scène : un arrêt parfait ne rendrait que 2 à 3 % (médiane) et rien aux scènes lentes, piste abandonnée. S2 : amas de la fontaine à vasques corrigé ; le fond après un choc tenait déjà son critère | Seuil de 5 % hors d'atteinte, mesuré ; particules serrées de la fontaine de 233 à 5 ✓ ; cinq scènes au bit près ✓ | En ligne ; M4 non mesuré |
-| **7 · Rejouer et construire** ✓ | Repères sur la barre de temps (lâcher, impact, débordement) ✓ ; répéter un geste du pinceau ✓ ; comparer deux essais ✓, en ligne. K8, premier circuit : « La vanne » ✓, à publier | Un geste répété 30 s est rejoué au bit près ✓ ; débit du premier circuit mesuré ✓ | Lots 2 et 3 |
+| **7 · Rejouer et construire** ✓ | Repères sur la barre de temps (lâcher, impact, débordement) ✓ ; répéter un geste du pinceau ✓ ; comparer deux essais ✓, en ligne. K8, premier circuit : « La vanne » ✓, en ligne | Un geste répété 30 s est rejoué au bit près ✓ ; débit du premier circuit mesuré ✓ | Lots 2 et 3 |
 
 **Règles tirées de la vérification**
 

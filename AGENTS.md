@@ -27,11 +27,14 @@
   versement vertical en reçoit un sans rien déclarer. Contrôle `scripts/tap-check.mjs`.
   Lot 7, première partie, en ligne : repères de la barre de temps (`liquid/moments.ts`), geste répété
   (`apic/gestureLoop.ts`, journalisé), essai précédent rejoué dans un coin (`ui/TryCompare.ts`). Contrôle
-  `scripts/tries-check.mjs`. K8, « La vanne » (43ᵉ, non publiée) : une boîte fixe qui coulisse de cran en cran sur les plans
+  `scripts/tries-check.mjs`. K8, « La vanne » (43ᵉ, roue à aubes en place, en ligne) : une boîte fixe qui coulisse de cran en cran sur les plans
   de la grille (`world.valve`, `apic/valve.ts`, journalisée) ; une fente d'une seule maille ne coule pas. Contrôle
   `scripts/circuit-check.mjs`.
-  Objets et décor (non publiés) : glaçon, bille et prisme de verre, bouée, roue à aubes sur axe fixe (`isPinnedWheel`,
+  Objets et décor (en ligne) : glaçon, bille et prisme de verre, bouée, roue à aubes sur axe fixe (`isPinnedWheel`,
   `apic3d.wgsl`), matières des murs (menu Vue ; code dans `F.obstacles[3i].w`, −1 pour la vanne).
+- **Moteur** (25 décembre, [mesures](docs/refonte-2026-10/journal/moteur-mesures-2026-12.md)) : pyramide min/max et tuiles du
+  multigrille écartées. Piste ouverte, non adoptée : Standard à 1/60 s, FLIP 0,49/0,25, sauf parois fixes à sous-pas courts. Parmi les
+  boîtes fixes, un vrai tassement garde la correction entière même avec un objet (`packedGain`).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,
