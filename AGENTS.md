@@ -18,9 +18,13 @@
   panneau posé hors de `.liquid-workshop` doit s'y cacher aussi), panneau de performance comme seul réglage de qualité, en
   ligne, comme la suite : clavier (`ui/keyboardView.ts` ; + et − restent au temps), vue en
   portrait (`fovFor`, `portraitViewFor`), contraste des vitres : `scripts/contrast-check.mjs` doit rester à zéro.
-  Lot 6 sur `perf/pression-utile`, à juger : arrêter la pression plus tôt ne rapporterait que 2 à 3 % (`apicCheck`
+  Lot 6 en ligne : arrêter la pression plus tôt ne rapporterait que 2 à 3 % (`apicCheck`
   `scenario=pressure-cost`), abandonné ; amas de la fontaine à vasques corrigé (`awayFromCorner`, `scenario=pack-series` ;
   juger l'aquarium sur plusieurs départs, `seeds=1,2,3`).
+  Objets arrêtés par les vitres, tenus ou non, canard un peu souple (`squash` dans la pose) : `scripts/contact-check.mjs`.
+  Flaque : la vague ne passe jamais 0,8 case par pas (`wave`, `spill/spread.ts`), sinon damier en Haute et Ultra.
+  Robinets : un robinet dessiné sur chaque filet qui tombe droit, sa bouche où l'eau naît (`liquid/taps.ts`) ; tout nouveau
+  versement vertical en reçoit un sans rien déclarer. Contrôle `scripts/tap-check.mjs`.
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,

@@ -1484,6 +1484,7 @@
       },
       "scene": "debordement",
       "tools": [
+        "pour",
         "stir",
         "time",
         "orbit"

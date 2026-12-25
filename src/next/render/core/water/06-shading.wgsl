@@ -363,7 +363,11 @@ fn ambientLight(tankNormal: vec3f) -> vec3f {
 fn bodyNormal(index: u32, visual: u32, q: vec3f, bump: vec3f) -> vec3f {
   let orientation = poses[index].orientation;
   let local = shapeNormal(visual, q);
-  return quatRotate(select(orientation, vec4f(0.0, 0.0, 0.0, 1.0), dot(orientation, orientation) < 0.5), normalize(local - (bump - dot(bump, local) * local)));
+  let n = quatRotate(select(orientation, vec4f(0.0, 0.0, 0.0, 1.0), dot(orientation, orientation) < 0.5), normalize(local - (bump - dot(bump, local) * local)));
+  let squash = poses[index].squash.xyz; let flat = length(squash);
+  if (flat <= 1e-4) { return n; }
+  let way = squash / flat; let along = way * dot(n, way);
+  return normalize(along / (1.0 - flat) + (n - along) / (1.0 + 0.5 * flat));
 }
 // M2: an object lit as metal or dielectric by its material's look (GGX, Smith, Schlick): the panorama's reflection blurred
 // by the roughness, the sun's highlight and its shadow from the other objects, the panorama's irradiance occluded by
@@ -988,6 +992,16 @@ fn partialReflection(origin: vec3f, direction: vec3f, throughput: vec3f, reflect
 // followed further; the mirrored branch, fainter to begin with, gives up sooner.
 const FAINT_RAY = vec2f(0.02, 0.04);
 const RAY_EVENTS = vec2i(8, 4);
+// The taps are rasterised for the eye's own rays: a mouth that hangs under the rim is met by the first span of such a ray,
+// in air, through a pane or the open top. Distance from the ray's start, 1e9 where there is none; set by the composite.
+var<private> tapAhead: f32 = 1e9;
+fn seeTap(fragment: vec4f, entry: Entry) {
+  tapAhead = 1e9;
+  if (F.tapFlags.x < 0.5 || entry.inWater || !entry.traced) { return; }
+  let along = textureLoad(tapDepth, vec2i(fragment.xy), 0).x - distance(F.eye.xyz, entry.origin);
+  if (along > 0.0) { tapAhead = along; tapSeen = textureLoad(tapColour, vec2i(fragment.xy), 0).rgb; }
+}
+var<private> tapSeen: vec3f;
 // A ray inside the tank interior: alternate water/air spans through the field, then floor, body, pane or open top.
 fn traceInterior(start: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   var colour = vec3f(0.0);
@@ -1020,7 +1034,8 @@ fn tankRay(ray: TankRay) -> vec3f {
     let nozzle = nozzleHit(origin, direction);
     let plate = solidHit(origin, direction);
     let wlight = waterLightHit(origin, direction);
-    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, min(plate, wlight.distance)))));
+    let tap = tapAhead; tapAhead = 1e9;
+    let limit = max(0.0, min(min(box.y, tap), min(body.x, min(nozzle, min(plate, wlight.distance)))));
     // A ray that starts in a solid (at a pane it touches) meets it at once: no water surface to look for inside it.
     var t = -1.0;
     if (plate > 2e-5) { t = marchSurface(origin, direction, limit, inWater); }
@@ -1060,6 +1075,7 @@ fn tankRay(ray: TankRay) -> vec3f {
       origin = p + direction * nudge;
       continue;
     }
+    if (tap <= limit) { return colour + throughput * tapSeen; }
     let p = origin + direction * limit;
     if (wlight.index >= 0 && wlight.distance <= min(plate, min(body.x, nozzle)) && wlight.distance <= box.y + 1e-4) {
       return colour + throughput * shadeWaterLight(wlight, p, direction);
@@ -1178,7 +1194,8 @@ fn oilTankRay(ray: TankRay) -> vec3f {
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
     let plate = solidHit(origin, direction);
-    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
+    let tap = tapAhead; tapAhead = 1e9;
+    let limit = max(0.0, min(min(box.y, tap), min(body.x, min(nozzle, plate))));
     var oilDistance = -1.0;
     if (inWater) { oilDistance = oilCrossing(origin, direction, limit); }
     // Truncate the existing density march at the material boundary. Each liquid cell is still visited only once.
@@ -1224,6 +1241,7 @@ fn oilTankRay(ray: TankRay) -> vec3f {
       origin = p + direction * nudge;
       continue;
     }
+    if (tap <= limit) { return colour + throughput * tapSeen; }
     let p = origin + direction * limit;
     if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) {
       // A glass wall of the desk aquarium is crossed, not shaded: the ray continues on its other side.
@@ -1721,6 +1739,7 @@ fn vesselEntry(fragment: vec4f, start: Entry) -> Entry {
 }
 fn compositeColour(fragment: vec4f) -> vec4f {
   let entry = cameraEntry(fragment, false);
+  seeTap(fragment, entry);
   var inside = vec3f(0.0);
   if (entry.traced) { inside = traceInterior(entry.origin, entry.direction, entry.inWater); }
   let beyond = seenBeyond();
@@ -1744,6 +1763,7 @@ fn eyeInTank() -> bool {
 }
 fn oilCompositeColour(fragment: vec4f) -> vec4f {
   let entry = cameraEntry(fragment, true);
+  seeTap(fragment, entry);
   var inside = vec3f(0.0);
   if (entry.traced) { inside = traceOilInterior(entry.origin, entry.direction, entry.inWater); }
   let beyond = seenBeyond();

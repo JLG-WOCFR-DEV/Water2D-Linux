@@ -5,7 +5,7 @@ import liquidCatalog from '../content/liquids.json';
 import { solidById } from './solidLooks';
 import { TankMotionClock } from './apic/tankMotion';
 import { WaveMakerClock } from './apic/waveMaker';
-import { jetDescriptor } from './apic/materials';
+import { isVerticalPour, jetDescriptor } from './apic/materials';
 import {
   checkObjective,
   checkObjectiveFixture,
@@ -289,6 +289,9 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       overflowOpen,
       pour: {
         activeEmitterId: emitters.keys().next().value ?? null,
+        tapEmitterId:
+          [...emitters].find(([id, e]) => isVerticalPour(jetDescriptor(id, e.request).velocityMPerSecond))?.[0] ??
+          null,
         remainingParticles: capacity - highWater,
         capacity,
       },

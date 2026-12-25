@@ -13,7 +13,7 @@ import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
 import { fetchBinary } from './assets/fetchBinary';
 import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
-import { emptyTapMesh, loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
+import { fetchTapParts, TAP_VERTEX_FLOATS, tapVertices, type TapParts, type TapShape } from './tap/Tap';
 import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
@@ -111,7 +111,6 @@ export const MAX_WATER_LIGHTS = 6;
 const FRAME_FLOATS =
   64 +
   (37 + 2 * LOOK_SLOTS + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 +
-  16 +
   4 +
   9 * 4 +
   (1 + 3 * MAX_WATER_LIGHTS) * 4 +
@@ -441,10 +440,12 @@ export class WaterRenderer {
   glassMap: GlassMap | null = null;
   /** The world's floor is the desk itself: water spilled on it is drawn over the table, not over tiles. */
   deskFloor = false;
-  /** P7: the tap on the back rim, or none. */
-  tap: TapPlacement | null = null;
-  /** A4: empty until `loadTap`, called by the scenes that place a tap; the others never fetch its model. */
-  private tapMesh: TapMesh;
+  /** P7: the taps on the back rim, one over each stream that falls straight down. */
+  taps: readonly TapShape[] = [];
+  /** A4: null until `loadTap`, called by the scenes that place a tap; the others never fetch its model. */
+  private tapParts: TapParts | null = null;
+  /** The mesh of `taps` as last drawn (`key`), rebuilt when one moves. */
+  private tapMesh: { readonly key: string; readonly vertices: GPUBuffer; readonly count: number } | null = null;
   private tapLoad: Promise<void> | null = null;
   private disposed = false;
   private tapTargets: {
@@ -539,7 +540,6 @@ export class WaterRenderer {
     /** Bocal rond: the glass sphere inscribed in the (cubic) bounds; K4: the open round vessel inscribed in them. */
     readonly shape: TankShape,
   ) {
-    this.tapMesh = emptyTapMesh(device);
     this.frame = device.createBuffer({
       label: 'water frame',
       size: FRAME_FLOATS * 4,
@@ -574,7 +574,7 @@ export class WaterRenderer {
     });
     this.emptyPoses = device.createBuffer({
       label: 'water no poses',
-      size: 8 * 80,
+      size: 8 * 128,
       usage: GPUBufferUsage.STORAGE,
     });
     this.emptyDesk = device.createBuffer({
@@ -1253,13 +1253,11 @@ export class WaterRenderer {
       ).map((row) => (row.length === 4 ? row : [0, 0, 0, 0])),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
-    const tapAt = 64 + 4 * rows.length,
-      drawTap = this.tap !== null && this.tapMesh.loaded;
-    data.set(drawTap ? this.tap!.model : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tapAt);
-    data.set([drawTap ? 1 : 0, 0, 0, particles.strideBytes / 16], tapAt + 16);
-    data.set(this.environment.sh, tapAt + 20);
+    const tapAt = 64 + 4 * rows.length;
+    data.set([this.currentTapMesh() ? 1 : 0, 0, 0, particles.strideBytes / 16], tapAt);
+    data.set(this.environment.sh, tapAt + 4);
     const waterLightCount = Math.min(this.waterLights.length, MAX_WATER_LIGHTS);
-    const moodAt = tapAt + 56;
+    const moodAt = tapAt + 40;
     // K2: the glowing water is one more lamp, if a place is left: its entry is copied over this one by the GPU (render).
     const glowLamp = this.glow && this.glowField && waterLightCount < MAX_WATER_LIGHTS;
     this.glowLampOffset = glowLamp ? (moodAt + 4 + waterLightCount * 12) * 4 : null;
@@ -2196,8 +2194,8 @@ export class WaterRenderer {
     const targets = this.ensureTargets(width, height, sceneWidth, sceneHeight),
       hdr = targets.hdr.createView();
     const tapTargets = this.ensureTapTargets(sceneWidth, sceneHeight),
-      drawTap = this.tap !== null && this.tapMesh.loaded;
-    if (drawTap) {
+      tapMesh = this.currentTapMesh();
+    if (tapMesh) {
       const tapPass = encoder.beginRenderPass({
         label: 'water tap',
         timestampWrites: this.timings?.('render.water tap'),
@@ -2231,8 +2229,8 @@ export class WaterRenderer {
           [6, this.environment.texture.createView()],
         ]),
       );
-      tapPass.setVertexBuffer(0, this.tapMesh.vertices);
-      tapPass.draw(this.tapMesh.count);
+      tapPass.setVertexBuffer(0, tapMesh.vertices);
+      tapPass.draw(tapMesh.count);
       tapPass.end();
     }
     for (let repeat = 0; repeat < this.compositeRepeat; repeat++) {
@@ -2640,7 +2638,9 @@ export class WaterRenderer {
         [6, this.environment.texture.createView()],
         [11, this.clampSampler],
         [14, depth.createView()],
+        [22, this.materials?.view ?? this.noDye.createView()],
         [25, { buffer: this.jetPaths }],
+        [67, { buffer: this.streamPaths }],
         [43, jets.thickness.createView()],
         [44, jets.behind.createView()],
         [45, jets.depth.createView()],
@@ -2939,15 +2939,26 @@ export class WaterRenderer {
 
   /** A4: fetches and uploads the tap model once; drawn from the frame after. Resolves even if the fetch fails (no tap). */
   loadTap(): Promise<void> {
-    this.tapLoad ??= loadTapMesh(this.device).then((mesh) => {
-      if (this.disposed) {
-        mesh.vertices.destroy();
-        return;
-      }
-      this.tapMesh.vertices.destroy();
-      this.tapMesh = mesh;
+    this.tapLoad ??= fetchTapParts().then((parts) => {
+      this.tapParts = parts;
     });
     return this.tapLoad;
+  }
+  /** The mesh of the taps as they are now; null without a tap or before its model is here. */
+  private currentTapMesh() {
+    if (this.taps.length === 0 || !this.tapParts || this.disposed) return null;
+    const key = JSON.stringify(this.taps);
+    if (this.tapMesh?.key === key) return this.tapMesh;
+    const data = tapVertices(this.tapParts, this.taps),
+      vertices = this.device.createBuffer({
+        label: 'tap vertices',
+        size: data.byteLength,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+      });
+    this.device.queue.writeBuffer(vertices, 0, data as Float32Array<ArrayBuffer>);
+    this.tapMesh?.vertices.destroy();
+    this.tapMesh = { key, vertices, count: data.length / TAP_VERTEX_FLOATS };
+    return this.tapMesh;
   }
 
   dispose(): void {
@@ -2968,7 +2979,8 @@ export class WaterRenderer {
     this.tapTargets?.depth.destroy();
     this.tapTargets?.zBuffer.destroy();
     this.tapTargets = null;
-    this.tapMesh.vertices.destroy();
+    this.tapMesh?.vertices.destroy();
+    this.tapMesh = null;
     this.taaState?.history.forEach((texture) => texture.destroy());
     this.taaState?.uniform.destroy();
     this.taaState = null;

@@ -29,6 +29,23 @@ export function createActiveDose(
   };
 }
 
+/** The rest of a dose under a new emitter: the tap was moved, or its flow or its liquid changed, while it poured. */
+export function resumeDose(
+  dose: ActiveDose,
+  emitterId: string,
+  simSeconds: number,
+  oldRate: number,
+  newRate: number,
+): ActiveDose {
+  const left = Math.max(0, dose.startSimSeconds + dose.targetDurationSeconds - simSeconds);
+  return {
+    emitterId,
+    startSimSeconds: simSeconds,
+    targetDurationSeconds: (left * oldRate) / Math.max(0.005, newRate),
+    seenActive: false,
+  };
+}
+
 export interface DoseStepResult {
   readonly next: ActiveDose | null;
   readonly stopEmitterId: string | null;

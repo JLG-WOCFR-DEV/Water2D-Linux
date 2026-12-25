@@ -227,6 +227,29 @@ describe('spilled water on the desk', () => {
     expect(surfaceUnits(state) + ledger.exited).toBe(units);
   });
 
+  // High and Ultra: finer cells and longer steps. Every other cell rose and emptied its neighbours, and the tray was
+  // covered with a grid of dots (25 December).
+  it.each([
+    ['high', 0.00454, 1 / 120],
+    ['ultra', 0.0036, 1 / 120],
+  ])('levels a deep pour without a grid of dots (%s)', (_tier, dxMetres, stepSeconds) => {
+    const surface = grid({ dims: [40, 40], edge: 'closed' }),
+      start = createSurfaceState(surface),
+      law = spreadLaw({ ...GRID, dxMetres, cellMetres: dxMetres / 2, stepSeconds });
+    // 30 mm deep over half the tray, uneven from one cell to the next.
+    const deep = Math.round((0.03 / (dxMetres / 2)) * 1024);
+    for (let i = 0; i < 1600; i++) if (i % 40 < 20) start.volume[i] = deep + ((i * 7919) % 401) - 200;
+    const { state } = flow(surface, start, 240, law);
+    let rough = 0;
+    for (let v = 1; v < 39; v++)
+      for (let u = 1; u < 39; u++) {
+        const i = v * 40 + u,
+          around = state.volume[i - 1] + state.volume[i + 1] + state.volume[i - 40] + state.volume[i + 40];
+        rough += Math.abs(state.volume[i] - around / 4);
+      }
+    expect(rough / surfaceUnits(state)).toBeLessThan(0.02);
+  });
+
   it('goes on from a saved surface as if it had never stopped', () => {
     const surface = grid({ dims: [30, 30] }),
       start = createSurfaceState(surface);

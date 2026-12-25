@@ -43,7 +43,7 @@ import {
   type WaveMakerSpec,
   type WaveMakerPulseSpec,
 } from '../api';
-import { jetDescriptor } from './materials';
+import { isVerticalPour, jetDescriptor } from './materials';
 import { MAX_DRAINS, MaterialSystem } from './MaterialSystem';
 import { GpuObjectives } from '../objectives/GpuObjectives';
 import { checkObjective, type ObjectiveSpec, type ObjectiveReading } from '../objectives/model';
@@ -149,7 +149,7 @@ function materialVariants(entry: string): { suffix: string; constants: Record<st
   return result;
 }
 const MAX_MOTION_SUBSTEPS = 16384;
-const POSE_BYTES = 80;
+const POSE_BYTES = 128;
 /**
  * Centre of mass relative to each shape's centroid (radius units, product axes): a bath duck is ballasted low so that
  * it floats upright, as the toy is; the cube and the pebble are uniform. Shape 0 is the sphere.
@@ -270,7 +270,7 @@ export interface BodyState {
 export interface BodyBufferView {
   readonly buffer: GPUBuffer;
   readonly slots: number;
-  /** S2 orientations (Pose, 80 bytes each). */ readonly poses: GPUBuffer;
+  /** S2 orientations (Pose, POSE_BYTES each). */ readonly poses: GPUBuffer;
 }
 
 export interface ParticleBufferView {
@@ -2620,6 +2620,7 @@ export class ApicSim3d {
   pourState() {
     return {
       activeEmitterId: this.materials.clock.emitter?.id ?? null,
+      tapEmitterId: this.jets().find((jet) => isVerticalPour(jet.velocityMPerSecond))?.id ?? null,
       remainingParticles: this.materials.capacity - this.count,
       capacity: this.materials.capacity,
       ...(this.materials.recirculating ? { recirculating: true } : {}),
@@ -3522,6 +3523,7 @@ export class ApicSim3d {
       offset[1],
       ...inverse.slice(6, 9),
       offset[2],
+      ...Array<number>(12).fill(0), // not flattened
     ]);
   }
   private writeSlot(slot: number, record: Float32Array): void {

@@ -58,7 +58,6 @@ struct Frame {
   // M1: per object slot i, the look of its material (liquid/solidLooks.ts): [2i] roughness, metallic, transmission,
   // pattern (SOLID_PATTERNS index); [2i + 1] IOR, porosity. Zeros read as a plain plastic.
   bodyLooks: array<vec4f, 16>,
-  tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
   roomMood: vec4f,               // x: nightAmount [0..1], y: roomLamp [0..1], z: waterLightCount, w: windowGlow [0..1]
@@ -125,7 +124,7 @@ struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, k
 @group(0) @binding(19) var<storage, read_write> popCount: atomic<u32>;
 const POP_CAPACITY = 64u;
 // S2 orientations from the solver (apic3d.wgsl Pose): quaternion body frame to world, angular velocity and shape id.
-struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, inverseInertia1: vec4f, inverseInertia2: vec4f }
+struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, inverseInertia1: vec4f, inverseInertia2: vec4f, squash: vec4f, squashRate: vec4f, press: vec4f }
 @group(0) @binding(16) var<storage, read> poses: array<Pose, 8>;
 @group(0) @binding(17) var dye: texture_3d<f32>; // P6: R, G, B, A = cyan, magenta, yellow, salt fractions at cell centres
 // P7: the tap, rasterised before the composite (linear colour, distance from the eye); the composite shows it wherever
@@ -160,7 +159,11 @@ fn bodyLocal(i: u32, p: vec3f) -> vec3f {
   let q = poses[i].orientation;
   let pose = poses[i];
   let offset = vec3f(pose.inverseInertia0.w, pose.inverseInertia1.w, pose.inverseInertia2.w); // ballast: centre of mass minus centroid
-  return quatRotate(vec4f(-q.xyz, select(q.w, 1.0, dot(q, q) < 0.5)), p - bodyCentre(b)) / bodyRadius(b) + offset;
+  // The duck flattened against a pane (`softened`, liquid/apic/apic3d.wgsl), undone.
+  var away = p - bodyCentre(b);
+  let flat = length(pose.squash.xyz);
+  if (flat > 1e-4) { let n = pose.squash.xyz / flat; let along = n * dot(away, n); away = along / (1.0 - flat) + (away - along) / (1.0 + 0.5 * flat); }
+  return quatRotate(vec4f(-q.xyz, select(q.w, 1.0, dot(q, q) < 0.5)), away) / bodyRadius(b) + offset;
 }
 
 const WATER_IOR = 1.333;

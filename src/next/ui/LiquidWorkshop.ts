@@ -15,6 +15,7 @@ import {
   type LiquidTier,
   type LiquidTool,
   type PlaybackRate,
+  type PourRequest,
   type ShakeSpec,
   type ViewSpec,
 } from '../liquid/api';
@@ -68,7 +69,9 @@ import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphi
 import { clearTierPreference, readTierPreference } from '../liquid/tier';
 import { BareView } from './BareView';
 import { KeyboardView } from './keyboardView';
-import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
+import { createActiveDose, resumeDose, stepActiveDose, type ActiveDose } from './doseControl';
+import { tapVelocity } from '../render/core/tap/Tap';
+import { isVerticalPour } from '../liquid/apic/materials';
 import { createStatusGate } from './statusGate';
 import { moveInGroup } from './navigation';
 import { EASED_EXPERIENCES, minimumTierFor } from '../play/quality';
@@ -539,6 +542,8 @@ export function LiquidWorkshop({
     defaultPourMaterial(authoredScene, tools),
   );
   const nozzle = useMemo(() => sceneNozzle(authoredScene), [authoredScene]);
+  /** A jet out of a wall, against a tap's stream falling straight down (Miel, L'aquarium qui déborde). */
+  const directed = nozzle !== null && !isVerticalPour(nozzle.velocityMPerSecond);
   const tides = useMemo(() => tidesOf(authoredScene), [authoredScene]);
   const pourCopy = {
     eau: liquidWorkshopCopy.pourWater,
@@ -569,7 +574,8 @@ export function LiquidWorkshop({
   const attracting = useRef<number | null>(null);
   const [runtime, setRuntime] = useState<LiquidRuntime | null>(null);
   const [status, setStatus] = useState<LiquidStatus | null>(null);
-  const pourId = status?.pour?.activeEmitterId ?? null;
+  // The visitor's tap is not the Forces menu's nozzles, which may have started first.
+  const pourId = (nozzle ? status?.pour?.activeEmitterId : status?.pour?.tapEmitterId) ?? null;
   const pourEmpty = (status?.pour?.remainingParticles ?? 1) <= 0;
   const [retry, setRetry] = useState(0);
   /** O3: the engine's chunk could not be fetched; the loading screen offers a retry. */
@@ -705,7 +711,7 @@ export function LiquidWorkshop({
     const step = stepActiveDose(
       dose,
       next.simSeconds,
-      next.pour?.activeEmitterId ?? null,
+      next.pour?.tapEmitterId ?? null,
       next.pour?.remainingParticles ?? null,
     );
     activeDose.current = step.next;
@@ -1192,65 +1198,74 @@ export function LiquidWorkshop({
     const initial = openingLight(scene);
     if (runtimeRef.current?.setLight(initial).ok) setLight(initial);
   }, [status?.phase, runtime, scene.id]);
-  const safePourOrigin = (outlet: Vec3): Vec3 => {
-    const tank = runtimeRef.current?.liveTankBounds?.() ?? scene.tank.bounds;
-    const padX = Math.min(0.025, (tank.max[0] - tank.min[0]) * 0.15);
-    const padZ = Math.min(0.025, (tank.max[2] - tank.min[2]) * 0.15);
-    return [
-      Math.max(tank.min[0] + padX, Math.min(tank.max[0] - padX, outlet[0])),
-      Math.max(tank.min[1] + 0.03, Math.min(tank.max[1] - 0.02, outlet[1])),
-      Math.max(tank.min[2] + padZ, Math.min(tank.max[2] - padZ, outlet[2])),
-    ];
+  /** The visitor's tap as set, its mouth where the water leaves (`tapOutlet`). null without a tap. */
+  const tapPour = (
+    instance: LiquidRuntime,
+    materialId: PourMaterial,
+    rateLitresPerSecond: number,
+  ): PourRequest | null => {
+    const positionMetres = instance.tapOutlet(),
+      velocityMPerSecond = tapVelocity(rateLitresPerSecond);
+    return (
+      positionMetres && {
+        materialId,
+        positionMetres,
+        rateLitresPerSecond,
+        ...(velocityMPerSecond ? { velocityMPerSecond } : {}),
+      }
+    );
+  };
+  const openTap = (instance: LiquidRuntime): string | null => {
+    if (!nozzle && !instance.tapOutlet()) {
+      setTapShown(true);
+      instance.setTap(tapFraction);
+    }
+    const request = nozzle ?? tapPour(instance, pourMaterial, pourRateLps);
+    if (!request) return null;
+    const result = instance.pour(request);
+    if (result.ok) return result.value;
+    notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
+    return null;
   };
   const togglePour = () => {
     const instance = runtimeRef.current;
     if (!instance) return;
     const pendingDose = activeDose.current;
     activeDose.current = null;
-    if (pourId || pendingDose) {
-      instance.stopPour(pourId ?? pendingDose!.emitterId);
-      return;
-    }
-    if (!nozzle && !instance.tapOutlet()) {
-      setTapShown(true);
-      instance.setTap(tapFraction);
-    }
-    const outlet = instance.tapOutlet();
-    if (!nozzle && !outlet) return;
-    const result = instance.pour(
-      nozzle ?? {
-        materialId: pourMaterial,
-        positionMetres: safePourOrigin(outlet!),
-        rateLitresPerSecond: pourRateLps,
-      },
-    );
-    if (!result.ok)
-      notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
+    if (pourId || pendingDose) instance.stopPour(pourId ?? pendingDose!.emitterId);
+    else openTap(instance);
   };
   const pourDose = () => {
     const instance = runtimeRef.current;
     if (!instance || pourId || activeDose.current) return;
-    if (!nozzle && !instance.tapOutlet()) {
+    const id = openTap(instance);
+    if (id) activeDose.current = createActiveDose(id, instance.status().simSeconds, pourDoseMl, pourRateLps);
+  };
+  /** Moves the tap, or changes what it pours or how fast: water already running follows, a dose keeps its amount. */
+  const changeTap = (change: { fraction?: number; material?: PourMaterial; rateLps?: number }) => {
+    const instance = runtimeRef.current,
+      material = change.material ?? pourMaterial,
+      rateLps = change.rateLps ?? pourRateLps;
+    setPourMaterial(material);
+    setPourRateLps(rateLps);
+    if (change.fraction !== undefined) {
+      setTapFraction(change.fraction);
       setTapShown(true);
-      instance.setTap(tapFraction);
+      instance?.setTap(change.fraction);
     }
-    const outlet = instance.tapOutlet();
-    if (!outlet) return;
-    const result = instance.pour({
-      materialId: pourMaterial,
-      positionMetres: safePourOrigin(outlet),
-      rateLitresPerSecond: pourRateLps,
-    });
-    if (!result.ok) {
-      notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
-      return;
-    }
-    activeDose.current = createActiveDose(
-      result.value,
-      instance.status().simSeconds,
-      pourDoseMl,
-      pourRateLps,
-    );
+    const dose = activeDose.current,
+      running = instance?.status().pour?.tapEmitterId ?? null;
+    if (!instance || nozzle || !running) return;
+    const request = tapPour(instance, material, rateLps);
+    if (!request) return;
+    instance.stopPour(running);
+    const next = instance.pour(request);
+    activeDose.current =
+      dose && next.ok
+        ? resumeDose(dose, next.value, instance.status().simSeconds, pourRateLps, rateLps)
+        : null;
+    if (!next.ok)
+      notify(text(next.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
   };
   const dropInk = (dropPigment: DyePigment) => {
     const instance = runtimeRef.current;
@@ -2019,7 +2034,7 @@ export function LiquidWorkshop({
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
     visible.includes('pour')
-      ? `${text(nozzle ? liquidWorkshopCopy.summaryJet : liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(nozzle ? liquidWorkshopCopy.jetStart : liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}${pourEmpty ? ', ' + text(liquidWorkshopCopy.pourEmpty) : ''}.`
+      ? `${text(directed ? liquidWorkshopCopy.summaryJet : liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(directed ? liquidWorkshopCopy.jetStart : liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}${pourEmpty ? ', ' + text(liquidWorkshopCopy.pourEmpty) : ''}.`
       : '',
     overflowedMl !== null ? `${text(liquidWorkshopCopy.overflowed)} : ${overflowedMl} mL.` : '',
     visible.includes('layers')
@@ -2543,13 +2558,10 @@ export function LiquidWorkshop({
             pigment,
             viz: view.viz,
             disabled: !ready,
-            onMaterialChange: setPourMaterial,
-            onRateChange: setPourRateLps,
+            onMaterialChange: (material) => changeTap({ material }),
+            onRateChange: (rateLps) => changeTap({ rateLps }),
             onDoseChange: setPourDoseMl,
-            onTapFractionChange: (f) => {
-              setTapFraction(f);
-              setTapShown(true);
-            },
+            onTapFractionChange: (fraction) => changeTap({ fraction }),
             onPourDose: pourDose,
             onTogglePour: togglePour,
             onPigmentChange: setPigment,
@@ -2597,7 +2609,7 @@ export function LiquidWorkshop({
             {
               type: 'button',
               'aria-pressed': pourId !== null,
-              title: text(nozzle ? liquidWorkshopCopy.jetHint : liquidWorkshopCopy.pourHint),
+              title: text(directed ? liquidWorkshopCopy.jetHint : liquidWorkshopCopy.pourHint),
               disabled: !ready || (pourId === null && pourEmpty),
               onClick: togglePour,
             },
@@ -2607,10 +2619,10 @@ export function LiquidWorkshop({
               { class: 'ui-tool-label' },
               text(
                 pourId
-                  ? nozzle
+                  ? directed
                     ? liquidWorkshopCopy.jetStop
                     : liquidWorkshopCopy.pourStop
-                  : nozzle
+                  : directed
                     ? liquidWorkshopCopy.jetStart
                     : liquidWorkshopCopy.pourStart,
               ),
@@ -2625,7 +2637,7 @@ export function LiquidWorkshop({
             ['eau-salee', 'huile-tournesol'] as const,
             pourMaterial,
             pourCopy,
-            setPourMaterial,
+            (material) => changeTap({ material }),
           ),
         visible.includes('matter') &&
           radioMenu(

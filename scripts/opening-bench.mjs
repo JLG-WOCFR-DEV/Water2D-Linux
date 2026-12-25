@@ -126,11 +126,10 @@ async function shoot(browser, item, format) {
     const free = freeArea(box.width, box.height, overlays),
       tank = runtime.options.scene.tank,
       glass = frameBounds(tank.bounds, tank.wallThicknessMetres);
-    const tap = runtime.tapOutlet(),
-      framed = {
-        min: glass.min,
-        max: [glass.max[0], Math.max(glass.max[1], tap ? tap[1] + 0.04 : -Infinity), glass.max[2]],
-      };
+    const framed = {
+      min: glass.min,
+      max: [glass.max[0], Math.max(glass.max[1], runtime.tapTop()), glass.max[2]],
+    };
     const seen = projectedBox(runtime.camera, framed, box.width, box.height);
     if (!seen) return null;
     const width =

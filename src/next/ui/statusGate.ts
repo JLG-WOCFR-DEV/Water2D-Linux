@@ -17,6 +17,7 @@ function eventsOf(status: LiquidStatus): unknown[] {
     status.capabilities,
     status.overflowOpen,
     status.pour?.activeEmitterId,
+    status.pour?.tapEmitterId,
     (status.pour?.remainingParticles ?? 1) <= 0,
     status.waveMaker?.mode,
     // Rebuilt by every publication: compared by content. A nozzle being dragged keeps following the finger.

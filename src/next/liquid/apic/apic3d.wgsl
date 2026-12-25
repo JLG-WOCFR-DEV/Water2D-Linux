@@ -148,6 +148,11 @@ struct Pose {
                           // mass; w of the three rows: centre of mass relative to the shape's centroid (radius units)
   inverseInertia1: vec4f,
   inverseInertia2: vec4f,
+  // A soft body (SOFT_SHAPE) flattened against what it touches: world direction off the contact, times the share of its
+  // depth lost along it; its rate (1/s); how far past the contact the hand pulls (radii).
+  squash: vec4f,
+  squashRate: vec4f,
+  press: vec4f,
 }
 @group(0) @binding(23) var<storage, read_write> poses: array<Pose, 8>;
 @group(0) @binding(24) var shapeField: texture_3d<f32>;
@@ -1760,6 +1765,41 @@ fn uniformGate(value: bool, lane: u32) -> bool {
 fn sampleOffset(i: u32, q: vec4f, k: u32, r: f32) -> vec3f {
   return quatRotate(q, shapeSamples[shapeOf(i) * SHAPE_SAMPLES * 2u + 2u * k].xyz - massOffset(i)) * r;
 }
+// The rubber duck gives a little: pushed by hand against a pane it flattens by up to SOFT_LIMIT of its depth and swells
+// around, and it springs back when it hits something or is let go. Seen by its contacts and by the picture (bodyLocal,
+// render/core/water/00-bindings.wgsl), not by the water. Visual choices, not rubber's constants.
+const SOFT_SHAPE = 1u;
+const SOFT_LIMIT = 0.2;
+const SOFT_RATE = 40.0;    // rad/s: about six swings a second
+const SOFT_DAMPING = 0.35; // of the critical one
+const SOFT_KICK = 0.6;     // share of an impact's speed that flattens it
+fn softened(off: vec3f, squash: vec3f) -> vec3f {
+  let amount = length(squash);
+  if (amount < 1e-5) { return off; }
+  let n = squash / amount; let along = n * dot(off, n);
+  return along * (1.0 - amount) + (off - along) * (1.0 + 0.5 * amount);
+}
+fn contactOffset(i: u32, q: vec4f, k: u32, r: f32) -> vec3f { return softened(sampleOffset(i, q, k, r), poses[i].squash.xyz); }
+fn springBack(pose: Pose, dt: f32) -> Pose {
+  var out = pose;
+  let pull = length(pose.press.xyz);
+  let goal = pose.press.xyz * (SOFT_LIMIT / (1.0 + pull));
+  let rate = (pose.squashRate.xyz + dt * SOFT_RATE * SOFT_RATE * (goal - pose.squash.xyz)) / (1.0 + 2.0 * SOFT_DAMPING * SOFT_RATE * dt);
+  let squash = pose.squash.xyz + dt * rate;
+  let size = length(squash);
+  out.squash = vec4f(squash * min(1.0, SOFT_LIMIT / max(size, 1e-6)), 0.0);
+  out.squashRate = vec4f(select(rate, vec3f(0.0), size > SOFT_LIMIT), 0.0);
+  out.press = vec4f(0.0);
+  return out;
+}
+// A contact of normal n on a soft body: `speed` into it (m/s), `beyond` the hand's pull past it (radii, 0 when free).
+fn squeeze(pose: Pose, n: vec3f, speed: f32, beyond: f32, r: f32) -> Pose {
+  var out = pose;
+  if (speed > 0.2) { out.squashRate += vec4f(n * (SOFT_KICK * speed / (r * P.hi.w)), 0.0); }
+  let more = beyond - dot(pose.press.xyz, n);
+  if (beyond > 0.0 && more > 0.0) { out.press += vec4f(n * more, 0.0); }
+  return out;
+}
 // Deepest sample of body i past a wall along axis a: (depth, sample), depth 0 when none. Every lane must call it.
 fn deepestPastWall(lane: u32, i: u32, q: vec4f, xa: f32, a: i32, sign: f32, wall: f32, r: f32) -> vec2f {
   if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
@@ -1767,7 +1807,7 @@ fn deepestPastWall(lane: u32, i: u32, q: vec4f, xa: f32, a: i32, sign: f32, wall
   var mine = 0.0;
   var mineK = 0u;
   for (var k = lane; k < SHAPE_SAMPLES; k += BODY_LANES) {
-    let penetration = sign * (wall - (xa + sampleOffset(i, q, k, r)[a]));
+    let penetration = sign * (wall - (xa + contactOffset(i, q, k, r)[a]));
     if (penetration > mine) { mine = penetration; mineK = k; }
   }
   if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
@@ -1881,6 +1921,7 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
         }
       }
     }
+    if (alive && USE_SHAPE_DYNAMICS && shapeOf(i) == SOFT_SHAPE) { pose = springBack(pose, dt); }
     if (alive) {
       b.posRadius = vec4f(x, r);
       if(USE_FIXED_OBSTACLES) {

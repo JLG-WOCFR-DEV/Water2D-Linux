@@ -54,6 +54,8 @@ export interface SpreadLaw {
   readonly patch: number;
   /** What a spot adds at most, in 1/1024 of `edge`. */
   readonly grain: number;
+  /** Depth from which the waves go no faster: WAVE_REACH of a cell a step. */
+  readonly wave: number;
 }
 export const SPREAD_LAW_FIELDS = [
   'carry',
@@ -68,9 +70,17 @@ export const SPREAD_LAW_FIELDS = [
   'head',
   'patch',
   'grain',
+  'wave',
 ] as const satisfies readonly (keyof SpreadLaw)[];
 
 const DEEP_METRES = 0.0048;
+/**
+ * Waves on shallow water run at √(g h). Past about 1.2 cells a step, every other cell rose and emptied its neighbours for
+ * good: in High and Ultra, whose cells are finer and steps longer than Standard's, 200 mL fallen in one place left the
+ * tray covered with a grid of dots. Water deeper than the depth of this speed is pushed as if it were that deep: 4.7 mm
+ * in High, 3 mm in Ultra, 47 mm in Standard, which no puddle reaches.
+ */
+const WAVE_REACH = 0.8;
 /** Units between two cells that no longer count as a difference: less would pass one unit to and fro for ever. */
 const LEVEL_ENOUGH = 5;
 
@@ -100,6 +110,7 @@ export function spreadLaw(
     head: Math.max(1, Math.round(2 ** 8 / (MOMENTUM_PER_MPS ** 2 * 2 * g * height))),
     patch: Math.max(1, Math.round(physics.grainMetres / cell)),
     grain: Math.round(1024 * physics.grainShare),
+    wave: units((WAVE_REACH * cell) ** 2 / (dt ** 2 * g)),
   };
 }
 
@@ -264,7 +275,11 @@ export function pushSurface(
         return !open ? held : beside < 0 ? 0 : volume[beside]; // a side that holds pushes back as much
       };
       const drop = level(back, openBack) - level(back + 1, openOn);
-      const gained = mulDiv(held * 128, Math.min(Math.abs(drop), law.pushMax) * law.push, 2 ** 23)[0];
+      const gained = mulDiv(
+        Math.min(held, law.wave) * 128,
+        Math.min(Math.abs(drop), law.pushMax) * law.push,
+        2 ** 23,
+      )[0];
       const p = momentum[i] + (drop < 0 ? -gained : gained);
       const kept = mulDiv(Math.abs(p), square, square + Math.floor(square / law.settle) + law.drag)[0];
       if ((p < 0 && next[i * 4 + back] === CLOSED) || (p > 0 && next[i * 4 + back + 1] === CLOSED)) return 0;
