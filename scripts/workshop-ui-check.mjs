@@ -24,11 +24,19 @@ const LANES = 3;
 const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? '';
 async function play({ name, run }) {
   const from = performance.now();
+  let limit;
   try {
-    await run();
+    // A page that never answers must not hold the others and the GPU: the case fails, by name.
+    await Promise.race([
+      run(),
+      new Promise((_, reject) => {
+        limit = setTimeout(() => reject(new Error('no answer in four minutes')), 240_000);
+      }),
+    ]);
   } catch (error) {
     expect(name, false, String(error).slice(0, 300));
   }
+  clearTimeout(limit);
   console.log(`    ${name}: ${((performance.now() - from) / 1000).toFixed(0)} s`);
 }
 async function open(route, { width = 1280, height = 800, touch = false, ready = true, before = null } = {}) {
@@ -378,12 +386,12 @@ try {
     await page.mouse.up();
     const before = await state();
     await click('.liquid-perf-chip');
-    await page.waitForSelector('.liquid-perf-pills [role=radio]:text("Léger")');
+    await page.waitForSelector('.liquid-perf-pills [role=radio]:text("Légère")');
     const lighter = await renewed(
       () =>
         page.evaluate(() =>
           [...document.querySelectorAll('.liquid-perf-pills [role=radio]')]
-            .find((el) => /^Léger/.test(el.textContent))
+            .find((el) => /^Légère/.test(el.textContent))
             .click(),
         ),
       0.1,
@@ -481,6 +489,155 @@ try {
       taken,
     });
     await jet.close();
+  });
+  scenario('search in the drawer', async () => {
+    const { page, close } = await open('#/play/calme', { width: 390, height: 844, touch: true });
+    const listed = () =>
+      page.evaluate(() => ({
+        rows: [...document.querySelectorAll('dialog[open] .play-drawer-list strong')].map(
+          (el) => el.textContent,
+        ),
+        said: document.querySelector('.play-drawer-count')?.textContent,
+        wide:
+          document.querySelector('dialog[open]').scrollWidth >
+          document.querySelector('dialog[open]').clientWidth,
+      }));
+    await page.tap('.play-drawer-trigger');
+    const all = await listed();
+    await page.tap('.play-drawer-groups button:nth-child(3)');
+    const group = await listed();
+    await page.fill('.play-drawer-field input', 'maree');
+    const typed = await listed();
+    expect(
+      'groups and words shorten the list',
+      all.rows.length > 42 && group.rows.length > 2 && group.rows.length < 12 && typed.rows[0] === 'Marées',
+      { all: all.rows.length, group, typed },
+    );
+    expect('the drawer does not overflow', !all.wide && !group.wide && !typed.wide);
+    await page.fill('.play-drawer-field input', 'zeppelin');
+    const none = await page.textContent('.play-drawer-empty');
+    await page.keyboard.press('Escape');
+    const emptied = await listed();
+    expect(
+      'nothing found is said, Escape empties the field',
+      /Rien/.test(none) && emptied.rows.length === all.rows.length,
+      {
+        none,
+        rows: emptied.rows.length,
+      },
+    );
+    await page.fill('.play-drawer-field input', 'marée');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const at = await page.evaluate(() => [location.hash, document.querySelector('dialog[open]') === null]);
+    expect('Enter opens the first answer', at[0] === '#/play/marees' && at[1], at);
+    await close();
+  });
+  scenario('the water alone', async () => {
+    const { page, close } = await open('#/atelier');
+    const seen = () =>
+      page.evaluate(() => {
+        const visible = (selector) =>
+          [...document.querySelectorAll(selector)].some((el) =>
+            el.checkVisibility({ visibilityProperty: true }),
+          );
+        const { camera } = globalThis.__water2dDev.runtime,
+          button = document.querySelector('.liquid-bare-exit');
+        return {
+          panels: [
+            '.play-experience-banner button',
+            '.liquid-workshop-dock button',
+            '.liquid-perf-chip',
+            '.liquid-menu summary',
+          ].filter(visible),
+          canvas: visible('canvas.liquid-workshop-canvas'),
+          button: button && Number(getComputedStyle(button).opacity),
+          focus: document.activeElement === button,
+          view: [camera.yaw, camera.pitch, camera.distance].map((value) => value.toFixed(3)),
+        };
+      });
+    const before = await seen();
+    await page.keyboard.press('h');
+    await page.waitForTimeout(700);
+    const hidden = await seen();
+    await page.waitForTimeout(3200);
+    const still = await seen();
+    expect(
+      'H leaves the water alone, seen from the same place',
+      before.panels.length === 4 &&
+        !hidden.panels.length &&
+        hidden.canvas &&
+        String(hidden.view) === String(before.view),
+      { before, hidden },
+    );
+    expect('the way back shows, then fades', hidden.button === 1 && still.button === 0, { hidden, still });
+    await page.keyboard.press('Escape');
+    // The page is drawn again just after the key, not during it.
+    await page.waitForTimeout(300);
+    expect('Escape brings the interface back', (await seen()).panels.length === 4);
+    await page.click('.liquid-view-menu > summary');
+    await page.click('.liquid-view-bare');
+    await page.waitForTimeout(500);
+    const byMenu = await seen();
+    await page.click('.liquid-bare-exit');
+    await page.waitForTimeout(300);
+    const back = await seen();
+    expect(
+      'the View menu hides it too, the focus on the way back',
+      byMenu.focus && !byMenu.panels.length && back.panels.length === 4,
+      {
+        byMenu,
+        back,
+      },
+    );
+    await close();
+  });
+  scenario('one quality setting', async () => {
+    const { page, close } = await open('#/atelier');
+    // By name: the closed menus hold other groups of the same look.
+    const pick = (name) =>
+      page.evaluate((name) => {
+        const quality = '.liquid-perf-pills[aria-label="Qualité"]';
+        if (!document.querySelector(quality)) document.querySelector('.liquid-perf-chip').click();
+        return new Promise((done) =>
+          setTimeout(() => {
+            const pills = [...document.querySelector(quality).children],
+              checked = pills.filter((el) => el.ariaChecked === 'true').map((el) => el.textContent);
+            globalThis.previous = globalThis.__water2dDev.runtime;
+            pills.find((el) => el.textContent.startsWith(name)).click();
+            done(checked);
+          }, 200),
+        );
+      }, name);
+    const after = () =>
+      page.evaluate(() => ({
+        same: globalThis.previous === globalThis.__water2dDev.runtime,
+        kept: localStorage.getItem('water2d.tier'),
+      }));
+    const first = await pick('Standard');
+    await page.waitForTimeout(800);
+    const same = await after();
+    const second = await pick('Auto');
+    // Another quality makes a new engine: waited for, a loaded machine takes its time.
+    await page
+      .waitForFunction(
+        () => globalThis.__water2dDev.runtime && globalThis.__water2dDev.runtime !== globalThis.previous,
+        null,
+        { timeout: 30000 },
+      )
+      .catch(() => {});
+    const auto = await after();
+    expect(
+      'automatic first; the quality it already has is kept without starting again; automatic again',
+      String(first) === 'Auto' &&
+        same.same &&
+        same.kept === 'default' &&
+        /^Standard/.test(second) &&
+        !auto.same &&
+        auto.kept === null,
+      { first, same, second, auto },
+    );
+    await close();
   });
   scenario('a late card', async () => {
     const { page, close } = await open('?gpuThrottleMs=60#/atelier');

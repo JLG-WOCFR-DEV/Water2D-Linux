@@ -576,3 +576,51 @@
     min-height: 44px;
   }
 }
+
+/* Lot 3: the search of the drawer, and its groups as filters. */
+.play-drawer-search {
+  display: grid;
+  /* A field is some 200 px wide by itself: left to it, the column grew past a phone's drawer. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.play-drawer-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+}
+.play-drawer-field:focus-within {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.play-drawer-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  /* Below 16 px a phone zooms the page when the field takes the focus. */
+  font: inherit;
+  font-size: 16px;
+  color: var(--ui-text);
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.play-drawer-count {
+  font-size: 13px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+.play-drawer-groups {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.play-drawer-empty {
+  margin: 12px 0;
+  color: var(--ui-muted);
+}

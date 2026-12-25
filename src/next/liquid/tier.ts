@@ -32,6 +32,15 @@ export function saveTierPreference(tier: LiquidTier, storage?: Pick<Storage, 'se
   }
 }
 
+/** Back to the automatic choice: the hardware's, then the pace's where an experience allows it. */
+export function clearTierPreference(storage?: Pick<Storage, 'removeItem'>): void {
+  try {
+    (storage ?? localStorage).removeItem(TIER_STORAGE_KEY);
+  } catch {
+    /* blocked storage: nothing was kept */
+  }
+}
+
 const TIER_RANK: Record<LiquidTier, number> = { low: 0, default: 1, high: 2, ultra: 3 };
 /**
  * P15: an experience may require a minimum tier (its physics is not qualified below). The chosen

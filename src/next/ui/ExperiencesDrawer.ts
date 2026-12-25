@@ -3,21 +3,9 @@ import { useMemo, useState } from 'preact/hooks';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { byTranche, loadExperiences, orderedSections } from '../play/model';
 import { GUIDED_JOURNEYS, journeyStepHref } from '../play/journeys';
+import { experienceWords, searchEntries, type SearchEntry } from '../play/search';
 import { thumbnailFor } from '../play/thumbnails';
-import { readTierPreference, saveTierPreference, TIER_STORAGE_KEY, type LiquidTier } from '../liquid/tier';
-/** Saves the quality (or clears it for automatic) and reloads, since the tier is chosen when the water is created. */
-function chooseQuality(tier: LiquidTier | null): void {
-  if (readTierPreference() === tier) return;
-  if (tier) saveTierPreference(tier);
-  else {
-    try {
-      localStorage.removeItem(TIER_STORAGE_KEY);
-    } catch {
-      /* blocked storage: stays automatic */
-    }
-  }
-  location.reload();
-}
+import type { Tranche } from '../content/schema';
 import { liquidWorkshopCopy, playCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
@@ -62,10 +50,65 @@ export function WorkshopBanner({
     () => byTranche(orderedSections(experiences, PREVIEW_CAPABILITIES).playable),
     [experiences],
   );
-  const go = (hash: string) => {
+  const [question, setQuestion] = useState('');
+  const [group, setGroup] = useState<Tranche | null>(null);
+  const close = () => {
     setOpen(false);
+    setQuestion('');
+    setGroup(null);
+  };
+  const go = (hash: string) => {
+    close();
     location.hash = hash;
   };
+  // Lot 3: everything the drawer opens, searched together; `picture` is its thumbnail's, `page` what it is here.
+  const entries = useMemo((): (SearchEntry & { readonly picture: string; readonly page?: string })[] => {
+    const stepsOf = (journey: (typeof GUIDED_JOURNEYS)[number], locale: 'fr' | 'en') =>
+      journey.steps
+        .map((step) => titleById.get(step.experienceId)?.[locale] ?? step.experienceId)
+        .join(' → ');
+    return [
+      {
+        id: 'atelier',
+        href: '#/atelier',
+        title: liquidWorkshopCopy.workshopTitle,
+        summary: liquidWorkshopCopy.workshopSummary,
+        picture: 'atelier',
+      },
+      ...groups
+        .flatMap((item) => item.definitions)
+        .map((experience) => ({
+          id: experience.id,
+          href: `#/play/${experience.id}`,
+          title: experience.title,
+          summary: experience.summary,
+          words: experienceWords(experience),
+          picture: experience.id,
+          page: experience.id,
+        })),
+      ...WORKSHOP_VIGNETTES.map((vignette) => ({
+        id: `atelier-${vignette.id}`,
+        href: `#/atelier/${vignette.id}`,
+        title: vignette.title,
+        summary: vignette.summary,
+        picture: `atelier-${vignette.id}`,
+        page: `atelier-${vignette.id}`,
+      })),
+      ...GUIDED_JOURNEYS.map((journey) => ({
+        id: `parcours-${journey.id}`,
+        href: journeyStepHref(journey.id, 0),
+        title: journey.title,
+        summary: { fr: stepsOf(journey, 'fr'), en: stepsOf(journey, 'en') },
+        picture: journey.steps[0].experienceId,
+      })),
+    ];
+  }, [groups, titleById]);
+  const asked = question.trim() !== '',
+    found = useMemo(() => searchEntries(entries, question), [entries, question]);
+  const shownGroups = group ? groups.filter((item) => item.tranche === group) : groups;
+  /** Neither searched nor filtered: the drawer shows all it has. */
+  const whole = !asked && !group;
+  const count = asked ? found.length : shownGroups.reduce((sum, item) => sum + item.definitions.length, 0);
   // P15: the banner is the page's header landmark (axe `region`): the title and the experiments button belong to it.
   // The drawer's dialog sits beside the header, not inside it (axe `landmark-banner-is-top-level`).
   return h(
@@ -92,32 +135,124 @@ export function WorkshopBanner({
       Dialog,
       {
         open,
-        onClose: () => setOpen(false),
+        onClose: close,
         title: text(liquidWorkshopCopy.experiences),
         sheet: true,
         className: 'play-drawer-glass',
       },
-      h(StackInfo, null),
       h(
-        'ul',
-        { class: 'play-drawer-list' },
+        'div',
+        { class: 'play-drawer-search', role: 'search' },
         h(
-          'li',
-          { key: 'atelier' },
-          h(
-            'button',
-            {
-              type: 'button',
-              'aria-current': currentId === null ? 'page' : undefined,
-              onClick: () => go('#/atelier'),
+          'label',
+          { class: 'play-drawer-field' },
+          h(Icon, { name: 'search' }),
+          h('input', {
+            type: 'search',
+            value: question,
+            placeholder: text(playCopy.searchHint),
+            'aria-label': text(playCopy.searchLabel),
+            autocomplete: 'off',
+            spellcheck: false,
+            enterkeyhint: 'go',
+            onInput: (event: Event) => {
+              setQuestion((event.currentTarget as HTMLInputElement).value);
+              setGroup(null);
             },
-            thumbnail('atelier'),
-            h('strong', null, text(liquidWorkshopCopy.workshopTitle)),
-            h('span', null, text(liquidWorkshopCopy.workshopSummary)),
+            onKeyDown: (event: KeyboardEvent) => {
+              if (event.key === 'Enter' && !event.isComposing && found.length) {
+                // Closing gives the focus back to the drawer's button: the same key press would open it again.
+                event.preventDefault();
+                go(found[0].href);
+              }
+              // Escape empties the field first; the next one closes the drawer.
+              if (event.key === 'Escape' && question) {
+                event.preventDefault();
+                event.stopPropagation();
+                setQuestion('');
+              }
+            },
+          }),
+          h(
+            'span',
+            { class: 'play-drawer-count', role: 'status', 'aria-live': 'polite' },
+            asked || group
+              ? text(count === 1 ? playCopy.searchOne : playCopy.searchCount).replace('{n}', String(count))
+              : '',
+          ),
+        ),
+        h(
+          'div',
+          {
+            class: 'play-drawer-theme play-drawer-groups',
+            role: 'group',
+            'aria-label': text(playCopy.searchGroups),
+          },
+          groups.map(({ tranche }) =>
+            h(
+              'button',
+              {
+                key: tranche,
+                type: 'button',
+                'aria-pressed': group === tranche,
+                onClick: () => {
+                  setQuestion('');
+                  setGroup(group === tranche ? null : tranche);
+                },
+              },
+              text(playCopy[`tranche${tranche}`]),
+            ),
           ),
         ),
       ),
-      GUIDED_JOURNEYS.length > 0 &&
+      asked &&
+        (found.length
+          ? h(
+              'ul',
+              { class: 'play-drawer-list play-drawer-found', 'aria-label': text(playCopy.searchResults) },
+              found.map((entry) =>
+                h(
+                  'li',
+                  { key: entry.id },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      'aria-current':
+                        entry.page !== undefined && entry.page === currentId ? 'page' : undefined,
+                      onClick: () => go(entry.href),
+                    },
+                    thumbnail(entry.picture),
+                    h('strong', null, text(entry.title)),
+                    h('span', null, text(entry.summary)),
+                  ),
+                ),
+              ),
+            )
+          : h('p', { class: 'play-drawer-empty' }, text(playCopy.searchNone))),
+      whole && h(StackInfo, null),
+      whole &&
+        h(
+          'ul',
+          { class: 'play-drawer-list' },
+          h(
+            'li',
+            { key: 'atelier' },
+            h(
+              'button',
+              {
+                type: 'button',
+                'aria-current': currentId === null ? 'page' : undefined,
+                onClick: () => go('#/atelier'),
+              },
+              thumbnail('atelier'),
+              h('strong', null, text(liquidWorkshopCopy.workshopTitle)),
+              h('span', null, text(liquidWorkshopCopy.workshopSummary)),
+            ),
+          ),
+        ),
+      whole &&
+        GUIDED_JOURNEYS.length > 0 &&
         h(
           Fragment,
           null,
@@ -153,96 +288,68 @@ export function WorkshopBanner({
           ),
         ),
       // A2: the experiments in their six groups, a heading each, instead of 33 rows in a row.
-      groups.map((group) =>
-        h(
-          Fragment,
-          { key: group.tranche },
+      !asked &&
+        shownGroups.map((group) =>
           h(
-            'h3',
-            { class: 'play-drawer-heading', id: `drawer-${group.tranche}` },
-            text(playCopy[`tranche${group.tranche}`]),
-          ),
-          h(
-            'ul',
-            { class: 'play-drawer-list', 'aria-labelledby': `drawer-${group.tranche}` },
-            group.definitions.map((experience) =>
-              h(
-                'li',
-                { key: experience.id },
+            Fragment,
+            { key: group.tranche },
+            h(
+              'h3',
+              { class: 'play-drawer-heading', id: `drawer-${group.tranche}` },
+              text(playCopy[`tranche${group.tranche}`]),
+            ),
+            h(
+              'ul',
+              { class: 'play-drawer-list', 'aria-labelledby': `drawer-${group.tranche}` },
+              group.definitions.map((experience) =>
                 h(
-                  'button',
-                  {
-                    type: 'button',
-                    'aria-current': currentId === experience.id ? 'page' : undefined,
-                    onClick: () => go(`#/play/${experience.id}`),
-                  },
-                  thumbnail(experience.id),
-                  h('strong', null, text(experience.title)),
-                  h('span', null, text(experience.summary)),
+                  'li',
+                  { key: experience.id },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      'aria-current': currentId === experience.id ? 'page' : undefined,
+                      onClick: () => go(`#/play/${experience.id}`),
+                    },
+                    thumbnail(experience.id),
+                    h('strong', null, text(experience.title)),
+                    h('span', null, text(experience.summary)),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
       h(
         'a',
-        { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) },
+        { class: 'play-drawer-all', href: '#/play', onClick: close },
         text(liquidWorkshopCopy.allExperiences),
       ),
       // P10: three settings of the free workshop, one per force, under the experiments.
-      h('h3', { class: 'play-drawer-heading' }, text(liquidWorkshopCopy.workshops)),
-      h(
-        'ul',
-        { class: 'play-drawer-list play-drawer-workshops' },
-        WORKSHOP_VIGNETTES.map((vignette) =>
-          h(
-            'li',
-            { key: vignette.id },
+      whole && h('h3', { class: 'play-drawer-heading' }, text(liquidWorkshopCopy.workshops)),
+      whole &&
+        h(
+          'ul',
+          { class: 'play-drawer-list play-drawer-workshops' },
+          WORKSHOP_VIGNETTES.map((vignette) =>
             h(
-              'button',
-              {
-                type: 'button',
-                'aria-current': currentId === `atelier-${vignette.id}` ? 'page' : undefined,
-                onClick: () => go(`#/atelier/${vignette.id}`),
-              },
-              thumbnail(`atelier-${vignette.id}`),
-              h('strong', null, text(vignette.title)),
-              h('span', null, text(vignette.summary)),
+              'li',
+              { key: vignette.id },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  'aria-current': currentId === `atelier-${vignette.id}` ? 'page' : undefined,
+                  onClick: () => go(`#/atelier/${vignette.id}`),
+                },
+                thumbnail(`atelier-${vignette.id}`),
+                h('strong', null, text(vignette.title)),
+                h('span', null, text(vignette.summary)),
+              ),
             ),
           ),
         ),
-      ),
-      // P15: quality (simulation tier): automatic, light (32 k) or normal (65 k); a change reloads the water.
-      h(
-        'div',
-        { class: 'play-drawer-theme', role: 'group', 'aria-label': text(liquidWorkshopCopy.quality) },
-        h('span', null, text(liquidWorkshopCopy.quality)),
-        (
-          [
-            ['auto', null],
-            ['light', 'low'],
-            ['normal', 'default'],
-          ] as const
-        ).map(([choice, tier]) =>
-          h(
-            'button',
-            {
-              key: choice,
-              type: 'button',
-              'aria-pressed': readTierPreference() === tier,
-              onClick: () => {
-                chooseQuality(tier);
-              },
-            },
-            text(
-              liquidWorkshopCopy[
-                choice === 'auto' ? 'qualityAuto' : choice === 'light' ? 'qualityLight' : 'qualityNormal'
-              ],
-            ),
-          ),
-        ),
-      ),
       // U6: one theme choice, kept out of the water: the interface stays discreet over the image either way.
       h(
         'div',

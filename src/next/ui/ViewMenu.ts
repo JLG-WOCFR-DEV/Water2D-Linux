@@ -78,6 +78,8 @@ export interface ViewMenuProps {
   readonly onOverflowChange?: (open: boolean) => void;
   readonly probeOn?: boolean;
   readonly onProbeChange?: (on: boolean) => void;
+  /** Lot 3: the water alone on the screen. */
+  readonly onHideInterface?: () => void;
 }
 
 export function ViewMenu({
@@ -93,6 +95,7 @@ export function ViewMenu({
   onOverflowChange,
   probeOn = false,
   onProbeChange,
+  onHideInterface,
 }: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const boxResized =
@@ -123,6 +126,23 @@ export function ViewMenu({
         role: 'group',
         'aria-label': say('Affichage', 'Display'),
       },
+      onHideInterface &&
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'liquid-view-bare',
+            disabled,
+            'aria-keyshortcuts': 'H',
+            onClick: () => {
+              if (details.current) details.current.open = false;
+              onHideInterface();
+            },
+          },
+          h(Icon, { name: 'hide' }),
+          say('Masquer l’interface', 'Hide the interface'),
+          h('kbd', { 'aria-hidden': true }, 'H'),
+        ),
       h('div', { class: 'liquid-view-section-title' }, say('Aquarium', 'Tank')),
       h(
         'div',

@@ -81,6 +81,13 @@ export const playCopy = {
   trancheT4: { fr: 'Grandes expériences', en: 'Classic experiments' }, // Archimède, Newton, Colladon, goutte en apesanteur
   trancheT5: { fr: 'Machines et forces', en: 'Machines and forces' }, // batteur, buses, attracteur
   trancheT6: { fr: 'Écoulements', en: 'Flows' }, // barrage, courants, marées, plage, île
+  searchLabel: { fr: 'Chercher une expérience', en: 'Search the experiments' },
+  searchHint: { fr: 'Miel, canard, marée…', en: 'Honey, duck, tide…' },
+  searchGroups: { fr: 'Familles', en: 'Groups' },
+  searchResults: { fr: 'Résultats', en: 'Results' },
+  searchCount: { fr: '{n} résultats', en: '{n} results' },
+  searchOne: { fr: '{n} résultat', en: '{n} result' },
+  searchNone: { fr: 'Rien de ce nom. Essayez un autre mot.', en: 'Nothing by that name. Try another word.' },
   playAction: { fr: 'Jouer', en: 'Play' }, // bouton d'une carte
   soonBadge: { fr: 'Bientôt', en: 'Soon' }, // badge d'une carte pas encore jouable
   soonExplanation: {
@@ -293,6 +300,7 @@ export const liquidWorkshopCopy = {
     fr: 'Tab ou [ ] : choisir un objet · B : balle · Suppr : retirer',
     en: 'Tab or [ ]: pick an object · B: ball · Delete: remove',
   },
+  keyboardViewHint: { fr: 'H : masquer ou afficher l’interface', en: 'H: hide or show the interface' },
   add: { fr: 'Ajouter', en: 'Add' },
   trayTitle: { fr: 'Objets à poser dans l’eau', en: 'Objects to drop in the water' },
   dragHint: {
@@ -391,13 +399,9 @@ export const liquidWorkshopCopy = {
   }, // P15
   paceAccept: { fr: 'Qualité légère', en: 'Light quality' },
   paceDismiss: { fr: 'Non merci', en: 'No thanks' },
-  quality: { fr: 'Qualité', en: 'Quality' },
-  qualityAuto: { fr: 'Auto', en: 'Auto' },
-  qualityLight: { fr: 'Légère', en: 'Light' },
-  qualityNormal: { fr: 'Normale', en: 'Normal' },
   qualityKept: {
-    fr: 'Qualité normale gardée ici pour rester juste.',
-    en: 'Normal quality kept here to stay accurate.',
+    fr: 'Qualité Standard gardée ici pour rester juste.',
+    en: 'Standard quality kept here to stay accurate.',
   },
   share: { fr: 'Partager', en: 'Share' }, // P14 : photo, clip, lien
   shareHint: {

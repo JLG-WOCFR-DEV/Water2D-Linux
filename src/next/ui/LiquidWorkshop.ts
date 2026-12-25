@@ -65,7 +65,8 @@ import { FluidsMenu } from './FluidsMenu';
 import { MenuCloseButton, closeOtherMenus } from './menuClose';
 import { saveTierPreference } from '../liquid/api';
 import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphicsPrefs';
-import { readTierPreference } from '../liquid/tier';
+import { clearTierPreference, readTierPreference } from '../liquid/tier';
+import { BareView } from './BareView';
 import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
 import { createStatusGate } from './statusGate';
 import { moveInGroup } from './navigation';
@@ -441,6 +442,7 @@ export type WorkshopShortcut =
   | 'inspect-body'
   | 'remove-body'
   | 'release-body'
+  | 'toggle-interface'
   | 'deselect';
 export interface ShortcutModifiers {
   readonly metaKey?: boolean;
@@ -470,6 +472,7 @@ export function shortcutFor(
   if (key === ']') return 'next-body';
   if (key.toLowerCase() === 'o') return 'inspect-body';
   if (key.toLowerCase() === 'l') return 'release-body';
+  if (key.toLowerCase() === 'h') return 'toggle-interface';
   if (key === 'Delete' || key === 'Backspace') return 'remove-body';
   return key === 'Escape' ? 'deselect' : null;
 }
@@ -665,9 +668,12 @@ export function LiquidWorkshop({
       return next;
     });
   };
-  const changeTier = (tier: LiquidTier) => {
+  const changeTier = (tier: LiquidTier | null) => {
     if (tier === 'low' && minimumTierFor(authoredScene.id) === 'default') return;
-    saveTierPreference(tier);
+    if (tier) saveTierPreference(tier);
+    else clearTierPreference();
+    // Told to keep the quality it already runs with: the water goes on.
+    if (tier && tier === runtimeRef.current?.stats().tier) return;
     restart({ sameView: true });
   };
   useEffect(() => {
@@ -1367,6 +1373,14 @@ export function LiquidWorkshop({
   dropOrRetakeRef.current = dropOrRetake;
   /** U4: the experience starts again with what the visitor made of it, or as authored (`afresh`); from its first view,
    * or from the visitor's (`sameView`), when only the settings of the calculation change. */
+  // Lot 3: the interface hidden (H, or the View menu), and whether a menu's button did it: the focus was there.
+  const [bareView, setBareView] = useState<false | 'key' | 'menu'>(false);
+  const bareRef = useRef(bareView);
+  bareRef.current = bareView;
+  const showInterface = () => {
+    setBareView(false);
+    queueMicrotask(() => canvas.current?.focus({ preventScroll: true }));
+  };
   const restart = ({ afresh = false, sameView = false } = {}) => {
     startAfresh.current = afresh;
     viewKept.current = sameView ? (runtimeRef.current?.viewpoint() ?? null) : null;
@@ -1691,6 +1705,14 @@ export function LiquidWorkshop({
         event.isComposing
       )
         return;
+      if (shortcut === 'toggle-interface' || (shortcut === 'deselect' && bareRef.current)) {
+        if (contexts.some((node) => node.closest('dialog[open]'))) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        if (bareRef.current) showInterface();
+        else setBareView('key');
+        return;
+      }
       const modal = contexts.map((node) => node.closest('dialog[open], [role="dialog"]')).find(Boolean);
       if (modal && !modal.querySelector('.body-inspector')) return;
       const canvasShortcut = shortcut === 'toggle-pause' || shortcut === 'step' || shortcut === 'wave';
@@ -2076,7 +2098,12 @@ export function LiquidWorkshop({
     ready && h(BrushRing, { canvas, runtime, brush }),
     h('p', { id: 'liquid-summary', class: 'ui-sr-only' }, summary),
     h('p', { id: 'liquid-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.gestureHint)),
-    h('p', { id: 'liquid-keyboard-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.keyboardHint)),
+    h(
+      'p',
+      { id: 'liquid-keyboard-help', class: 'ui-sr-only' },
+      `${text(liquidWorkshopCopy.keyboardHint)} · ${text(liquidWorkshopCopy.keyboardViewHint)}`,
+    ),
+    bareView && h(BareView, { focusButton: bareView === 'menu', onShow: showInterface }),
     h(
       'p',
       {
@@ -2523,6 +2550,7 @@ export function LiquidWorkshop({
           onOverflowChange: (open) => {
             if (runtime && !runtime.setOverflow(open).ok) notify(text(inspectorCopy.refusedHint));
           },
+          onHideInterface: () => setBareView('menu'),
           probeOn,
           onProbeChange: (on: boolean) => {
             runtime?.setPressureProbe(
