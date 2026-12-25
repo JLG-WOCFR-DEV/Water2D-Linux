@@ -1,3 +1,4 @@
+import { tableHalfSize } from '../src/next/render/core/scene/geometry';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -167,8 +168,7 @@ describe('Round vessel (K5): water over the rim', () => {
     expect(covered / (Math.PI * foot * foot)).toBeCloseTo(1, 2);
     expect(table.edge).toBe('open'); // water that reaches the edge falls off it
     expect(table.originMetres[1]).toBeLessThan(cuveScene.tank.bounds.min[1]);
-    const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8'),
-      drawn = /TABLE_HALF_SIZE[^=]*= \[([\d.]+), ([\d.]+)\]/.exec(renderer)!.slice(1).map(Number);
+    const drawn = tableHalfSize(cuveScene.tank.bounds, cuveScene.tank.wallThicknessMetres);
     table.dims.forEach((n, a) => {
       expect((n * cell) / 2).toBeCloseTo(drawn[a], 3);
       expect(table.originMetres[2 * a]).toBeCloseTo(-drawn[a], 3);

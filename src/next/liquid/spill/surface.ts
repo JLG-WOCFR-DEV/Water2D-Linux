@@ -63,7 +63,7 @@ export function restoreSurface(state: SurfaceState, saved: Uint32Array): void {
   }
 }
 
-/** Half the oak table a round vessel stands on (m), along x and z: the one drawn (WaterRenderer.ts, TABLE_HALF_SIZE). */
+/** Half the oak table a round vessel stands on (m), along x and z: the one drawn (scene/geometry.ts, `tableHalfSize`). */
 export const VESSEL_TABLE_HALF_METRES: readonly [number, number] = [0.8, 0.45];
 /** K5: that whole table, under the vessel's base: water that spreads as far as its edge falls off it. */
 export function vesselTable(scene: SceneDoc4, options: { readonly cellMetres: number }): SpillSurface {

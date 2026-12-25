@@ -1,3 +1,4 @@
+import { tableHalfSize } from './scene/geometry';
 import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
 import { waterShader, waterShaderLocation, type TankShape } from './water';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
@@ -71,7 +72,6 @@ const ENVIRONMENT_URL = new URL('./environment/assets/atelier.hdr', import.meta.
 // Table top maps prepared by artifacts/blender/table_wood.py from a CC0 scan (environment/assets/SOURCE.json).
 const TABLE_ALBEDO_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.url).href;
 const TABLE_SURFACE_URL = new URL('./environment/assets/table_surface.jpg', import.meta.url).href;
-const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = {
   exposure: 1.0,
@@ -1159,7 +1159,7 @@ export class WaterRenderer {
         LOOK.exposure,
       ],
       [...DEFAULT_SCENE.frame.colorLinear, 0],
-      [...TABLE_HALF_SIZE, this.table.loaded ? 1 : 0, LOOK.contactShadow],
+      [...tableHalfSize(tank, glassMetres), this.table.loaded ? 1 : 0, LOOK.contactShadow],
       [floor.tileSizeMetres, floor.groutFraction, floor.groutContrast, this.caustics ? LOOK.caustic : 0],
       [...floor.tileLinear, floor.groutLinear ?? -1],
       [this.sun[0] / sun, this.sun[1] / sun, this.sun[2] / sun, 0],
