@@ -223,7 +223,7 @@ fn wallDepth(a: f32, b: f32, salt: u32) -> f32 {
 fn clampInside(x: vec3f) -> vec3f {
   let hi = particleHi();
   var lo = particleLo();
-  if (USE_WAVE_MAKER) { lo.x = W.w; }
+  if (USE_WAVE_MAKER) { lo.x = W.z; } // where the plate ends the substep: the density shift runs after the particles have moved
   var top = hi - 0.001;
   if (USE_OPEN_TOP) { top.y = f32(P.dims.y) - 1.001; }
   if (freeFlight()) { top.y = FLIGHT_CEILING; }
