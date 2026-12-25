@@ -67,6 +67,7 @@ import { saveTierPreference } from '../liquid/api';
 import { readGraphicsPreference, saveGraphicsPreference } from '../liquid/graphicsPrefs';
 import { clearTierPreference, readTierPreference } from '../liquid/tier';
 import { BareView } from './BareView';
+import { KeyboardView } from './keyboardView';
 import { createActiveDose, stepActiveDose, type ActiveDose } from './doseControl';
 import { createStatusGate } from './statusGate';
 import { moveInGroup } from './navigation';
@@ -79,7 +80,7 @@ import { bodyChanges, isUntouched, lightChange, sceneBodies, type Composition } 
 import { decodeShare, SHARE_PARAM, sharedBodyRequests, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
-import { applyView, EXPERIENCE_VIEWS } from '../play/views';
+import { applyView, EXPERIENCE_VIEWS, portraitViewFor } from '../play/views';
 import { freeArea } from '../render/core/scene/framing';
 import type { CameraView } from '../render/core/math';
 import { bubbleFor } from './bubbles';
@@ -879,7 +880,7 @@ export function LiquidWorkshop({
       easeTier: EASED_EXPERIENCES.has(authoredScene.id),
     });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
-    instance.setViewAngles(EXPERIENCE_VIEWS[authoredScene.id]?.portrait);
+    instance.setViewAngles(portraitViewFor(authoredScene.id));
     const sameView = viewKept.current;
     viewKept.current = null;
     if (sameView) instance.setViewpoint(sameView);
@@ -2096,12 +2097,35 @@ export function LiquidWorkshop({
     }),
     forces.attractorMark,
     ready && h(BrushRing, { canvas, runtime, brush }),
+    ready &&
+      runtime &&
+      h(KeyboardView, {
+        canvas,
+        runtime,
+        tank: scene.tank.bounds,
+        onStir: (stirring) => setGesture(stirring ? 'stir' : null),
+      }),
     h('p', { id: 'liquid-summary', class: 'ui-sr-only' }, summary),
     h('p', { id: 'liquid-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.gestureHint)),
     h(
       'p',
       { id: 'liquid-keyboard-help', class: 'ui-sr-only' },
-      `${text(liquidWorkshopCopy.keyboardHint)} · ${text(liquidWorkshopCopy.keyboardViewHint)}`,
+      [
+        liquidWorkshopCopy.keyboardLookHint,
+        liquidWorkshopCopy.keyboardStirHint,
+        liquidWorkshopCopy.keyboardHint,
+        liquidWorkshopCopy.keyboardViewHint,
+      ]
+        .map(text)
+        .join(' · '),
+    ),
+    // U5: seen while the water has the keyboard's focus; the paragraph above says the same to a screen reader.
+    h(
+      'p',
+      { class: 'liquid-key-hint', 'aria-hidden': true },
+      h('span', null, text(liquidWorkshopCopy.keyboardLookHint)),
+      h('span', null, text(liquidWorkshopCopy.keyboardStirHint)),
+      h('span', null, text(liquidWorkshopCopy.keyboardViewHint)),
     ),
     bareView && h(BareView, { focusButton: bareView === 'menu', onShow: showInterface }),
     h(
@@ -2668,7 +2692,9 @@ export function LiquidWorkshop({
               text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive),
             ),
           ),
+        // One « Lâcher le galet » at a time: the opening bubble has it, then the bar.
         heldAtStart.length > 0 &&
+          bubble !== 'release' &&
           h(
             'button',
             {

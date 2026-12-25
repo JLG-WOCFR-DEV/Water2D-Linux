@@ -1413,3 +1413,44 @@
   font: inherit;
   color: var(--ui-muted);
 }
+
+/* U5: the finger of the keyboard in the water, and what the keys do, while the water has the keyboard's focus. */
+.liquid-key-finger {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 55%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.liquid-key-finger[data-on] {
+  opacity: 1;
+}
+.liquid-key-hint {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 50%;
+  display: none;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  color: var(--ui-text);
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  pointer-events: none;
+}
+@media (min-width: 1100px) {
+  .liquid-workshop-canvas:focus-visible ~ .liquid-key-hint {
+    display: flex;
+  }
+}

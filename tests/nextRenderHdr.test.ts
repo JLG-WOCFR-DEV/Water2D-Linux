@@ -85,13 +85,22 @@ describe('equirectangular HDR environment', () => {
 
 import { OrbitCamera } from '../src/next/render/core/math';
 describe('orbit camera framing', () => {
-  it('keeps the field of view on landscape screens and widens it on portrait ones to keep the 4:3 width', () => {
+  it('keeps the field of view on landscape screens, and gives the longer side of an upright one the 4:3 width', () => {
     const camera = new OrbitCamera();
     expect(camera.fovFor(16 / 9)).toBe(camera.fovY);
     expect(camera.fovFor(4 / 3)).toBe(camera.fovY);
     const portrait = camera.fovFor(375 / 812);
     expect(portrait).toBeGreaterThan(camera.fovY);
-    expect((Math.tan(portrait / 2) * 375) / 812).toBeCloseTo((Math.tan(camera.fovY / 2) * 4) / 3, 6);
-    expect(camera.fovFor(0.05)).toBe(1.75);
+    expect(Math.tan(portrait / 2)).toBeCloseTo((Math.tan(camera.fovY / 2) * 4) / 3, 6);
+    expect(camera.fovFor(0.05)).toBe(portrait);
+    // No jump where the screen is square, nor at 4:3.
+    expect(camera.fovFor(0.999)).toBeCloseTo(camera.fovFor(1.001), 2);
+    expect(camera.fovFor(1.333)).toBeCloseTo(camera.fovY, 2);
+    // Under the water the narrow side keeps the wide view.
+    camera.dive([0, 0.1, 0]);
+    expect((Math.tan(camera.fovFor(375 / 812) / 2) * 375) / 812).toBeCloseTo(
+      (Math.tan(camera.fovY / 2) * 4) / 3,
+      6,
+    );
   });
 });

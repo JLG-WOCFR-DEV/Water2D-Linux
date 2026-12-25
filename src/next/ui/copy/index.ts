@@ -300,6 +300,11 @@ export const liquidWorkshopCopy = {
     fr: 'Tab ou [ ] : choisir un objet · B : balle · Suppr : retirer',
     en: 'Tab or [ ]: pick an object · B: ball · Delete: remove',
   },
+  keyboardLookHint: {
+    fr: 'Flèches : tourner · Z, Maj + Z : zoomer',
+    en: 'Arrows: turn · Z, Shift + Z: zoom',
+  },
+  keyboardStirHint: { fr: 'Maj + flèches : remuer l’eau', en: 'Shift + arrows: stir the water' },
   keyboardViewHint: { fr: 'H : masquer ou afficher l’interface', en: 'H: hide or show the interface' },
   add: { fr: 'Ajouter', en: 'Add' },
   trayTitle: { fr: 'Objets à poser dans l’eau', en: 'Objects to drop in the water' },

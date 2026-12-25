@@ -14,9 +14,10 @@
   Lot 2 en ligne : « Recommencer » et un changement de qualité reposent objets,
   lumière et forces (`ui/composition.ts`) ; tout nouvel état réglé à la main doit y entrer. Rien n'est gardé entre deux
   visites (décision de l'utilisateur).
-  Lot 3 commencé, branche `feat/trouver-regarder`, à juger : recherche dans le tiroir (`play/search.ts`), interface masquée
-  par H ou le menu Vue (`ui/BareView.ts` ; un nouveau panneau posé hors de `.liquid-workshop` doit s'y cacher aussi), et le
-  panneau de performance comme seul réglage de qualité.
+  Lot 3 : recherche dans le tiroir (`play/search.ts`), interface masquée par H ou le menu Vue (`ui/BareView.ts` ; un nouveau
+  panneau posé hors de `.liquid-workshop` doit s'y cacher aussi), panneau de performance comme seul réglage de qualité, en
+  ligne. Suite sur `feat/clavier-portrait`, à juger : clavier (`ui/keyboardView.ts` ; + et − restent au temps), vue en
+  portrait (`fovFor`, `portraitViewFor`), contraste des vitres : `scripts/contrast-check.mjs` doit rester à zéro.
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,

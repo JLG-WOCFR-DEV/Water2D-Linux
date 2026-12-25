@@ -639,6 +639,108 @@ try {
     );
     await close();
   });
+  scenario('the water without a pointer', async () => {
+    const { page, close } = await open('#/play/calme');
+    await page.focus('canvas.liquid-workshop-canvas');
+    const seen = () =>
+      page.evaluate(() => {
+        const { camera } = globalThis.__water2dDev.runtime;
+        return { yaw: camera.yaw, pitch: camera.pitch, distance: camera.distance };
+      });
+    const hold = async (keys, milliseconds) => {
+      for (const key of keys) await page.keyboard.down(key);
+      await page.waitForTimeout(milliseconds);
+      for (const key of keys.toReversed()) await page.keyboard.up(key);
+      await page.waitForTimeout(100);
+    };
+    const first = await seen();
+    await hold(['ArrowRight'], 400);
+    const right = await seen();
+    await hold(['ArrowUp'], 300);
+    const up = await seen();
+    await hold(['z'], 400);
+    const near = await seen();
+    await page.waitForTimeout(400);
+    const still = await seen();
+    await hold(['Shift', 'Z'], 400);
+    const back = await seen();
+    expect(
+      'arrows turn, Z comes closer, Shift-Z goes back, and it stops with the key',
+      right.yaw > first.yaw + 0.05 &&
+        right.pitch === first.pitch &&
+        up.pitch > right.pitch + 0.03 &&
+        near.distance < up.distance * 0.95 &&
+        back.distance > near.distance * 1.05 &&
+        JSON.stringify(still) === JSON.stringify(near),
+      { first, right, up, near, still, back },
+    );
+    // The gesture as the engine receives it, and the water it moves.
+    await page.evaluate(() => {
+      const { runtime } = globalThis.__water2dDev,
+        { sim } = runtime,
+        impulse = sim.impulse.bind(sim);
+      globalThis.pushes = [];
+      sim.impulse = (point, radius, velocity) => {
+        globalThis.pushes.push([...point, ...velocity]);
+        return impulse(point, radius, velocity);
+      };
+    });
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(250);
+    const during = await page.evaluate(() => ({
+      gesture: document.querySelector('canvas.liquid-workshop-canvas').dataset.gesture,
+      finger: document.querySelector('.liquid-key-finger').hasAttribute('data-on'),
+    }));
+    // Shift let go first: the arrow still held must not leave the finger in the water.
+    await page.keyboard.up('Shift');
+    await page.keyboard.up('ArrowRight');
+    await page.waitForTimeout(200);
+    const stirred = await page.evaluate(() => ({
+      pushes: globalThis.pushes.length,
+      fastest: Math.max(...globalThis.pushes.map((p) => Math.hypot(p[3], p[5]))),
+      gesture: document.querySelector('canvas.liquid-workshop-canvas').dataset.gesture,
+      finger: document.querySelector('.liquid-key-finger').hasAttribute('data-on'),
+    }));
+    expect(
+      'Shift and an arrow stir, then let go',
+      during.gesture === 'stir' &&
+        during.finger &&
+        stirred.pushes > 2 &&
+        stirred.fastest > 0.3 &&
+        stirred.gesture === 'idle' &&
+        !stirred.finger,
+      { during, stirred },
+    );
+    // From a menu's slider an arrow moves the slider, not the view.
+    const before = await seen();
+    await page.click('.liquid-view-menu > summary');
+    await page.focus('.liquid-view-menu input[type=range]');
+    await hold(['ArrowLeft'], 200);
+    expect('a slider keeps its arrows', JSON.stringify(await seen()) === JSON.stringify(before));
+    await close();
+  });
+  scenario('one pebble button', async () => {
+    const { page, close } = await open('#/play/aquarium-table');
+    const buttons = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('button')]
+          .filter((el) => el.checkVisibility() && /galet/.test(el.textContent))
+          .map((el) => el.textContent.trim()),
+      );
+    await page.waitForSelector('.liquid-release-hint button');
+    const opening = await buttons();
+    await page.click('.liquid-release-hint button');
+    await page.waitForSelector('.liquid-release', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    const fallen = await buttons();
+    expect(
+      'one button lets the pebble go, one takes it back',
+      String(opening) === 'Lâcher le galet' && String(fallen) === 'Reprendre le galet',
+      { opening, fallen },
+    );
+    await close();
+  });
   scenario('a late card', async () => {
     const { page, close } = await open('?gpuThrottleMs=60#/atelier');
     // Counted in frames, not in milliseconds: another program on the card changes the time, not the number.
