@@ -17,8 +17,8 @@ export const STACK_STEPS: readonly { readonly id: string; readonly title: Copy; 
     id: 'grid',
     title: { fr: 'Grille et pression', en: 'Grid and pressure' },
     body: {
-      fr: 'Toutes les 1/120 s, en deux sous-pas, les particules déposent leur vitesse sur une grille 3D (méthode APIC). La pression qui rend l’eau incompressible y est résolue par gradient conjugué préconditionné par multigrille (MGPCG), puis la grille corrige les particules.',
-      en: 'Every 1/120 s, in two substeps, the particles deposit their velocity on a 3D grid (APIC method). The pressure that keeps water incompressible is solved there by multigrid-preconditioned conjugate gradient (MGPCG), then the grid corrects the particles.',
+      fr: 'Toutes les 1/60 s dans un bac simple, toutes les 1/120 s dans les autres, en deux sous-pas, les particules déposent leur vitesse sur une grille 3D (méthode APIC). La pression qui rend l’eau incompressible y est résolue par gradient conjugué préconditionné par multigrille (MGPCG), puis la grille corrige les particules.',
+      en: 'Every 1/60 s in a plain tank, every 1/120 s in the others, in two substeps, the particles deposit their velocity on a 3D grid (APIC method). The pressure that keeps water incompressible is solved there by multigrid-preconditioned conjugate gradient (MGPCG), then the grid corrects the particles.',
     },
   },
   {
@@ -49,8 +49,8 @@ export const STACK_STEPS: readonly { readonly id: string; readonly title: Copy; 
 
 /**
  * One substep of the solver, in the order ApicSim3d dispatches it. Settings quoted from DEFAULT_TIER (apic/layout.ts):
- * 2 substeps per 1/120 s, MGPCG at most 4 iterations to 1e-3 of max |b|, 2 smoothing sweeps, FLIP 0.7 inside and 0.5
- * at the surface, density correction once per quantum.
+ * MGPCG at most 4 iterations to 1e-3 of max |b|, 2 smoothing sweeps, density correction once per quantum; step and FLIP
+ * from OPEN_STEP (apic/openStep.ts) in a plain tank: 2 substeps per 1/60 s, FLIP 0.49 inside and 0.25 at the surface.
  */
 export const SIM_PASSES: readonly { readonly id: string; readonly title: Copy; readonly body: Copy }[] = [
   {
@@ -89,16 +89,16 @@ export const SIM_PASSES: readonly { readonly id: string; readonly title: Copy; r
     id: 'density',
     title: { fr: '5. Correction de densité', en: '5. Density correction' },
     body: {
-      fr: 'Une fois par 1/120 s, une seconde projection pousse les particules des mailles trop pleines vers les mailles creuses. Sans elle, l’eau perd lentement du volume et s’entasse contre les parois.',
-      en: 'Once per 1/120 s, a second projection pushes particles from crowded cells towards sparse ones. Without it, the water slowly loses volume and piles up against walls.',
+      fr: 'À chaque pas, une seconde projection pousse les particules des mailles trop pleines vers les mailles creuses. Sans elle, l’eau perd lentement du volume et s’entasse contre les parois.',
+      en: 'At every step, a second projection pushes particles from crowded cells towards sparse ones. Without it, the water slowly loses volume and piles up against walls.',
     },
   },
   {
     id: 'g2p',
     title: { fr: '6. Grille → particules (G2P)', en: '6. Grid → particles (G2P)' },
     body: {
-      fr: 'Chaque particule relit sa vitesse et une nouvelle matrice C sur la grille. Sa nouvelle vitesse mélange 30 % de la vitesse de la grille (APIC) et 70 % de sa propre vitesse plus le changement calculé par la grille (FLIP ; 50 % près de la surface) : les vagues s’amortissent moins. Puis elle avance : x ← x + v Δt, en rebondissant sur les objets.',
-      en: 'Each particle reads back its velocity and a new matrix C from the grid. Its new velocity blends 30 % grid velocity (APIC) with 70 % of its own velocity plus the change computed on the grid (FLIP; 50 % near the surface), so waves damp less. Then it moves: x ← x + v Δt, bouncing off objects.',
+      fr: 'Chaque particule relit sa vitesse et une nouvelle matrice C sur la grille. Sa nouvelle vitesse mélange la vitesse de la grille (APIC) et, pour moitié environ, sa propre vitesse plus le changement calculé par la grille (FLIP ; un quart près de la surface) : les vagues s’amortissent moins. Puis elle avance : x ← x + v Δt, en rebondissant sur les objets.',
+      en: 'Each particle reads back its velocity and a new matrix C from the grid. Its new velocity blends the grid velocity (APIC) with, for about half, its own velocity plus the change computed on the grid (FLIP; a quarter near the surface), so waves damp less. Then it moves: x ← x + v Δt, bouncing off objects.',
     },
   },
 ];
@@ -169,9 +169,9 @@ function SimLoopDiagram() {
     h('text', { x: 166, y: 88, class: 'sim-sub' }, say('B-spline + C', 'B-spline + C')),
     h('line', { x1: 214, y1: 190, x2: 118, y2: 190, class: 'sim-flow', 'marker-end': 'url(#sim-arrow)' }),
     h('text', { x: 166, y: 182, class: 'sim-flow-label' }, '6 · G2P'),
-    h('text', { x: 166, y: 206, class: 'sim-sub' }, say('APIC + 70 % FLIP', 'APIC + 70 % FLIP')),
+    h('text', { x: 166, y: 206, class: 'sim-sub' }, say('APIC + 49 % FLIP', 'APIC + 49 % FLIP')),
     h('text', { x: 166, y: 126, class: 'sim-sub' }, say('× 2 sous-pas', '× 2 substeps')),
-    h('text', { x: 166, y: 140, class: 'sim-sub' }, say('par 1/120 s', 'per 1/120 s')),
+    h('text', { x: 166, y: 140, class: 'sim-sub' }, say('par 1/60 s', 'per 1/60 s')),
   );
 }
 

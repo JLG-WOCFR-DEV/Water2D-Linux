@@ -97,7 +97,7 @@ async function repeated(shape, seconds) {
       const third = await look();
       runtime.repeatLast(false);
       const off = !runtime.status().repeat.on;
-      await run(5);
+      await run(8); // a slosh keeps 97 % of its height a period
       return { refused, offered, on, going, back: back.ok, again, before, third, off, after: await look() };
     },
     { shape, seconds },

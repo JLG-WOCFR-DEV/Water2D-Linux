@@ -1328,6 +1328,20 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
         if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * awayFromCorner(p.pos.xyz, crowdDirection(id.x)); }
       }
     }
+  } else {
+    // A plain tank too (25 December), later: against a wall that cuts its last cell, a wave leaves drops at one point.
+    // Tipped by 30 degrees and stood up again, the resting tank kept 181 of them in one cell, 671 at 1/60 s a step.
+    let c = vec3i(floor(p.pos.xyz));
+    if (insideCells(c)) {
+      let inside = clamp(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.25), vec3f(1.0));
+      let crowd = f32(atomicLoad(&cellCount[cellIndex(c)])) / (P.sim.z * inside.x * inside.y * inside.z) - 3.0;
+      if (crowd > 0.0) {
+        var way = crowdDirection(id.x);
+        way = select(way, abs(way), p.pos.xyz < P.lo.xyz + 1.0);
+        way = select(way, -abs(way), p.pos.xyz > P.hi.xyz - 1.0);
+        delta += min(0.05 * crowd, CROWD_STEP) * way;
+      }
+    }
   }
   var shifted = p.pos.xyz + delta;
   if (P.flags.z > 0u) {
