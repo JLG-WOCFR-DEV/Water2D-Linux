@@ -99,6 +99,17 @@ import {
   type HeldShape,
 } from './api';
 import { heldBrush } from './apic/brush';
+import { GestureRecorder, type GestureTape } from './apic/gestureLoop';
+import {
+  columnHeights,
+  glassRing,
+  ImpactWatch,
+  MomentLog,
+  OutsideWatch,
+  OverflowWatch,
+  type GlassRing,
+  type Moment,
+} from './moments';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { GLOW_DECAY_SECONDS, GLOW_RANGES, SOFT_GLOW } from './apic/GlowField';
@@ -315,6 +326,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     grabbed?: { slot: number; depth: number; offset: Vec3; held: boolean; from: Vec2; moved: boolean };
   } | null = null;
   private brush: BrushTool = DEFAULT_BRUSH;
+  /** Lot 7: the gesture being made, and the last one that touched the water (kept through a restart by the workshop). */
+  private recorder: GestureRecorder | null = null;
+  lastGesture: GestureTape | null = null;
+  private readonly momentLog = new MomentLog();
+  private readonly impacts = new ImpactWatch();
+  private readonly overflows = new OverflowWatch();
+  private readonly outside = new OutsideWatch();
+  private readonly glass: GlassRing | null;
+  get canvas(): HTMLCanvasElement {
+    return this.options.canvas;
+  }
+  /** Lot 7: called in the frame that has just drawn, while the canvas still holds its picture. */
+  onPicture: (() => void) | null = null;
   /** E1b: the timeline just before the latest release of a held body (`retakeBody`). */
   private releaseCursor: TimelineCursor | null = null;
   private bodyStates: BodyState[] = [];
@@ -425,6 +449,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.renderGravity = options.scene.gravityMPerSecond2;
+    this.glass = glassRing(options.scene);
     this.fields = options.scene.gravityFields ?? [];
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
     const tank = options.scene.tank;
@@ -488,6 +513,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           snapshotIntervalSeconds: info.snapshotIntervalSeconds,
         },
         gestures: this.gestureAvailability(),
+        repeat: { available: this.lastGesture !== null, on: this.sim.repeatingGesture },
       };
     } else {
       this.current = { ...this.current, gestures: { undo: null, redo: null } };
@@ -1522,6 +1548,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // A read-back sends what waits: between two batches only.
       if (!this.heldQuanta && !this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
       void this.pollPops();
+      this.onPicture?.();
       this.afterPicture?.();
       this.afterPicture = null;
     }
@@ -1548,14 +1575,24 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   private async pollBodies(now: number): Promise<void> {
     if (!this.sim) return;
-    const epoch = this.timeEpoch;
+    const epoch = this.timeEpoch,
+      seconds = this.simSeconds();
     this.polling = true;
     this.lastPoll = now;
     try {
       // Both asked now, between two batches: a read asked later would send the pieces that wait then, all at once.
-      const [states, overflowedLitres] = await Promise.all([this.sim.readBodies(), this.sim.readOverflow()]);
+      const [states, overflowedLitres, spilledLitres] = await Promise.all([
+        this.sim.readBodies(),
+        this.sim.readOverflow(),
+        this.sim.readSpilledLitres(),
+      ]);
       if (this.disposed || epoch !== this.timeEpoch) return;
       this.bodyStates = states;
+      this.watchMoments(
+        states,
+        Object.values(overflowedLitres).reduce((sum, litres) => sum + litres, spilledLitres),
+        seconds,
+      );
       this.publish({ particles: this.sim.activeCount, overflowedLitres });
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map((body) => ({
@@ -1582,6 +1619,44 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     } finally {
       this.polling = false;
     }
+  }
+
+  private simSeconds(): number {
+    return this.sim ? this.sim.completedTicks * this.sim.quantumSeconds : 0;
+  }
+  private watchMoments(bodies: readonly BodyState[], goneLitres: number, seconds: number): void {
+    const [gx, gy, gz] = this.renderGravity;
+    if (gy < 0 && Math.hypot(gx, gz) < 0.5 * -gy)
+      for (const at of this.impacts.see(bodies, this.waterLevel(), gy, seconds))
+        this.momentLog.add('impact', at);
+    else this.impacts.reset();
+    if (this.glass && !this.surfaceSnapshot) return; // not read again yet since a rewind
+    const around = this.glass ? this.outside.see(this.surfaceSnapshot!, this.glass) : 0;
+    const over = this.overflows.see(goneLitres + around, seconds);
+    if (over !== null) this.momentLog.add('overflow', over);
+  }
+  moments(): readonly Moment[] {
+    const now = this.simSeconds();
+    return this.momentLog.between(now - (this.sim?.rewindInfo().availableSeconds ?? 0), now);
+  }
+  /** Lot 7: a tape given back by the workshop after a restart is played like the hand's own. */
+  repeatGesture(tape: GestureTape | null): Result<void> {
+    this.takeOver();
+    const state = this.ready();
+    if (!state.ok || !this.sim) return state;
+    const result = this.sim.repeatGesture(tape);
+    if (!result.ok) return result;
+    this.invalidatePausedFrame();
+    this.publish({});
+    return result;
+  }
+  repeatLast(on: boolean): Result<void> {
+    if (on && !this.lastGesture) return refusal('invalid-input', 'No gesture to repeat yet');
+    return this.repeatGesture(on ? this.lastGesture : null);
+  }
+  /** The gesture being repeated, or null. */
+  repeatedGesture(): GestureTape | null {
+    return this.sim?.repeatedTape ?? null;
   }
 
   private ready(): Result<void> {
@@ -1687,9 +1762,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   /** K3: the middle height of the water seen by the last height read-back, or the scene's first level. */
   private waterLevel(): number {
-    const heights = heightSurfaceSupported(this.renderGravity)
-      ? this.surfaceSnapshot?.heights.filter((height) => height > 0).sort()
-      : undefined;
+    // Where glass stands on a table, the water already spread around it is not its level.
+    const heights =
+      this.surfaceSnapshot && heightSurfaceSupported(this.renderGravity)
+        ? columnHeights(this.surfaceSnapshot, this.glass, true).sort((a, b) => a - b)
+        : undefined;
     return heights?.length ? heights[heights.length >> 1] : this.restLevel();
   }
 
@@ -1740,14 +1817,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!point) return;
     const ball = this.waterBall(),
       floor = this.options.scene.tank.bounds.min[1];
-    this.sim.setBrush(
-      heldBrush(held.shape, held.radiusMetres, {
-        surface: point,
-        centre: ball?.centre ?? null,
-        depth: ball ? 1.7 * ball.radius : held.level - floor,
-        ...(this.options.scene.world.tankShape === 'cylinder' ? { strength: VESSEL_GESTURE.strength } : {}),
-      }),
-    );
+    const value = heldBrush(held.shape, held.radiusMetres, {
+      surface: point,
+      centre: ball?.centre ?? null,
+      depth: ball ? 1.7 * ball.radius : held.level - floor,
+      ...(this.options.scene.world.tankShape === 'cylinder' ? { strength: VESSEL_GESTURE.strength } : {}),
+    });
+    if (this.sim.setBrush(value).ok) this.recorder?.add(this.simSeconds(), { kind: 'brush', value });
   }
 
   pointer(event: ToolPointerEvent, tool: LiquidTool): void {
@@ -1759,6 +1835,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
       if (tool === 'stir') {
         if (!this.activeGesture) this.openGesture('stir', 'pointer');
+        this.recorder = new GestureRecorder(this.simSeconds());
         const { shape } = this.brush,
           radiusMetres = this.gestureRadius();
         if (shape !== 'push') {
@@ -1805,11 +1882,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // A tap on a body held from the start (E1b) keeps it held: only a carry lets it go.
       if (grabbed && (grabbed.moved || !grabbed.held)) {
         this.releaseCursor = this.sim.cursor?.() ?? null;
+        this.markRelease();
         // At once when the body is held; else its grab is still being read back, and the release follows it.
         if (this.sim.releaseGrab(grabbed.slot).ok) this.publishHeld();
         else void this.trackGesturePromise(this.sim.updateBody(grabbed.slot, { grabMetres: null }));
       }
       if (this.drag?.held) this.sim.setBrush(null);
+      const tape = this.recorder?.finish(this.simSeconds());
+      this.recorder = null;
+      if (tape) {
+        this.lastGesture = tape;
+        this.publish({});
+      }
       this.drag = null;
       if (this.activeGesture?.owner === 'pointer') this.closeGesture('pointer');
       return;
@@ -1845,11 +1929,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (point && drag.point) {
       // the gesture sets a velocity, never a simulation step: displacement over one display frame (~1/60 s)
       const velocity = point.map((v, i) => Math.max(-1.5, Math.min(1.5, (v - drag.point![i]) * 60)));
-      this.sim.impulse([point[0], point[1] - 0.02, point[2]], this.gestureRadius(), [
-        velocity[0],
-        -0.15,
-        velocity[2],
-      ]);
+      const value = {
+        center: [point[0], point[1] - 0.02, point[2]] as Vec3,
+        radius: this.gestureRadius(),
+        delta: [velocity[0], -0.15, velocity[2]] as Vec3,
+      };
+      if (this.sim.impulse(value.center, value.radius, value.delta).ok)
+        this.recorder?.add(this.simSeconds(), { kind: 'impulse', value });
       this.renderer?.addRippleDrops(
         pointerDrops(
           [drag.point[0], drag.point[2]],
@@ -2770,6 +2856,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       ...(request.label ? { label: request.label } : {}),
     });
     if (!added.ok) return added;
+    this.markRelease();
     this.invalidatePausedFrame();
     void this.pollBodies(performance.now());
     return success(bodyId(added.value));
@@ -2833,9 +2920,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.closeGesture('api');
     if (!released.ok) return released;
     this.releaseCursor = before;
+    this.markRelease();
     this.invalidatePausedFrame();
     this.publishHeld();
     return released;
+  }
+  private markRelease(): void {
+    this.momentLog.add('release', this.simSeconds());
   }
   /** The held flags of the published bodies, from the command state: a button follows a release or a retake at once,
    * without waiting for the next read-back. */
@@ -2997,6 +3088,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     };
   }
   private onSimBranch(): void {
+    this.momentLog.branch(this.simSeconds());
     const hadRedo = this.redoStack.length > 0;
     this.redoStack.length = 0;
     const head = this.sim?.headCursor?.();
@@ -3110,6 +3202,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.objectiveResult = null;
     this.bodyStates = [];
     this.drag = null;
+    this.recorder = null;
+    this.impacts.reset();
+    this.overflows.reset();
+    this.outside.reset();
     this.calmLevel = this.sim!.calmAmount; // else a splash redone over calm water is drawn flat until it plays again
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0;

@@ -26,17 +26,24 @@ export const BRUSHES: readonly {
 export function BrushMenu({
   brush,
   disabled,
+  repeat,
   onChange,
+  onRepeat,
 }: {
   readonly brush: BrushTool;
   readonly disabled: boolean;
+  readonly repeat?: { readonly available: boolean; readonly on: boolean };
   readonly onChange: (next: BrushTool) => void;
+  readonly onRepeat: (on: boolean) => void;
 }) {
   const current = BRUSHES.find((item) => item.shape === brush.shape) ?? BRUSHES[0],
     centimetres = `${(brush.radiusMetres * 200).toLocaleString(say('fr-FR', 'en-GB'))} cm`;
   return h(
     'details',
-    { class: 'liquid-menu liquid-brush-menu', 'data-active': brush.shape === 'push' ? undefined : 'true' },
+    {
+      class: 'liquid-menu liquid-brush-menu',
+      'data-active': brush.shape === 'push' && !repeat?.on ? undefined : 'true',
+    },
     h(
       'summary',
       { class: 'liquid-menu-trigger', 'aria-label': `${text(c.brush)} : ${text(current.label)}` },
@@ -85,6 +92,23 @@ export function BrushMenu({
               radiusMetres: Number((event.currentTarget as HTMLInputElement).value) / 200,
             }),
         }),
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'liquid-brush-repeat',
+          'aria-pressed': repeat?.on ?? false,
+          disabled: disabled || !(repeat?.available || repeat?.on),
+          onClick: () => onRepeat(!repeat?.on),
+        },
+        h(Icon, { name: 'repeat' }),
+        text(c.brushRepeat),
+      ),
+      h(
+        'p',
+        { class: 'liquid-brush-hint' },
+        text(repeat?.available ? c.brushRepeatHint : c.brushRepeatFirst),
       ),
       h(MenuCloseButton, null),
     ),

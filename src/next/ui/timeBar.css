@@ -62,6 +62,37 @@
   border: 0;
   background: transparent;
 }
+/* Lot 7: the moments to go back to, over the range they stand on. */
+.time-bar-rewind:has(.time-bar-mark) {
+  position: relative;
+  padding-top: 20px;
+}
+.time-bar-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: calc(68px + var(--ui-space-2));
+  height: 24px;
+}
+.time-bar .time-bar-mark {
+  position: absolute;
+  top: 0;
+  left: calc(var(--place) * (100% - 24px));
+  min-width: 24px;
+  width: 24px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--ui-muted);
+}
+.time-bar .time-bar-mark[data-kind='impact'] {
+  color: var(--ui-accent);
+}
+.time-bar .time-bar-mark .ui-icon {
+  flex-basis: 14px;
+  width: 14px;
+  height: 14px;
+}
 .time-bar-offset {
   min-width: 68px;
   padding-inline-end: var(--ui-space-1);

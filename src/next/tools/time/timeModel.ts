@@ -6,6 +6,7 @@ import {
   type TimeControl,
 } from '../../liquid/api';
 import type { Locale } from '../../params/types';
+import type { Moment } from '../../liquid/moments';
 import { timeCopy } from '../../ui/copy';
 
 export function formatSimTime(seconds: number, locale: Locale): string {
@@ -42,6 +43,36 @@ export function rewindTarget(available: number, sliderValue: number, quantum = S
   );
   const ticks = Math.min(maximumTicks, Math.max(0, Math.round(-sliderValue / quantum)));
   return ticks * quantum;
+}
+
+/** A return to a mark lands this long before it: the object still in the air, the water still under the rim. */
+const MARK_LEAD_SECONDS = 0.15;
+export function momentTarget(moment: Moment, now: number, available: number, quantum: number): number {
+  return rewindTarget(available, moment.seconds - MARK_LEAD_SECONDS - now, quantum);
+}
+/** Room a mark takes, as a share of the bar. */
+const MARK_ROOM = 0.235;
+/**
+ * Where the marks stand on the bar, 0 (the oldest instant) to 1 (now), newest first. An object let go and its impact are
+ * a fraction of a second apart: the older one is moved back just enough for both to be seen and touched.
+ */
+export function timeMarks(
+  moments: readonly Moment[],
+  now: number,
+  available: number,
+): { readonly moment: Moment; readonly place: number }[] {
+  const out: { moment: Moment; place: number }[] = [];
+  if (available <= 0) return out;
+  let limit = 1;
+  for (const moment of [...moments].reverse()) {
+    const ago = now - moment.seconds;
+    if (ago < 0 || ago > available) continue;
+    const place = Math.min(limit, 1 - ago / available);
+    if (place < 0) break;
+    out.push({ moment, place });
+    limit = place - MARK_ROOM;
+  }
+  return out;
 }
 
 export function timeControls(capabilities: readonly LiquidCapability[], time: TimeControl, ready = true) {

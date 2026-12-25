@@ -30,7 +30,15 @@ import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Aabb, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
 import { encodeGravityFields, fieldCenterUpdate, GRAVITY_FIELDS_BYTES } from './gravityFields';
-import { BrushClock, BRUSH_BYTES, checkBrush, type BrushSpec, type BrushState } from './brush';
+import {
+  BrushClock,
+  BRUSH_BYTES,
+  checkBrush,
+  encodeBrush,
+  type BrushSpec,
+  type BrushState,
+} from './brush';
+import { checkTape, GestureLoop, type GestureLoopState, type GestureTape } from './gestureLoop';
 import { encodeWaveMaker, WaveMakerClock, WAVE_MAKER_BYTES, type WaveMakerState } from './waveMaker';
 import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionState } from './tankMotion';
 import {
@@ -164,6 +172,7 @@ export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] =
 /** Surface samples per shape in the solver (bodies.sdf ships the same count); shape 0 is the analytic sphere. */
 const SHAPE_SAMPLES = 256;
 const MAX_IMPULSES = 16;
+const GESTURE_BYTES = MAX_IMPULSES * 32 + BRUSH_BYTES;
 const FIXED_POINT_SCALE = 2 ** 16;
 /** Jacobi eikonal passes after the interface initialisation: the signed distance is exact-ish over about 4 cells. */
 const REDISTANCE_PASSES = 4;
@@ -295,6 +304,7 @@ type PhysicsCommand =
   | { kind: 'release'; slot: number }
   | { kind: 'impulse'; center: Vec3; radius: number; delta: Vec3 }
   | { kind: 'brush'; value: BrushSpec | null }
+  | { kind: 'repeat'; value: GestureTape | null }
   | { kind: 'gravity'; value: Vec3 }
   | { kind: 'fields'; value: readonly GravityField[] }
   | { kind: 'shake'; value: ShakeSpec | null }
@@ -320,6 +330,8 @@ type ControlState = {
   waveMaker: WaveMakerState | null;
   /** K3: the held gesture; absent when there is none. */
   brush?: BrushState;
+  /** Lot 7: the gesture being repeated; absent when there is none. */
+  gestureLoop?: GestureLoopState;
   band?: { active: boolean; disabled: boolean };
   /** O3: tick of the last action on the water (calm.ts); absent in older snapshots. */
   lastActivityTick?: number;
@@ -419,6 +431,9 @@ export class ApicSim3d {
   private readonly motion: TankMotionClock;
   private readonly waveMakerClock: WaveMakerClock;
   private readonly brushClock: BrushClock;
+  private readonly gestureLoop: GestureLoop;
+  /** Impulses and brush of each quantum of a batch, while a gesture is repeated. */
+  private gestureUpload: GPUBuffer | null = null;
   private readonly brushBuffer: GPUBuffer;
   private boxTarget: BoxFractions = DEFAULT_BOX_FRACTIONS;
   private boxWater = { particles: 0, slots: 0 };
@@ -631,6 +646,7 @@ export class ApicSim3d {
     this.motion = new TankMotionClock(this.quantumSeconds);
     this.waveMakerClock = new WaveMakerClock(this.quantumSeconds);
     this.brushClock = new BrushClock(this.quantumSeconds);
+    this.gestureLoop = new GestureLoop(this.quantumSeconds);
     this.liveLo = [...layout.lo] as Vec3;
     this.liveHi = [...layout.hi] as Vec3;
     this.liveTank = layout.tank;
@@ -1455,6 +1471,11 @@ export class ApicSim3d {
     return this.spill?.transfer?.deskWater() ?? null;
   }
   /** A1 (Lot 3): integer table surface stock, momentum, and transfer/refusal counters; null unless in `transfer` mode. */
+  /** Lot 7: water gone over the glass onto the table since the start (L); 0 where there is no table. */
+  async readSpilledLitres(): Promise<number> {
+    if (!this.spill?.transfer || this.disposed) return 0;
+    return ((await this.spill.transfer.readTransferred()) * 1000 * this.layout.dxMetres ** 3) / PARTICLES_PER_CELL;
+  }
   async readSpillTransfer(): Promise<SpillTransferReading | null> {
     return this.spill?.transfer && !this.disposed ? this.spill.transfer.read() : null;
   }
@@ -2359,6 +2380,25 @@ export class ApicSim3d {
     this.brushClock.set(spec, this.ticks);
     return success(undefined);
   }
+  /** Lot 7: plays a gesture again and again from now on, until null; the hand can act meanwhile. */
+  repeatGesture(tape: GestureTape | null): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (tape) {
+      if (this.band) return refusal('unsupported', 'Repeated gestures are not supported with the narrow band');
+      const checked = checkTape(tape);
+      if (!checked.ok) return checked;
+    } else if (!this.gestureLoop.active) return success(undefined);
+    const logged = this.record({ kind: 'repeat', value: tape });
+    if (!logged.ok) return logged;
+    this.gestureLoop.set(tape && structuredClone(tape), this.ticks);
+    return success(undefined);
+  }
+  get repeatingGesture(): boolean {
+    return this.gestureLoop.active;
+  }
+  get repeatedTape(): GestureTape | null {
+    return this.gestureLoop.save()?.tape ?? null;
+  }
 
   /** Queue-ordered replacement; no simulation step, partial update or caller-owned memory is retained. */
   setFields(fields: readonly GravityField[]): Result<void> {
@@ -2715,6 +2755,7 @@ export class ApicSim3d {
         piston = this.waveMakerClock.at(tick);
       const driven =
         held ||
+        this.gestureLoop.active ||
         this.brushClock.active(tick) ||
         boxMoving[q] ||
         (emissions[q] ?? 0) > 0 ||
@@ -2777,6 +2818,48 @@ export class ApicSim3d {
   /** O3: how calm the water is at the last simulated quantum, 0 (live) to 1 (fully calmed). */
   get calmAmount(): number {
     return this.calmNow.amount;
+  }
+
+  /**
+   * Lot 7: the kicks and the brush of every quantum of a batch, since a repeated gesture moves within it. The hand's own
+   * kicks go with the first quantum; while it holds a gesture, that one takes the place of the repeated one.
+   */
+  private uploadRepeatedGesture(
+    quanta: number,
+    queued: readonly { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[],
+  ): { readonly impulses: boolean; readonly brush: boolean }[] {
+    const size = quanta * GESTURE_BYTES,
+      dx = this.layout.dxMetres;
+    if (!this.gestureUpload || this.gestureUpload.size < size) {
+      this.gestureUpload?.destroy();
+      this.gestureUpload = this.device.createBuffer({
+        label: 'repeated gesture',
+        size,
+        usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+      });
+    }
+    const data = new Float32Array(size / 4),
+      out: { impulses: boolean; brush: boolean }[] = [];
+    for (let q = 0; q < quanta; q++) {
+      const step = this.gestureLoop.advance(this.ticks + q),
+        at = (q * GESTURE_BYTES) / 4;
+      const kicks = [
+        ...(q === 0 ? queued : []),
+        ...step.impulses.map(({ center, radius, delta }) => ({
+          centerCells: toCells(this.layout, center),
+          radiusCells: radius / dx,
+          deltaCells: delta.map((v) => v / dx),
+        })),
+      ].slice(0, MAX_IMPULSES);
+      kicks.forEach((item, i) =>
+        data.set([...item.centerCells, item.radiusCells, ...item.deltaCells, 0], at + i * 8),
+      );
+      const brush = this.brushClock.spec(this.ticks + q) ?? step.brush;
+      if (brush) data.set(encodeBrush(brush, this.layout, this.quantumSeconds), at + MAX_IMPULSES * 8);
+      out.push({ impulses: kicks.length > 0, brush: brush !== null });
+    }
+    this.device.queue.writeBuffer(this.gestureUpload, 0, data);
+    return out;
   }
 
   private encodeBatch(
@@ -2848,6 +2931,7 @@ export class ApicSim3d {
     const particleGroups = Math.ceil(this.count / 64),
       cellGroups = Math.ceil(this.cells / 64),
       faceGroups = Math.ceil(this.faceNodes / 64);
+    const looping = this.gestureLoop.active;
     const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES),
       tiled = (this.tier.transfer ?? 'scatter') === 'tiled';
     const density = this.tuning.densityCorrection && this.tier.pressureSolver === 'mgpcg';
@@ -2856,15 +2940,17 @@ export class ApicSim3d {
       this.bodySpecs.some(
         (body) => body && (body.visual ?? 0) >= 1 && (body.visual ?? 0) <= this.shapes!.count,
       );
-    if (impulses.length) {
+    const repeated = looping ? this.uploadRepeatedGesture(quanta, impulses) : null;
+    if (impulses.length && !looping) {
       const data = new Float32Array(MAX_IMPULSES * 8);
       impulses.forEach((item, i) =>
         data.set([...item.centerCells, item.radiusCells, ...item.deltaCells, 0], i * 8),
       );
       this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
     }
-    if (this.brushClock.active(this.ticks))
-      this.device.queue.writeBuffer(this.brushBuffer, 0, this.brushClock.encode(this.layout));
+    const held = this.brushClock.spec(this.ticks);
+    if (held && !looping)
+      this.device.queue.writeBuffer(this.brushBuffer, 0, encodeBrush(held, this.layout, this.quantumSeconds));
     const boxMoving = boxSteps.map((step) => step.wallVel.slice(0, 3).some((v) => v !== 0));
     const boxChanges = boxSteps.some((step) => step.active);
     if (boxChanges) {
@@ -2887,7 +2973,7 @@ export class ApicSim3d {
       this.device.queue.writeBuffer(this.boxUpload, 0, data);
     }
     this.useBoxStep(boxSteps[quanta - 1]);
-    this.writeParams(impulses.length);
+    this.writeParams(looping ? MAX_IMPULSES : impulses.length); // unused places hold no kick
     const calm = this.calmSchedule(quanta, emissions, boxMoving);
     const calming = calm.some((factors) => factors.amount > 0);
     if (calming) {
@@ -2928,6 +3014,17 @@ export class ApicSim3d {
           encoder.copyBufferToBuffer(this.boxUpload!, q * BOX_BYTES, params, 16, 32); // lo, hi
           encoder.copyBufferToBuffer(this.boxUpload!, q * BOX_BYTES + 32, params, 128, 16); // wallVel
         }
+      const gesture = repeated?.[q];
+      if (gesture?.impulses)
+        encoder.copyBufferToBuffer(this.gestureUpload!, q * GESTURE_BYTES, this.impulseBuffer, 0, MAX_IMPULSES * 32);
+      if (gesture?.brush)
+        encoder.copyBufferToBuffer(
+          this.gestureUpload!,
+          q * GESTURE_BYTES + MAX_IMPULSES * 32,
+          this.brushBuffer,
+          0,
+          BRUSH_BYTES,
+        );
       for (let s = 0; s < this.tier.substepsPerQuantum; s++) {
         if (this.materials.physics) this.materials.gather(encoder);
         if (s > 0 && this.matter.salinity) this.matter.gather(encoder);
@@ -3034,8 +3131,10 @@ export class ApicSim3d {
           run('reframeParticles', 'reframeParticles', particleGroups);
           if (this.bodySlots) run('reframeBodies', 'reframeBodies', 1);
         }
-        if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
-        if (s === 0 && this.brushClock.active(this.ticks)) run('applyBrush', 'applyBrush', particleGroups);
+        if (s === 0 && (gesture ? gesture.impulses : q === 0 && impulses.length))
+          run('applyImpulses', 'applyImpulses', particleGroups);
+        if (s === 0 && (gesture ? gesture.brush : this.brushClock.active(this.ticks)))
+          run('applyBrush', 'applyBrush', particleGroups);
         if (this.band?.active) {
           if (bandStart && s === 0) this.band.initialize(dispatch);
           this.band.prepare(
@@ -4165,7 +4264,8 @@ export class ApicSim3d {
   }
 
   private controls(): ControlState {
-    const brush = this.brushClock.save();
+    const brush = this.brushClock.save(),
+      gestureLoop = this.gestureLoop.save();
     return structuredClone({
       bodySpecs: Array.from({ length: this.bodySlots }, (_, i) => this.bodySpecs[i] ?? null),
       bodySlots: this.bodySlots,
@@ -4175,6 +4275,7 @@ export class ApicSim3d {
       impulses: this.pendingImpulses,
       waveMaker: this.waveMakerClock.save(),
       ...(brush ? { brush } : {}),
+      ...(gestureLoop ? { gestureLoop } : {}),
       ...(this.band ? { band: this.band.state() } : {}),
       lastActivityTick: this.lastActivityTick,
       tuning: this.tuning,
@@ -4197,6 +4298,7 @@ export class ApicSim3d {
     this.liveFields = structuredClone(control.fieldDescriptors);
     this.waveMakerClock.restore(control.waveMaker ?? null);
     this.brushClock.restore(control.brush ?? null);
+    this.gestureLoop.restore(control.gestureLoop ?? null);
     const fields = new Uint8Array(this.fieldState);
     this.hasGravityFields = new Uint32Array(fields.buffer)[0] > 0;
     this.device.queue.writeBuffer(this.gravityFieldBuffer, 0, fields);
@@ -4422,6 +4524,9 @@ export class ApicSim3d {
         break;
       case 'brush':
         result = this.setBrush(command.value);
+        break;
+      case 'repeat':
+        result = this.repeatGesture(command.value);
         break;
       case 'gravity':
         result = this.setGravity(command.value);
@@ -4767,6 +4872,7 @@ export class ApicSim3d {
     if (!state.control) {
       this.pendingImpulses = [];
       this.brushClock.restore(null);
+      this.gestureLoop.restore(null);
     }
     if (state.materials) this.materials.restore(state.materials);
     if (this.materials.population) this.matter.enablePopulation(this.materials.capacity, this.count);
@@ -4808,6 +4914,7 @@ export class ApicSim3d {
     this.history = null;
     this.pressureOut?.destroy();
     this.boxUpload?.destroy();
+    this.gestureUpload?.destroy();
     this.pressureOut = null;
     for (const buffer of [
       this.particles,

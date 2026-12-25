@@ -35,6 +35,7 @@ import {
   ArrowUpFromDot,
   Tornado,
   Shrink,
+  Repeat,
 } from 'lucide';
 
 const icons = {
@@ -72,6 +73,7 @@ const icons = {
   spout: ArrowUpFromDot,
   swirl: Tornado,
   attract: Shrink,
+  repeat: Repeat,
 };
 export type IconId = keyof typeof icons;
 export function Icon({ name }: { name: IconId }) {

@@ -4,6 +4,7 @@ import type { BoxBoundsSpec, ForceArrow, LiquidRuntimeHandle, PhysicsVizMode, Vi
 import { Icon, Switch } from './primitives';
 import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
+import { liquidWorkshopCopy as c } from './copy';
 
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
@@ -80,6 +81,9 @@ export interface ViewMenuProps {
   readonly onProbeChange?: (on: boolean) => void;
   /** Lot 3: the water alone on the screen. */
   readonly onHideInterface?: () => void;
+  /** Lot 7: the previous try beside the present one. */
+  readonly comparing?: boolean;
+  readonly onCompareChange?: (on: boolean) => void;
 }
 
 export function ViewMenu({
@@ -96,11 +100,14 @@ export function ViewMenu({
   probeOn = false,
   onProbeChange,
   onHideInterface,
+  comparing = false,
+  onCompareChange,
 }: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const boxResized =
     canResizeBox && box !== undefined && (box.widthFraction < 0.995 || box.depthFraction < 0.995);
-  const active = view.diorama || view.noclip || view.viz !== 'water' || boxResized || overflowOpen || probeOn;
+  const active =
+    view.diorama || view.noclip || view.viz !== 'water' || boxResized || overflowOpen || probeOn || comparing;
 
   return h(
     'details',
@@ -142,6 +149,18 @@ export function ViewMenu({
           h(Icon, { name: 'hide' }),
           say('Masquer l’interface', 'Hide the interface'),
           h('kbd', { 'aria-hidden': true }, 'H'),
+        ),
+      onCompareChange &&
+        h(
+          'div',
+          { class: 'liquid-view-row' },
+          h(Switch, {
+            label: say(c.compare.fr, c.compare.en),
+            help: say(c.compareHint.fr, c.compareHint.en),
+            checked: comparing,
+            disabled,
+            onChange: onCompareChange,
+          }),
         ),
       h('div', { class: 'liquid-view-section-title' }, say('Aquarium', 'Tank')),
       h(

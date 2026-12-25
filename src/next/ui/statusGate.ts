@@ -20,6 +20,8 @@ function eventsOf(status: LiquidStatus): unknown[] {
     status.pour?.tapEmitterId,
     (status.pour?.remainingParticles ?? 1) <= 0,
     status.waveMaker?.mode,
+    status.repeat?.available,
+    status.repeat?.on,
     // Rebuilt by every publication: compared by content. A nozzle being dragged keeps following the finger.
     JSON.stringify([status.jet, status.jets, status.gestures]),
   ];
