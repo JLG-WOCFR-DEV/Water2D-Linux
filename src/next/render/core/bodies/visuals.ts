@@ -25,6 +25,8 @@ const BY_MATERIAL: Readonly<Record<string, BodyVisual>> = {
   chene: BODY_VISUAL.cube,
   granite: BODY_VISUAL.pebble,
   bouee: BODY_VISUAL.buoy,
+  // A scene's own paddle wheel; the tray's is oak too and says so by `drawnAs`.
+  roue: BODY_VISUAL.wheel,
 };
 
 /** Shape for a scene or catalogue material id; anything else, and no material, stays a sphere (the cylinder only by `drawnAs`). */

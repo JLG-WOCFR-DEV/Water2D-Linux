@@ -12,6 +12,7 @@ import {
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
 import { FIXED_CUTS_OFFSET, ValveClock, valveStops } from '../src/next/liquid/apic/valve';
 import { params } from '../src/next/params';
+import { BODY_VISUAL, visualForMaterial } from '../src/next/render/core/bodies/visuals';
 import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 
 const scene = sceneById(CIRCUIT_ID)!,
@@ -49,6 +50,18 @@ describe('K8 the first circuit', () => {
   it('starts with a jet that falls: the low basin stands under the duct', () => {
     expect(CIRCUIT.lowerMetres).toBeGreaterThan(0.04);
     expect(CIRCUIT.lowerMetres).toBeLessThan(CIRCUIT.sillMetres);
+  });
+  it('has its paddle wheel on its axle from the start, under the gate and clear of the walls', () => {
+    const [wheel] = scene.bodies,
+      { radiusMetres: r } = wheel.shape as unknown as { radiusMetres: number },
+      [x, y, z] = wheel.transform.position;
+    expect(scene.bodies).toHaveLength(1);
+    expect(visualForMaterial(wheel.pbrMaterialId)).toBe(BODY_VISUAL.wheel);
+    // The baked shape: 1.45 radii around the axle, 0.77 along it.
+    expect(x - 1.45 * r).toBeGreaterThan(CIRCUIT.gateX[1]);
+    expect(y - 1.45 * r).toBeGreaterThan(0);
+    expect(y + r).toBeLessThan(CIRCUIT.sillMetres + 0.01);
+    expect(z + 0.77 * r).toBeLessThan(scene.tank.bounds.max[2]);
   });
 });
 

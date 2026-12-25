@@ -2001,6 +2001,7 @@ export class ApicSim3d {
       50: this.massLevelTexture.createView(),
     });
     bind('densityShift', 'densityShift', {
+      6: b.densityRhs,
       0: P,
       5: b.densityPressure,
       7: b.cellType,

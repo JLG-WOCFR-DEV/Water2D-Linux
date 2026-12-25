@@ -1031,6 +1031,14 @@ fn densityBesideFixed(c: vec3i) -> f32 {
 }
 // Share of the density error one application corrects (see DENSITY_GAIN_RATE); whole while no body is in the water.
 fn densityGain() -> f32 { return select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u); }
+// Among fixed boxes (25 December) a real pack keeps the whole correction whatever is in the water. With the reduced one,
+// one object anywhere let the pump of the sluice gate pile water up on the floor of the high basin: 596 particles in one
+// cell in 11 s, and a level that rose when the gate was opened.
+fn packedGain(error: f32) -> f32 {
+  let gain = densityGain();
+  if (!USE_FIXED_OBSTACLES) { return gain; }
+  return mix(gain, 1.0, smoothstep(PACK_BAND.x, PACK_BAND.y, error));
+}
 const LIVE_SURFACE_GAIN = 0.05; // S3: the same at the free surface between glass panes, until the water calms
 // S3: until the water calms, a count between glass panes is left alone up to this much more: a particle or two crossing
 // a cell face is no packing, and correcting it every quantum fed the slosh, which then grew for as long as one looked.
@@ -1179,7 +1187,7 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let cell = cellDensity(id.x);
   if (!cell.valid) { rhs[id.x] = 0.0; return; }
-  let gain = densityGain();
+  let gain = packedGain(cell.error);
   let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
   let error = cell.error - drift;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
@@ -1202,7 +1210,7 @@ fn densityResidualRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let cell = cellDensity(id.x);
   if (!cell.valid) { rhs[id.x] = 0.0; return; }
-  let gain = densityGain();
+  let gain = packedGain(cell.error);
   let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
   let error = cell.error - drift;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
@@ -1227,7 +1235,16 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
     var qLo = pressure[cellIndex(lo)];
     if (tHi != 1u) { qHi = qLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
     if (tLo != 1u) { qLo = qHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
-    let maxShift = select(0.25, clamp(DENSITY_SHIFT_RATE * P.sim.x, 0.05, 0.16), P.flags.z > 0u);
+    var maxShift = 0.25;
+    if (P.flags.z > 0u) {
+      let relaxed = clamp(DENSITY_SHIFT_RATE * P.sim.x, 0.05, 0.16);
+      // The right-hand side is the correction asked for: past the reduced one's most, a neighbour is packed.
+      maxShift = relaxed;
+      if (USE_FIXED_OBSTACLES) {
+        let asked = max(-min(rhs[cellIndex(n)], 0.0), -min(rhs[cellIndex(lo)], 0.0));
+        maxShift = mix(relaxed, 0.25, smoothstep(0.5 * densityGain(), 0.5, asked));
+      }
+    }
     shift[a] = clamp(-(qHi - qLo), -maxShift, maxShift);
   }
   faceShift[id.x] = vec4f(shift, 0.0);

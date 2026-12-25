@@ -15,6 +15,7 @@ import { damBreakScene } from './flowScenes';
 // settled: shut and 1.4 cm, over the wall (26.6 cm); 2.1 cm, 26.4; 2.8 cm, 22.4; 3.5 cm, 20.2; 4.2 cm, 19.4. The flow
 // under the gate is then the pump's (0.45 to 0.54 L/s), about half what a real gate of this size lets through at that
 // head (C = 0.6): at 7 mm the walls slow the water, as they do Torricelli's jets.
+// With the paddle wheel in the way the levels stand higher: 27.3 cm at 2.1 cm, 23.8 at 2.8, 21.9 at 3.5.
 // Flow under a sluice gate: OpenStax / Rice University, University Physics Vol. 1, 2016, §14.6 « Bernoulli's Equation »,
 // https://openstax.org/books/university-physics-volume-1/pages/14-6-bernoullis-equation (consulted 2026-12-25).
 const DX = 0.007;
@@ -77,6 +78,10 @@ const region = (id: string, min: number[], max: number[]) => ({
   dyeConcentration: 0,
   colorLinear: [0, 0, 0, 0],
 });
+// The paddle wheel, on its axle under the gate, in the water that comes out: oak, 720 kg/m³. Every opening turns it. As
+// drawn it reaches 1.45 radii around its axle and 0.77 along it: 1 mm from the front pane.
+const WHEEL_RADIUS = 0.03,
+  OAK = [0.3763, 0.1812, 0.0685, 1];
 const spout = at(11, 42, 6);
 export const circuitScene = {
   ...damBreakScene,
@@ -108,6 +113,28 @@ export const circuitScene = {
       dyeConcentration: 0,
       colorLinear: [0, 0, 0, 0],
       enabled: true,
+    },
+  ],
+  bodies: [
+    {
+      id: 'roue-a-aubes',
+      shape: { kind: 'sphere', radiusMetres: WHEEL_RADIUS },
+      transform: { position: [0, 0.075, 0.032], orientation: [0, 0, 0, 1], scale: [1, 1, 1] },
+      friction: 0.5,
+      massKg: 720 * (4 / 3) * Math.PI * WHEEL_RADIUS ** 3,
+      pbrMaterialId: 'roue',
+      velocityMPerSecond: [0, 0, 0],
+      angularVelocityRadPerSecond: [0, 0, 0],
+    },
+  ],
+  pbrMaterials: [
+    {
+      id: 'roue',
+      baseColorLinear: OAK,
+      roughness: 0.6,
+      metalness: 0,
+      ior: 1.5,
+      transmission: 0,
     },
   ],
   drains: [
