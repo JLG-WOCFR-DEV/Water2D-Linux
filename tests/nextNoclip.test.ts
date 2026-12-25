@@ -36,4 +36,21 @@ describe('no clip camera (Vue menu)', () => {
     expect(camera.distance).toBe(0.8);
     expect(camera.pitch).toBe(0.4);
   });
+
+  it('puts a view back on another camera, diving and no clip included', () => {
+    const camera = new OrbitCamera();
+    camera.orbit(0.4, 0.2);
+    camera.setNoclip(true);
+    camera.zoom(0.2);
+    camera.dive([0, 0.05, 0], 0);
+    const other = new OrbitCamera();
+    other.restore(camera.save());
+    expect(other.eye).toEqual(camera.eye);
+    for (const each of [camera, other]) {
+      each.dive(null);
+      each.setNoclip(false);
+    }
+    expect(other.eye).toEqual(camera.eye);
+    expect(other.noclip || other.underwater).toBe(false);
+  });
 });

@@ -80,6 +80,7 @@ import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import { applyView, EXPERIENCE_VIEWS } from '../play/views';
 import { freeArea } from '../render/core/scene/framing';
+import type { CameraView } from '../render/core/math';
 import { bubbleFor } from './bubbles';
 import { openingFor } from '../play/openings';
 import { HELD_AT_START } from '../play/held';
@@ -667,7 +668,7 @@ export function LiquidWorkshop({
   const changeTier = (tier: LiquidTier) => {
     if (tier === 'low' && minimumTierFor(authoredScene.id) === 'default') return;
     saveTierPreference(tier);
-    restart();
+    restart({ sameView: true });
   };
   useEffect(() => {
     if (runtime) runtime.setView?.(view);
@@ -785,6 +786,7 @@ export function LiquidWorkshop({
   /** A shared link lists every object: the experience then has none of its own, after a restart too (B1). */
   const bare = useRef(false);
   const startAfresh = useRef(false);
+  const viewKept = useRef<CameraView | null>(null);
   /** Reads what the visitor made before a solver goes. One that never was ready, or whose objects have only just been
    * put back (they are read from the card a few frames later), leaves what was already kept. */
   const keepComposition = (instance: LiquidRuntime, from: SceneDoc4) => {
@@ -872,6 +874,9 @@ export function LiquidWorkshop({
     });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     instance.setViewAngles(EXPERIENCE_VIEWS[authoredScene.id]?.portrait);
+    const sameView = viewKept.current;
+    viewKept.current = null;
+    if (sameView) instance.setViewpoint(sameView);
     instance.setOpening(
       openingFor(openingKey ?? authoredScene.id, {
         shared: sharedOnPage() !== null || !!back,
@@ -886,7 +891,7 @@ export function LiquidWorkshop({
     setShake(shakePresetOf(scene.tankMotion?.shake));
     setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
     setLight(defaultLightForScene());
-    setUnderwater(false);
+    setUnderwater(!!sameView?.diving);
     activeDose.current = null;
     setSelectedId(null);
     setPending(null);
@@ -1360,9 +1365,11 @@ export function LiquidWorkshop({
     } else if (!instance.retakeBody().ok) restart();
   };
   dropOrRetakeRef.current = dropOrRetake;
-  /** U4: the experience starts again with what the visitor made of it, or as authored (`afresh`). */
-  const restart = (afresh = false) => {
+  /** U4: the experience starts again with what the visitor made of it, or as authored (`afresh`); from its first view,
+   * or from the visitor's (`sameView`), when only the settings of the calculation change. */
+  const restart = ({ afresh = false, sameView = false } = {}) => {
     startAfresh.current = afresh;
+    viewKept.current = sameView ? (runtimeRef.current?.viewpoint() ?? null) : null;
     activeDose.current = null;
     setBox({ widthFraction: 1, depthFraction: 1 });
     setSelectedId(null);
@@ -1390,7 +1397,7 @@ export function LiquidWorkshop({
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
       label: text(liquidWorkshopCopy.compositionReset),
-      run: () => restart(true),
+      run: () => restart({ afresh: true }),
     });
   }, [runtime, ready]);
   useEffect(() => {
@@ -1551,7 +1558,7 @@ export function LiquidWorkshop({
     if (suggestedTier) {
       saveTierPreference(suggestedTier);
       setPaceDismissed(true);
-      restart();
+      restart({ sameView: true });
     }
   };
   const tourFacts = {
@@ -2681,7 +2688,7 @@ export function LiquidWorkshop({
       realTimeRatio: status?.pace?.realTimeRatio ?? null,
       onGraphicsChange: applyGraphicsSpec,
       onTierChange: changeTier,
-      onReload: () => restart(),
+      onReload: () => restart({ sameView: true }),
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),

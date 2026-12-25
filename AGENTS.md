@@ -11,7 +11,7 @@
   [journal](docs/refonte-2026-10/journal/roadmap-2026-12-25.md). Lot 1 en ligne :
   plaque du batteur, flaques rondes (`spill/spread.ts` et `spillSpread.wgsl` vont ensemble, contrôle
   `scripts/spill-spread-check.mjs`), qualité gardée pour la visite. Pas de lancement indirect dans une boucle de calcul.
-  Lot 2 codé (branche `feat/composition-gardee`, à juger) : « Recommencer » et un changement de qualité reposent objets,
+  Lot 2 en ligne : « Recommencer » et un changement de qualité reposent objets,
   lumière et forces (`ui/composition.ts`) ; tout nouvel état réglé à la main doit y entrer. Rien n'est gardé entre deux
   visites (décision de l'utilisateur).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des

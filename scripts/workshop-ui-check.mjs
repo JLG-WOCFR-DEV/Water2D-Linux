@@ -298,6 +298,7 @@ try {
             .map(({ kind, sizeMetres, centerMetres }) => ({ kind, sizeMetres, at: centerMetres })),
           jets: (status.jets ?? []).filter((jet) => jet.active).map((jet) => jet.positionMetres),
           lamp: Boolean(renderer.lamp),
+          view: [runtime.camera.yaw, runtime.camera.pitch, runtime.camera.distance],
         };
       });
     /** A new solver, ready, `seconds` after its start. */
@@ -370,6 +371,11 @@ try {
     const twice = await renewed(restart, 0.1);
     expect('twice in a row as well', same(made, twice), { made, twice });
     await run(1.5);
+    const firstView = (await state()).view;
+    await page.mouse.move(1150, 200);
+    await page.mouse.down();
+    await page.mouse.move(1050, 240, { steps: 5 });
+    await page.mouse.up();
     const before = await state();
     await click('.liquid-perf-chip');
     await page.waitForSelector('.liquid-perf-pills [role=radio]:text("Léger")');
@@ -387,6 +393,12 @@ try {
       lighter.tier === 'low' && same(before, lighter) && away(before.bodies, lighter.bodies) < 0.03,
       { before, lighter },
     );
+    const alike = (a, b) => a.every((value, i) => Math.abs(value - b[i]) < 1e-9);
+    expect(
+      'another quality looks from the same place',
+      !alike(before.view, firstView) && alike(lighter.view, before.view),
+      { firstView, before: before.view, lighter: lighter.view },
+    );
     const original = await renewed(
       () =>
         page.evaluate(() =>
@@ -398,7 +410,10 @@ try {
     );
     expect(
       'the original comes back on request',
-      !original.bodies.length && !original.jets.length && !original.lamp,
+      !original.bodies.length &&
+        !original.jets.length &&
+        !original.lamp &&
+        alike(original.view.slice(0, 2), firstView), // the distance follows the panels
       original,
     );
     await close();
