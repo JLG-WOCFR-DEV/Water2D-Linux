@@ -20,6 +20,13 @@ export function frameBounds(tank: Aabb, glassMetres: number): Aabb {
   };
 }
 
+/** Half length and width (m) of the desk's top, centred on the origin: 1.6 by 0.9 m, longer under a channel that would
+ * hang over its end. */
+export function tableHalfSize(tank: Aabb, glassMetres: number): readonly [number, number] {
+  const reach = Math.max(-tank.min[0], tank.max[0]) + glassMetres;
+  return [Math.max(0.8, reach + 0.15), 0.45];
+}
+
 /** Rounded-box gradient on an outer pane. An exact face stays planar; an edge blends its two face normals. */
 export function bevelNormal(point: Vec3, bounds: Aabb, radiusMetres: number): Vec3 {
   if (!(radiusMetres > 0) || !Number.isFinite(radiusMetres))

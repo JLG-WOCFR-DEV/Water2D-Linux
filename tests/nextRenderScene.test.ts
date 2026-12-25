@@ -7,9 +7,17 @@ import {
   frameAt,
   frameBounds,
   paneBevelNormal,
+  tableHalfSize,
 } from '../src/next/render/core/scene/geometry';
 
 const bounds: Aabb = { min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] };
+describe('the desk under the tank', () => {
+  it('keeps its size under every tank it holds, and reaches past the end of a longer channel', () => {
+    expect(tableHalfSize(bounds, 0.008)).toEqual([0.8, 0.45]);
+    expect(tableHalfSize({ min: [0, 0, 0], max: [0.61, 0.16, 0.07] }, 0.008)).toEqual([0.8, 0.45]);
+    expect(tableHalfSize({ min: [0, 0, 0], max: [1.6, 0.24, 0.05] }, 0.008)[0]).toBeCloseTo(1.758, 6);
+  });
+});
 function cosineRayOracle(point: Vec3, count = 32768): number {
   let hits = 0;
   for (let i = 0; i < count; i++) {
