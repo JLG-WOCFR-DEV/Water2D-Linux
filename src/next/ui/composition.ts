@@ -1,4 +1,4 @@
-import type { LightSpec } from '../liquid/api';
+import type { LightSpec, ObstacleMaterialId } from '../liquid/api';
 import type { GestureTape } from '../liquid/apic/gestureLoop';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { LiquidRuntime } from '../liquid/runtime';
@@ -37,6 +37,7 @@ export interface Composition {
   readonly overflowOpen: boolean | null;
   /** Lot 7: the gesture being repeated. */
   readonly repeat: GestureTape | null;
+  readonly obstacleMaterial?: ObstacleMaterialId | null;
   readonly objects: readonly SharedObject[];
   readonly edits: readonly BodyEdit[];
   readonly removed: readonly string[];
@@ -128,6 +129,7 @@ export const isUntouched = (composition: Composition): boolean =>
   Object.keys(composition.forces).length === 0 &&
   composition.overflowOpen === null &&
   !composition.repeat &&
+  !composition.obstacleMaterial &&
   !composition.objects.length &&
   !composition.edits.length &&
   !composition.removed.length;

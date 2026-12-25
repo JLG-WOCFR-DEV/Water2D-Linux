@@ -299,20 +299,53 @@ fn waterLightVolumeGlow(ro: vec3f, rd: vec3f, travelled: f32) -> vec3f {
   return glow;
 }
 
+// Soft caustic lens highlight cast by transparent bodies (glass marble, glass prism, ice cube) onto the floor.
+fn bodyCausticFocus(p: vec3f, toLight: vec3f) -> vec3f {
+  if (toLight.y <= 0.05) { return vec3f(0.0); }
+  var add = vec3f(0.0);
+  let h = normalize(vec3f(toLight.x, 0.0, toLight.z) + vec3f(1e-5, 0.0, 0.0));
+  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5) { continue; }
+    let look = bodyLookOf(i);
+    if (look.transmission <= 0.5) { continue; }
+    let c = bodyCentre(b);
+    let r = bodyRadius(b);
+    let t = (c.y - p.y) / toLight.y;
+    if (t <= 0.0) { continue; }
+    let offset = (p + toLight * t) - c;
+    let focusR = 0.65 * r;
+    let gain = select(0.22, 0.5, look.ior > 1.45);
+    if (bodyVisual(b) == 5u && look.ior > 1.45) {
+      let shift = h * (0.18 * r);
+      let dr = length(offset - shift) / focusR;
+      let dg = length(offset) / focusR;
+      let db = length(offset + shift) / focusR;
+      add += gain * vec3f(pow(max(1.0 - dr, 0.0), 2.0), pow(max(1.0 - dg, 0.0), 2.0), pow(max(1.0 - db, 0.0), 2.0));
+    } else {
+      let dist = length(offset) / focusR;
+      if (dist < 1.0) { add += vec3f(gain * pow(1.0 - dist, 2.0)); }
+    }
+  }
+  return add;
+}
+
 // R3: light on the tank floor. With a sun, the panorama's irradiance is the ambient term (occluded at the foot of the
 // objects) and the sun the direct one, which alone the water focuses into caustics and the objects shadow. Without one
 // (the panorama alone), its light is modulated as a whole.
 fn floorLight(p: vec3f, inWater: bool) -> vec3f {
   let up = vec3f(0.0, 1.0, 0.0);
   let occlusion = bodyOcclusion(p, up);
+  let toSun = lightDirection();
   var subLights = vec3f(0.0);
   if (inWater && emittersOn()) { subLights = emittersOnSurface(p, up); } else { subLights = waterLightsDiffuse(p, up, inWater); }
   if (lightOn() && inWater) { subLights += innerIrradiance(p, up); if (spotOn()) { subLights += spotFloor(p); } }
-  if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(vec3f(1.0), causticTint(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())) + subLights; }
-  let incoming = -lightDirection();
+  let lens = bodyCausticFocus(p, toSun);
+  if (F.sunLight.w < 0.5) { return diffuseLight(up) * (occlusion * select(vec3f(1.0), causticTint(p), inWater) * mix(0.4, 1.0, bodyShadow(p, toSun)) + lens * 0.65) + subLights; }
+  let incoming = -toSun;
   // Under water the sun arrives refracted by the flat surface (the caustic map holds the departures from it).
   let arriving = select(incoming, refract(incoming, up, 1.0 / WATER_IOR), inWater && incoming.y < -1e-3);
-  let direct = F.sunLight.rgb * 0.9 * max(-arriving.y, 0.0) * bodyShadow(p, lightDirection()) * select(vec3f(1.0), causticRGB(p), inWater);
+  let direct = F.sunLight.rgb * 0.9 * max(-arriving.y, 0.0) * (bodyShadow(p, toSun) * select(vec3f(1.0), causticRGB(p), inWater) + lens);
   return ambientLight(up) * occlusion + direct + subLights;
 }
 // Ambient occlusion of the objects, as spheres (closed-form cosine-weighted solid angle, as in WebGL Water's sphere).
@@ -391,7 +424,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
   let alpha = max(roughness * roughness, 0.002);
   let outsideIor = select(1.0, WATER_IOR, inWater);
   let ratio = (look.ior - outsideIor) / (look.ior + outsideIor);
-  let f0 = mix(vec3f(ratio * ratio), albedo, look.metallic);
+  let f0 = mix(vec3f(ratio * ratio), albedo, surface.metallic);
   let specular = envBrdf(f0, roughness, nv);
   // Light: under water the sun arrives refracted by a flat surface.
   let l = lightDirection();
@@ -405,26 +438,26 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     bodyCaustic = causticRGB(vec3f(causticXZ.x, F.tankMin.y, causticXZ.y));
   }
   let ambCaustic = select(vec3f(1.0), mix(vec3f(1.0), bodyCaustic, 0.30 * F.floorTiles.w * max(n.y, 0.0)), inWater && F.sunLight.w < 0.5);
-  var colour = albedo * (1.0 - look.metallic) * (1.0 - specular) * ambientLight(n) * ambCaustic * occlusion
+  var colour = albedo * (1.0 - surface.metallic) * (1.0 - specular) * ambientLight(n) * ambCaustic * occlusion
     + glossyRadiance(reflect(direction, n), alpha) * specular * occlusion;
   if (F.sunLight.w > 0.5 || F.eye.w < 0.5) {
     let sunCaustic = select(vec3f(1.0), mix(vec3f(1.0), bodyCaustic, smoothstep(0.0, 0.35, max(dot(n, toSun), 0.0))), inWater);
     let sun = select(vec3f(0.5), F.sunLight.rgb, F.eye.w > 0.5) * 0.9 * bodyShadowExcept(point + n * 1e-3, toSun, index) * sunCaustic;
     let h = normalize(toSun + v);
     let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
-    colour += sun * (albedo * (1.0 - look.metallic) * (1.0 - fresnel) * max(dot(n, toSun), 0.0) + PI * fresnel * ggxLobe(n, v, toSun, alpha));
+    colour += sun * (albedo * (1.0 - surface.metallic) * (1.0 - fresnel) * max(dot(n, toSun), 0.0) + PI * fresnel * ggxLobe(n, v, toSun, alpha));
   }
   if (waterLightCount() > 0u) {
     var wlDiff = vec3f(0.0);
     if (inWater && emittersOn()) { wlDiff = emittersOnSurface(point, n); } else { wlDiff = waterLightsDiffuse(point, n, inWater); }
     let wlSpec = waterLightsSpec(point, n, v, alpha);
-    colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
+    colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
   }
-  if (lightOn() && inWater) { colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * innerIrradiance(point + n * 0.5 * lightCell().x, n) * occlusion; }
+  if (lightOn() && inWater) { colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * innerIrradiance(point + n * 0.5 * lightCell().x, n) * occlusion; }
   if (lightOn() && spotOn()) {
     var lamp = vec3f(0.0);
     if (inWater) { lamp = spotOnBody(point, n); } else { lamp = spotInAir(point, n); }
-    colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * lamp;
+    colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * lamp;
   }
   // Analytic 1-bounce indirect light from the lit tank floor (including caustics & submerged LEDs) onto the underside.
   let downFacing = max(-n.y, 0.0);
@@ -440,7 +473,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     } else if (inWater) {
       floorIrr *= causticTint(floorPt);
     }
-    colour += albedo * (1.0 - look.metallic) * (1.0 - specular) * tiles(floorPt) * floorIrr * downFacing * prox * 0.45;
+    colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * tiles(floorPt) * floorIrr * downFacing * prox * 0.45;
   }
   // G7 selection: a rim of the interface accent on the object itself, so it follows its shape, rotation and refraction.
   if (f32(index) == F.selection.x) {
@@ -449,17 +482,17 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
   }
   return colour;
 }
-// M3: a ray through a transparent ball (glass, ice): reflected at entry, refracted in, absorbed along the chord (the
-// object's colour is the tint of 3 cm of it), refracted out (or reflected inside once more on total internal
-// reflection). The ray carries on outside, in the medium it came from.
-struct BallRay { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f }
-fn throughBall(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BallRay {
+// M3: a ray through a transparent body (glass/ice ball, ice cube, glass prism). Analytic chord for spheres;
+// SDF march with internal bounces and subtle prism spectral glint for baked shapes.
+struct BodyRay { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f }
+fn throughBody(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BodyRay {
   let b = bodies[index];
   let look = bodyLookOf(index);
+  let visual = bodyVisual(b);
   let c = bodyCentre(b); let r = bodyRadius(b);
   let q = bodyLocal(index, p);
-  let surface = shapeSurface(b, look, 0u, q);
-  let n = bodyNormal(index, 0u, q, surface.bump);
+  let surface = shapeSurface(b, look, visual, q);
+  let n = bodyNormal(index, visual, q, surface.bump);
   let outsideIor = select(1.0, WATER_IOR, inWater);
   let alpha = max(surface.roughness * surface.roughness, 0.002);
   let entry = interfaceFresnel(dot(-direction, n), outsideIor, look.ior);
@@ -472,25 +505,76 @@ fn throughBall(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BallRay
   // Water to ice at grazing incidence: refract returns zero. Only the reflection above survives.
   let entering = refract(direction, n, outsideIor / look.ior);
   if (dot(entering, entering) < 1e-8) {
-    return BallRay(p, reflect(direction, n), reflected, vec3f(0.0));
+    return BodyRay(p, reflect(direction, n), reflected, vec3f(0.0));
   }
   var d = normalize(entering);
   var at = p;
   var transmittance = vec3f(1.0 - entry);
+  if (visual == 0u) {
+    for (var bounce = 0; bounce < 2; bounce++) {
+      let chord = max(sphereSpan(at, d, c, r).y, 0.0);
+      transmittance *= exp(-absorption * chord);
+      at = at + d * chord;
+      let inward = normalize(c - at);
+      let leaving = refract(d, inward, look.ior / outsideIor);
+      if (dot(leaving, leaving) > 1e-8) {
+        transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, outsideIor);
+        return BodyRay(at + leaving * 1e-4 * r, normalize(leaving), reflected, transmittance);
+      }
+      d = reflect(d, inward);
+    }
+    return BodyRay(at, d, reflected, vec3f(0.0));
+  }
+  // Baked SDF shapes (ice cube, glass prism): march inside to exit face, up to 2 internal bounces.
+  let squashScale = max(1.0 - length(poses[index].squash.xyz), 0.25);
   for (var bounce = 0; bounce < 2; bounce++) {
-    let chord = max(sphereSpan(at, d, c, r).y, 0.0);
-    transmittance *= exp(-absorption * chord);
-    at = at + d * chord;
-    let inward = normalize(c - at);
+    let bound = max(sphereSpan(at, d, c, SHAPE_BOUND * r).y, 0.04 * r);
+    var tPrev = 0.0;
+    var t = min(0.025 * r, bound);
+    var exited = false;
+    for (var step = 0; step < 24; step++) {
+      let sd = shapeDistance(visual, bodyLocal(index, at + d * t)) * r * squashScale;
+      if (sd >= 0.0) {
+        var lo = tPrev;
+        var hi = t;
+        for (var bi = 0; bi < 3; bi++) {
+          let mid = 0.5 * (lo + hi);
+          if (shapeDistance(visual, bodyLocal(index, at + d * mid)) >= 0.0) { hi = mid; } else { lo = mid; }
+        }
+        t = hi;
+        exited = true;
+        break;
+      }
+      tPrev = t;
+      t = min(t + max(-sd * 0.85, 0.025 * r), bound);
+      if (t >= bound - 1e-5) { exited = true; break; }
+    }
+    transmittance *= exp(-absorption * t);
+    at = at + d * t;
+    if (!exited) { break; }
+    let inward = -bodyNormal(index, visual, bodyLocal(index, at), vec3f(0.0));
     let leaving = refract(d, inward, look.ior / outsideIor);
     if (dot(leaving, leaving) > 1e-8) {
+      let outDir = normalize(leaving);
       transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, outsideIor);
-      return BallRay(at + leaving * 1e-4 * r, normalize(leaving), reflected, transmittance);
+      if (visual == 5u && look.ior > 1.45) {
+        let bend = 1.0 - clamp(dot(direction, outDir), -1.0, 1.0);
+        if (bend > 0.04) {
+          let hue = clamp(outDir.y * 1.4 + outDir.x * 0.6 + 0.5, 0.0, 1.0);
+          let spectral = vec3f(
+            smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.16) * 2.4),
+            smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.5) * 2.4),
+            smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.84) * 2.4),
+          );
+          reflected += transmittance * spectral * (0.22 * bend);
+        }
+      }
+      return BodyRay(at + outDir * 0.008 * r, outDir, reflected, transmittance);
     }
     d = reflect(d, inward);
+    at = at + d * 0.008 * r;
   }
-  // The bounce budget ended inside the sphere. No outgoing ray was found.
-  return BallRay(at, d, reflected, vec3f(0.0));
+  return BodyRay(at, d, reflected + transmittance * glossyRadiance(d, alpha) * 0.45, vec3f(0.0));
 }
 fn lightDirection() -> vec3f { return toTankDir(normalize(F.sun.xyz)); } // tank frame
 // Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
@@ -1095,11 +1179,11 @@ fn tankRay(ray: TankRay) -> vec3f {
     }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) {
-      if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
-        let ball = throughBall(u32(body.y), p, direction, inWater);
-        colour += throughput * ball.reflected; throughput *= ball.transmittance;
+      if (bodyLookOf(u32(body.y)).transmission > 0.5) {
+        let trans = throughBody(u32(body.y), p, direction, inWater);
+        colour += throughput * trans.reflected; throughput *= trans.transmittance;
         if (all(throughput == vec3f(0.0))) { return colour; }
-        origin = ball.origin; direction = ball.direction;
+        origin = trans.origin; direction = trans.direction;
         continue;
       }
       return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);
@@ -1258,11 +1342,11 @@ fn oilTankRay(ray: TankRay) -> vec3f {
     }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) {
-      if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
-        let ball = throughBall(u32(body.y), p, direction, inWater);
-        colour += throughput * ball.reflected; throughput *= ball.transmittance;
+      if (bodyLookOf(u32(body.y)).transmission > 0.5) {
+        let trans = throughBody(u32(body.y), p, direction, inWater);
+        colour += throughput * trans.reflected; throughput *= trans.transmittance;
         if (all(throughput == vec3f(0.0))) { return colour; }
-        origin = ball.origin; direction = ball.direction;
+        origin = trans.origin; direction = trans.direction;
         continue;
       }
       return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);

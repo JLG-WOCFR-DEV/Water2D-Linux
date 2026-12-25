@@ -64,8 +64,9 @@ fn deepestShapeContact(i: u32, j: u32, lane: u32) -> ShapeContact {
 
 fn solveShapePair(i: u32, j: u32, lane: u32) {
   var bi = bodies[i]; var bj = bodies[j];
-  let wi = select(bi.props.x, 0.0, bi.props.z > 0.5);
-  let wj = select(bj.props.x, 0.0, bj.props.z > 0.5);
+  let wheelI = isPinnedWheel(i); let wheelJ = isPinnedWheel(j);
+  let wi = select(bi.props.x, 0.0, bi.props.z > 0.5 || wheelI);
+  let wj = select(bj.props.x, 0.0, bj.props.z > 0.5 || wheelJ);
   let close = !(bi.velocity.w < 0.5 || bj.velocity.w < 0.5) &&
     !(length(bj.posRadius.xyz - bi.posRadius.xyz) > SHAPE_BOUND * (bi.posRadius.w + bj.posRadius.w)) && !(wi + wj <= 0.0);
   if (!uniformGate(close, lane)) { return; }
@@ -77,8 +78,12 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
     let depth = max(0.0, -contact.distance);
     bi.posRadius = vec4f(bi.posRadius.xyz - n * depth * wi / (wi + wj), bi.posRadius.w);
     bj.posRadius = vec4f(bj.posRadius.xyz + n * depth * wj / (wi + wj), bj.posRadius.w);
-    let ii = inverseInertiaWorld(pi, bi.posRadius.w) * wi;
-    let ij = inverseInertiaWorld(pj, bj.posRadius.w) * wj;
+    let iiRaw = inverseInertiaWorld(pi, bi.posRadius.w);
+    var ii = iiRaw * wi;
+    if (wheelI) { ii = mat3x3f(vec3f(0.0), vec3f(0.0), vec3f(0.0, 0.0, iiRaw[2][2] * bi.props.x)); }
+    let ijRaw = inverseInertiaWorld(pj, bj.posRadius.w);
+    var ij = ijRaw * wj;
+    if (wheelJ) { ij = mat3x3f(vec3f(0.0), vec3f(0.0), vec3f(0.0, 0.0, ijRaw[2][2] * bj.props.x)); }
     let ri = contact.point - bi.posRadius.xyz; let rj = contact.point - bj.posRadius.xyz;
     var relative = bj.velocity.xyz + cross(pj.angular.xyz, rj) - bi.velocity.xyz - cross(pi.angular.xyz, ri);
     let approach = dot(relative, n);
@@ -104,6 +109,8 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
         pj.angular = vec4f(pj.angular.xyz - ij * cross(rj, friction * t), pj.angular.w);
       }
     }
+    if (wheelI) { pi.angular = vec4f(0.0, 0.0, pi.angular.z, pi.angular.w); }
+    if (wheelJ) { pj.angular = vec4f(0.0, 0.0, pj.angular.z, pj.angular.w); }
   }
   // Every lane has read both bodies before lane 0 replaces them.
   workgroupBarrier();
@@ -114,6 +121,7 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
 // A held body stops at the glass like any other (it went through it, up to a third of a radius from its centre). The hand
 // keeps it from turning or bouncing: it only loses its speed into the contact.
 fn solveShapeWalls(i: u32, lane: u32) {
+  if (uniformGate(isPinnedWheel(i), lane)) { return; }
   var b = bodies[i]; var pose = poses[i];
   let movable = !(b.velocity.w < 0.5); let held = b.props.z > 0.5; let soft = shapeOf(i) == SOFT_SHAPE;
   let r = b.posRadius.w; let q = pose.orientation;

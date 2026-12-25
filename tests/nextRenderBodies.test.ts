@@ -21,13 +21,14 @@ describe('baked body shapes', () => {
     expect(visualForMaterial('glace')).toBe(BODY_VISUAL.sphere); // balls are pine, ice, balsa: spheres (phase 5)
     expect(visualForMaterial('pin')).toBe(BODY_VISUAL.sphere);
     expect(visualForMaterial('granite')).toBe(BODY_VISUAL.pebble);
+    expect(visualForMaterial('bouee')).toBe(BODY_VISUAL.buoy);
     for (const id of ['acier', 'verre', undefined, null, '__proto__', 'toString'])
       expect(visualForMaterial(id)).toBe(BODY_VISUAL.sphere);
   });
-  it('ships four closed shapes (duck, cube, pebble, M4 cylinder) with about the volume of the unit sphere proxy', () => {
+  it('ships seven closed shapes (duck, cube, pebble, M4 cylinder, prism, buoy, wheel) with about the volume of the unit sphere proxy', () => {
     const file = readFileSync(new URL('../src/next/render/core/bodies/assets/bodies.sdf', import.meta.url));
     const baked = parseBakedBodies(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
-    expect(baked.count).toBe(4);
+    expect(baked.count).toBe(7);
     const cells = baked.n ** 3,
       voxel = ((2 * baked.extent) / baked.n) ** 3;
     for (let shape = 0; shape < baked.count; shape++) {
@@ -40,17 +41,25 @@ describe('baked body shapes', () => {
     }
     expect(new Set(baked.materials.slice(0, cells))).toEqual(new Set([0, 1, 2])); // duck body, beak, eyes
     expect(new Set(baked.materials.slice(3 * cells, 4 * cells))).toEqual(new Set([0])); // the cylinder takes its object's look
-    // The exact cylinder's quadrature integrates any linear pressure exactly: sum n A = 0, sum x_a n_b A = V delta_ab.
-    const cylinder = Array.from({ length: baked.samplesPerShape }, (_, k) =>
-      baked.samples.slice((3 * baked.samplesPerShape + k) * 8, (3 * baked.samplesPerShape + k + 1) * 8),
-    );
-    for (let b = 0; b < 3; b++) {
-      expect(cylinder.reduce((sum, s) => sum + s[4 + b] * s[3], 0)).toBeCloseTo(0, 5);
-      for (let a = 0; a < 3; a++)
-        expect(cylinder.reduce((sum, s) => sum + s[a] * s[4 + b] * s[3], 0)).toBeCloseTo(
-          a === b ? (4 / 3) * Math.PI : 0,
-          4,
-        );
+    expect(new Set(baked.materials.slice(4 * cells, 5 * cells))).toEqual(new Set([0])); // the prism takes its object's look
+    expect(new Set(baked.materials.slice(5 * cells, 6 * cells))).toEqual(new Set([0, 5, 6])); // buoy hull, red stripe/beacon, keel
+    expect(new Set(baked.materials.slice(6 * cells, 7 * cells))).toEqual(new Set([0, 7])); // wheel blades and brass hub
+    // Exact analytic shapes integrate any linear pressure exactly: sum n A = 0, sum x_a n_b A = V delta_ab.
+    for (const shape of [3, 4, 5, 6]) {
+      const samples = Array.from({ length: baked.samplesPerShape }, (_, k) =>
+        baked.samples.slice(
+          (shape * baked.samplesPerShape + k) * 8,
+          (shape * baked.samplesPerShape + k + 1) * 8,
+        ),
+      );
+      for (let b = 0; b < 3; b++) {
+        expect(samples.reduce((sum, s) => sum + s[4 + b] * s[3], 0)).toBeCloseTo(0, 5);
+        for (let a = 0; a < 3; a++)
+          expect(samples.reduce((sum, s) => sum + s[a] * s[4 + b] * s[3], 0)).toBeCloseTo(
+            a === b ? (4 / 3) * Math.PI : 0,
+            4,
+          );
+      }
     }
     // Outer-surface samples: positive areas, unit normals pointing away from the centroid on average; inertia SPD.
     for (let shape = 0; shape < baked.count; shape++) {
@@ -66,12 +75,12 @@ describe('baked body shapes', () => {
         outward += p[0] * nrm[0] + p[1] * nrm[1] + p[2] * nrm[2];
       }
       expect(area).toBeGreaterThan(4 * Math.PI * 0.95);
-      expect(area).toBeLessThan(4 * Math.PI * 1.35);
+      expect(area).toBeLessThan(4 * Math.PI * (shape === 6 ? 2.2 : 1.35));
       expect(outward).toBeGreaterThan(0);
       const inertia = baked.inertia.slice(shape * 9, shape * 9 + 9);
       for (const k of [0, 4, 8]) {
         expect(inertia[k]).toBeGreaterThan(0.25);
-        expect(inertia[k]).toBeLessThan(0.7);
+        expect(inertia[k]).toBeLessThan(shape === 6 ? 1.1 : 0.7);
       }
       const inverse = invert3(inertia);
       const product = [0, 1, 2].map((r) =>

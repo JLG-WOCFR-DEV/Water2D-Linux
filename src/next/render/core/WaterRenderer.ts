@@ -18,7 +18,16 @@ import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
+import type { ObstacleMaterialId } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
+
+const OBSTACLE_MAT_CODE: Readonly<Record<ObstacleMaterialId, number>> = {
+  sand: 0,
+  slate: 2,
+  ceramic: 3,
+  'frosted-glass': 4,
+  brass: 5,
+};
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -440,6 +449,8 @@ export class WaterRenderer {
   glassMap: GlassMap | null = null;
   /** The world's floor is the desk itself: water spilled on it is drawn over the table, not over tiles. */
   deskFloor = false;
+  /** Visual material applied to non-glass fixed obstacles inside the tank. */
+  obstacleMaterial: ObstacleMaterialId = 'sand';
   /** P7: the taps on the back rim, one over each stream that falls straight down. */
   taps: readonly TapShape[] = [];
   /** A4: null until `loadTap`, called by the scenes that place a tap; the others never fetch its model. */
@@ -1238,7 +1249,10 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) =>
         this.obstacles[i]
           ? [
-              [...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : 0],
+              [
+                ...this.obstacles[i].centreMetres,
+                this.obstacles[i].glass ? 1 : OBSTACLE_MAT_CODE[this.obstacleMaterial],
+              ],
               [...this.obstacles[i].halfExtentMetres, glassReach[i] ?? 0],
               [...this.obstacles[i].orientation],
             ]

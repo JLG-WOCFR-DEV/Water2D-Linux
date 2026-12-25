@@ -26,6 +26,9 @@ export function bodyName(body: Pick<BodyInfo, 'kind' | 'label'>, index: number, 
     cube: inspectorCopy.cubeNumber,
     pebble: inspectorCopy.pebbleNumber,
     cylinder: inspectorCopy.cylinderNumber,
+    prism: inspectorCopy.prismNumber,
+    buoy: inspectorCopy.buoyNumber,
+    wheel: inspectorCopy.wheelNumber,
   } as const;
   return localized(names[body.kind ?? 'ball'], locale).replace('{number}', String(index + 1));
 }
@@ -47,8 +50,11 @@ export function bodyListLabel(
   const custom =
     body.kind === 'duck'
       ? localized(inspectorCopy.hollowRubber, locale)
-      : localized(inspectorCopy.custom, locale);
+      : body.kind === 'buoy'
+        ? localized(inspectorCopy.ballastedHull, locale)
+        : localized(inspectorCopy.custom, locale);
   const matter = material?.name[locale] ?? `${custom} (${density} kg/m³)`;
+  if (body.kind === 'wheel') return `${name} · ${matter} · ${localized(inspectorCopy.pinnedAxle, locale)}`;
   const prediction = localized(inspectorCopy[floatPrediction(body.densityKgPerM3, liquidDensity)], locale);
   return `${name} · ${matter} · ${prediction}`;
 }

@@ -49,18 +49,18 @@ export interface BodyInspectorView {
 const solids = solidsDocument.solids as readonly SolidDef[];
 const extraCopy = { ...inspectorCopy, refused: inspectorCopy.refusedHint } as const;
 
-/** M1: glass and ice (transmissive looks) are drawn on balls only, so other shapes are not offered them; a body that
- * already wears one keeps it in the list. */
+/** Glass and ice (transmissive looks) are offered on solid/convex shapes; multi-part painted or mechanical
+ * shapes keep opaque materials unless already worn. */
 export function materialChoices(
   body: Pick<BodyInfo, 'kind'> | null,
   materialId: string | null,
   definitions: readonly SolidDef[],
 ): readonly SolidDef[] {
+  const kind = body?.kind ?? 'ball';
+  const supportsTransmission = kind !== 'duck' && kind !== 'buoy' && kind !== 'wheel';
   return definitions.filter(
     (definition) =>
-      (body?.kind ?? 'ball') === 'ball' ||
-      definition.appearance.transmission === 0 ||
-      definition.id === materialId,
+      supportsTransmission || definition.appearance.transmission === 0 || definition.id === materialId,
   );
 }
 
@@ -170,7 +170,9 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
   const customLabel =
     view.body?.kind === 'duck'
       ? localized(inspectorCopy.hollowRubber, locale)
-      : localized(extraCopy.custom, locale);
+      : view.body?.kind === 'buoy'
+        ? localized(inspectorCopy.ballastedHull, locale)
+        : localized(extraCopy.custom, locale);
   const materialOptions = materialChoices(view.body, view.materialId, solids).map((material) => ({
     value: material.id,
     label: `${material.name[locale]} · ${number.format(material.densityKgPerM3.value)} kg/m³`,
@@ -207,23 +209,31 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
         localized(selection === 'pending' ? inspectorCopy.adding : extraCopy.empty, locale),
       ),
     view.body &&
-      predictionCopy &&
-      h(
-        'p',
-        {
-          class: `body-prediction body-prediction-${view.prediction}`,
-          'aria-live': 'polite',
-          'aria-atomic': true,
-          title: localized(inspectorCopy.predictionHint, locale),
-        },
-        h('span', { class: 'body-prediction-icon', 'aria-hidden': true }, predictionIcon),
-        h('strong', null, localized(predictionCopy, locale)),
-        h(
-          'span',
-          { class: 'body-prediction-detail' },
-          `${number.format(view.body.densityKgPerM3)} kg/m³ · ${localized(inspectorCopy.water, locale)} ${number.format(status.liquidDensityKgPerM3)} kg/m³`,
-        ),
-      ),
+      (view.body.kind === 'wheel'
+        ? h(
+            'p',
+            { class: 'body-prediction body-prediction-neutral', 'aria-live': 'polite', 'aria-atomic': true },
+            h('span', { class: 'body-prediction-icon', 'aria-hidden': true }, '↻'),
+            h('strong', null, localized(inspectorCopy.pinnedAxle, locale)),
+            h('span', { class: 'body-prediction-detail' }, localized(inspectorCopy.pinnedAxleDetail, locale)),
+          )
+        : predictionCopy &&
+          h(
+            'p',
+            {
+              class: `body-prediction body-prediction-${view.prediction}`,
+              'aria-live': 'polite',
+              'aria-atomic': true,
+              title: localized(inspectorCopy.predictionHint, locale),
+            },
+            h('span', { class: 'body-prediction-icon', 'aria-hidden': true }, predictionIcon),
+            h('strong', null, localized(predictionCopy, locale)),
+            h(
+              'span',
+              { class: 'body-prediction-detail' },
+              `${number.format(view.body.densityKgPerM3)} kg/m³ · ${localized(inspectorCopy.water, locale)} ${number.format(status.liquidDensityKgPerM3)} kg/m³`,
+            ),
+          )),
     view.body &&
       h(Select, {
         label: localized(inspectorCopy.material, locale),
@@ -237,8 +247,11 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
     view.body &&
       h(
         'div',
-        { class: `body-inspector-actions${props.canLift === false ? ' body-inspector-actions-single' : ''}` },
+        {
+          class: `body-inspector-actions${props.canLift === false || view.body.kind === 'wheel' ? ' body-inspector-actions-single' : ''}`,
+        },
         props.canLift !== false &&
+          view.body.kind !== 'wheel' &&
           h(Button, { onClick: lift, disabled: !ready }, localized(inspectorCopy.liftShort, locale)),
         h(Button, { onClick: remove, disabled: !ready }, localized(inspectorCopy.remove, locale)),
       ),

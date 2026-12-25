@@ -302,6 +302,25 @@
   background: linear-gradient(135deg, #f5f6f6, #b9bcbe);
   border-radius: 3px;
 }
+.liquid-tray-ice-cube {
+  background: linear-gradient(135deg, #f4fbff, #a9d6f2);
+  border-radius: 3px;
+}
+.liquid-tray-glass-ball {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #c8e3e0 60%, #7da4a0);
+}
+.liquid-tray-glass-prism {
+  background: linear-gradient(135deg, #fff 15%, #b8e8f0 50%, #e6c6f5 85%);
+  border-radius: 2px;
+  clip-path: polygon(50% 6%, 94% 90%, 6% 90%);
+}
+.liquid-tray-buoy {
+  background: linear-gradient(180deg, #c2140d 0 38%, #f4f2ec 38% 72%, #24262b 72% 100%);
+  border-radius: 45% 45% 50% 50%;
+}
+.liquid-tray-paddlewheel {
+  background: repeating-conic-gradient(#a5764a 0deg 30deg, #d6a247 30deg 60deg);
+}
 .liquid-readout {
   padding-inline: 10px;
   font-size: 13px;
