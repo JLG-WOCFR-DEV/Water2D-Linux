@@ -26,8 +26,17 @@ export interface SceneWorld {
   readonly surface?: 'desk';
   /** Colliders drawn as glass walls (the desk aquarium) instead of opaque blocks. */
   readonly glassColliderIds?: readonly string[];
+  /** K8: a collider that slides straight up as a sluice gate; its own transform is the closed place. */
+  readonly valve?: SceneValve;
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
+}
+
+/** K8: the height of the gap at each of the gate's stops, from shut (0) to wide open; the scene begins at `startStop`. */
+export interface SceneValve {
+  readonly colliderId: string;
+  readonly openingsMetres: readonly number[];
+  readonly startStop: number;
 }
 
 /** O3: one tick per step from the tank floor, numbered in centimetres every `majorEvery` steps, on up to four scales. */

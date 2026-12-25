@@ -293,6 +293,13 @@ export const liquidWorkshopCopy = {
     fr: 'Faites d’abord un geste dans l’eau.',
     en: 'Make a gesture in the water first.',
   },
+  valve: { fr: 'Vanne', en: 'Gate' },
+  valveShut: { fr: 'fermée', en: 'shut' },
+  valveOpen: { fr: 'ouverte de {cm} cm', en: 'open {cm} cm' },
+  valveHint: {
+    fr: 'Tirez la vanne vers le haut pour l’ouvrir, vers le bas pour la fermer. Flèches : un cran.',
+    en: 'Pull the gate up to open it, down to shut it. Arrow keys: one stop.',
+  },
   compare: { fr: 'Comparer deux essais', en: 'Compare two tries' },
   compareHint: {
     fr: 'L’essai précédent se rejoue dans un coin, au même instant que le nouveau.',

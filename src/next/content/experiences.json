@@ -1630,6 +1630,41 @@
           }
         ]
       }
+    },
+    {
+      "id": "vanne",
+      "tranche": "T6",
+      "title": {
+        "fr": "La vanne",
+        "en": "The sluice gate"
+      },
+      "summary": {
+        "fr": "La pompe remonte l’eau, la vanne la laisse redescendre : à vous de régler le niveau.",
+        "en": "A pump lifts the water, a gate lets it back down: you set the level."
+      },
+      "scene": "vanne",
+      "tools": [
+        "stir",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "La pompe remonte un demi-litre d’eau par seconde. L’eau redescend par un coude, puis sous la vanne : son débit suit la hauteur ouverte et √(2gh), où h est la hauteur d’eau au-dessus de l’ouverture. Si la vanne laisse passer moins que la pompe n’apporte, le niveau monte et le débit avec lui, jusqu’à l’égalité. Le niveau s’arrête donc tout seul : 22 cm pour 2,8 cm d’ouverture, 20 cm pour 3,5 cm. Presque fermée, l’eau passe par-dessus le mur. Une vraie vanne laisserait passer environ deux fois plus d’eau : ici, la grille du calcul (7 mm) la freine.",
+          "en": "The pump lifts half a litre of water per second. The water comes back down through an elbow, then under the gate: its flow follows the height of the gap and √(2gh), h being the height of water above it. If the gate lets through less than the pump brings, the level rises, and the flow with it, until the two are equal. So the level stops by itself: 22 cm for a 2.8 cm gap, 20 cm for 3.5 cm. Nearly shut, the water runs over the wall. A real gate would let about twice as much through: here the computing grid (7 mm) slows it."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.6 Bernoulli's Equation",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-6-bernoullis-equation"
+          }
+        ]
+      }
     }
   ]
 }

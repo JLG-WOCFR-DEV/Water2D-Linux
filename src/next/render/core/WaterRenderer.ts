@@ -435,6 +435,8 @@ export class WaterRenderer {
     orientation: readonly [number, number, number, number];
     /** Drawn as a glass wall (the desk aquarium) instead of an opaque block. */
     glass?: boolean;
+    /** K8: the sluice gate, drawn as painted metal. */
+    gate?: boolean;
   }[] = [];
   /** The aquarium's panes, drawn thinner than the solver's walls; null where they are drawn as they are. */
   glassMap: GlassMap | null = null;
@@ -1238,7 +1240,7 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) =>
         this.obstacles[i]
           ? [
-              [...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : 0],
+              [...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : this.obstacles[i].gate ? -1 : 0],
               [...this.obstacles[i].halfExtentMetres, glassReach[i] ?? 0],
               [...this.obstacles[i].orientation],
             ]

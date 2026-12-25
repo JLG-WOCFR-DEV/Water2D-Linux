@@ -70,7 +70,7 @@ describe('the overflowing aquarium on the desk', () => {
     expect(renderer.replace(/\s+/g, ' ')).toContain(
       'Math.min(this.obstacles.length, MAX_OBSTACLES), this.deskFloor ? 1 : 0, this.glassMap?.wallMetres ?? 0,',
     );
-    expect(renderer).toContain('[...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 : 0]');
+    expect(renderer).toContain('[...this.obstacles[i].centreMetres, this.obstacles[i].glass ? 1 :');
   });
 });
 

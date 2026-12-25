@@ -93,6 +93,7 @@ import { HELD_AT_START } from '../play/held';
 import { INVITATIONS, INVITATION_PAUSE_MS, nextInvitation, type InvitationStep } from '../play/invitations';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
 import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
+import type { ValveHandle as ValveHandlePart } from './ValveHandle';
 import { probeStart } from './probe';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
@@ -113,6 +114,9 @@ const MoonHandle = deferred<PropsOf<typeof MoonHandlePart>>(() =>
 );
 const ProbeHandle = deferred<PropsOf<typeof ProbeHandlePart>>(() =>
   import('./ProbeHandle').then((module) => module.ProbeHandle),
+);
+const ValveHandle = deferred<PropsOf<typeof ValveHandlePart>>(() =>
+  import('./ValveHandle').then((module) => module.ValveHandle),
 );
 
 /** A4: the object inspector is not in the first image; fetched once the water is on screen. */
@@ -817,11 +821,13 @@ export function LiquidWorkshop({
     if (fresh || composed.current?.runtime !== instance) return;
     if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
     const open = instance.status().overflowOpen ?? false;
+    const gate = instance.status().valve?.target ?? null;
     kept.current = {
       light: lightChange(openingLight(from), lightRef.current),
       forces: forcesRef.current.changes(),
       overflowOpen: open === composed.current.overflowOpen ? null : open,
       repeat: instance.repeatedGesture(),
+      valve: gate === (from.world.valve?.startStop ?? null) ? null : gate,
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
     };
   };
@@ -1431,6 +1437,7 @@ export function LiquidWorkshop({
     forces.applyChanges(back.forces);
     if (back.overflowOpen !== null) runtime.setOverflow(back.overflowOpen);
     if (back.repeat) runtime.repeatGesture(back.repeat);
+    if (back.valve !== null) runtime.setValve(back.valve);
     const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
@@ -2778,6 +2785,7 @@ export function LiquidWorkshop({
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),
+    ready && status?.valve && h(ValveHandle, { active: true, runtime, ready, valve: status.valve }),
     probeOn &&
       ready &&
       h(ProbeHandle, {

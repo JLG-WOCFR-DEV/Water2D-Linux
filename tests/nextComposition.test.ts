@@ -83,7 +83,16 @@ describe('U4: what the visitor made of an experience', () => {
       spot: null,
     };
     expect(lightChange(light, structuredClone(light))).toBeNull();
-    const none = { light: null, forces: {}, overflowOpen: null, repeat: null, objects: [], edits: [], removed: [] };
+    const none = {
+      light: null,
+      forces: {},
+      overflowOpen: null,
+      repeat: null,
+      valve: null,
+      objects: [],
+      edits: [],
+      removed: [],
+    };
     expect(isUntouched(none)).toBe(true);
     expect(isUntouched({ ...none, forces: { waves: null } })).toBe(false);
     expect(isUntouched({ ...none, light: { ...light, milk: 2 } })).toBe(false);
