@@ -14,11 +14,13 @@ export interface ExperienceView {
   /** A3: the angle in portrait, where a long tank seen from the side is a thin strip. */
   readonly portrait?: { readonly yaw: number; readonly pitch: number };
 }
+/** Lot 3: a tank without a view of its own, on a phone held upright: seen from nearer its end, it fills a third more. */
+export const PORTRAIT_VIEW = { yaw: 1.1, pitch: 0.42 } as const;
 export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // The whole channel, the column on the left and the far shore on the right.
-  'rupture-barrage': { yaw: 0.12, pitch: 0.24, distance: 0.95, portrait: { yaw: 0.85, pitch: 0.42 } },
+  'rupture-barrage': { yaw: 0.12, pitch: 0.24, distance: 0.95, portrait: { yaw: 1.1, pitch: 0.42 } },
   // Low and from the side: the salt front along the floor, the fresh return above it, all 80 cm.
-  'courant-densite': { yaw: 0.04, pitch: 0.1, distance: 0.86, portrait: { yaw: 0.85, pitch: 0.42 } },
+  'courant-densite': { yaw: 0.04, pitch: 0.1, distance: 0.86, portrait: { yaw: 1.1, pitch: 0.42 } },
   // From above: the ink on the floor and where it gathers.
   'feuilles-the': { yaw: 0.35, pitch: 1.2, distance: 0.74, target: [0, 0.05, 0] },
   // From the side, the planet and the moon above it in one frame.
@@ -29,7 +31,7 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
     pitch: 0.14,
     distance: 1.35,
     target: [0.8, 0.1, 0],
-    portrait: { yaw: 0.85, pitch: 0.42 },
+    portrait: { yaw: 1.1, pitch: 0.42 },
   },
   // Three-quarter view from above, like the diorama it comes from: the island and the waves wrapping round it.
   ile: { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
@@ -38,9 +40,21 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // Fontaine: nearly facing the back wall, a little from the right and above: spout, both basins and the pool.
   'fontaine-vasques': { yaw: 0.42, pitch: 0.3, distance: 0.9 },
   // Débordement: three quarters from above, the aquarium and the tray around it on the desk.
-  debordement: { yaw: 0.55, pitch: 0.42, distance: 0.82, target: [0, 0.04, 0] },
+  debordement: {
+    yaw: 0.55,
+    pitch: 0.42,
+    distance: 0.82,
+    target: [0, 0.04, 0],
+    portrait: { yaw: 1.1, pitch: 0.42 },
+  },
   // Le galet et l'aquarium and its two bench trials: as `debordement`, the aquarium and its tray, the air above it in view.
-  'aquarium-table': { yaw: 0.55, pitch: 0.38, distance: 0.82, target: [0, 0.06, 0] },
+  'aquarium-table': {
+    yaw: 0.55,
+    pitch: 0.38,
+    distance: 0.82,
+    target: [0, 0.06, 0],
+    portrait: { yaw: 1.1, pitch: 0.38 },
+  },
   'aquarium-table-moyen': { yaw: 0.55, pitch: 0.38, distance: 0.72, target: [0, 0.06, 0] },
   'aquarium-table-etroit': { yaw: 0.55, pitch: 0.38, distance: 0.64, target: [0, 0.06, 0] },
   // The round vessel, by day (K4 bench) and glowing (K7): three quarters from above, the rim's ellipse open and the
@@ -62,7 +76,13 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // Jets de Torricelli: from the front, the three jets in profile.
   'jets-torricelli': { yaw: 0.08, pitch: 0.12, distance: 0.72, target: [0, 0.1, 0] },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
-  piscine: { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
+  piscine: {
+    yaw: 0.6,
+    pitch: 0.75,
+    distance: 0.95,
+    target: [0, 0.08, 0],
+    portrait: { yaw: 1.1, pitch: 0.75 },
+  },
 };
 export function applyView(camera: OrbitCamera, view: ExperienceView | undefined): void {
   if (!view) return;
@@ -71,3 +91,6 @@ export function applyView(camera: OrbitCamera, view: ExperienceView | undefined)
   camera.distance = view.distance;
   if (view.target) camera.target = [...view.target] as unknown as V3;
 }
+/** The angle on a phone held upright: the experience's own; none where it asks for one side; else the usual one. */
+export const portraitViewFor = (sceneId: string): { readonly yaw: number; readonly pitch: number } | null =>
+  sceneId in EXPERIENCE_VIEWS ? (EXPERIENCE_VIEWS[sceneId].portrait ?? null) : PORTRAIT_VIEW;

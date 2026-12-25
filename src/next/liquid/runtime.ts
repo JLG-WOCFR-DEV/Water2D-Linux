@@ -42,7 +42,7 @@ export interface ViewAngles {
   readonly pitch: number;
 }
 /** A3: long channels in portrait, seen along a three-quarter diagonal from a little above. */
-const PORTRAIT_CHANNEL: ViewAngles = { yaw: 0.85, pitch: 0.42 };
+const PORTRAIT_CHANNEL: ViewAngles = { yaw: 1.1, pitch: 0.42 };
 import { pointerDrops } from '../render/core/ripples';
 import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
@@ -1874,6 +1874,22 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.cameraMoved = true;
     this.camera.zoom(factor);
     this.invalidatePausedFrame();
+  }
+  /** U5: turns the view by these angles (radians): the eye goes right, and up. */
+  turn(yaw: number, pitch: number): void {
+    this.cameraMoved = true;
+    this.camera.orbit(yaw, pitch);
+    this.invalidatePausedFrame();
+  }
+  /** U5: canvas CSS pixel of the water at rest, `offset` metres along x and z from the tank's middle: where a gesture
+   * made without a pointer touches it. Null behind the camera. */
+  waterPoint(offset: Vec2): Vec2 | null {
+    const { min, max } = this.options.scene.tank.bounds;
+    return this.screenPoint([
+      (min[0] + max[0]) / 2 + offset[0],
+      this.restLevel() - 0.02,
+      (min[2] + max[2]) / 2 + offset[1],
+    ]);
   }
   /** P10: the camera ray under a canvas CSS pixel, in the tank's frame (presentation: nozzle placement and aiming). */
   rayAt(css: Vec2): { origin: Vec3; direction: Vec3 } {

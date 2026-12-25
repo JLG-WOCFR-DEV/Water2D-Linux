@@ -315,12 +315,15 @@ export class OrbitCamera {
     const above = (floorY - this.target[1]) / this.distance;
     return Math.max(-0.35, above <= -1 ? -Math.PI / 2 : Math.asin(Math.min(1, above)));
   }
-  /** Vertical field of view: narrower than 4:3, it widens so the horizontal view stays that of 4:3 (phones in portrait). */
+  /** Vertical field of view: narrower than 4:3, it widens so that the longer side of the screen keeps the angle 4:3 has
+   * across. In portrait it used to keep that angle across the narrow side: 100° from top to bottom on a phone, a tank
+   * drawn out of shape, and the small ones left small at the closest distance. Under the water the wide view stays: there
+   * is no stepping back. */
   fovFor(aspect: number): number {
     const minimumAspect = 4 / 3;
-    return aspect >= minimumAspect
-      ? this.fovY
-      : Math.min(1.75, 2 * Math.atan((Math.tan(this.fovY / 2) * minimumAspect) / aspect));
+    if (aspect >= minimumAspect) return this.fovY;
+    const across = this.diving ? aspect : Math.max(1, aspect);
+    return Math.min(1.75, 2 * Math.atan((Math.tan(this.fovY / 2) * minimumAspect) / across));
   }
   matrices(aspect: number, near = 0.01, far = 20): { view: Mat4; proj: Mat4; viewProj: Mat4 } {
     const view = lookAt(this.eye, this.target),
