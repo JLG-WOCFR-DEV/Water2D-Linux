@@ -209,6 +209,43 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
     n = select(fallbackN, exposedN, bestExposed < 1e8);
   }
   if (dot(n, direction) > 0.0) { n = -n; }
+  let mat = obstacleMaterial(i);
+  if (mat == 2u) {
+    // Dark wet slate: crisp contrast behind foam, bubbles and caustics.
+    let cleft = fbm(q * 28.0 + vec3f(0.0, 3.1, 0.0));
+    let layer = valueNoise(vec3f(q.xz * 22.0, q.y * 120.0));
+    let base = vec3f(0.11, 0.12, 0.14) * (0.82 + 0.36 * cleft) * (0.9 + 0.2 * layer);
+    let albedo = base * select(1.0, 0.52, inWater);
+    let lit = shadeSurfacePbr(n, -direction, albedo, 0.0, select(0.58, 0.16, inWater));
+    return lit * select(vec3f(1.0), causticTint(p), inWater);
+  }
+  if (mat == 3u) {
+    // White glazed ceramic / pool mosaic: reveals chromatic RGB caustic filaments.
+    let uv = select(select(q.xy, q.xz, abs(n.y) > 0.5), q.yz, abs(n.x) > 0.5);
+    let cell = fract(uv / 0.035);
+    let tile = step(0.055, cell.x) * step(0.055, cell.y) * step(cell.x, 0.945) * step(cell.y, 0.945);
+    let glaze = mix(vec3f(0.68, 0.70, 0.72), vec3f(0.90, 0.91, 0.89), tile);
+    let lit = shadeSurfacePbr(n, -direction, glaze, 0.0, mix(0.65, 0.14, tile));
+    return lit * select(vec3f(1.0), causticTint(p), inWater);
+  }
+  if (mat == 4u) {
+    // Frosted sea-green dielectric glass / acrylic with rim sheen and LED edge glow.
+    let grain = valueNoise(p * 420.0);
+    let rough = 0.34 + 0.08 * grain;
+    let base = vec3f(0.72, 0.86, 0.84) * (0.93 + 0.14 * grain);
+    let fresnel = dielectricFresnel(max(dot(-direction, n), 0.0), select(1.0, WATER_IOR, inWater), 1.49);
+    let room = glossyRadiance(reflect(direction, n), rough * rough);
+    let back = diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater) * 0.85 + glassLit(p) * 0.55;
+    return base * back * (1.0 - fresnel * 0.65) + room * (0.18 + 0.82 * fresnel) * 0.55;
+  }
+  if (mat == 5u) {
+    // Brushed metallic brass with subtle anisotropic grain.
+    let streak = valueNoise(vec3f(q.x * 160.0, q.y * 28.0, q.z * 160.0));
+    let rough = 0.24 + 0.10 * streak;
+    let brass = vec3f(0.86, 0.67, 0.30) * (0.94 + 0.12 * streak);
+    let lit = shadeSurfacePbr(n, -direction, brass, 1.0, rough);
+    return lit * select(vec3f(1.0), mix(vec3f(1.0), causticTint(p), 0.45), inWater);
+  }
   // Sand: warm grains, darker once wet (below the water it was drawn through).
   let grain = 0.85 + 0.3 * valueNoise(p * 900.0);
   var albedo = vec3f(0.78, 0.66, 0.47) * grain * select(1.0, 0.62, inWater);
@@ -224,7 +261,8 @@ fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
 }
 // Desk scene: the world's floor is the table, and its glass aquarium walls are fixed boxes marked as glass.
 fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }
-fn obstacleGlass(i: u32) -> bool { return F.obstacles[3u * i].w > 0.5; }
+fn obstacleGlass(i: u32) -> bool { return abs(F.obstacles[3u * i].w - 1.0) < 0.25; }
+fn obstacleMaterial(i: u32) -> u32 { return u32(round(F.obstacles[3u * i].w)); }
 // A ray through the aquarium's glass (V1): bent where it goes in and where it comes out, and turned back inside by total
 // reflection as often as it takes. That is what shows a thick pane: its cut edges carry light down centimetres of glass
 // and come out green, its corners double the water behind, its faces hold two reflections of the room. A ray sent straight
@@ -432,18 +470,18 @@ fn bodyLookOf(i: u32) -> Look {
   if (b.x < 1.0) { return Look(0.5, 0.0, 0.0, BAKED_PATTERN, 1.5, 0.0); }
   return Look(a.x, a.y, a.z, u32(round(a.w)), b.x, b.y);
 }
-// What a pattern paints at a point: albedo (or F0 for a metal), roughness, and a bump (gradient of the relief, in body
-// radii per radius, body frame) that tilts the normal.
-struct Surface { albedo: vec3f, roughness: f32, bump: vec3f }
-// Material of a shape point: 0 duck body (scene colour), 1 beak, 2 eye, 3 oak (scene colour, rings), 4 stone (scene colour, grain).
+// What a pattern paints at a point: albedo (or F0 for a metal), roughness, bump (gradient of the relief, in body
+// radii per radius, body frame) that tilts the normal, and metallic override.
+struct Surface { albedo: vec3f, roughness: f32, bump: vec3f, metallic: f32 }
+// Material of a shape point: 0 duck body (scene colour), 1 beak, 2 eye, 3 oak (scene colour, rings), 4 stone (scene colour, grain),
+// 5 buoy red band & beacon, 6 buoy dark iron keel, 7 paddlewheel brass hub.
 // A sphere carries the pattern of its material; q is in body radii, body frame.
 fn shapeSurface(b: Body, look: Look, visual: u32, q: vec3f) -> Surface {
   let scale = bodyRadius(b) / 0.025; // patterns are authored for a 2.5 cm ball: q x scale is in 2.5 cm units
   var pattern = look.pattern;
-  var beak = 0.0; var eye = 0.0;
+  var beak = 0.0; var eye = 0.0; var buoyRed = 0.0; var buoyKeel = 0.0; var hubBrass = 0.0;
   if (visual != 0u) {
-    // M4: the parts' boundaries (beak, eyes) follow the trilinear half-level of each part's indicator over the eight
-    // nearest cells, a smooth curve, instead of the cells' staircase.
+    // M4: the parts' boundaries (beak, eyes, buoy stripes, wheel hub) follow the trilinear half-level of each part's indicator.
     let n = i32(F.bodyField.x);
     let g = (q + F.bodyField.z) / (2.0 * F.bodyField.z) * F.bodyField.x - 0.5;
     let corner = vec3i(floor(g)); let f = g - floor(g);
@@ -454,6 +492,7 @@ fn shapeSurface(b: Body, look: Look, visual: u32, q: vec3f) -> Surface {
       let cell = clamp(corner + o, vec3i(0), vec3i(n - 1));
       let id = textureLoad(bodyMaterial, cell + vec3i(0, 0, i32(visual - 1u) * n), 0).r;
       beak += select(0.0, w, id == 1u); eye += select(0.0, w, id == 2u);
+      buoyRed += select(0.0, w, id == 5u); buoyKeel += select(0.0, w, id == 6u); hubBrass += select(0.0, w, id == 7u);
       if (w > nearestWeight) { nearestWeight = w; nearest = id; }
     }
     // The oak cube's and the pebble's baked parts paint them only when the object has no material (an aluminium cube
@@ -461,14 +500,19 @@ fn shapeSurface(b: Body, look: Look, visual: u32, q: vec3f) -> Surface {
     if (pattern == BAKED_PATTERN) { pattern = select(select(0u, 5u, nearest == 4u), 2u, nearest == 3u); }
   }
   let p = q * scale;
-  var surface = Surface(b.colour.rgb, look.roughness, vec3f(0.0));
+  var surface = Surface(b.colour.rgb, look.roughness, vec3f(0.0), look.metallic);
   if (pattern >= 1u && pattern <= 3u) { surface = woodSurface(b.colour.rgb, p, pattern, look.roughness); }
   else if (pattern == 4u) { surface = corkSurface(b.colour.rgb, p, look.roughness); }
   else if (pattern == 5u) { surface = graniteSurface(b.colour.rgb, p, look.roughness); }
   else if (pattern == 6u) { surface = iceSurface(b.colour.rgb, p, look.roughness); }
+  else { surface.metallic = look.metallic; }
   let toBeak = smoothstep(0.4, 0.6, beak); let toEye = smoothstep(0.4, 0.6, eye);
-  surface = Surface(mix(surface.albedo, vec3f(0.9, 0.28, 0.03), toBeak), mix(surface.roughness, 0.35, toBeak), surface.bump * (1.0 - toBeak));
-  return Surface(mix(surface.albedo, vec3f(0.01), toEye), mix(surface.roughness, 0.15, toEye), surface.bump * (1.0 - toEye));
+  let toRed = smoothstep(0.4, 0.6, buoyRed); let toKeel = smoothstep(0.4, 0.6, buoyKeel); let toBrass = smoothstep(0.4, 0.6, hubBrass);
+  surface = Surface(mix(surface.albedo, vec3f(0.9, 0.28, 0.03), toBeak), mix(surface.roughness, 0.35, toBeak), surface.bump * (1.0 - toBeak), mix(surface.metallic, 0.0, toBeak));
+  surface = Surface(mix(surface.albedo, vec3f(0.01), toEye), mix(surface.roughness, 0.15, toEye), surface.bump * (1.0 - toEye), mix(surface.metallic, 0.0, toEye));
+  surface = Surface(mix(surface.albedo, vec3f(0.76, 0.08, 0.05), toRed), mix(surface.roughness, 0.22, toRed), surface.bump * (1.0 - toRed), mix(surface.metallic, 0.0, toRed));
+  surface = Surface(mix(surface.albedo, vec3f(0.14, 0.15, 0.17), toKeel), mix(surface.roughness, 0.34, toKeel), surface.bump * (1.0 - toKeel), mix(surface.metallic, 0.6, toKeel));
+  return Surface(mix(surface.albedo, vec3f(0.84, 0.64, 0.28), toBrass), mix(surface.roughness, 0.24, toBrass), surface.bump * (1.0 - toBrass), mix(surface.metallic, 1.0, toBrass));
 }
 // Fractal value noise, four octaves (0..1).
 fn fbm(p: vec3f) -> f32 {
@@ -503,14 +547,14 @@ fn woodSurface(base: vec3f, q: vec3f, species: u32, roughness: f32) -> Surface {
   let colour = base * tone * mix(vec3f(1.0), vec3f(1.04, 0.94, 0.86), latewood * contrast * 2.0);
   // Relief: the grain raised across the fibres (a sanded, not polished, surface).
   let grain = noiseSlope(q * vec3f(1.0, 1.0, 0.05), 70.0) * 0.0015;
-  return Surface(colour, clamp(roughness * mix(1.0, 0.8, latewood) + 0.15 * pores, 0.05, 1.0), grain);
+  return Surface(colour, clamp(roughness * mix(1.0, 0.8, latewood) + 0.15 * pores, 0.05, 1.0), grain, 0.0);
 }
 // Cork: a mottle of cells, dark lenticel pits sunk into the surface.
 fn corkSurface(base: vec3f, q: vec3f, roughness: f32) -> Surface {
   let mottle = fbm(q * 6.0);
   let pits = smoothstep(0.78, 0.86, valueNoise(q * 22.0));
   let colour = base * mix(0.78, 1.12, mottle) * (1.0 - 0.45 * pits) * (0.92 + 0.16 * valueNoise(q * 90.0));
-  return Surface(colour, roughness, noiseSlope(q, 22.0) * 0.012 + noiseSlope(q, 90.0) * 0.002);
+  return Surface(colour, roughness, noiseSlope(q, 22.0) * 0.012 + noiseSlope(q, 90.0) * 0.002, 0.0);
 }
 // Granite: grains of three minerals, quartz (grey, glassy), feldspar (the stone's tint, pinkish) and biotite (black),
 // a few millimetres across, over a fine grain. Quartz and biotite take a polish the feldspar does not; each grain
@@ -523,11 +567,11 @@ fn graniteSurface(base: vec3f, q: vec3f, roughness: f32) -> Surface {
   colour = mix(colour, vec3f(0.55, 0.56, 0.58), quartz);          // quartz, glassy grey
   colour = mix(colour, vec3f(0.03, 0.03, 0.035), biotite);        // biotite, black flecks
   let relief = noiseSlope(q, 30.0) * 0.006 + noiseSlope(q + 3.3, 18.0) * 0.004;
-  return Surface(colour * (0.9 + 0.2 * valueNoise(q * 140.0)), roughness * mix(1.0, 0.55, max(quartz, biotite)), relief);
+  return Surface(colour * (0.9 + 0.2 * valueNoise(q * 140.0)), roughness * mix(1.0, 0.55, max(quartz, biotite)), relief, 0.0);
 }
 // Ice: clear, with a frost that roughens it in patches (its colour is the tint of the clear ice, its body transmits).
 fn iceSurface(base: vec3f, q: vec3f, roughness: f32) -> Surface {
   let frost = smoothstep(0.45, 0.75, fbm(q * 3.0));
-  return Surface(base, mix(roughness, 0.45, frost), noiseSlope(q, 12.0) * 0.004 * frost);
+  return Surface(base, mix(roughness, 0.45, frost), noiseSlope(q, 12.0) * 0.004 * frost, 0.0);
 }
 

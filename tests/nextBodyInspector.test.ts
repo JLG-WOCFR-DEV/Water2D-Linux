@@ -82,17 +82,28 @@ it('names aluminium as aluminium although granite shares its density (B5)', () =
   expect(bodyInspectorView(statusWith([aluminium]), 'alu', 'fr', solids).materialId).toBe('aluminium');
 });
 
-it('offers glass and ice on balls only, and keeps one already worn in the list (M1)', () => {
+it('offers glass and ice on solid convex shapes, and excludes multi-part painted/mechanical ones unless already worn', () => {
   const ids = (kind: BodyInfo['kind'], materialId: string | null = null) =>
     materialChoices({ kind }, materialId, solids).map((solid) => solid.id);
-  expect(ids('ball')).toEqual(solids.map((solid) => solid.id));
-  for (const kind of ['cube', 'duck', 'pebble', 'cylinder'] as const) {
+  for (const kind of ['ball', 'cube', 'pebble', 'cylinder', 'prism'] as const)
+    expect(ids(kind)).toEqual(solids.map((solid) => solid.id));
+  for (const kind of ['duck', 'buoy', 'wheel'] as const) {
     expect(ids(kind)).not.toContain('verre');
     expect(ids(kind)).not.toContain('glace');
     expect(ids(kind)).toHaveLength(solids.length - 2);
   }
-  expect(ids('cube', 'verre')).toContain('verre');
+  expect(ids('wheel', 'verre')).toContain('verre');
   expect(ids(undefined)).toContain('glace');
+});
+
+it('labels the buoy and pinned paddlewheel appropriately', () => {
+  const buoy: BodyInfo = { ...body('b', 460), kind: 'buoy', materialId: 'bouee' };
+  const wheel: BodyInfo = { ...body('w', 720), kind: 'wheel', materialId: 'chene' };
+  const prism: BodyInfo = { ...body('p', 2500), kind: 'prism', materialId: 'verre' };
+  expect(bodyListLabel(buoy, 0, 1000, 'fr', solids)).toBe('Bouée 1 · Coque lestée (460 kg/m³) · Flotte');
+  expect(bodyListLabel(wheel, 1, 1000, 'fr', solids)).toBe('Roue 2 · Chêne · Sur axe fixe');
+  expect(bodyListLabel(wheel, 1, 1000, 'en', solids)).toBe('Wheel 2 · Oak · Pinned on axle');
+  expect(bodyListLabel(prism, 2, 1000, 'en', solids)).toBe('Prism 3 · Glass · Sinks');
 });
 
 it('recognizes materials within 0.5% and keeps a custom density distinct', () => {

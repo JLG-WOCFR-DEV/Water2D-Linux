@@ -92,7 +92,7 @@ export interface BodyInfo {
   readonly label?: Readonly<Record<'fr' | 'en', string>>;
 }
 /** Drawn shapes, in the order of bodies/visuals.ts BODY_VISUAL. */
-export const BODY_KINDS = ['ball', 'duck', 'cube', 'pebble', 'cylinder'] as const;
+export const BODY_KINDS = ['ball', 'duck', 'cube', 'pebble', 'cylinder', 'prism', 'buoy', 'wheel'] as const;
 export type BodyKind = (typeof BODY_KINDS)[number];
 
 /** N1: pressure probe reading synchronized with the exported solver state (`sampleTick`, `epoch`, `pointRevision`). */
@@ -300,6 +300,8 @@ export const MAX_WATER_LIGHTS = 6 as const;
 export type DyePigment = 'cyan' | 'magenta' | 'yellow';
 export type PhysicsVizMode = 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases';
 export type WaterLookId = 'clear' | 'aquarium' | 'pool' | 'sea';
+export const OBSTACLE_MATERIALS = ['sand', 'slate', 'ceramic', 'frosted-glass', 'brass'] as const;
+export type ObstacleMaterialId = (typeof OBSTACLE_MATERIALS)[number];
 export interface ViewSpec {
   /** Glass-free diorama view: hides the aquarium glass panes and frame, leaving only the living water volume. */
   readonly diorama?: boolean;
@@ -309,6 +311,8 @@ export interface ViewSpec {
   readonly noclip?: boolean;
   /** O3: graduations on the glass, every centimetre from the floor (the scene's own scales, else one at each end). */
   readonly levelMarks?: boolean;
+  /** Visual material for fixed opaque obstacles inside the tank. */
+  readonly obstacleMaterial?: ObstacleMaterialId;
 }
 export interface BoxBoundsSpec {
   /** Right-wall piston width fraction in [0.42, 1.0]; left wall stays fixed. */
@@ -512,6 +516,7 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   setBox?(spec: BoxBoundsSpec): void;
   box?(): Required<BoxBoundsSpec>;
   readonly canResizeBox?: boolean;
+  readonly hasOpaqueObstacles?: boolean;
   /** Projected 2D force/velocity arrows for the physics Forces overlay. */
   forceVectors?(): readonly ForceArrow[];
   /** Live graphics & render-scale settings. */

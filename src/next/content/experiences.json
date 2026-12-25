@@ -1645,10 +1645,13 @@
       "scene": "vanne",
       "tools": [
         "stir",
+        "grab",
+        "ball",
         "time",
         "orbit"
       ],
       "requires": [
+        "bodies",
         "rewind"
       ],
       "science": {

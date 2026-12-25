@@ -20,7 +20,12 @@ export interface TrayObject {
     | 'stone'
     | 'steel-cylinder'
     | 'aluminium-cube'
-    | 'boulder';
+    | 'boulder'
+    | 'ice-cube'
+    | 'glass-ball'
+    | 'glass-prism'
+    | 'buoy'
+    | 'paddlewheel';
   readonly label: I18n;
   /** Catalogue or scene material; null keeps a plain sphere. */
   readonly materialId: string | null;
@@ -132,5 +137,51 @@ export const TRAY_OBJECTS: readonly TrayObject[] = Object.freeze([
     sizeMetres: 0.08,
     tankFraction: 0.2,
     colourLinear: srgbToLinear(solid('granite').colorSrgb),
+  },
+  {
+    id: 'ice-cube',
+    label: { fr: 'Glaçon', en: 'Ice cube' },
+    materialId: 'glace',
+    drawnAs: 'cube',
+    densityKgPerM3: solid('glace').densityKgPerM3.value,
+    sizeMetres: 0.028,
+    colourLinear: srgbToLinear(solid('glace').colorSrgb),
+  },
+  {
+    id: 'glass-ball',
+    label: { fr: 'Bille de verre', en: 'Glass marble' },
+    materialId: 'verre',
+    drawnAs: 'ball',
+    densityKgPerM3: solid('verre').densityKgPerM3.value,
+    sizeMetres: 0.025,
+    colourLinear: srgbToLinear(solid('verre').colorSrgb),
+  },
+  {
+    id: 'glass-prism',
+    label: { fr: 'Prisme en verre', en: 'Glass prism' },
+    materialId: 'verre',
+    drawnAs: 'prism',
+    densityKgPerM3: solid('verre').densityKgPerM3.value,
+    sizeMetres: 0.032,
+    colourLinear: srgbToLinear(solid('verre').colorSrgb),
+  },
+  {
+    id: 'buoy',
+    label: { fr: 'Bouée lestée', en: 'Weighted buoy' },
+    materialId: 'bouee',
+    drawnAs: 'buoy',
+    densityKgPerM3: 460,
+    sizeMetres: 0.036,
+    colourLinear: srgbToLinear('#f4f2ec'),
+  },
+  {
+    id: 'paddlewheel',
+    label: { fr: 'Roue à aubes', en: 'Paddlewheel' },
+    materialId: 'chene',
+    drawnAs: 'wheel',
+    densityKgPerM3: solid('chene').densityKgPerM3.value,
+    sizeMetres: 0.045,
+    tankFraction: 0.16,
+    colourLinear: srgbToLinear(solid('chene').colorSrgb),
   },
 ]);

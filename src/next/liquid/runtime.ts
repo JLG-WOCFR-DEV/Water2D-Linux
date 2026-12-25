@@ -370,7 +370,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private lightVolumeSpec: LightVolumeSpec = LIGHT_VOLUME;
   private lightForced = false;
   private activeTier: LiquidTier = 'default';
-  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false, levelMarks: false };
+  private viewSpec: Required<ViewSpec> = {
+    diorama: false,
+    viz: 'water',
+    noclip: false,
+    levelMarks: false,
+    obstacleMaterial: 'sand',
+  };
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
     splashes: true,
@@ -695,6 +701,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.deskFloor = this.options.scene.world.surface === 'desk';
       this.shownObstacles = shown.boxes;
       renderer.obstacles = this.obstaclesNow();
+      renderer.obstacleMaterial = this.viewSpec.obstacleMaterial;
       renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
@@ -2219,15 +2226,21 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
     const noclip = view.noclip ?? this.viewSpec.noclip;
     const levelMarks = (view.levelMarks ?? this.viewSpec.levelMarks) && this.canShowLevelMarks;
-    this.viewSpec = { diorama, viz, noclip, levelMarks };
+    const obstacleMaterial = view.obstacleMaterial ?? this.viewSpec.obstacleMaterial;
+    this.viewSpec = { diorama, viz, noclip, levelMarks, obstacleMaterial };
     if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
     this.camera.setNoclip(noclip);
     if (this.renderer) {
       this.renderer.diorama = diorama || this.renderer.deskFloor;
       this.renderer.vizMode = viz;
+      this.renderer.obstacleMaterial = obstacleMaterial;
       this.renderer.levelMarks = levelMarks ? levelMarksFor(this.options.scene) : null;
     }
     this.invalidatePausedFrame();
+  }
+  get hasOpaqueObstacles(): boolean {
+    const glassIds = new Set(this.options.scene.world.glassColliderIds ?? []);
+    return this.options.scene.colliders.some((c) => c.shape.kind === 'box' && !glassIds.has(c.id));
   }
   view(): Required<ViewSpec> {
     return this.viewSpec;

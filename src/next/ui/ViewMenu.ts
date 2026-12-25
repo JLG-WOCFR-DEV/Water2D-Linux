@@ -1,6 +1,24 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { BoxBoundsSpec, ForceArrow, LiquidRuntimeHandle, PhysicsVizMode, ViewSpec } from '../liquid/api';
+import {
+  OBSTACLE_MATERIALS,
+  type BoxBoundsSpec,
+  type ForceArrow,
+  type LiquidRuntimeHandle,
+  type ObstacleMaterialId,
+  type PhysicsVizMode,
+  type ViewSpec,
+} from '../liquid/api';
+
+const OBSTACLE_MATERIAL_LABELS: Readonly<
+  Record<ObstacleMaterialId, { readonly fr: string; readonly en: string }>
+> = {
+  sand: { fr: 'Sable', en: 'Sand' },
+  slate: { fr: 'Ardoise', en: 'Slate' },
+  ceramic: { fr: 'Céramique', en: 'Ceramic' },
+  'frosted-glass': { fr: 'Verre dépoli', en: 'Frosted glass' },
+  brass: { fr: 'Laiton', en: 'Brass' },
+};
 import { Icon, Switch } from './primitives';
 import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
@@ -71,6 +89,7 @@ export interface ViewMenuProps {
   readonly canResizeBox?: boolean;
   /** O3: flat front and back panes to put graduations on. */
   readonly canShowLevelMarks?: boolean;
+  readonly canStyleObstacles?: boolean;
   readonly canOpenTop?: boolean;
   readonly overflowOpen?: boolean;
   readonly disabled: boolean;
@@ -91,6 +110,7 @@ export function ViewMenu({
   box,
   canResizeBox = false,
   canShowLevelMarks = false,
+  canStyleObstacles = false,
   canOpenTop = false,
   overflowOpen = false,
   disabled,
@@ -107,7 +127,14 @@ export function ViewMenu({
   const boxResized =
     canResizeBox && box !== undefined && (box.widthFraction < 0.995 || box.depthFraction < 0.995);
   const active =
-    view.diorama || view.noclip || view.viz !== 'water' || boxResized || overflowOpen || probeOn || comparing;
+    view.diorama ||
+    view.noclip ||
+    view.viz !== 'water' ||
+    boxResized ||
+    overflowOpen ||
+    probeOn ||
+    comparing ||
+    (canStyleObstacles && view.obstacleMaterial !== 'sand');
 
   return h(
     'details',
@@ -282,6 +309,39 @@ export function ViewMenu({
               },
               say('Taille d’origine', 'Reset box size'),
             ),
+        ),
+      canStyleObstacles &&
+        h(
+          'div',
+          { class: 'liquid-view-obstacles' },
+          h(
+            'div',
+            { class: 'liquid-view-section-title' },
+            say('Matériau des obstacles', 'Obstacle material'),
+          ),
+          h(
+            'div',
+            {
+              class: 'liquid-view-modes',
+              role: 'radiogroup',
+              'aria-label': say('Matériau des obstacles', 'Obstacle material'),
+            },
+            OBSTACLE_MATERIALS.map((mat) =>
+              h(
+                'button',
+                {
+                  key: mat,
+                  type: 'button',
+                  role: 'radio',
+                  'aria-checked': view.obstacleMaterial === mat,
+                  disabled,
+                  onClick: () => onChange({ ...view, obstacleMaterial: mat }),
+                },
+                h('span', { 'aria-hidden': true }, view.obstacleMaterial === mat ? '✓' : ''),
+                say(OBSTACLE_MATERIAL_LABELS[mat].fr, OBSTACLE_MATERIAL_LABELS[mat].en),
+              ),
+            ),
+          ),
         ),
       h('div', { class: 'liquid-view-section-title' }, say('Champs physiques', 'Physics fields')),
       onProbeChange &&

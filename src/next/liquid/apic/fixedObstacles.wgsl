@@ -182,6 +182,7 @@ fn deepestInFixed(lane: u32, i: u32, q: vec4f, x: vec3f, r: f32, k: u32) -> vec2
 }
 // The deepest sample is pushed out on the centre's side (fixedClearance). A held body, restitution, friction: as at a wall.
 fn solveShapeFixed(i: u32, lane: u32) {
+  if (uniformGate(isPinnedWheel(i), lane)) { return; }
   var b = bodies[i]; var pose = poses[i];
   let movable = !(b.velocity.w < 0.5); let held = b.props.z > 0.5; let soft = shapeOf(i) == SOFT_SHAPE;
   let r = b.posRadius.w; let q = pose.orientation;

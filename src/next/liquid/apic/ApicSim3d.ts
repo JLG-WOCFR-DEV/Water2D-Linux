@@ -176,7 +176,10 @@ export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] =
   [0, 0, 0],
   [0, 0, 0],
   [0, 0, 0],
-]; // sphere, duck, cube, pebble, cylinder (M4)
+  [0, 0, 0],
+  [0, -0.4, 0],
+  [0, 0, 0],
+]; // sphere, duck, cube, pebble, cylinder (M4), prism, buoy, paddlewheel
 /** Surface samples per shape in the solver (bodies.sdf ships the same count); shape 0 is the analytic sphere. */
 const SHAPE_SAMPLES = 256;
 const MAX_IMPULSES = 16;
@@ -2105,6 +2108,7 @@ export class ApicSim3d {
     ] as const) {
       bind('bodySurfaceForces', key, {
         0: P,
+        4: b.faceVel,
         10: B,
         14: buffer,
         16: this.bodySurfaceForce,

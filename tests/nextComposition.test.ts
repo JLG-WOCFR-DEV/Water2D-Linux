@@ -96,5 +96,7 @@ describe('U4: what the visitor made of an experience', () => {
     expect(isUntouched(none)).toBe(true);
     expect(isUntouched({ ...none, forces: { waves: null } })).toBe(false);
     expect(isUntouched({ ...none, light: { ...light, milk: 2 } })).toBe(false);
+    expect(isUntouched({ ...none, obstacleMaterial: 'slate' })).toBe(false);
+    expect(isUntouched({ ...none, obstacleMaterial: null })).toBe(true);
   });
 });
