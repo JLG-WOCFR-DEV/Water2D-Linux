@@ -30,6 +30,8 @@
   `scripts/tries-check.mjs`. K8, « La vanne » (43ᵉ, non publiée) : une boîte fixe qui coulisse de cran en cran sur les plans
   de la grille (`world.valve`, `apic/valve.ts`, journalisée) ; une fente d'une seule maille ne coule pas. Contrôle
   `scripts/circuit-check.mjs`.
+  Objets et décor (non publiés) : glaçon, bille et prisme de verre, bouée, roue à aubes sur axe fixe (`isPinnedWheel`,
+  `apic3d.wgsl`), matières des murs (menu Vue ; code dans `F.obstacles[3i].w`, −1 pour la vanne).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,
