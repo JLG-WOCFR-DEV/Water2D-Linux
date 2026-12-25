@@ -61,6 +61,14 @@ export type ViewKind = 'full' | 'turned' | 'held' | 'whole';
 export const playsInRealTime = (quantumMs: number, quantumSeconds: number): boolean =>
   (quantumMs * REFRESH_MS) / 1000 / quantumSeconds + MOVING_VIEW_MS <= USABLE_MS;
 
+/**
+ * Whole quanta for a picture owed `due` of them: as many as the last one while that leaves less than a quarter of a
+ * quantum of advance or a quarter of delay. Refreshes a hair short or long then do not draw 0 quanta, and 2 the next time.
+ */
+export function steadyQuanta(due: number, last: number): number {
+  return last > 0 && due > last - 0.25 && due < last + 1.25 ? last : Math.max(0, Math.floor(due + 1e-9));
+}
+
 export class SmoothView {
   private on = false;
   private inPieces = false;
