@@ -6,6 +6,7 @@ import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
 import { deferred } from './deferred';
 import type { SimulationSettingsProps } from './SimulationSettings';
+import { readTierPreference } from '../liquid/tier';
 import {
   hasOverrides,
   readExpertMode,
@@ -25,7 +26,7 @@ const TIER_OPTIONS: readonly {
   readonly en: string;
   readonly count: string;
 }[] = [
-  { id: 'low', fr: 'Léger', en: 'Light', count: '32 k' },
+  { id: 'low', fr: 'Légère', en: 'Light', count: '32 k' },
   { id: 'default', fr: 'Standard', en: 'Standard', count: '65 k' },
   { id: 'high', fr: 'Haute', en: 'High', count: '262 k' },
   { id: 'ultra', fr: 'Ultra', en: 'Ultra', count: '524 k' },
@@ -58,7 +59,8 @@ export interface PerformanceHudProps {
   readonly minimumTier?: LiquidTier | null;
   readonly realTimeRatio?: number | null;
   readonly onGraphicsChange: (patch: GraphicsSpec) => void;
-  readonly onTierChange: (tier: LiquidTier) => void;
+  /** Null: automatic, the choice is no longer remembered. */
+  readonly onTierChange: (tier: LiquidTier | null) => void;
   /** O3 expert mode: recreates the runtime with its creation-time settings. */
   readonly onReload: () => void;
 }
@@ -113,8 +115,11 @@ export function PerformanceHud({
   const fps = stats ? Math.round(stats.fps) : 0;
   const health = fps >= 50 ? 'good' : fps >= 30 ? 'warn' : 'low';
   const activeTier = stats?.tier ?? 'default';
+  /** Lot 3: the only quality setting; what it runs with under Auto is said above it, in particles. */
+  const automatic = readTierPreference() === null;
   const fpsText = ready && stats ? `${fps} FPS` : '— FPS';
-  const metaText = ready && stats ? `${stats.frameMs.toFixed(1)} ms · ${formatParticles(stats.particles)}` : '';
+  const metaText =
+    ready && stats ? `${stats.frameMs.toFixed(1)} ms · ${formatParticles(stats.particles)}` : '';
 
   return h(
     'div',
@@ -176,15 +181,32 @@ export function PerformanceHud({
         h(
           'div',
           { class: 'liquid-view-section-title' },
-          say('Particules (rechargement)', 'Particles (reloads)'),
+          say('Qualité · l’eau repart de zéro', 'Quality · the water starts again'),
         ),
         h(
           'div',
           {
             class: 'liquid-perf-pills',
             role: 'radiogroup',
-            'aria-label': say('Nombre de particules', 'Particle count'),
+            'aria-label': say('Qualité', 'Quality'),
           },
+          h(
+            'button',
+            {
+              key: 'auto',
+              type: 'button',
+              role: 'radio',
+              'aria-checked': automatic,
+              disabled: !ready,
+              title: say('Choisie d’après votre carte graphique', 'Chosen from your graphics card'),
+              onClick: () => {
+                if (automatic) return;
+                closePanel();
+                onTierChange(null);
+              },
+            },
+            'Auto',
+          ),
           TIER_OPTIONS.map((t) => {
             const locked = t.id === 'low' && minimumTier === 'default';
             return h(
@@ -193,7 +215,7 @@ export function PerformanceHud({
                 key: t.id,
                 type: 'button',
                 role: 'radio',
-                'aria-checked': activeTier === t.id,
+                'aria-checked': !automatic && activeTier === t.id,
                 disabled: !ready || locked,
                 title: locked
                   ? say(
@@ -202,7 +224,7 @@ export function PerformanceHud({
                     )
                   : undefined,
                 onClick: () => {
-                  if (!locked && activeTier !== t.id) {
+                  if (!locked && (automatic || activeTier !== t.id)) {
                     closePanel();
                     onTierChange(t.id);
                   }

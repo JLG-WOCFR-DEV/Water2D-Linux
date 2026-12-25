@@ -1350,3 +1350,66 @@
     min-height: 40px;
   }
 }
+
+/* Lot 3, the water alone: every panel hides but keeps its place, so that the framing does not move. What belongs to the
+   picture stays (arrows and scale of a physics field), and so do messages and the loading screen. */
+:root[data-bare-view] .play-experience-banner,
+:root[data-bare-view]
+  .liquid-workshop
+  > :not(
+    .liquid-workshop-canvas,
+    .liquid-physics-overlay,
+    .loading-view,
+    .liquid-bare-exit,
+    .ui-sr-only,
+    dialog
+  ) {
+  visibility: hidden;
+}
+:root[data-bare-view] .liquid-workshop > :not(.liquid-bare-exit, .ui-sr-only, .loading-view, dialog) * {
+  visibility: hidden;
+}
+:root[data-bare-view] .liquid-workshop > .liquid-physics-overlay * {
+  visibility: visible;
+}
+.liquid-bare-exit {
+  position: absolute;
+  z-index: 5;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--ui-text);
+  font-size: 13px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  opacity: 0;
+  transition: opacity 0.4s;
+  cursor: pointer;
+}
+.liquid-bare-exit[data-awake='true'],
+.liquid-bare-exit:hover,
+.liquid-bare-exit:focus-visible {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-bare-exit {
+    transition: none;
+  }
+}
+.liquid-menu-options button.liquid-view-bare {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+}
+.liquid-view-bare kbd {
+  margin-left: auto;
+  font: inherit;
+  color: var(--ui-muted);
+}
