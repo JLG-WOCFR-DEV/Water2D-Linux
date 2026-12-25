@@ -58,6 +58,7 @@ import {
 import { Icon } from './primitives';
 import { deferred } from './deferred';
 import type { ForcesPanelProps } from './ForcesPanel';
+import { forcesChange, type ForcesChange } from './composition';
 import { SHARE_PARAM } from './share';
 import { notify, say } from './state';
 import type { WaveMakerPulseSpec } from '../liquid/api';
@@ -575,9 +576,25 @@ export function useForces({
       commit({ ...stateRef.current, attractor: shared.attractor });
   };
 
+  /** U4: what differs from the forces the scene starts with, and the way to put it back on a new solver. */
+  const changes = (): ForcesChange => forcesChange(start, stateRef.current);
+  const applyChanges = ({ gravity, waves, jets, attractor }: ForcesChange) => {
+    if (!runtime) return;
+    if (gravity !== undefined) applyGravity(gravity);
+    if (waves !== undefined) applyWaves(waves);
+    if (jets) {
+      const own = stateRef.current.jets;
+      own.forEach((jet, index) => jets.authored.includes(index) || removeNozzle(jet.key));
+      for (const jet of jets.added) addNozzle(jet.nozzle, jet.rate);
+    }
+    if (attractor && runtime.moveField(centreId, attractor).ok) commit({ ...stateRef.current, attractor });
+  };
+
   return {
     state,
     ready,
+    changes,
+    applyChanges,
     applyGravity,
     liveGravity: live,
     applyWaves,

@@ -8,6 +8,7 @@ import {
   multiply,
   projectToCss,
   transformPoint,
+  type CameraView,
   type Mat4,
   type V3,
 } from '../render/core/math';
@@ -913,6 +914,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   /** A1: whether the first view still follows the screen (false once the user turned, zoomed or dived). */
   get viewFitted(): boolean {
     return !this.cameraMoved;
+  }
+  /** The visitor's own view, or null while the first one still follows the screen: another quality looks from there. */
+  viewpoint(): CameraView | null {
+    return this.cameraMoved ? this.camera.save() : null;
+  }
+  setViewpoint(view: CameraView): void {
+    this.invalidatePausedFrame();
+    this.cameraMoved = true;
+    this.camera.restore(view);
   }
 
   private readonly smooth = new SmoothView();

@@ -196,15 +196,20 @@ export function toastDuration(text: string): number {
   return Math.min(9000, 4000 + Math.max(0, text.length - 40) * 50);
 }
 
+/** A message that offers an action stays longer: it is read, then decided on. */
+const ACTION_MS = 5000;
 /** One message at a time; it leaves by itself, and waits while the pointer or the focus is on it. */
 export function Toast() {
   const message = ui.message.value,
     [held, setHeld] = useState(false);
   useEffect(() => {
     if (!message || held) return;
-    const timer = window.setTimeout(() => {
-      if (ui.message.value?.id === message.id) ui.message.value = null;
-    }, toastDuration(message.text));
+    const timer = window.setTimeout(
+      () => {
+        if (ui.message.value?.id === message.id) ui.message.value = null;
+      },
+      toastDuration(message.text) + (message.action ? ACTION_MS : 0),
+    );
     return () => window.clearTimeout(timer);
   }, [message?.id, held]);
   useEffect(() => {
@@ -224,6 +229,19 @@ export function Toast() {
       { role: 'status', 'aria-live': 'polite', 'aria-atomic': true },
       message && h('span', { key: message.id }, message.text),
     ),
+    message?.action &&
+      h(
+        Button,
+        {
+          variant: 'quiet',
+          onClick: () => {
+            const { run } = message.action!;
+            ui.message.value = null;
+            run();
+          },
+        },
+        message.action.label,
+      ),
     message &&
       h(Button, {
         icon: 'close',

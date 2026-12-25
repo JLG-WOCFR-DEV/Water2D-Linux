@@ -204,6 +204,16 @@ export function projectToCss(viewProj: Mat4, p: V3, width: number, height: numbe
 /** No clip: closest orbit distance (metres), then the eye flies on by this much per unit of zoom-in factor. */
 const NOCLIP_NEAREST = 0.02,
   NOCLIP_FLY_METRES = 0.3;
+/** An OrbitCamera's state (`save`). */
+export interface CameraView {
+  readonly target: V3;
+  readonly distance: number;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly nearest: number;
+  readonly diving: { target: V3; distance: number; pitch: number; floorY: number } | null;
+  readonly free: { target: V3; distance: number; pitch: number } | null;
+}
 /** Orbit camera around a target; angles in radians, distance in metres. */
 export class OrbitCamera {
   constructor(
@@ -258,6 +268,14 @@ export class OrbitCamera {
       this.pitch = this.free.pitch;
       this.free = null;
     }
+  }
+  /** Everything that makes the view, to be put back on another camera (diving and no clip included). */
+  save(): CameraView {
+    const { target, distance, yaw, pitch, nearest, diving, free } = this;
+    return structuredClone({ target, distance, yaw, pitch, nearest, diving, free });
+  }
+  restore(view: CameraView): void {
+    Object.assign(this, structuredClone(view));
   }
   orbit(deltaYaw: number, deltaPitch: number): void {
     this.yaw += deltaYaw;

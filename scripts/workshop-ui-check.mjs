@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// What the workshop's interface must keep doing (GPU, headless, about a minute): the keyboard, the menus on small screens,
-// a cancelled drag, the sound after a restart, and the screens shown when the engine cannot start.
-//   node scripts/workshop-ui-check.mjs --base=http://127.0.0.1:4394
+// What the workshop's interface must keep doing (GPU, headless, two and a half minutes): the keyboard, the menus on small screens,
+// a cancelled drag, the sound and the visitor's composition after a restart, and the screens shown when the engine cannot
+// start.
+//   node scripts/workshop-ui-check.mjs --base=http://127.0.0.1:4394 [--only=composition]
 import { launchHeadless } from './headless-gpu.mjs';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 
@@ -15,13 +16,20 @@ const browser = await launchHeadless('--autoplay-policy=no-user-gesture-required
 const errors = [],
   results = [];
 const expect = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
-/** A case that throws is a failed case; the next ones still run. */
-async function scenario(name, run) {
+/** Cases are independent, each in a browser context of its own: three at a time, the longest first. One that throws is a
+ * failed case; the next ones still run. */
+const cases = [];
+const scenario = (name, run) => name.includes(only) && cases.push({ name, run });
+const LANES = 3;
+const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? '';
+async function play({ name, run }) {
+  const from = performance.now();
   try {
     await run();
   } catch (error) {
     expect(name, false, String(error).slice(0, 300));
   }
+  console.log(`    ${name}: ${((performance.now() - from) / 1000).toFixed(0)} s`);
 }
 async function open(route, { width = 1280, height = 800, touch = false, ready = true, before = null } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
@@ -54,7 +62,7 @@ const focused = (page) =>
   });
 
 try {
-  await scenario('a chosen gesture acts while pressed', async () => {
+  scenario('a chosen gesture acts while pressed', async () => {
     const { page, close } = await open('#/play/calme', { width: 390, height: 844, touch: true });
     await page.tap('.liquid-brush-menu summary');
     await page.tap('.liquid-brush-choices button:nth-child(3)');
@@ -84,7 +92,7 @@ try {
     expect('a chosen gesture acts while pressed', during && ring && !(await held()), { during, ring });
     await close();
   });
-  await scenario('keyboard on a phone', async () => {
+  scenario('keyboard on a phone', async () => {
     const { page, close } = await open('#/play/canard', { width: 390, height: 844, touch: true });
     await page.waitForSelector('[data-body]');
     const id = await page.evaluate(() => {
@@ -116,7 +124,7 @@ try {
     [360, 640],
     [1280, 800],
   ])
-    await scenario(`menus at ${width} × ${height}`, async () => {
+    scenario(`menus at ${width} × ${height}`, async () => {
       const { page, close } = await open('#/atelier', { width, height, touch: width < 1000 });
       const bad = await page.evaluate(async () => {
         const out = [];
@@ -169,7 +177,7 @@ try {
       expect(`every menu fits at ${width} × ${height}, down to its last control`, bad.length === 0, bad);
       await close();
     });
-  await scenario('keyboard in the menus', async () => {
+  scenario('keyboard in the menus', async () => {
     const { page, close } = await open('#/atelier');
     await page.evaluate(() => document.querySelector('.liquid-view-menu > summary').click());
     await page.waitForTimeout(200);
@@ -217,7 +225,7 @@ try {
     );
     await close();
   });
-  await scenario('cancelled drag', async () => {
+  scenario('cancelled drag', async () => {
     const { page, close } = await open('#/atelier');
     const drag = async (end) => {
       await page.evaluate(() => (document.querySelector('.liquid-add-menu').open = true));
@@ -251,7 +259,7 @@ try {
     });
     await close();
   });
-  await scenario('sound after a restart', async () => {
+  scenario('sound after a restart', async () => {
     const { page, close } = await open('#/play/ecume-bulles');
     const listeners = () => page.evaluate(() => globalThis.__water2dDev.runtime.eventListeners?.size ?? null);
     const silent = await listeners();
@@ -275,7 +283,206 @@ try {
     expect('the sound follows a restart', on === silent + 1 && after === on, { silent, on, after });
     await close();
   });
-  await scenario('a late card', async () => {
+  // U4: three objects, a lamp and a jet, put back where they are by « Recommencer » and by another quality.
+  scenario('the composition is kept', async () => {
+    const { page, close } = await open('#/atelier');
+    const state = () =>
+      page.evaluate(() => {
+        const { runtime, renderer } = globalThis.__water2dDev,
+          status = runtime.status();
+        return {
+          seconds: status.simSeconds,
+          tier: runtime.stats().tier,
+          bodies: runtime
+            .bodyPlacements()
+            .map(({ kind, sizeMetres, centerMetres }) => ({ kind, sizeMetres, at: centerMetres })),
+          jets: (status.jets ?? []).filter((jet) => jet.active).map((jet) => jet.positionMetres),
+          lamp: Boolean(renderer.lamp),
+          view: [runtime.camera.yaw, runtime.camera.pitch, runtime.camera.distance],
+        };
+      });
+    /** A new solver, ready, `seconds` after its start. */
+    const renewed = async (act, seconds) => {
+      await page.evaluate(() => (globalThis.previous = globalThis.__water2dDev.runtime));
+      await act();
+      await page.waitForFunction(
+        (seconds) => {
+          const { runtime } = globalThis.__water2dDev;
+          return (
+            runtime &&
+            runtime !== globalThis.previous &&
+            runtime.status().phase === 'ready' &&
+            runtime.status().simSeconds >= seconds
+          );
+        },
+        seconds,
+        { timeout: 60000 },
+      );
+      return state();
+    };
+    const run = (seconds) =>
+      page.waitForFunction((end) => globalThis.__water2dDev.runtime.status().simSeconds >= end, seconds, {
+        timeout: 60000,
+      });
+    const click = (selector) => page.evaluate((s) => document.querySelector(s).click(), selector);
+    const chips = await page.locator('.liquid-add-menu [role=menuitem]').count();
+    for (const index of [0, 1, 2])
+      await page.evaluate(
+        (i) => document.querySelectorAll('.liquid-add-menu [role=menuitem]')[i].click(),
+        index,
+      );
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.liquid-add-menu [role=menuitem]')].at(-1).click(),
+    );
+    await click('.liquid-light-menu > summary');
+    await page.waitForSelector('.liquid-lamp input');
+    await click('.liquid-lamp input');
+    await run(4);
+    const made = await state();
+    const away = (a, b) =>
+      Math.max(...a.map((body, i) => Math.hypot(...body.at.map((v, k) => v - b[i]?.at[k]))));
+    const same = (a, b) =>
+      a.bodies.length === 3 &&
+      b.bodies.length === 3 &&
+      a.bodies.every(
+        (body, i) =>
+          body.kind === b.bodies[i].kind && Math.abs(body.sizeMetres - b.bodies[i].sizeMetres) < 1e-6,
+      ) &&
+      b.jets.length === a.jets.length &&
+      a.jets.length === 1 &&
+      a.jets.every((at, i) => Math.hypot(...at.map((v, k) => v - b.jets[i][k])) < 1e-3) &&
+      a.lamp &&
+      b.lamp;
+    const restart = () => click('.liquid-restart');
+    const again = await renewed(restart, 0.1);
+    expect(
+      '« Recommencer » puts objects, lamp and jet back',
+      same(made, again) && away(made.bodies, again.bodies) < 0.03,
+      {
+        chips,
+        made,
+        again,
+      },
+    );
+    const told = await page.evaluate(() => document.querySelector('.ui-toast')?.textContent ?? '');
+    expect('it says so and offers the original', /gardés/.test(told) && /origine/.test(told), told);
+    // Twice in a row, before the card has told where the objects are.
+    await renewed(restart, 0);
+    const twice = await renewed(restart, 0.1);
+    expect('twice in a row as well', same(made, twice), { made, twice });
+    await run(1.5);
+    const firstView = (await state()).view;
+    await page.mouse.move(1150, 200);
+    await page.mouse.down();
+    await page.mouse.move(1050, 240, { steps: 5 });
+    await page.mouse.up();
+    const before = await state();
+    await click('.liquid-perf-chip');
+    await page.waitForSelector('.liquid-perf-pills [role=radio]:text("Léger")');
+    const lighter = await renewed(
+      () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.liquid-perf-pills [role=radio]')]
+            .find((el) => /^Léger/.test(el.textContent))
+            .click(),
+        ),
+      0.1,
+    );
+    expect(
+      'another quality puts them back too',
+      lighter.tier === 'low' && same(before, lighter) && away(before.bodies, lighter.bodies) < 0.03,
+      { before, lighter },
+    );
+    const alike = (a, b) => a.every((value, i) => Math.abs(value - b[i]) < 1e-9);
+    expect(
+      'another quality looks from the same place',
+      !alike(before.view, firstView) && alike(lighter.view, before.view),
+      { firstView, before: before.view, lighter: lighter.view },
+    );
+    const original = await renewed(
+      () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.ui-toast button')]
+            .find((el) => /origine/.test(el.textContent))
+            .click(),
+        ),
+      0.3,
+    );
+    expect(
+      'the original comes back on request',
+      !original.bodies.length &&
+        !original.jets.length &&
+        !original.lamp &&
+        alike(original.view.slice(0, 2), firstView), // the distance follows the panels
+      original,
+    );
+    await close();
+  });
+  // Its own objects and nozzles, changed or taken away, stay so; twice, as the second time starts from the first.
+  scenario('the composition of an experience', async () => {
+    const restarted = async (page, bodies) => {
+      await page.evaluate(() => {
+        globalThis.previous = globalThis.__water2dDev.runtime;
+        document.querySelector('.liquid-restart').click();
+      });
+      await page.waitForFunction(
+        (bodies) => {
+          const { runtime } = globalThis.__water2dDev;
+          return (
+            runtime &&
+            runtime !== globalThis.previous &&
+            runtime.status().phase === 'ready' &&
+            runtime.status().simSeconds > 0.5 &&
+            (bodies === null || runtime.bodyPlacements().length === bodies)
+          );
+        },
+        bodies,
+        { timeout: 20000 },
+      );
+      // Past the second during which a new « Recommencer » would keep the same list.
+      await page.waitForTimeout(1200);
+      return page.evaluate(() => {
+        const { runtime } = globalThis.__water2dDev;
+        return {
+          bodies: runtime.bodyPlacements().map(({ id, materialId, densityKgPerM3 }) => ({
+            id,
+            materialId,
+            density: Math.round(densityKgPerM3),
+          })),
+          jets: (runtime.status().jets ?? []).filter((jet) => jet.active).length,
+        };
+      });
+    };
+    const wood = await open('#/play/bois-pierre');
+    await wood.page.waitForFunction(() => globalThis.__water2dDev.runtime.bodyPlacements().length > 1);
+    const own = await wood.page.evaluate(async () => {
+      const { runtime } = globalThis.__water2dDev,
+        own = runtime.bodyPlacements().map(({ id }) => id);
+      runtime.setBody(own[0], { densityKgPerM3: 1234 });
+      runtime.removeBody(own[1]);
+      await new Promise((done) => setTimeout(done, 1500));
+      return own;
+    });
+    for (const time of ['once', 'twice']) {
+      const { bodies } = await restarted(wood.page, own.length - 1);
+      expect(
+        `its own objects stay as changed (${time})`,
+        bodies.find(({ id }) => id === own[0])?.density === 1234 && !bodies.some(({ id }) => id === own[1]),
+        { own, bodies },
+      );
+    }
+    await wood.close();
+    const jet = await open('#/atelier/jet');
+    const flowing = (await restarted(jet.page, null)).jets;
+    await jet.page.evaluate(() => document.querySelector('.liquid-nozzle-remove').click());
+    const taken = (await restarted(jet.page, null)).jets;
+    expect('a nozzle of the start is not doubled, nor back once removed', flowing === 1 && taken === 0, {
+      flowing,
+      taken,
+    });
+    await jet.close();
+  });
+  scenario('a late card', async () => {
     const { page, close } = await open('?gpuThrottleMs=60#/atelier');
     // Counted in frames, not in milliseconds: another program on the card changes the time, not the number.
     const waiting = await page.evaluate(async () => {
@@ -293,7 +500,7 @@ try {
     expect('a late card has three frames waiting at most', waiting > 0 && waiting <= 3, { waiting });
     await close();
   });
-  await scenario('no engine', async () => {
+  scenario('no engine', async () => {
     for (const [name, script] of [
       ['a refused card', () => (GPU.prototype.requestAdapter = async () => null)],
       ['no WebGPU', () => Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined })],
@@ -325,6 +532,11 @@ try {
     expect('a workshop that cannot be loaded says so', true);
     await close();
   });
+  cases.sort((a, b) => b.name.includes('composition') - a.name.includes('composition'));
+  const lane = async () => {
+    for (let next = cases.shift(); next; next = cases.shift()) await play(next);
+  };
+  await Promise.all(Array.from({ length: LANES }, lane));
   expect('no page error', errors.length === 0, errors);
   for (const { name, ok, detail } of results)
     console.log(`${ok ? 'OK ' : 'NOT'} ${name}${ok ? '' : ` ${JSON.stringify(detail)}`}`);
