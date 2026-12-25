@@ -107,6 +107,41 @@ const visitor = async () => {
   await page.context().close();
 };
 
+/** The card is timed once a visit: opened again in the same tab, the experience takes the quality already found. */
+const again = async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addInitScript(() => {
+    globalThis.__trials = 0;
+    const encode = GPUDevice.prototype.createCommandEncoder;
+    GPUDevice.prototype.createCommandEncoder = function (options) {
+      if (options?.label === 'liquid quality trial') globalThis.__trials++;
+      return encode.call(this, options);
+    };
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 300)));
+  const visit = async (go) => {
+    const from = performance.now();
+    await go();
+    await page.waitForFunction(() => globalThis.__water2dDev?.runtime.status().phase === 'ready', null, {
+      timeout: 90_000,
+    });
+    return {
+      seconds: Math.round((performance.now() - from) / 100) / 10,
+      tier: await tierOf(page),
+      trials: await page.evaluate(() => globalThis.__trials),
+    };
+  };
+  const first = await visit(() => page.goto(`${base}/#/play/mer-lumineuse`)),
+    second = await visit(() => page.reload());
+  expect(
+    'a reload keeps the quality found, without timing the card again',
+    first.trials > 0 && second.trials === 0 && second.tier === first.tier,
+    { first, second },
+  );
+  await context.close();
+};
+
 /**
  * The fastest strokes a hand makes, back and forth twice a second for two seconds, sampled every 1/60 s in 40 px cells.
  */
@@ -222,7 +257,8 @@ const shaken = async (reducedMotion, name) => {
 };
 
 try {
-  await visitor(); // alone: it times the card
+  await visitor(); // alone, as the next one: they time the card
+  await again();
   const [hard, gentle] = await Promise.all([
     shaken('no-preference', '5-shaken'),
     shaken('reduce', '6-shaken-soft'),

@@ -124,6 +124,7 @@ import { PRODUCT_TANK } from './productTank';
 import { shownBoxes } from './shownGlass';
 import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
+import { readTrial, tabStorage, trialKey, writeTrial } from './qualityTrial';
 import {
   FRAME_BUDGET_MS,
   MOVING_SCALE,
@@ -262,8 +263,6 @@ const CALM_LEVEL_RELEASE_SECONDS = 0.6;
 
 /** K7: quanta in each batch of the quality trial, as in an ordinary picture. */
 const TRIAL_QUANTA = 2;
-/** K7: scenes already timed since the page opened: « Recommencer » does not time them again. */
-const REAL_TIME = new Map<string, boolean>();
 /** N5: number of identical paused frames to render so TAA/TAAU (Halton-16) converges before idling GPU submits. */
 export const PAUSE_TAA_STABLE_FRAMES = 16;
 
@@ -527,7 +526,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         override,
         chooseTier(adapter.info, adapter.limits, null, null),
       );
-      const tier =
+      let tier =
         isLiquidTier(override) || preference !== null || selected !== chosen
           ? TIERS[selected]
           : (this.options.tier ?? TIERS[selected]);
@@ -535,6 +534,17 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(
           (name) => TIERS[name].targetParticles === tier.targetParticles,
         ) ?? selected;
+      // K7: nobody chose the quality, and this experience would rather be light than slow. A card timed earlier in the
+      // visit is not timed again, and the water is made once, in the quality it holds.
+      const trial =
+        this.options.easeTier && tierName === 'default' && preference === null && !isLiquidTier(override)
+          ? trialKey(this.options.scene.id, adapter.info)
+          : null;
+      const timed = trial === null ? null : readTrial(tabStorage(), trial);
+      if (timed === false) {
+        tierName = 'low';
+        tier = TIERS.low;
+      }
       this.activeTier = tierName;
       this.pace = new PaceGovernor(tierName);
       let throttleMs = 0;
@@ -624,16 +634,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.options.scene.id === 'piscine-nuit') renderer.compileLight().catch(() => {});
       if (created.ok)
         writePipelineCount(browserStorage(), this.options.scene.id, tierName, compilation.resolved);
-      // K7: nobody chose the quality, and this experience would rather be light than slow. The renderer does not depend on
-      // it: only the water is made again.
+      // K7: the renderer does not depend on the quality: only the water is made again.
       if (
-        this.options.easeTier &&
+        trial !== null &&
+        timed === null &&
         created.ok &&
-        tierName === 'default' &&
-        preference === null &&
-        !isLiquidTier(override) &&
         !this.disposed &&
-        !(await this.holdsRealTime(created.value))
+        !(await this.holdsRealTime(created.value, trial))
       ) {
         created.value.dispose();
         tierName = this.activeTier = 'low';
@@ -810,10 +817,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   /** Times the solver on this card, once a visit, before anything is recorded, then puts the water back as it was. */
-  private async holdsRealTime(sim: ApicSim3d): Promise<boolean> {
-    const { id } = this.options.scene,
-      known = REAL_TIME.get(id);
-    if (known !== undefined) return known;
+  private async holdsRealTime(sim: ApicSim3d, trial: string): Promise<boolean> {
     const { queue } = this.device!,
       before = await sim.snapshot(),
       run = async (batches: number) => {
@@ -832,7 +836,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const restored = sim.restore(before);
     if (!restored.ok) console.warn(`Water not put back after the quality trial: ${restored.detail}`);
     const holds = playsInRealTime(quantumMs, sim.quantumSeconds);
-    REAL_TIME.set(id, holds);
+    writeTrial(tabStorage(), trial, holds);
     return holds;
   }
 
