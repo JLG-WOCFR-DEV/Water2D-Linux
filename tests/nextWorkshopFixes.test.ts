@@ -6,7 +6,7 @@ import {
   saveGraphicsPreference,
 } from '../src/next/liquid/graphicsPrefs';
 import { computeBodyForceLengths } from '../src/next/liquid/runtime';
-import { createActiveDose, stepActiveDose } from '../src/next/ui/doseControl';
+import { createActiveDose, resumeDose, stepActiveDose } from '../src/next/ui/doseControl';
 import { FLUID_CARDS } from '../src/next/ui/FluidsMenu';
 
 function memoryStorage() {
@@ -50,6 +50,14 @@ describe('doseControl (simulated-time dose pour)', () => {
     const done = stepActiveDose(dose, 7.51, 'tap-2', 4700);
     expect(done.stopEmitterId).toBe('tap-2');
     expect(done.next).toBeNull();
+  });
+
+  it('pours the rest of the dose when the tap is moved or its flow changed on the way', () => {
+    const dose = stepActiveDose(createActiveDose('tap-4', 1, 200, 0.08), 2, 'tap-4', 500).next!; // 80 mL poured
+    const rest = resumeDose(dose, 'tap-5', 2, 0.08, 0.2); // 120 mL left at 200 mL/s
+    expect(rest.targetDurationSeconds).toBeCloseTo(0.6);
+    expect(stepActiveDose(rest, 2.5, 'tap-5', 400).stopEmitterId).toBeNull();
+    expect(stepActiveDose(rest, 2.61, 'tap-5', 400).stopEmitterId).toBe('tap-5');
   });
 
   it('clears cleanly when stopped manually or when reservoir empties', () => {

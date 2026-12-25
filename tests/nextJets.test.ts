@@ -79,8 +79,10 @@ it('publishes active taps and nozzles with ids in the fake and retains first-emi
   expect(fake.status().pour?.activeEmitterId).toBe(a.value);
   fake.stopPour(a.value);
   expect(fake.status().pour?.activeEmitterId).toBe(b.value);
+  expect(fake.status().pour?.tapEmitterId).toBeNull(); // the nozzle still runs, the tap does not
   expect(fake.status().jets?.[0].direction).toEqual([1, 0, 0]);
-  fake.pour(tap);
+  const again = fake.pour(tap);
+  expect(fake.status().pour?.tapEmitterId).toBe(again.ok && again.value);
   fake.pour(tap);
   fake.pour(tap);
   expect(fake.pour(tap)).toMatchObject({ code: 'busy' });

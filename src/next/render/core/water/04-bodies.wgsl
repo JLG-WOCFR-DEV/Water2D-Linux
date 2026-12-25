@@ -49,7 +49,7 @@ fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
     if (span.x > span.y || span.y < 1e-5 || span.x >= best.x) { continue; }
     var t = max(span.x, 1e-5);
     for (var k = 0; k < 64; k++) {
-      let d = shapeDistance(visual, bodyLocal(i, origin + direction * t)) * r;
+      let d = shapeDistance(visual, bodyLocal(i, origin + direction * t)) * r * (1.0 - length(poses[i].squash.xyz));
       if (d < 0.0015 * r) { if (t < best.x) { best = vec2f(t, f32(i)); } break; }
       t += max(d, 0.004 * r);
       if (t > span.y || t >= best.x) { break; }
@@ -90,7 +90,7 @@ fn nozzleHit(origin: vec3f, direction: vec3f) -> f32 {
   for (var i = 0u; i < nozzleCount(); i++) {
     let base = F.nozzles[3u * i]; let axis = F.nozzles[3u * i + 1u]; let wall = F.nozzles[3u * i + 2u];
     best = min(best, cylinderHit(origin, direction, base.xyz, axis.xyz, axis.w, base.w));
-    // wall.w: the flange's size against the default (R19 scene pipes: smaller, or none).
+    // wall.w: the flange's size against the default; 0: none.
     if (wall.w > 0.0) { best = min(best, cylinderHit(origin, direction, base.xyz, wall.xyz, F.nozzleFlange.y * wall.w, F.nozzleFlange.x * wall.w)); }
   }
   return best;
@@ -102,18 +102,24 @@ fn cylinderSurface(p: vec3f, base: vec3f, axis: vec3f, len: f32, radius: f32) ->
   if (side > cap) { return vec4f(side, radial / max(length(radial), 1e-6)); }
   return vec4f(cap, select(-axis, axis, h > 0.5 * len));
 }
+const NOZZLE_BORE = 0.8; // Nozzle.ts
 fn shadeNozzle(p: vec3f, direction: vec3f) -> vec3f {
   // The surface the point lies on: the closest tube or flange of the drawn nozzles.
-  var n = vec3f(0.0, 1.0, 0.0); var nearest = 1e9;
+  var n = vec3f(0.0, 1.0, 0.0); var nearest = 1e9; var inside = 0.0;
   for (var i = 0u; i < nozzleCount(); i++) {
     let base = F.nozzles[3u * i]; let axis = F.nozzles[3u * i + 1u]; let wall = F.nozzles[3u * i + 2u];
     let tube = cylinderSurface(p, base.xyz, axis.xyz, axis.w, base.w);
     let flange = cylinderSurface(p, base.xyz, wall.xyz, F.nozzleFlange.y * wall.w, F.nozzleFlange.x * wall.w);
-    if (abs(tube.x) < nearest) { nearest = abs(tube.x); n = tube.yzw; }
-    if (wall.w > 0.0 && abs(flange.x) < nearest) { nearest = abs(flange.x); n = flange.yzw; }
+    if (abs(tube.x) < nearest) {
+      nearest = abs(tube.x); n = tube.yzw; inside = 0.0;
+      // The end is open: its rim is chrome, the bore behind it dark.
+      let q = p - base.xyz; let h = dot(q, axis.xyz);
+      if (h > axis.w - 1e-4) { inside = 1.0 - smoothstep(NOZZLE_BORE - 0.04, NOZZLE_BORE + 0.04, length(q - h * axis.xyz) / base.w); }
+    }
+    if (wall.w > 0.0 && abs(flange.x) < nearest) { nearest = abs(flange.x); n = flange.yzw; inside = 0.0; }
   }
   // Polished chrome, as the tap (tapFs).
-  return shadeSurfacePbr(n, -direction, vec3f(0.92, 0.92, 0.94), 1.0, 0.18);
+  return shadeSurfacePbr(n, -direction, vec3f(0.92, 0.92, 0.94), 1.0, 0.18) * (1.0 - 0.94 * inside);
 }
 // M2: an untextured surface lit by the panorama (its reflection blurred by the roughness) and the sun's GGX highlight,
 // without shadows: the tap and the nozzles. Tank frame.
@@ -401,7 +407,7 @@ fn bodyShadowWithin(p: vec3f, light: vec3f, skip: u32, reach: f32) -> f32 {
     let visual = bodyVisual(b);
     var t = max(span.x, 0.002);
     for (var k = 0; k < 32; k++) {
-      let d = shapeDistance(visual, bodyLocal(i, p + light * t)) * r;
+      let d = shapeDistance(visual, bodyLocal(i, p + light * t)) * r * (1.0 - length(poses[i].squash.xyz));
       seen = min(seen, clamp(4.0 * d / t, 0.0, 1.0));
       if (d < 0.001 * r) { seen = 0.0; break; }
       t += max(d, 0.01 * r);

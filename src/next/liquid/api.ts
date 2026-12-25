@@ -147,7 +147,10 @@ export interface LiquidStatus {
   /** CPU command state, also published in pause; lets the interface stop an authored tap and show exhaustion. */
   /** `recirculating`: the scene's drains feed its taps and nozzles (Fontaine); the reservoir is then never used. */
   readonly pour?: {
+    /** The first emitter still pouring, of any kind. */
     readonly activeEmitterId: string | null;
+    /** The first one that falls straight down (a tap), whatever the Forces nozzles do; null when none does. */
+    readonly tapEmitterId?: string | null;
     readonly remainingParticles: number;
     readonly capacity: number;
     readonly recirculating?: boolean;

@@ -61,6 +61,13 @@ export interface PourEmitter extends PourRequest {
   readonly startIndex: number;
   emitted: number;
 }
+/**
+ * A tap or a spout, not a directed nozzle: within 10° of straight down. Such a pour is not lit: light is guided along a
+ * jet that curves, as Colladon's does. Lit, the spouts of Jets de Torricelli made a glowing white block over the
+ * reservoir (O1, 10 December).
+ */
+export const isVerticalPour = (v: readonly number[]) =>
+  v[1] < 0 && Math.hypot(v[0], v[2]) <= Math.tan(Math.PI / 18) * -v[1];
 /** Stable nozzle/tap description in SI. The default tap retains the P7 one-centimetre nozzle fall. */
 export function jetDescriptor(id: string, request: PourRequest, active = true): JetDescriptor {
   const velocity = request.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0],
@@ -78,7 +85,10 @@ export function jetDescriptor(id: string, request: PourRequest, active = true): 
 export const PUMP_MAX_RATE_LPS = LIQUID_LIMITS.pour.rateLitresPerSecond.max;
 /** Per-tick particle cap for one recirculating emitter, scaled to its physical flow limit and bounded by scene capacity. */
 export function pumpTickLimit(dx: number, quantumSeconds: number, capacity: number): number {
-  return Math.min(capacity, Math.max(1, Math.ceil((PUMP_MAX_RATE_LPS * quantumSeconds) / particleLitres(dx))));
+  return Math.min(
+    capacity,
+    Math.max(1, Math.ceil((PUMP_MAX_RATE_LPS * quantumSeconds) / particleLitres(dx))),
+  );
 }
 /** Four tick-quantised emitters, allocated in start order in one monotone shared reservoir.
  * Fontaine: in a `recirculating` scene (one with drains) they are fed by the drains instead (`pump.wgsl`): `first` is

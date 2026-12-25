@@ -9,6 +9,8 @@ export const NOZZLE_GEOMETRY = Object.freeze({
   flangeRadiusMetres: 0.011,
   flangeMetres: 0.004,
 });
+/** The open mouth against the tube (04-bodies.wgsl `NOZZLE_BORE`): the jet fills it at most. */
+export const NOZZLE_BORE = 0.8;
 export interface NozzleView {
   /** Where the nozzle meets the wall, tank frame. */
   readonly baseMetres: readonly [number, number, number];
@@ -18,8 +20,8 @@ export interface NozzleView {
   readonly wallNormal: readonly [number, number, number];
   /** Tube length from the wall to its tip, where the jet leaves (NOZZLE_GEOMETRY.lengthMetres when omitted). */
   readonly lengthMetres?: number;
-  /** R19 scene pipes: tube radius (NOZZLE_GEOMETRY.radiusMetres when omitted). */
+  /** Tube radius, for a jet wider than the usual tube (NOZZLE_GEOMETRY.radiusMetres when omitted). */
   readonly radiusMetres?: number;
-  /** R19 scene pipes: size of the flange against NOZZLE_GEOMETRY's (1 when omitted, 0: none). */
+  /** Size of the flange against NOZZLE_GEOMETRY's (1 when omitted, 0: none). */
   readonly flange?: number;
 }

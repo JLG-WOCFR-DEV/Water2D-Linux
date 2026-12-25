@@ -28,6 +28,7 @@ const JET_FILTER_REACH = 12;     // pixels on each side, at most
 const JET_EXPOSURE = 1.0 / 30.0; // s, streak of a crowded drop (visual choice)
 const JET_CROWN = 1.5;           // drop radii: height at which overlapping particles stop raising the surface (visual choice)
 const JET_LENS_REACH = 0.03;     // m, farthest the bent ray is followed to the scene behind (visual choice)
+const ROD_LENS_REACH = 0.4;      // m, the same through a tap's stream, whose surface is smooth (visual choice)
 const JET_MAX_STRETCH = 8.0;     // radii (visual choice)
 const SHEET_RADIUS = 0.42;        // cells, a drop of a sheet: it closes on the next one, half a cell to a cell away (visual choice)
 
@@ -211,6 +212,37 @@ fn jetThicknessAt(pixel: vec2i) -> f32 { return textureLoad(jetThickness, clamp(
 // Height of the front surface over the screen plane: half the thickness, as for a round jet or drop, saturating at
 // JET_CROWN drop radii so that particles overlapping in a jet (whose thicknesses add) do not raise bumps on it.
 fn jetHeight(pixel: vec2i, radius: f32) -> f32 { return JET_CROWN * radius * (1.0 - exp(-0.5 * jetThicknessAt(pixel) / (JET_CROWN * radius))); }
+// The front of a tap's stream at `p`, seen along `v`: that of a round rod about the stream's path. Wide against the
+// particles, the stream's summed thickness is even across it: its normal alone drew a flat pane, unseen against a plain
+// wall. xyz: view-space normal, w: its share, 0 away from every stream that falls straight down.
+// `tapSpill`: how far outside the rod the point is, just under the mouth, where drops as wide as they are would stick out.
+var<private> tapSpill: f32;
+fn tapRod(p: vec3f, v: vec3f, drop: f32) -> vec4f {
+  var rod = vec4f(0.0, 0.0, 1.0, 0.0); var nearest = 1e9;
+  for (var j = 0u; j < 4u; j++) {
+    if (streamPaths.bounds[2u * j].w < 0.5) { continue; }
+    let start = streamPaths.points[j * 25u].xyz; let first = streamPaths.points[j * 25u + 1u].xyz - start;
+    if (first.y >= -0.985 * length(first)) { continue; }
+    for (var i = 0u; i < 24u; i++) {
+      let a = streamPaths.points[j * 25u + i].xyz; let edge = streamPaths.points[j * 25u + i + 1u].xyz - a;
+      if (dot(edge, edge) < 1e-10) { break; }
+      let along = dot(p - a, edge) / dot(edge, edge);
+      if (along < select(0.0, -0.2, i == 0u) || along > 1.0) { continue; }
+      // Across the path and the sight line: how far from the rod's middle the ray passes.
+      let side = normalize(cross(edge, v)); let offset = dot(p - a, side);
+      // The same flow, faster, is thinner; never drawn thinner than its drops.
+      let radius = max(streamPaths.bounds[2u * j + 1u].w * sqrt(length(first) / length(edge)), 1.2 * drop) + 0.5 * drop;
+      if (abs(offset) >= nearest) { continue; }
+      nearest = abs(offset);
+      let x = clamp(offset / radius, -0.96, 0.96);
+      let toEye = normalize(v - side * dot(v, side) - normalize(edge) * dot(v, normalize(edge)));
+      let n = side * x + toEye * sqrt(1.0 - x * x);
+      rod = vec4f(normalize((F.view * vec4f(n, 0.0)).xyz), 1.0 - smoothstep(1.2, 1.8, abs(offset) / radius));
+      tapSpill = smoothstep(0.95, 1.1, abs(offset) / radius) * (1.0 - smoothstep(0.012, 0.03, distance(p, start)));
+    }
+  }
+  return rod;
+}
 @fragment
 fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let pixel = vec2i(fragment.xy);
@@ -220,15 +252,17 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let thickness = jetThicknessAt(pixel);
   // The outline: where the smoothed thickness passes a fraction of a drop's; a thin rim (or a jet fading into the pool)
   // lets the scene through.
-  let alpha = smoothstep(0.15 * radius, 0.6 * radius, thickness);
+  var alpha = smoothstep(0.15 * radius, 0.6 * radius, thickness);
   if (z <= 0.0 || alpha <= 0.0) { discard; }
   // Normal: the front of a body symmetric about the screen plane stands half its thickness out of that plane, which is
   // exact for a round jet or drop; overlapping particles only add bumps to it.
   let metresPerPixel = z / (F.proj[1][1] * 0.5 * F.viewport.y);
   let slope = 0.5 * vec2f(jetHeight(pixel + vec2i(1, 0), radius) - jetHeight(pixel - vec2i(1, 0), radius),
     jetHeight(pixel - vec2i(0, 1), radius) - jetHeight(pixel + vec2i(0, 1), radius)) / metresPerPixel;
-  let nView = normalize(vec3f(-slope, 1.0));
   let p = jetViewPoint(fragment.xy, z);
+  let rod = tapRod((F.invView * vec4f(p, 1.0)).xyz, normalize(F.eye.xyz - (F.invView * vec4f(p, 1.0)).xyz), radius);
+  alpha *= 1.0 - tapSpill;
+  let nView = normalize(mix(normalize(vec3f(-slope, 1.0)), rod.xyz, 0.8 * rod.w));
   let n = normalize((F.invView * vec4f(nView, 0.0)).xyz);
   let world = (F.invView * vec4f(p, 1.0)).xyz;
   let v = normalize(F.eye.xyz - world);
@@ -250,11 +284,18 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let background = min(depths.x, depths.y);
   var behind = environmentRadiance(bent);
   if (background < 1e5) {
-    let landing = F.proj * (F.view * vec4f(world + bent * clamp(background - seen, 0.0, JET_LENS_REACH), 1.0));
+    let landing = F.proj * (F.view * vec4f(world + bent * clamp(background - seen, 0.0, mix(JET_LENS_REACH, ROD_LENS_REACH, rod.w)), 1.0));
     let uv = vec2f(0.5, -0.5) * landing.xy / landing.w + 0.5;
     if (landing.w > 0.0 && all(uv >= vec2f(0.0)) && all(uv <= vec2f(1.0))) { behind = textureSampleLevel(jetBehind, clampSampler, uv, 0.0).rgb; }
   }
-  var colour = mix(behind * exp(-F.absorb.xyz * crossed), environmentRadiance(reflect(-v, n)), fresnel);
+  var absorb = F.absorb.xyz;
+  if (F.materialDims.w > 0.5) { // oil and honey keep their colour in the stream
+    let m = materialsAt(world - v * 0.5 * crossed);
+    absorb += (OIL_ABSORB * m.r + HONEY_ABSORB * m.g) / max(m.a, 0.25);
+  }
+  // As a lone drop's: the rays bent the most, at the rod's two edges, skim its inner face and lose light there.
+  let rim = 1.0 - rod.w * DROP_RIM_DARK * smoothstep(0.45, 1.0, 1.0 - dot(rod.xyz, normalize(-p)) * dot(rod.xyz, normalize(-p)));
+  var colour = mix(behind * exp(-absorb * crossed) * rim, environmentRadiance(reflect(-v, n)), fresnel);
   if (F.sunLight.w > 0.5) {
     let l = lightDirection();
     let h = normalize(l + v);

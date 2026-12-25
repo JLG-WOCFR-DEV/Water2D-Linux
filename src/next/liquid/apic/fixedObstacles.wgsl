@@ -142,14 +142,34 @@ fn solveFixedBodies() {
 // E1b (17 December): with shape dynamics, a body meets the fixed boxes by its surface samples, as it meets the tank's
 // walls (solveShapeWalls), instead of the conservative proxy above (each box grown by 1.8 radii along each axis): a
 // pebble let go over the aquarium hung 2.8 cm above the glass's rim, or was pushed back towards the middle.
-// Deepest surface sample of body i inside fixed box k: (depth, sample), depth 0 when none. Every lane must call it.
+// How far, and which way, the surface point `to` has to move for the body around `centre` to clear box b: (normal, depth),
+// depth 0 when nothing stands between the two. The way out is always towards the centre's side, whatever part of the body
+// has passed the pane: judged from the point alone, by the nearest face, a pebble across a pane was pushed out on both
+// sides at once and stayed there, and one that fell on the rim sank into it. Beside an edge it is slanted: wedged between
+// the glass and the tray's rim, where it does not fit, a pebble climbs out.
+fn fixedClearance(b: FixedBox, centre: vec3f, to: vec3f) -> vec4f {
+  let c=fixedLocal(b,centre); let out=c-clamp(c,-b.extent.xyz,b.extent.xyz);
+  if(b.extent.w>0.5 || dot(out,out)<1e-12) { return vec4f(fixedBoxNormal(b,to),max(-fixedBoxDistance(b,to),0.0)); }
+  let e=fixedLocal(b,to); let delta=e-c; let n=normalize(out);
+  var enter=0.0; var leave=1.0; var depth=1e30;
+  for(var a=0;a<3;a++) {
+    if(abs(delta[a])<1e-10) { if(out[a]!=0.0) { return vec4f(0.0); } continue; }
+    let t0=(-b.extent[a]-c[a])/delta[a]; let t1=(b.extent[a]-c[a])/delta[a];
+    enter=max(enter,min(t0,t1)); leave=min(leave,max(t0,t1));
+    if(abs(n[a])>1e-3) { depth=min(depth,(b.extent[a]-sign(n[a])*e[a])/abs(n[a])); }
+  }
+  if(enter>leave || depth<=0.0 || depth>1e29) { return vec4f(0.0); }
+  return vec4f(fixedWorld(b,n),depth);
+}
+// The surface sample of body i that clears fixed box k by the longest way: (depth, sample), depth 0 when none. Every lane
+// must call it.
 fn deepestInFixed(lane: u32, i: u32, q: vec4f, x: vec3f, r: f32, k: u32) -> vec2f {
   if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
   workgroupBarrier();
   var mine = 0.0;
   var mineK = 0u;
   for (var s = lane; s < SHAPE_SAMPLES; s += BODY_LANES) {
-    let penetration = -fixedBoxDistance(F.items[k], x + sampleOffset(i, q, s, r));
+    let penetration = fixedClearance(F.items[k], x, x + contactOffset(i, q, s, r)).w;
     if (penetration > mine) { mine = penetration; mineK = s; }
   }
   if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
@@ -160,10 +180,10 @@ fn deepestInFixed(lane: u32, i: u32, q: vec4f, x: vec3f, r: f32, k: u32) -> vec2
   workgroupBarrier();
   return hit;
 }
-// The deepest sample is pushed out along the normal of the box's nearest face; restitution and friction as at a wall.
+// The deepest sample is pushed out on the centre's side (fixedClearance). A held body, restitution, friction: as at a wall.
 fn solveShapeFixed(i: u32, lane: u32) {
   var b = bodies[i]; var pose = poses[i];
-  let movable = !(b.velocity.w < 0.5 || b.props.z > 0.5);
+  let movable = !(b.velocity.w < 0.5); let held = b.props.z > 0.5; let soft = shapeOf(i) == SOFT_SHAPE;
   let r = b.posRadius.w; let q = pose.orientation;
   let inverseInertia = inverseInertiaWorld(pose, r);
   var x = b.posRadius.xyz; var v = b.velocity.xyz; var w = pose.angular.xyz;
@@ -171,21 +191,27 @@ fn solveShapeFixed(i: u32, lane: u32) {
     if (!uniformGate(movable && fixedBoxDistance(F.items[k], x) < SHAPE_BOUND * r, lane)) { continue; }
     let hit = deepestInFixed(lane, i, q, x, r, k);
     if (hit.x > 0.0) {
-      let arm = sampleOffset(i, q, u32(hit.y), r);
-      let n = fixedBoxNormal(F.items[k], x + arm);
+      let arm = contactOffset(i, q, u32(hit.y), r);
+      let n = fixedClearance(F.items[k], x, x + arm).xyz;
       x += n * hit.x;
-      w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
-      let normalSpeed = dot(v + cross(w, arm), n);
-      if (normalSpeed < 0.0) {
-        let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
-        let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
-        v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
-        let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
-        let speed = length(slip);
-        if (speed > 1e-6) {
-          let t = slip / speed;
-          let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
-          v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+      if (held) {
+        v -= n * min(dot(v, n), 0.0);
+        if (soft) { pose = squeeze(pose, n, 0.0, dot(x - b.grabTarget.xyz, n) / r, r); }
+      } else {
+        w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
+        let normalSpeed = dot(v + cross(w, arm), n);
+        if (normalSpeed < 0.0) {
+          let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
+          if (soft) { pose = squeeze(pose, n, -normalSpeed * P.hi.w, 0.0, r); }
+          let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+          v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+          let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+          let speed = length(slip);
+          if (speed > 1e-6) {
+            let t = slip / speed;
+            let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+            v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+          }
         }
       }
     }

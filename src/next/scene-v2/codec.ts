@@ -417,24 +417,6 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
           : {}),
         ...(Object.hasOwn(record(value, path), 'surface') ? { surface: literal('desk') } : {}),
         ...(Object.hasOwn(record(value, path), 'glassColliderIds') ? { glassColliderIds: list(id) } : {}),
-        // R19: chrome tubes drawn where the emitters pour, four at most (the renderer's nozzle slots).
-        ...(Object.hasOwn(record(value, path), 'pipes')
-          ? {
-              pipes: list((pipe, p) => {
-                const checked = shape(pipe, p, {
-                  baseMetres: vec3,
-                  direction: vec3,
-                  wallNormal: vec3,
-                  lengthMetres: bounded(0.001, 1),
-                  radiusMetres: bounded(0.001, 0.05),
-                  flange: bounded(0, 2),
-                });
-                for (const key of ['direction', 'wallNormal'] as const)
-                  if (Math.abs(Math.hypot(...(checked[key] as number[])) - 1) > 1e-6)
-                    fail(`${p}.${key}`, 'expected unit vector');
-              }, 4),
-            }
-          : {}),
       });
       if (world.overflow === true && world.tankTopBoundary !== 'open')
         fail(path, 'overflow requires an open tank top');

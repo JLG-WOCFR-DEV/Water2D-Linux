@@ -111,9 +111,11 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
   storageBarrier();
 }
 
+// A held body stops at the glass like any other (it went through it, up to a third of a radius from its centre). The hand
+// keeps it from turning or bouncing: it only loses its speed into the contact.
 fn solveShapeWalls(i: u32, lane: u32) {
   var b = bodies[i]; var pose = poses[i];
-  let movable = !(b.velocity.w < 0.5 || b.props.z > 0.5);
+  let movable = !(b.velocity.w < 0.5); let held = b.props.z > 0.5; let soft = shapeOf(i) == SOFT_SHAPE;
   let r = b.posRadius.w; let q = pose.orientation;
   let inverseInertia = inverseInertiaWorld(pose, r);
   var x = b.posRadius.xyz; var v = b.velocity.xyz; var w = pose.angular.xyz;
@@ -127,21 +129,27 @@ fn solveShapeWalls(i: u32, lane: u32) {
     let hit = deepestPastWall(lane, i, q, x[a], a, sign, wall, r);
     if (hit.x > 0.0) {
       let depth = hit.x;
-      let arm = sampleOffset(i, q, u32(hit.y), r);
+      let arm = contactOffset(i, q, u32(hit.y), r);
       x[a] += sign * depth;
       let n = sign * axisUnit(a);
-      w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
-      let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
-      if (normalSpeed < 0.0) {
-        let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
-        let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
-        v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
-        let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
-        let speed = length(slip);
-        if (speed > 1e-6) {
-          let t = slip / speed;
-          let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
-          v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+      if (held) {
+        v -= n * min(dot(v, n) - sign * wallSpeed, 0.0);
+        if (soft) { pose = squeeze(pose, n, 0.0, dot(x - b.grabTarget.xyz, n) / r, r); }
+      } else {
+        w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
+        let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
+        if (normalSpeed < 0.0) {
+          let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
+          if (soft) { pose = squeeze(pose, n, -normalSpeed * P.hi.w, 0.0, r); }
+          let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+          v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+          let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+          let speed = length(slip);
+          if (speed > 1e-6) {
+            let t = slip / speed;
+            let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+            v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+          }
         }
       }
     }

@@ -9,8 +9,6 @@ import {
 import { loadExperiences } from '../src/next/play/model';
 import { minimumTierFor } from '../src/next/play/quality';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
-import { params } from '../src/next/params';
-import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 
 const scene = sceneById('jets-torricelli')!;
 
@@ -41,8 +39,12 @@ describe('Torricelli jets', () => {
 
   it('opens three holes under the water, the middle one reaching farthest', () => {
     expect(TORRICELLI_HOLES).toHaveLength(3);
-    const range = TORRICELLI_HOLES.map((hole) => 2 * Math.sqrt((TORRICELLI_LEVEL - hole.centreMetres) * hole.centreMetres));
-    expect(TORRICELLI_HOLES.every((hole) => hole.bottomMetres + hole.heightMetres < TORRICELLI_LEVEL)).toBe(true);
+    const range = TORRICELLI_HOLES.map(
+      (hole) => 2 * Math.sqrt((TORRICELLI_LEVEL - hole.centreMetres) * hole.centreMetres),
+    );
+    expect(TORRICELLI_HOLES.every((hole) => hole.bottomMetres + hole.heightMetres < TORRICELLI_LEVEL)).toBe(
+      true,
+    );
     expect(range[1]).toBeGreaterThan(range[0]);
     expect(range[1]).toBeGreaterThan(range[2]);
   });
@@ -63,21 +65,5 @@ describe('Torricelli jets', () => {
     expect(scene.emitters.map((spout) => spout.id)).toEqual(['bec-1', 'bec-2']);
     for (const spout of scene.emitters)
       expect(TORRICELLI_WALL_X - 2 * TORRICELLI_DX_METRES - spout.bounds.max[0]).toBeGreaterThan(0.04);
-  });
-
-  it('draws each spout as a pipe as wide as its stream, around the emitter and under the rim (R19)', () => {
-    const pipes = scene.world.pipes!;
-    expect(pipes).toHaveLength(scene.emitters.length);
-    pipes.forEach((pipe, i) => {
-      const { bounds, massKgPerSecond, velocityMPerSecond } = scene.emitters[i];
-      const stream = Math.sqrt(massKgPerSecond / 1000 / (Math.PI * -velocityMPerSecond[1]));
-      expect(pipe.radiusMetres).toBeGreaterThanOrEqual(stream);
-      expect(pipe.baseMetres[0]).toBeCloseTo((bounds.min[0] + bounds.max[0]) / 2, 9);
-      expect(Math.abs(pipe.baseMetres[1] - bounds.max[1])).toBeLessThan(pipe.radiusMetres);
-      expect(pipe.baseMetres[1] + 0.011 * pipe.flange).toBeLessThan(scene.tank.bounds.max[1]);
-    });
-    expect(validateSceneDoc4(scene, params).ok).toBe(true);
-    const tilted = { ...scene, world: { ...scene.world, pipes: [{ ...pipes[0], direction: [0, 0, 2] }] } };
-    expect(validateSceneDoc4(tilted, params).ok).toBe(false);
   });
 });

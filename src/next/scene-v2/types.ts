@@ -28,23 +28,6 @@ export interface SceneWorld {
   readonly glassColliderIds?: readonly string[];
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
-  /** R19: chrome tubes drawn where the scene's emitters pour (presentation only, the physics is in `emitters`); four
-   * at most, with the Forces menu's nozzles after them. */
-  readonly pipes?: readonly ScenePipe[];
-}
-
-/** R19: a capped chrome tube leaving a wall on a round flange, tank frame (as a Forces nozzle, `NozzleView`). */
-export interface ScenePipe {
-  /** Where the tube meets the wall. */
-  readonly baseMetres: Vec3;
-  /** Unit vector of the tube. */
-  readonly direction: Vec3;
-  /** Inward unit normal of its wall. */
-  readonly wallNormal: Vec3;
-  readonly lengthMetres: number;
-  readonly radiusMetres: number;
-  /** Size of the flange against a Forces nozzle's (1); 0: none. */
-  readonly flange: number;
 }
 
 /** O3: one tick per step from the tank floor, numbered in centimetres every `majorEvery` steps, on up to four scales. */

@@ -148,6 +148,11 @@ struct Pose {
                           // mass; w of the three rows: centre of mass relative to the shape's centroid (radius units)
   inverseInertia1: vec4f,
   inverseInertia2: vec4f,
+  // A soft body (SOFT_SHAPE) flattened against what it touches: world direction off the contact, times the share of its
+  // depth lost along it; its rate (1/s); how far past the contact the hand pulls (radii).
+  squash: vec4f,
+  squashRate: vec4f,
+  press: vec4f,
 }
 @group(0) @binding(23) var<storage, read_write> poses: array<Pose, 8>;
 @group(0) @binding(24) var shapeField: texture_3d<f32>;
@@ -1233,6 +1238,35 @@ fn crowdDirection(index: u32) -> vec3f {
   let h = vec3u(index) * vec3u(3518319155u, 2882110345u, 2360945575u);
   return vec3f(h >> vec3u(8u)) / 8388608.0 - 1.0;
 }
+// S2 (25 December): in a corner, where walls face three independent directions (boxes, tank), the same direction turned
+// away from all of them. Seven steps out of eight went into a wall there, which gave them back, and the shift is nil at
+// the very corner: the lower basin of the tiered fountain gathered 268 particles in one cell in 45 s, still growing.
+// Elsewhere the steps stay as they are, free to slide along the wall: turned away at the foot of a pane too, the water
+// spilt from the table aquarium stayed packed there far longer. Two boxes side by side are one direction,
+// and a box counts only where the particle stands before one of its faces, not off its edge.
+fn awayFromCorner(x: vec3f, direction: vec3f) -> vec3f {
+  if (F.items[0].extent.w > 0.5) { return direction; } // round glass has no such corner
+  var way = direction;
+  var basis = array<vec3f, 3>();
+  var walls = 0u;
+  for (var i = 0u; i < F.counts.x + 3u && walls < 3u; i++) {
+    var normal = vec3f(0.0);
+    if (i < F.counts.x) {
+      let facing = abs(fixedLocal(F.items[i], x)) - F.items[i].extent.xyz;
+      if (dot(vec3u(facing > vec3f(0.0)), vec3u(1u)) != 1u || max(facing.x, max(facing.y, facing.z)) >= 1.0) { continue; }
+      normal = fixedBoxNormal(F.items[i], x);
+    } else {
+      let a = i32(i - F.counts.x);
+      if (x[a] < P.lo[a] + 1.0) { normal[a] = 1.0; } else if (x[a] > P.hi[a] - 1.0) { normal[a] = -1.0; } else { continue; }
+    }
+    let own = normal - dot(normal, basis[0]) * basis[0] - dot(normal, basis[1]) * basis[1];
+    if (length(own) < 0.5) { continue; }
+    basis[walls] = normalize(own);
+    walls++;
+    way -= 2.0 * min(dot(way, normal), 0.0) * normal;
+  }
+  return select(direction, way, walls == 3u);
+}
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
@@ -1274,7 +1308,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
         }
       } else {
         let crowd = count - 2.0;
-        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * crowdDirection(id.x); }
+        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * awayFromCorner(p.pos.xyz, crowdDirection(id.x)); }
       }
     }
   }
@@ -1731,6 +1765,41 @@ fn uniformGate(value: bool, lane: u32) -> bool {
 fn sampleOffset(i: u32, q: vec4f, k: u32, r: f32) -> vec3f {
   return quatRotate(q, shapeSamples[shapeOf(i) * SHAPE_SAMPLES * 2u + 2u * k].xyz - massOffset(i)) * r;
 }
+// The rubber duck gives a little: pushed by hand against a pane it flattens by up to SOFT_LIMIT of its depth and swells
+// around, and it springs back when it hits something or is let go. Seen by its contacts and by the picture (bodyLocal,
+// render/core/water/00-bindings.wgsl), not by the water. Visual choices, not rubber's constants.
+const SOFT_SHAPE = 1u;
+const SOFT_LIMIT = 0.2;
+const SOFT_RATE = 40.0;    // rad/s: about six swings a second
+const SOFT_DAMPING = 0.35; // of the critical one
+const SOFT_KICK = 0.6;     // share of an impact's speed that flattens it
+fn softened(off: vec3f, squash: vec3f) -> vec3f {
+  let amount = length(squash);
+  if (amount < 1e-5) { return off; }
+  let n = squash / amount; let along = n * dot(off, n);
+  return along * (1.0 - amount) + (off - along) * (1.0 + 0.5 * amount);
+}
+fn contactOffset(i: u32, q: vec4f, k: u32, r: f32) -> vec3f { return softened(sampleOffset(i, q, k, r), poses[i].squash.xyz); }
+fn springBack(pose: Pose, dt: f32) -> Pose {
+  var out = pose;
+  let pull = length(pose.press.xyz);
+  let goal = pose.press.xyz * (SOFT_LIMIT / (1.0 + pull));
+  let rate = (pose.squashRate.xyz + dt * SOFT_RATE * SOFT_RATE * (goal - pose.squash.xyz)) / (1.0 + 2.0 * SOFT_DAMPING * SOFT_RATE * dt);
+  let squash = pose.squash.xyz + dt * rate;
+  let size = length(squash);
+  out.squash = vec4f(squash * min(1.0, SOFT_LIMIT / max(size, 1e-6)), 0.0);
+  out.squashRate = vec4f(select(rate, vec3f(0.0), size > SOFT_LIMIT), 0.0);
+  out.press = vec4f(0.0);
+  return out;
+}
+// A contact of normal n on a soft body: `speed` into it (m/s), `beyond` the hand's pull past it (radii, 0 when free).
+fn squeeze(pose: Pose, n: vec3f, speed: f32, beyond: f32, r: f32) -> Pose {
+  var out = pose;
+  if (speed > 0.2) { out.squashRate += vec4f(n * (SOFT_KICK * speed / (r * P.hi.w)), 0.0); }
+  let more = beyond - dot(pose.press.xyz, n);
+  if (beyond > 0.0 && more > 0.0) { out.press += vec4f(n * more, 0.0); }
+  return out;
+}
 // Deepest sample of body i past a wall along axis a: (depth, sample), depth 0 when none. Every lane must call it.
 fn deepestPastWall(lane: u32, i: u32, q: vec4f, xa: f32, a: i32, sign: f32, wall: f32, r: f32) -> vec2f {
   if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
@@ -1738,7 +1807,7 @@ fn deepestPastWall(lane: u32, i: u32, q: vec4f, xa: f32, a: i32, sign: f32, wall
   var mine = 0.0;
   var mineK = 0u;
   for (var k = lane; k < SHAPE_SAMPLES; k += BODY_LANES) {
-    let penetration = sign * (wall - (xa + sampleOffset(i, q, k, r)[a]));
+    let penetration = sign * (wall - (xa + contactOffset(i, q, k, r)[a]));
     if (penetration > mine) { mine = penetration; mineK = k; }
   }
   if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
@@ -1852,6 +1921,7 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
         }
       }
     }
+    if (alive && USE_SHAPE_DYNAMICS && shapeOf(i) == SOFT_SHAPE) { pose = springBack(pose, dt); }
     if (alive) {
       b.posRadius = vec4f(x, r);
       if(USE_FIXED_OBSTACLES) {

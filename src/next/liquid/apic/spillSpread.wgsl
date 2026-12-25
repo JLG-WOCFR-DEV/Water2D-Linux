@@ -21,6 +21,7 @@ struct SpreadParams {
   head: u32,
   patch_: u32, // `patch` is a reserved word
   grain: u32,
+  wave: u32,
 }
 @group(0) @binding(0) var<uniform> L: SpreadParams;
 @group(0) @binding(1) var<storage, read> blocked: array<u32>;
@@ -178,7 +179,7 @@ fn pushed(cell: u32, axis: u32, held: u32, square: u32) -> vec2i {
   let openBack = opens(cell, axis * 2u, p0, back);
   let openOn = opens(cell, axis * 2u + 1u, p0, on);
   let drop = levelBeyond(back, openBack, held) - levelBeyond(on, openOn, held);
-  let gained = i32(mulDiv(held * 128u, min(u32(abs(drop)), L.pushMax) * L.push, 1u << 23u).x);
+  let gained = i32(mulDiv(min(held, L.wave) * 128u, min(u32(abs(drop)), L.pushMax) * L.push, 1u << 23u).x);
   let p = p0 + select(gained, -gained, drop < 0);
   if ((p < 0 && back == CLOSED) || (p > 0 && on == CLOSED)) { return vec2i(0); }
   let kept = i32(mulDiv(u32(abs(p)), square, square + square / L.settle + L.drag).x);

@@ -23,7 +23,7 @@ import {
   type WaterLook,
 } from '../render/core/WaterRenderer';
 import { LIGHT_VOLUME, milkInWater, type LightVolumeSpec } from '../render/core/lightVolume';
-import { fetchTapVertices, tapPlacement } from '../render/core/tap/Tap';
+import { fetchTapParts, tapTop, type TapShape } from '../render/core/tap/Tap';
 import {
   browserStorage,
   compileFraction,
@@ -123,6 +123,8 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes } from './shownGlass';
+import { drawnTaps, visitorMouth } from './taps';
+import { isVerticalPour } from './apic/materials';
 import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
 import { readTrial, tabStorage, trialKey, writeTrial } from './qualityTrial';
@@ -194,13 +196,6 @@ export function levelMarksFor(scene: SceneDoc4): LevelMarksSpec {
 }
 /** Water refractive index of the renderer (water/*.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
-/**
- * A pour falling within 10° of straight down (the P7 tap, a pump's spouts) is not lit: light is guided along a jet that
- * curves, as Colladon's does. Lit, the three spouts of Jets de Torricelli made a glowing white block over the
- * reservoir (O1, 10 December).
- */
-const isVerticalPour = (v: readonly number[]) =>
-  v[1] < 0 && Math.hypot(v[0], v[2]) <= Math.tan(Math.PI / 18) * -v[1];
 const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => (/^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1);
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
@@ -762,10 +757,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         renderer.bubbleCloud = false;
         renderer.ripples = renderer.caustics = renderer.shape === 'cylinder';
       }
-      if (this.tapFraction !== null) this.setTap(this.tapFraction);
-      renderer.nozzles = this.drawnNozzles();
+      renderer.taps = this.drawnTaps();
+      renderer.nozzles = this.nozzles;
       // A4: a scene that opens with its tap draws it in the first frame, as before the model was fetched on demand.
-      if (this.tapFraction !== null) await renderer.loadTap();
+      if (renderer.taps.length) await renderer.loadTap();
       if (this.disposed || this.status().phase === 'fault') return;
       this.setProgress({ stage: 'first-frame', fraction: FIRST_FRAME_FRACTION });
       this.renderFrame(0);
@@ -889,11 +884,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const tank = this.options.scene.tank;
     if (!tank) return;
     const glass = frameBounds(tank.bounds, tank.wallThicknessMetres);
-    const tapTop =
-      this.tapFraction === null
-        ? -Infinity
-        : tapPlacement(tank.bounds, tank.wallThicknessMetres, this.tapFraction).outletMetres[1] + 0.04;
-    const box = { min: glass.min, max: [glass.max[0], Math.max(glass.max[1], tapTop), glass.max[2]] as Vec3 };
+    const highest = Math.max(glass.max[1], ...this.drawnTaps().map(tapTop));
+    const box = { min: glass.min, max: [glass.max[0], highest, glass.max[2]] as Vec3 };
     const { width, height } = this.cssSize;
     if (this.angles) {
       const chosen = (width / height < 0.8 && this.angles.portrait) || this.angles.landscape;
@@ -1110,8 +1102,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
     if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
-    if (liveBounds && this.tapFraction !== null)
-      renderer.tap = tapPlacement(liveBounds, this.options.scene.tank.wallThicknessMetres, this.tapFraction); // on the rim that moves
+    renderer.taps = this.drawnTaps(); // on the rim that moves, over the water that falls, rewound or not
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
     const materials = sim.bodyMaterials(),
@@ -1910,18 +1901,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       length = Math.hypot(...d);
     return (length > 1e-9 ? d.map((v) => v / length) : [1, 0, 0]) as unknown as Vec3;
   }
-  /** P10: draws chrome nozzles on the walls (tank frame), four at most; presentation only, the jets themselves are `pour`.
-   * R19: after the scene's own pipes (`world.pipes`), which they do not replace. */
+  /** P10: draws chrome nozzles on the walls (tank frame), four at most; presentation only, the jets themselves are `pour`. */
   setNozzles(nozzles: WaterRenderer['nozzles']): void {
     this.nozzles = nozzles.slice(0, MAX_JETS);
-    if (this.renderer) this.renderer.nozzles = this.drawnNozzles();
+    if (this.renderer) this.renderer.nozzles = this.nozzles;
     this.invalidatePausedFrame();
   }
   private nozzles: WaterRenderer['nozzles'] = [];
-  /** The scene's own pipes, then the Forces menu's nozzles. */
-  private drawnNozzles(): WaterRenderer['nozzles'] {
-    return [...(this.options.scene.world.pipes ?? []), ...this.nozzles].slice(0, MAX_JETS);
-  }
   /** P14: where each object is (tank frame), with its drawn kind, size and density, from the latest read-back (the share link). */
   bodyPlacements(): readonly {
     readonly id: string;
@@ -2296,20 +2282,17 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         intensity: 0,
       }));
   }
-  /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
+  /** P7: places the visitor's tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
   setTap(fraction: number | null): void {
     this.invalidatePausedFrame();
     this.tapFraction = fraction;
+    const taps = this.drawnTaps();
     // A4: the model is fetched by the scenes that place a tap, from the first call (often before the renderer exists).
-    if (fraction !== null) {
+    if (taps.length) {
       if (this.renderer) void this.renderer.loadTap().then(() => this.invalidatePausedFrame());
-      else void fetchTapVertices();
+      else void fetchTapParts();
     }
-    if (this.renderer)
-      this.renderer.tap =
-        fraction === null
-          ? null
-          : tapPlacement(this.liveTankBounds(), this.options.scene.tank.wallThicknessMetres, fraction);
+    if (this.renderer) this.renderer.taps = taps;
     // The spout stands above the rim: the default framing looks a little higher so the tap is in view.
     const tank = this.options.scene.tank.bounds,
       raised = (tank.min[1] + tank.max[1]) / 2 + 0.02;
@@ -2318,12 +2301,20 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.fitView(); // A1: the fitted view takes the tap in
   }
   private tapFraction: number | null = null;
-  /** Where the tap pours, in metres (tank frame), or null without a tap. */
+  private drawnTaps(): TapShape[] {
+    // No glass to stand on: the bowl and the round vessel have no straight rim.
+    if (this.options.scene.world.tankShape) return [];
+    return drawnTaps(this.options.scene, this.liveTankBounds(), this.sim?.jets() ?? [], this.tapOutlet());
+  }
+  /** Where the visitor's tap pours (tank frame): its mouth. null without a tap. */
   tapOutlet(): Vec3 | null {
     return this.tapFraction === null
       ? null
-      : tapPlacement(this.liveTankBounds(), this.options.scene.tank.wallThicknessMetres, this.tapFraction)
-          .outletMetres;
+      : visitorMouth(this.options.scene, this.liveTankBounds(), this.tapFraction, this.restLevel());
+  }
+  /** Highest point of the drawn taps, for the benches that measure the framing; -Infinity without one. */
+  tapTop(): number {
+    return Math.max(-Infinity, ...this.drawnTaps().map(tapTop));
   }
   async captureImage(): Promise<Result<Blob>> {
     const ready = this.ready();

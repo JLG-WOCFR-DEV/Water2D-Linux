@@ -10,7 +10,7 @@ import {
   type WaveMakerStatus,
 } from '../liquid/api';
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
-import { NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
+import { NOZZLE_BORE, NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { PLAGE_PULSES } from '../content/scenes/plageScene';
 
@@ -326,6 +326,9 @@ export interface Nozzle {
   readonly direction: Vec3;
   /** Tube length to the tip, where the jet leaves; NOZZLE.lengthMetres when omitted (a scene's jet may sit nearer the wall). */
   readonly lengthMetres?: number;
+  /** Wider than the usual tube for a scene's wide jet (`nozzleOfJet`). */
+  readonly radiusMetres?: number;
+  readonly flange?: number;
 }
 
 /** Far inner wall a ray sees through the tank (tank frame); a floor hit moves to the nearest side wall, the open top misses. */
@@ -619,6 +622,7 @@ export function nozzleOfJet(tank: Aabb, jet: JetDescriptor): Nozzle {
   base[wall.axis] = wall.side === 'min' ? tank.min[wall.axis] : tank.max[wall.axis];
   normal[wall.axis] = wall.side === 'min' ? 1 : -1;
   const direction = normalise(jet.direction),
+    wide = jet.radiusMetres / (NOZZLE_BORE * NOZZLE.radiusMetres),
     reach =
       Math.abs(p[wall.axis] - base[wall.axis]) /
       Math.max(dot(direction, normal as unknown as Vec3), NOZZLE.minInward);
@@ -627,6 +631,7 @@ export function nozzleOfJet(tank: Aabb, jet: JetDescriptor): Nozzle {
     wallNormal: normal as unknown as Vec3,
     direction,
     lengthMetres: Math.min(NOZZLE.lengthMetres, Math.max(NOZZLE.flangeMetres + 0.004, reach)),
+    ...(wide > 1 ? { radiusMetres: wide * NOZZLE.radiusMetres, flange: wide } : {}),
   };
 }
 /** The flow step nearest a solver jet's flow, Q = π r² |v|. */

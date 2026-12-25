@@ -58,19 +58,8 @@ const column = [0, ...HOLE_CELLS.map((c) => c + holeHeight / DX)].map((start, i)
   const end = i < HOLE_CELLS.length ? HOLE_CELLS[i] : WALL_TOP_CELLS;
   return box(`paroi-${i}`, [wallMin, start * DX, -holeWidth / 2], [wallMax, end * DX, holeWidth / 2]);
 });
-// R19: each spout is drawn as a chrome arm out of the back pane, the water leaving through the underside of its end (a
-// shower arm) as wide as the stream (0.5 L/s at 1.8 m/s: 9.4 mm of radius). The emitter is inside it, its top and flange
-// under the rim (0.24 m); it reaches one radius past the stream, which falls from z = 0. Presentation only.
-const PIPE_RADIUS = 0.01,
-  PIPE_AXIS_Y = 0.2265;
-const pipe = (x: number) => ({
-  baseMetres: [x, PIPE_AXIS_Y, -half.z],
-  direction: [0, 0, 1],
-  wallNormal: [0, 0, 1],
-  lengthMetres: half.z + PIPE_RADIUS,
-  radiusMetres: PIPE_RADIUS,
-  flange: 1.2,
-});
+// Each spout is drawn as a chrome tube over the back rim, its mouth where the emitter lets the water out
+// (`liquid/taps.ts`): as wide as the stream (0.5 L/s at 1.8 m/s: 9.4 mm of radius).
 const SPOUT_X = [-half.x + 0.025, -half.x + reservoir / 2];
 const spout = (id: string, x: number) => ({
   id,
@@ -97,7 +86,6 @@ export const torricelliScene = {
       majorEvery: 5,
       scales: [{ xMetres: wallMin - 0.012, labelSide: 'left' }],
     },
-    pipes: SPOUT_X.map(pipe),
   },
   cameras: [{ ...damBreakScene.cameras[0], position: [0.05, 0.2, 0.7] }],
   colliders: [

@@ -43,7 +43,7 @@ import {
   type WaveMakerSpec,
   type WaveMakerPulseSpec,
 } from '../api';
-import { jetDescriptor } from './materials';
+import { isVerticalPour, jetDescriptor } from './materials';
 import { MAX_DRAINS, MaterialSystem } from './MaterialSystem';
 import { GpuObjectives } from '../objectives/GpuObjectives';
 import { checkObjective, type ObjectiveSpec, type ObjectiveReading } from '../objectives/model';
@@ -149,7 +149,7 @@ function materialVariants(entry: string): { suffix: string; constants: Record<st
   return result;
 }
 const MAX_MOTION_SUBSTEPS = 16384;
-const POSE_BYTES = 80;
+const POSE_BYTES = 128;
 /**
  * Centre of mass relative to each shape's centroid (radius units, product axes): a bath duck is ballasted low so that
  * it floats upright, as the toy is; the cube and the pebble are uniform. Shape 0 is the sphere.
@@ -270,7 +270,7 @@ export interface BodyState {
 export interface BodyBufferView {
   readonly buffer: GPUBuffer;
   readonly slots: number;
-  /** S2 orientations (Pose, 80 bytes each). */ readonly poses: GPUBuffer;
+  /** S2 orientations (Pose, POSE_BYTES each). */ readonly poses: GPUBuffer;
 }
 
 export interface ParticleBufferView {
@@ -497,6 +497,8 @@ export class ApicSim3d {
   private readonly cgBuffers: Record<'r' | 'z' | 'zPrev' | 'p' | 'q' | 'partials' | 'scalars', GPUBuffer>;
   /** Independent density CG scalars; pressure diagnostics stay in cgBuffers.scalars. */
   private readonly pcgStatus: GPUBuffer;
+  /** Bench only (dev/pressureCost.ts): the CG state after each solve, 32 bytes apiece, pressure and density in order. */
+  solveLog: { readonly buffer: GPUBuffer; readonly kinds: ('pressure' | 'density')[] } | null = null;
   private readonly particleMatter: GPUBuffer;
   private band: NarrowBand | null = null;
   private tileCompaction: TileCompaction | null = null;
@@ -2618,6 +2620,7 @@ export class ApicSim3d {
   pourState() {
     return {
       activeEmitterId: this.materials.clock.emitter?.id ?? null,
+      tapEmitterId: this.jets().find((jet) => isVerticalPour(jet.velocityMPerSecond))?.id ?? null,
       remainingParticles: this.materials.capacity - this.count,
       capacity: this.materials.capacity,
       ...(this.materials.recirculating ? { recirculating: true } : {}),
@@ -2969,6 +2972,15 @@ export class ApicSim3d {
           this.pieces.push({ commands: encoder.finish(), kind });
           encoder = this.device.createCommandEncoder({ label: 'apic piece' });
         };
+        const logSolve = (kind: 'pressure' | 'density'): void => {
+          const log = this.solveLog;
+          if (!log || (log.kinds.length + 1) * 32 > log.buffer.size) return;
+          shared.pass?.end();
+          shared.pass = null;
+          const scalars = kind === 'density' ? this.pcgStatus : this.cgBuffers.scalars;
+          encoder.copyBufferToBuffer(scalars, 0, log.buffer, log.kinds.length * 32, 32);
+          log.kinds.push(kind);
+        };
         const dispatch = (
           label: string,
           pipeline: GPUComputePipeline,
@@ -3090,8 +3102,10 @@ export class ApicSim3d {
           encoder.copyBufferToBuffer(this.faceWeight, 0, this.geometryWeights, 0, this.faceWeight.size);
           run('weightPressure', 'weightPressure', faceGroups);
         }
-        if (this.tier.pressureSolver === 'mgpcg') this.encodePcg(run, cellGroups, cut);
-        else if (this.tier.pressureSolver === 'multigrid') {
+        if (this.tier.pressureSolver === 'mgpcg') {
+          this.encodePcg(run, cellGroups, cut);
+          logSolve('pressure');
+        } else if (this.tier.pressureSolver === 'multigrid') {
           this.encodeMultigrid(run);
           for (let i = 0; i < (this.tier.multigridPostSweeps ?? 0); i++) {
             run('pressureSweep', 'pressure0', cellGroups);
@@ -3147,6 +3161,7 @@ export class ApicSim3d {
           if (densityMode === 'residual') run('densityResidualRhs', 'densityResidualRhs', cellGroups);
           else run('densityRhs', 'densityRhs', cellGroups);
           this.encodePcg(run, cellGroups, cut, '.density');
+          logSolve('density');
           run('densityShift', 'densityShift', faceGroups);
         }
         cut('project');
@@ -3508,6 +3523,7 @@ export class ApicSim3d {
       offset[1],
       ...inverse.slice(6, 9),
       offset[2],
+      ...Array<number>(12).fill(0), // not flattened
     ]);
   }
   private writeSlot(slot: number, record: Float32Array): void {
