@@ -16,8 +16,11 @@
   visites (décision de l'utilisateur).
   Lot 3 : recherche dans le tiroir (`play/search.ts`), interface masquée par H ou le menu Vue (`ui/BareView.ts` ; un nouveau
   panneau posé hors de `.liquid-workshop` doit s'y cacher aussi), panneau de performance comme seul réglage de qualité, en
-  ligne. Suite sur `feat/clavier-portrait`, à juger : clavier (`ui/keyboardView.ts` ; + et − restent au temps), vue en
+  ligne, comme la suite : clavier (`ui/keyboardView.ts` ; + et − restent au temps), vue en
   portrait (`fovFor`, `portraitViewFor`), contraste des vitres : `scripts/contrast-check.mjs` doit rester à zéro.
+  Lot 6 sur `perf/pression-utile`, à juger : arrêter la pression plus tôt ne rapporterait que 2 à 3 % (`apicCheck`
+  `scenario=pressure-cost`), abandonné ; amas de la fontaine à vasques corrigé (`awayFromCorner`, `scenario=pack-series` ;
+  juger l'aquarium sur plusieurs départs, `seeds=1,2,3`).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,

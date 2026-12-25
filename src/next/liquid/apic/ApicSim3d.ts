@@ -497,6 +497,8 @@ export class ApicSim3d {
   private readonly cgBuffers: Record<'r' | 'z' | 'zPrev' | 'p' | 'q' | 'partials' | 'scalars', GPUBuffer>;
   /** Independent density CG scalars; pressure diagnostics stay in cgBuffers.scalars. */
   private readonly pcgStatus: GPUBuffer;
+  /** Bench only (dev/pressureCost.ts): the CG state after each solve, 32 bytes apiece, pressure and density in order. */
+  solveLog: { readonly buffer: GPUBuffer; readonly kinds: ('pressure' | 'density')[] } | null = null;
   private readonly particleMatter: GPUBuffer;
   private band: NarrowBand | null = null;
   private tileCompaction: TileCompaction | null = null;
@@ -2969,6 +2971,15 @@ export class ApicSim3d {
           this.pieces.push({ commands: encoder.finish(), kind });
           encoder = this.device.createCommandEncoder({ label: 'apic piece' });
         };
+        const logSolve = (kind: 'pressure' | 'density'): void => {
+          const log = this.solveLog;
+          if (!log || (log.kinds.length + 1) * 32 > log.buffer.size) return;
+          shared.pass?.end();
+          shared.pass = null;
+          const scalars = kind === 'density' ? this.pcgStatus : this.cgBuffers.scalars;
+          encoder.copyBufferToBuffer(scalars, 0, log.buffer, log.kinds.length * 32, 32);
+          log.kinds.push(kind);
+        };
         const dispatch = (
           label: string,
           pipeline: GPUComputePipeline,
@@ -3090,8 +3101,10 @@ export class ApicSim3d {
           encoder.copyBufferToBuffer(this.faceWeight, 0, this.geometryWeights, 0, this.faceWeight.size);
           run('weightPressure', 'weightPressure', faceGroups);
         }
-        if (this.tier.pressureSolver === 'mgpcg') this.encodePcg(run, cellGroups, cut);
-        else if (this.tier.pressureSolver === 'multigrid') {
+        if (this.tier.pressureSolver === 'mgpcg') {
+          this.encodePcg(run, cellGroups, cut);
+          logSolve('pressure');
+        } else if (this.tier.pressureSolver === 'multigrid') {
           this.encodeMultigrid(run);
           for (let i = 0; i < (this.tier.multigridPostSweeps ?? 0); i++) {
             run('pressureSweep', 'pressure0', cellGroups);
@@ -3147,6 +3160,7 @@ export class ApicSim3d {
           if (densityMode === 'residual') run('densityResidualRhs', 'densityResidualRhs', cellGroups);
           else run('densityRhs', 'densityRhs', cellGroups);
           this.encodePcg(run, cellGroups, cut, '.density');
+          logSolve('density');
           run('densityShift', 'densityShift', faceGroups);
         }
         cut('project');

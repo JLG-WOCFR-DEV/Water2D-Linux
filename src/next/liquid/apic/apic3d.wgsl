@@ -1233,6 +1233,35 @@ fn crowdDirection(index: u32) -> vec3f {
   let h = vec3u(index) * vec3u(3518319155u, 2882110345u, 2360945575u);
   return vec3f(h >> vec3u(8u)) / 8388608.0 - 1.0;
 }
+// S2 (25 December): in a corner, where walls face three independent directions (boxes, tank), the same direction turned
+// away from all of them. Seven steps out of eight went into a wall there, which gave them back, and the shift is nil at
+// the very corner: the lower basin of the tiered fountain gathered 268 particles in one cell in 45 s, still growing.
+// Elsewhere the steps stay as they are, free to slide along the wall: turned away at the foot of a pane too, the water
+// spilt from the table aquarium stayed packed there far longer. Two boxes side by side are one direction,
+// and a box counts only where the particle stands before one of its faces, not off its edge.
+fn awayFromCorner(x: vec3f, direction: vec3f) -> vec3f {
+  if (F.items[0].extent.w > 0.5) { return direction; } // round glass has no such corner
+  var way = direction;
+  var basis = array<vec3f, 3>();
+  var walls = 0u;
+  for (var i = 0u; i < F.counts.x + 3u && walls < 3u; i++) {
+    var normal = vec3f(0.0);
+    if (i < F.counts.x) {
+      let facing = abs(fixedLocal(F.items[i], x)) - F.items[i].extent.xyz;
+      if (dot(vec3u(facing > vec3f(0.0)), vec3u(1u)) != 1u || max(facing.x, max(facing.y, facing.z)) >= 1.0) { continue; }
+      normal = fixedBoxNormal(F.items[i], x);
+    } else {
+      let a = i32(i - F.counts.x);
+      if (x[a] < P.lo[a] + 1.0) { normal[a] = 1.0; } else if (x[a] > P.hi[a] - 1.0) { normal[a] = -1.0; } else { continue; }
+    }
+    let own = normal - dot(normal, basis[0]) * basis[0] - dot(normal, basis[1]) * basis[1];
+    if (length(own) < 0.5) { continue; }
+    basis[walls] = normalize(own);
+    walls++;
+    way -= 2.0 * min(dot(way, normal), 0.0) * normal;
+  }
+  return select(direction, way, walls == 3u);
+}
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
@@ -1274,7 +1303,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
         }
       } else {
         let crowd = count - 2.0;
-        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * crowdDirection(id.x); }
+        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * awayFromCorner(p.pos.xyz, crowdDirection(id.x)); }
       }
     }
   }

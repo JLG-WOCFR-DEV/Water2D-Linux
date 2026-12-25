@@ -1,4 +1,6 @@
 import { pumpCheck } from './pumpCheck';
+import { bottomSeries, clumpSeries } from './packCheck';
+import { idleIterationCost, pressureIterations, type MakeSim } from './pressureCost';
 import { bowlCheck } from './bowlCheck';
 import { vesselCheck } from './vesselCheck';
 import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
@@ -2317,6 +2319,43 @@ async function main() {
     for (const count of counts) rows.push(await energy(device, count));
     const failed = errors.length || rows.some((row) => row.passed === false);
     return { status: failed ? 'fail' : 'done', energy: rows, errors };
+  }
+  if (params.get('scenario') === 'pressure-cost') {
+    // Lot 6: iterations that serve, then what an idle one costs. `scenes=` a list, `rounds=0` counts only.
+    const scenes = (params.get('scenes') ?? 'calme').split(','),
+      seconds = Number(params.get('seconds') ?? 6),
+      rounds = Number(params.get('rounds') ?? 6),
+      baked = await loadBakedBodies(),
+      make: MakeSim = async (scene, tier) => {
+        const created = await ApicSim3d.create(device, scene, tier, baked);
+        if (!created.ok) throw new Error(created.detail);
+        return created.value;
+      };
+    const rows = [];
+    for (const count of counts)
+      for (const scene of scenes) {
+        const tier = measurementTier(count);
+        const iterations = await pressureIterations(device, make, scene, tier, seconds);
+        const cost = rounds > 0 ? await idleIterationCost(device, make, scene, tier, rounds) : null;
+        rows.push({ iterations, cost });
+        log(`${scene} ${count}`);
+      }
+    return { status: errors.length ? 'fail' : 'done', profile: tierInfo.profile, rows, errors };
+  }
+  if (params.get('scenario') === 'pack-series') {
+    // S2: lumps over time in `scenes=`, then the layer along the floor after a ball falls in the table aquarium.
+    const tier = measurementTier(counts[0]),
+      seconds = Number(params.get('seconds') ?? 45),
+      scenes = (params.get('scenes') ?? 'fontaine-vasques,jets-torricelli').split(',').filter(Boolean),
+      clumps = [];
+    for (const scene of scenes) {
+      for (const seed of (params.get('seeds') ?? '0').split(',').map(Number)) {
+        clumps.push(await clumpSeries(device, scene, tier, seconds, Number(params.get('every') ?? 3), seed));
+        log(`${scene} ${seed}`);
+      }
+    }
+    const bottom = params.get('bottom') === '0' ? null : await bottomSeries(device, tier, 8);
+    return { status: errors.length ? 'fail' : 'done', clumps, bottom, errors };
   }
   if (params.get('scenario') === 'throughput') {
     const rows = [];
