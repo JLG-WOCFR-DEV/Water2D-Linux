@@ -19,6 +19,9 @@ séparation entre une spécification lisible et ses versions rapides. Aucun comp
 
 ## 0. Point au 22 décembre et ordre révisé
 
+**L'ordre a été revu le 25 décembre** : [lots 2 à 7](../../ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux). Les rangs 1 à 3
+ci-dessous sont faits ; les rangs 5 à 10 sont repris dans ces lots. Le tableau reste pour ses critères.
+
 [Bilan détaillé](journal/bilan-2026-12-22.md). Les étapes 01 à 07 du §11 sont faites, sauf la 02, faite
 en partie : des bancs demandent encore une fenêtre et comptent sur le réglage global qui la leur refuse. Cette section prime sur l'ordre du
 §11 ; les fiches qu'elle cite restent la description du travail.
@@ -39,7 +42,7 @@ en partie : des bancs demandent encore une fenêtre et comptent sur le réglage 
 | 3 ✓ | **S1** · Le bord qui suinte ([fait le 22 décembre](journal/opus-eau-surfaces.md#s1)) | L'arête du verre portait l'eau et l'eau lente bouillonnait ; les deux sont corrigés entre des vitres. Surface bosselée et poche noire sous le galet corrigées [le 23](journal/opus-eau-surfaces.md#s1b), agitation en qualité Haute [le même jour](journal/opus-eau-surfaces.md#s3) | Descente à 2 cm/s : moins de 1 mL dehors. L'impact garde son volume sorti à 5 % près | 1–2 j |
 | 4 | **Revue du bureau** ([verre, lumière et surface corrigés le 23](journal/opus-eau-surfaces.md#v1), verdict attendu) | Deux lâchers, centre puis coin, avec la vraie flaque | Verdict de l'utilisateur. Décide si l'aquarium ouvert devient l'accueil | — |
 | 5 | **M4** · Qualification | Les contrôles du bilan, puis cadence de l'atelier, du débordement et du pilote. Reprendre les cadences d'O2 : le plafond de trois images en attente peut changer les chiffres affichés | Tableau publié par scène, échecs compris | 1 j sur la machine |
-| 6 | **P2a** · Pression | D'abord relever combien d'itérations servent avant l'arrêt sur la tolérance. Ensuite, un seul essai : lancer les itérations déjà convergées avec zéro groupe (lancement indirect) au lieu de noyaux qui sortent aussitôt | Gain médian ≥ 5 % sur le quantum complet, état identique au bit près sur cinq scènes | 1–3 j |
+| 6 | **P2a** · Pression | D'abord relever combien d'itérations servent avant l'arrêt sur la tolérance. Ensuite, un seul essai pour s'arrêter plus tôt. Le lancement indirect à zéro groupe est écarté : 0,2 ms chacun dans Chrome (25 décembre) | Gain médian ≥ 5 % sur le quantum complet, état identique au bit près sur cinq scènes | 1–3 j |
 | 7 | **S2** · Restes d'eau en bloc | Amas de la fontaine à vasques et couche du fond trop peu dense après un choc, suivis dans le temps | Amas divisé par deux sans changer le débit ; densité du fond au-dessus de 0,95 cinq secondes après le choc | 2–3 j |
 | 8 | **U4** · Ne plus perdre sa composition | Redémarrage et changement de qualité reposent les objets, la lumière et les forces par les commandes du lien partagé | Trois objets retrouvés à leur place après chaque changement | 1–2 j |
 | 9 | **U5** · Tout faire au clavier | Remuer, tourner et zoomer au clavier ; contraste d'au moins 4,5 pour 1 sur les vitres de l'interface | `workshop-ui-check` étendu, contraste mesuré sur les 40 scènes | 1–2 j |
