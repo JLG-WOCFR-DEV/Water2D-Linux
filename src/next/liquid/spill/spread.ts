@@ -1,4 +1,4 @@
-import { CLOSED, DIRECTIONS, EXIT, neighboursOf, transport } from './surface';
+import { CLOSED, DIRECTIONS, neighboursOf, transport } from './surface';
 import type { SpillLedger } from './ledger';
 import type { SpillSurface, SurfaceState } from './types';
 import { MOMENTUM_PER_MPS, mulDiv, unitLitres } from './units';
@@ -17,12 +17,17 @@ export interface SpreadPhysics {
   readonly kinematicViscosity: number;
   /** Losses the depth does not explain (edges, grain of the wood), per second. Artistic. */
   readonly settlePerSecond: number;
+  /** Spots where the varnish holds the water more, or less: their size, and by how much of `edgeMetres`. By eye. */
+  readonly grainMetres: number;
+  readonly grainShare: number;
 }
 export const DESK_WATER: SpreadPhysics = {
   edgeMetres: 0.0022,
   filmMetres: 0.00015,
   kinematicViscosity: 1e-6,
   settlePerSecond: 1.5,
+  grainMetres: 0.0216,
+  grainShare: 0.13,
 };
 
 /** The law in units, cells and steps. Every field is a u32 of the shader's uniform, in this order. */
@@ -45,6 +50,10 @@ export interface SpreadLaw {
   readonly edge: number;
   /** Units of height per (1/256 m/s)², × 2^8: what the speed is worth against the edge. */
   readonly head: number;
+  /** Cells across a spot of the grain. */
+  readonly patch: number;
+  /** What a spot adds at most, in 1/1024 of `edge`. */
+  readonly grain: number;
 }
 export const SPREAD_LAW_FIELDS = [
   'carry',
@@ -57,6 +66,8 @@ export const SPREAD_LAW_FIELDS = [
   'film',
   'edge',
   'head',
+  'patch',
+  'grain',
 ] as const satisfies readonly (keyof SpreadLaw)[];
 
 const DEEP_METRES = 0.0048;
@@ -87,43 +98,9 @@ export function spreadLaw(
     film: units(physics.filmMetres),
     edge: units(physics.edgeMetres),
     head: Math.max(1, Math.round(2 ** 8 / (MOMENTUM_PER_MPS ** 2 * 2 * g * height))),
+    patch: Math.max(1, Math.round(physics.grainMetres / cell)),
+    grain: Math.round(1024 * physics.grainShare),
   };
-}
-
-/** Level that lets the water into dry cell `to`: a hollow between wet cells fills first, a tip last, as surface tension
- * would have it. A straight edge, along the grid or across it, has three wet cells around the next dry one. */
-function edgeInto(surface: SpillSurface, volume: Uint32Array, to: number, edge: number): number {
-  const [nu, nv] = surface.dims,
-    u = to % nu,
-    v = Math.floor(to / nu);
-  let around = 0;
-  for (let dv = -1; dv <= 1; dv++)
-    for (let du = -1; du <= 1; du++) {
-      if ((!du && !dv) || u + du < 0 || v + dv < 0 || u + du >= nu || v + dv >= nv) continue;
-      const cell = (v + dv) * nu + u + du;
-      if (volume[cell] || surface.blocked[cell]) around++;
-    }
-  return Math.floor((edge * (22 - 2 * around)) / 16);
-}
-
-/** Whether the water of `cell` may leave towards `d`: always into wet cells, over its edge into dry ones. */
-function opens(
-  surface: SpillSurface,
-  volume: Uint32Array,
-  momentum: Int32Array,
-  law: SpreadLaw,
-  cell: number,
-  d: number,
-): boolean {
-  const beside = neighboursOf(surface)[cell * 4 + d];
-  if (beside === CLOSED) return false;
-  if (beside >= 0 && volume[beside]) return true;
-  const held = volume[cell],
-    along = d & 1 ? momentum[cell] : -momentum[cell];
-  if (held < law.film) return false;
-  const speed = along > 0 ? Math.min(law.speedMax, Math.floor(along / held)) : 0;
-  const level = held + ((speed * speed * law.head) >>> 8);
-  return level >= (beside === EXIT ? law.edge : edgeInto(surface, volume, beside, law.edge));
 }
 
 /** floor(√n) for n < 2^24. */
@@ -133,8 +110,143 @@ export function rootOf(n: number): number {
   return root;
 }
 
-/** First pass: the speed of every cell, from the levels around it. Reads volumes only, so the order does not matter. */
-export function pushSurface(surface: SpillSurface, state: SurfaceState, law: SpreadLaw): void {
+/** Radius of the disc in which an edge is judged, cells: 28 of them around the one in its middle. */
+const SHORE = 3;
+/**
+ * The level that lets the water into a dry cell, in 1/1024 of `edge`: BARE without any neighbour, less NEAR for each wet
+ * or blocked cell of the disc (a hollow between wet cells fills first, a tip last, as surface tension would have it).
+ * An edge along the grid has fewer cells of its disc wet than a slanted one: up to SLANT is given back to the latter.
+ * Without it, and with the eight nearest cells alone, a round pour came to rest square.
+ */
+const BARE = 1782,
+  NEAR = 73,
+  SLANT = 164,
+  LEAST = 307;
+
+/** The water around `cell`: wet or blocked cells of the disc, wet ones, and the way out of the water. */
+function shoreOf(surface: SpillSurface, volume: Uint32Array, cell: number, visit?: (wet: number) => void) {
+  const [nu, nv] = surface.dims,
+    u = cell % nu,
+    v = Math.floor(cell / nu);
+  let around = 0,
+    wet = 0,
+    outU = 0,
+    outV = 0;
+  for (let dv = -SHORE; dv <= SHORE; dv++)
+    for (let du = -SHORE; du <= SHORE; du++) {
+      if ((!du && !dv) || du * du + dv * dv > SHORE * SHORE) continue;
+      if (u + du < 0 || v + dv < 0 || u + du >= nu || v + dv >= nv) continue;
+      const other = (v + dv) * nu + u + du;
+      if (surface.blocked[other]) around++;
+      if (!volume[other]) continue;
+      around++;
+      wet++;
+      outU -= du;
+      outV -= dv;
+      visit?.(other);
+    }
+  return { around, wet, outU, outV };
+}
+
+/** -128 to 127, the same for a spot for ever. */
+function spotOf(u: number, v: number): number {
+  let h = (Math.imul(u, 374761393) + Math.imul(v, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h >>> 16) & 255) - 128;
+}
+/** Smooth between spots `size` cells apart, × size². */
+function spotsOf(u: number, v: number, size: number): number {
+  const a = Math.floor(u / size),
+    b = Math.floor(v / size),
+    fu = u % size,
+    fv = v % size;
+  return (
+    (spotOf(a, b) * (size - fu) + spotOf(a + 1, b) * fu) * (size - fv) +
+    (spotOf(a, b + 1) * (size - fu) + spotOf(a + 1, b + 1) * fu) * fv
+  );
+}
+/** What the wood adds to the level in a cell, in 1/1024 of `edge`: spots, and others half as strong twice as wide. */
+function grainOf(u: number, v: number, { patch, grain }: SpreadLaw): number {
+  const fine = spotsOf(u, v, patch),
+    wide = spotsOf(u + 64, v + 64, 2 * patch);
+  return Math.trunc((fine * 4 * grain + wide * (grain >> 1)) / (512 * patch * patch));
+}
+
+/**
+ * First pass: the dry cells the water may enter, 1 each. Decided once per cell, for all its sides alike, from the mean
+ * level of the water in the disc and its speed straight out of the edge: judged side by side, from the one cell behind it
+ * and along the grid, the edge let the water out along the diagonals.
+ */
+export function openEdges(surface: SpillSurface, state: SurfaceState, law: SpreadLaw): Uint8Array {
+  const next = neighboursOf(surface),
+    { volume, momentumU, momentumV } = state,
+    open = new Uint8Array(volume.length);
+  for (let to = 0; to < volume.length; to++) {
+    if (volume[to] || surface.blocked[to]) continue;
+    if (![0, 1, 2, 3].some((d) => next[to * 4 + d] >= 0 && volume[next[to * 4 + d]] >= law.film)) continue;
+    let sum = 0,
+      speedU = 0,
+      speedV = 0;
+    const { around, wet, outU, outV } = shoreOf(surface, volume, to, (cell) => {
+      sum += volume[cell];
+      speedU += Math.trunc(momentumU[cell] / volume[cell]);
+      speedV += Math.trunc(momentumV[cell] / volume[cell]);
+    });
+    const [least, most] = [Math.abs(outU), Math.abs(outV)].sort((a, b) => a - b);
+    const along = speedU * outU + speedV * outV,
+      length = rootOf(256 * (outU * outU + outV * outV)); // × 16
+    const speed = along > 0 ? Math.min(law.speedMax, Math.floor((along * 16) / (length * wet))) : 0;
+    const level = Math.floor(sum / wet) + ((speed * speed * law.head) >>> 8);
+    const slant = most ? Math.min(SLANT, Math.floor((410 * least) / most)) : SLANT,
+      grain = grainOf(to % surface.dims[0], Math.floor(to / surface.dims[0]), law);
+    const share = Math.max(LEAST, BARE - NEAR * around + slant + grain);
+    if (level >= Math.floor((law.edge * share) / 1024)) open[to] = 1;
+  }
+  return open;
+}
+
+/** Whether the water of `cell` may leave towards `d`: always into wet cells, over its edge into dry ones. */
+function opens(
+  surface: SpillSurface,
+  volume: Uint32Array,
+  momentum: Int32Array,
+  open: Uint8Array,
+  law: SpreadLaw,
+  cell: number,
+  d: number,
+): boolean {
+  const beside = neighboursOf(surface)[cell * 4 + d];
+  if (beside === CLOSED) return false;
+  if (beside >= 0 && volume[beside]) return true;
+  const held = volume[cell];
+  if (held < law.film) return false;
+  if (beside >= 0) return open[beside] === 1;
+  const along = d & 1 ? momentum[cell] : -momentum[cell],
+    speed = along > 0 ? Math.min(law.speedMax, Math.floor(along / held)) : 0;
+  return held + ((speed * speed * law.head) >>> 8) >= law.edge;
+}
+
+/** What is left of a momentum that runs into an edge which holds: its part along the edge, whatever the grid. */
+function alongEdge(p: readonly number[], outU: number, outV: number): number[] {
+  const square = outU * outU + outV * outV;
+  if (!square || (p[0] >> 8) * outU + (p[1] >> 8) * outV <= 0) return [...p];
+  const part = (value: number, times: number) => {
+    const size = mulDiv(Math.abs(value), Math.abs(times), square)[0];
+    return value < 0 !== times < 0 ? -size : size;
+  };
+  return [
+    part(p[0], outV * outV) - part(p[1], outU * outV),
+    part(p[1], outU * outU) - part(p[0], outU * outV),
+  ];
+}
+
+/** Second pass: the speed of every cell, from the levels around it. Reads volumes only, so the order does not matter. */
+export function pushSurface(
+  surface: SpillSurface,
+  state: SurfaceState,
+  open: Uint8Array,
+  law: SpreadLaw,
+): void {
   const next = neighboursOf(surface),
     { volume } = state;
   for (let i = 0; i < volume.length; i++) {
@@ -142,10 +254,11 @@ export function pushSurface(surface: SpillSurface, state: SurfaceState, law: Spr
     if (!held) continue;
     const depth = Math.min(held, 32768),
       square = depth * depth;
-    const pushed = [state.momentumU, state.momentumV].map((momentum, axis) => {
+    let holds = false;
+    const free = [state.momentumU, state.momentumV].map((momentum, axis) => {
       const back = axis * 2,
-        openBack = opens(surface, volume, momentum, law, i, back),
-        openOn = opens(surface, volume, momentum, law, i, back + 1);
+        openBack = opens(surface, volume, momentum, open, law, i, back),
+        openOn = opens(surface, volume, momentum, open, law, i, back + 1);
       const level = (d: number, open: boolean) => {
         const beside = next[i * 4 + d];
         return !open ? held : beside < 0 ? 0 : volume[beside]; // a side that holds pushes back as much
@@ -154,8 +267,15 @@ export function pushSurface(surface: SpillSurface, state: SurfaceState, law: Spr
       const gained = mulDiv(held * 128, Math.min(Math.abs(drop), law.pushMax) * law.push, 2 ** 23)[0];
       const p = momentum[i] + (drop < 0 ? -gained : gained);
       const kept = mulDiv(Math.abs(p), square, square + Math.floor(square / law.settle) + law.drag)[0];
-      return (p < 0 && !openBack) || (p > 0 && !openOn) ? 0 : p < 0 ? -kept : kept;
+      if ((p < 0 && next[i * 4 + back] === CLOSED) || (p > 0 && next[i * 4 + back + 1] === CLOSED)) return 0;
+      holds ||= !openBack || !openOn;
+      return p < 0 ? -kept : kept;
     });
+    let pushed = free;
+    if (holds) {
+      const { outU, outV } = shoreOf(surface, volume, i);
+      pushed = alongEdge(free, outU, outV);
+    }
     // The same limit in every direction: taken axis by axis, it sent the water faster along the diagonals.
     const [u, v] = pushed.map((p) => Math.min(2047, Math.floor(Math.abs(p) / held))),
       speed = rootOf(u * u + v * v);
@@ -166,8 +286,13 @@ export function pushSurface(surface: SpillSurface, state: SurfaceState, law: Spr
   }
 }
 
-/** Second pass: per cell and direction, what wants to leave. One signed proposal per face, read alike from both sides. */
-export function spreadDemands(surface: SpillSurface, state: SurfaceState, law: SpreadLaw): Uint32Array {
+/** Third pass: per cell and direction, what wants to leave. One signed proposal per face, read alike from both sides. */
+export function spreadDemands(
+  surface: SpillSurface,
+  state: SurfaceState,
+  open: Uint8Array,
+  law: SpreadLaw,
+): Uint32Array {
   const next = neighboursOf(surface),
     { volume } = state,
     out = new Uint32Array(volume.length * 4);
@@ -175,7 +300,7 @@ export function spreadDemands(surface: SpillSurface, state: SurfaceState, law: S
     if (!volume[i]) continue;
     for (let d = 0; d < DIRECTIONS.length; d++) {
       const momentum = d < 2 ? state.momentumU : state.momentumV;
-      if (!opens(surface, volume, momentum, law, i, d)) continue;
+      if (!opens(surface, volume, momentum, open, law, i, d)) continue;
       const beside = next[i * 4 + d],
         there = beside < 0 ? 0 : volume[beside],
         sum = momentum[i] + (beside < 0 ? 0 : momentum[beside]);
@@ -200,6 +325,7 @@ export function spreadStep(
   law: SpreadLaw,
   ledger: SpillLedger,
 ): number {
-  pushSurface(surface, from, law);
-  return transport(surface, from, to, spreadDemands(surface, from, law), ledger);
+  const open = openEdges(surface, from, law);
+  pushSurface(surface, from, open, law);
+  return transport(surface, from, to, spreadDemands(surface, from, open, law), ledger);
 }
