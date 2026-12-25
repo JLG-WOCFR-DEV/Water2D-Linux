@@ -539,6 +539,27 @@
   opacity: 0.5;
   cursor: default;
 }
+.liquid-valve-handle {
+  cursor: ns-resize;
+}
+.liquid-valve-handle::before {
+  display: none;
+}
+.liquid-valve-handle > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+}
+.liquid-valve-handle svg {
+  width: 18px;
+  height: 18px;
+}
 .liquid-probe-label {
   position: absolute;
   top: 0;

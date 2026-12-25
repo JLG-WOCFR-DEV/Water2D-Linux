@@ -90,6 +90,7 @@ describe('P17 first views', () => {
       'piscine',
       'plage',
       'rupture-barrage',
+      'vanne', // K8
       'vases-communicants',
     ]);
     const camera = new OrbitCamera(),

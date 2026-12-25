@@ -384,18 +384,30 @@ export function simplexOpenFraction(vertices: readonly Point[], distances: reado
   return Math.max(0, Math.min(1, volume / full));
 }
 
-/** Immutable vec4 per face node: xyz open areas, w open volume of the cell at that node.
+/** Face nodes from `origin`, `size` of them along each axis: a part of the grid whose cut cells are worked out apart. */
+export interface FixedRegion {
+  readonly origin: readonly [number, number, number];
+  readonly size: readonly [number, number, number];
+}
+/** Immutable vec4 per face node: xyz open areas, w open volume of the cell at that node; of the whole grid, or a region.
  * Six tetrahedra around the 000–111 diagonal; two triangles per face share the same diagonal.
  */
-export function fixedFractions(boxes: readonly FixedBox[], layout: ApicLayout): Float32Array {
+export function fixedFractions(
+  boxes: readonly FixedBox[],
+  layout: ApicLayout,
+  region?: FixedRegion,
+): Float32Array {
   const d = layout.dims.map((v) => v + 1),
-    index = (x: number, y: number, z: number) => x + d[0] * (y + d[1] * z),
-    total = d[0] * d[1] * d[2];
-  const sdf = new Float32Array(total),
-    out = new Float32Array(total * 4);
-  for (let z = 0; z < d[2]; z++)
-    for (let y = 0; y < d[1]; y++)
-      for (let x = 0; x < d[0]; x++) sdf[index(x, y, z)] = fixedDistance(boxes, [x, y, z]);
+    from = region?.origin ?? [0, 0, 0],
+    n = region?.size ?? d,
+    // One node more than the region where the grid goes on: a cell needs its far corners.
+    m = n.map((v, a) => Math.min(v + 1, d[a] - from[a])),
+    index = (x: number, y: number, z: number) => x - from[0] + m[0] * (y - from[1] + m[1] * (z - from[2]));
+  const sdf = new Float32Array(m[0] * m[1] * m[2]),
+    out = new Float32Array(n[0] * n[1] * n[2] * 4);
+  for (let z = from[2]; z < from[2] + m[2]; z++)
+    for (let y = from[1]; y < from[1] + m[1]; y++)
+      for (let x = from[0]; x < from[0] + m[0]; x++) sdf[index(x, y, z)] = fixedDistance(boxes, [x, y, z]);
   const cube = Array.from({ length: 8 }, (_, i) => [i & 1, (i >> 1) & 1, i >> 2]),
     tets = [
       [0, 1, 3, 7],
@@ -410,10 +422,10 @@ export function fixedFractions(boxes: readonly FixedBox[], layout: ApicLayout): 
     [0, 4, 5, 1],
     [0, 1, 3, 2],
   ];
-  for (let z = 0; z < d[2]; z++)
-    for (let y = 0; y < d[1]; y++)
-      for (let x = 0; x < d[0]; x++) {
-        const i = index(x, y, z),
+  for (let z = from[2]; z < from[2] + n[2]; z++)
+    for (let y = from[1]; y < from[1] + n[1]; y++)
+      for (let x = from[0]; x < from[0] + n[0]; x++) {
+        const i = x - from[0] + n[0] * (y - from[1] + n[1] * (z - from[2])),
           values = cube.map((p) =>
             x + p[0] < d[0] && y + p[1] < d[1] && z + p[2] < d[2]
               ? sdf[index(x + p[0], y + p[1], z + p[2])]

@@ -1031,6 +1031,14 @@ fn densityBesideFixed(c: vec3i) -> f32 {
 }
 // Share of the density error one application corrects (see DENSITY_GAIN_RATE); whole while no body is in the water.
 fn densityGain() -> f32 { return select(1.0, clamp(DENSITY_GAIN_RATE * P.sim.x, 0.15, 0.5), P.flags.z > 0u); }
+// Among fixed boxes (25 December) a real pack keeps the whole correction whatever is in the water. With the reduced one,
+// one object anywhere let the pump of the sluice gate pile water up on the floor of the high basin: 596 particles in one
+// cell in 11 s, and a level that rose when the gate was opened.
+fn packedGain(error: f32) -> f32 {
+  let gain = densityGain();
+  if (!USE_FIXED_OBSTACLES) { return gain; }
+  return mix(gain, 1.0, smoothstep(PACK_BAND.x, PACK_BAND.y, error));
+}
 const LIVE_SURFACE_GAIN = 0.05; // S3: the same at the free surface between glass panes, until the water calms
 // S3: until the water calms, a count between glass panes is left alone up to this much more: a particle or two crossing
 // a cell face is no packing, and correcting it every quantum fed the slosh, which then grew for as long as one looked.
@@ -1179,7 +1187,7 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let cell = cellDensity(id.x);
   if (!cell.valid) { rhs[id.x] = 0.0; return; }
-  let gain = densityGain();
+  let gain = packedGain(cell.error);
   let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
   let error = cell.error - drift;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
@@ -1202,7 +1210,7 @@ fn densityResidualRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let cell = cellDensity(id.x);
   if (!cell.valid) { rhs[id.x] = 0.0; return; }
-  let gain = densityGain();
+  let gain = packedGain(cell.error);
   let drift = select(0.0, bulkDrift(), cell.bulk && P.calm.z > 0.0);
   let error = cell.error - drift;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error) + drift;
@@ -1227,7 +1235,16 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
     var qLo = pressure[cellIndex(lo)];
     if (tHi != 1u) { qHi = qLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
     if (tLo != 1u) { qLo = qHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
-    let maxShift = select(0.25, clamp(DENSITY_SHIFT_RATE * P.sim.x, 0.05, 0.16), P.flags.z > 0u);
+    var maxShift = 0.25;
+    if (P.flags.z > 0u) {
+      let relaxed = clamp(DENSITY_SHIFT_RATE * P.sim.x, 0.05, 0.16);
+      // The right-hand side is the correction asked for: past the reduced one's most, a neighbour is packed.
+      maxShift = relaxed;
+      if (USE_FIXED_OBSTACLES) {
+        let asked = max(-min(rhs[cellIndex(n)], 0.0), -min(rhs[cellIndex(lo)], 0.0));
+        maxShift = mix(relaxed, 0.25, smoothstep(0.5 * densityGain(), 0.5, asked));
+      }
+    }
     shift[a] = clamp(-(qHi - qLo), -maxShift, maxShift);
   }
   faceShift[id.x] = vec4f(shift, 0.0);
@@ -1690,6 +1707,31 @@ fn extendedPressureAt(point: vec3f) -> f32 {
 // Pressure force and torque: 256 samples for spheres, 2048 SDF samples on the specialized baked-shape path.
 var<workgroup> torqueTerms: array<vec3f, 256>;
 var<workgroup> wetTerms: array<vec2f, 256>;
+// MAC trilinear fluid velocity at cell-space point (xyz velocity, w max valid axis weight).
+fn faceVelocityAt(point: vec3f) -> vec4f {
+  var sum = vec3f(0.0);
+  var total = vec3f(0.0);
+  for (var a = 0; a < 3; a++) {
+    let p = point - 0.5 + 0.5 * axisUnit(a);
+    let base = vec3i(floor(p));
+    let f = fract(p);
+    for (var z = 0; z < 2; z++) {
+      for (var y = 0; y < 2; y++) {
+        for (var x = 0; x < 2; x++) {
+          let n = base + vec3i(x, y, z);
+          if (!insideFace(n)) { continue; }
+          let face = faceVel[faceIndex(n)];
+          if ((u32(face.w) & (1u << u32(a))) == 0u) { continue; }
+          let w = select(1.0 - f.x, f.x, x == 1) * select(1.0 - f.y, f.y, y == 1) * select(1.0 - f.z, f.z, z == 1);
+          sum[a] += w * face[a];
+          total[a] += w;
+        }
+      }
+    }
+  }
+  return vec4f(sum / max(total, vec3f(1e-6)), max(total.x, max(total.y, total.z)));
+}
+
 @compute @workgroup_size(256)
 fn bodySurfaceForces(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
   let body = bodies[group.x];
@@ -1704,12 +1746,21 @@ fn bodySurfaceForces(@builtin(workgroup_id) group: vec3u, @builtin(local_invocat
   var wetArea = 0.0; var totalArea = 0.0;
   if (USE_SHAPE_DYNAMICS && shapeOf(group.x) > 0u) {
     force = vec3f(0.0); torque = vec3f(0.0);
+    let isWheel = shapeOf(group.x) == WHEEL_SHAPE;
     for (var k = lane; k < 2048u; k += 256u) {
       let index = (shapeOf(group.x) - 1u) * 2048u * 2u + k * 2u;
       let s = shapeTraction[index];
       let lever = quatRotate(pose.orientation, s.xyz - massOffset(group.x)) * r;
       let n = quatRotate(pose.orientation, shapeTraction[index + 1u].xyz);
-      let p = extendedPressureAt(body.posRadius.xyz + lever);
+      let samplePos = body.posRadius.xyz + lever;
+      var p = extendedPressureAt(samplePos);
+      if (isWheel) {
+        let fv = faceVelocityAt(samplePos + n * 0.75);
+        if (fv.w > 0.05) {
+          let vn = dot(fv.xyz - bodyPointVelocity(group.x, samplePos), n);
+          p += fv.w * select(-0.25 * vn * vn, 0.5 * vn * vn, vn < 0.0);
+        }
+      }
       let f = -p * n * s.w * r * r;
       force += f; torque += cross(lever, f);
       totalArea += s.w; if (p > 0.0) { wetArea += s.w; }
@@ -1769,6 +1820,10 @@ fn sampleOffset(i: u32, q: vec4f, k: u32, r: f32) -> vec3f {
 // around, and it springs back when it hits something or is let go. Seen by its contacts and by the picture (bodyLocal,
 // render/core/water/00-bindings.wgsl), not by the water. Visual choices, not rubber's constants.
 const SOFT_SHAPE = 1u;
+const WHEEL_SHAPE = 7u;
+fn isPinnedWheel(i: u32) -> bool {
+  return USE_SHAPE_DYNAMICS && shapeOf(i) == WHEEL_SHAPE && bodies[i].props.z <= 0.5;
+}
 const SOFT_LIMIT = 0.2;
 const SOFT_RATE = 40.0;    // rad/s: about six swings a second
 const SOFT_DAMPING = 0.35; // of the critical one
@@ -1842,47 +1897,64 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
     var x = b.posRadius.xyz;
     var q = pose.orientation;
     if (alive) {
-      if (b.props.z > 0.5) {
-        v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
-        w *= max(0.0, 1.0 - 8.0 * dt);
+      let wheel = USE_SHAPE_DYNAMICS && shapeOf(i) == WHEEL_SHAPE;
+      let held = b.props.z > 0.5;
+      if (wheel && !held) {
+        let densityRatio = b.props.x * 4.18879020478639 * r * r * r;
+        let izz = inverseInertia[2][2];
+        v = vec3f(0.0);
+        w = vec3f(0.0, 0.0, w.z + izz * torque.z * b.props.x * dt / (1.0 + 3.0 * densityRatio));
+        w.z *= max(0.0, 1.0 - 0.65 * dt);
+        let spin = abs(w.z);
+        if (spin * r > P.solver.y) { w.z *= P.solver.y / (spin * r); }
+        q = normalize(pose.orientation + 0.5 * dt * vec4f(0.0, 0.0, w.z * pose.orientation.w, -w.z * pose.orientation.z));
+        q = normalize(vec4f(0.0, 0.0, q.z, select(q.w, 1.0, abs(q.z) + abs(q.w) < 1e-4)));
+        pose.orientation = q;
+        inverseInertia = inverseInertiaWorld(pose, r);
       } else {
-        let previous = v;
-        if (!USE_GRAVITY_FIELDS) { v += (force * b.props.x + P.gravity.xyz) * dt; }
-        else { v += (force * b.props.x + gravityAt(b.posRadius.xyz, 2u)) * dt; }
-        if (USE_TANK_MOTION) {
-          v += tankAcceleration(b.posRadius.xyz) * dt;
-          v.x += (M.step.x - 1.0) * previous.x - M.step.y * previous.z;
-          v.z += (M.step.x - 1.0) * previous.z + M.step.y * previous.x;
+        if (held) {
+          v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
+          w = select(w * max(0.0, 1.0 - 8.0 * dt), vec3f(0.0, 0.0, w.z * max(0.0, 1.0 - 8.0 * dt)), wheel);
+        } else {
+          let previous = v;
+          if (!USE_GRAVITY_FIELDS) { v += (force * b.props.x + P.gravity.xyz) * dt; }
+          else { v += (force * b.props.x + gravityAt(b.posRadius.xyz, 2u)) * dt; }
+          if (USE_TANK_MOTION) {
+            v += tankAcceleration(b.posRadius.xyz) * dt;
+            v.x += (M.step.x - 1.0) * previous.x - M.step.y * previous.z;
+            v.z += (M.step.x - 1.0) * previous.z + M.step.y * previous.x;
+          }
+          let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
+          if (USE_SHAPE_DYNAMICS && shapeOf(i) != 0u) {
+            let ambient = shapeAmbientVelocity(b.posRadius.xyz, SHAPE_BOUND * r + 1.0);
+            let relative = v - ambient;
+            let wet = bodySurfaceForce[i * 2u].w;
+            // Unresolved form drag: projected area pi*r² and mass 4/3*pi*r³*rho_body. Cd=2 is a tuned closure.
+            // Relative to the surrounding liquid, with an implicit dissipative update; never a frame-rate parameter.
+            v = ambient + relative / (1.0 + 0.75 * densityRatio * wet * length(relative) * dt / r);
+          }
+          w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
+          w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);
+          if (USE_SHAPE_DYNAMICS && shapeOf(i) == 2u) {
+            // Quadratic rotational drag (numerical closure, coefficient 16). The 2/s linear damping is unchanged.
+            // D = 1/2 rho Cd A v²: NASA Glenn, Drag Equation, undated,
+            // https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/ (consulted 2026-10-18).
+            w /= 1.0 + 16.0 * densityRatio * length(w) * dt;
+          }
         }
-        let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
-        if (USE_SHAPE_DYNAMICS && shapeOf(i) != 0u) {
-          let ambient = shapeAmbientVelocity(b.posRadius.xyz, SHAPE_BOUND * r + 1.0);
-          let relative = v - ambient;
-          let wet = bodySurfaceForce[i * 2u].w;
-          // Unresolved form drag: projected area pi*r² and mass 4/3*pi*r³*rho_body. Cd=2 is a tuned closure.
-          // Relative to the surrounding liquid, with an implicit dissipative update; never a frame-rate parameter.
-          v = ambient + relative / (1.0 + 0.75 * densityRatio * wet * length(relative) * dt / r);
-        }
-        w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
-        w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);
-        if (USE_SHAPE_DYNAMICS && shapeOf(i) == 2u) {
-          // Quadratic rotational drag (numerical closure, coefficient 16). The 2/s linear damping is unchanged.
-          // D = 1/2 rho Cd A v²: NASA Glenn, Drag Equation, undated,
-          // https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/ (consulted 2026-10-18).
-          w /= 1.0 + 16.0 * densityRatio * length(w) * dt;
-        }
+        let speed = length(v);
+        if (speed > P.solver.y) { v *= P.solver.y / speed; }
+        let spin = length(w);
+        if (spin * r > P.solver.y) { w *= P.solver.y / (spin * r); }
+        x = b.posRadius.xyz + v * dt;
+        q = normalize(pose.orientation + 0.5 * dt * vec4f(w.x * pose.orientation.w + w.y * pose.orientation.z - w.z * pose.orientation.y,
+          -w.x * pose.orientation.z + w.y * pose.orientation.w + w.z * pose.orientation.x,
+          w.x * pose.orientation.y - w.y * pose.orientation.x + w.z * pose.orientation.w,
+          -w.x * pose.orientation.x - w.y * pose.orientation.y - w.z * pose.orientation.z));
+        if (wheel) { q = normalize(vec4f(0.0, 0.0, q.z, select(q.w, 1.0, abs(q.z) + abs(q.w) < 1e-4))); }
+        pose.orientation = q;
+        inverseInertia = inverseInertiaWorld(pose, r);
       }
-      let speed = length(v);
-      if (speed > P.solver.y) { v *= P.solver.y / speed; }
-      let spin = length(w);
-      if (spin * r > P.solver.y) { w *= P.solver.y / (spin * r); }
-      x = b.posRadius.xyz + v * dt;
-      q = normalize(pose.orientation + 0.5 * dt * vec4f(w.x * pose.orientation.w + w.y * pose.orientation.z - w.z * pose.orientation.y,
-        -w.x * pose.orientation.z + w.y * pose.orientation.w + w.z * pose.orientation.x,
-        w.x * pose.orientation.y - w.y * pose.orientation.x + w.z * pose.orientation.w,
-        -w.x * pose.orientation.x - w.y * pose.orientation.y - w.z * pose.orientation.z));
-      pose.orientation = q;
-      inverseInertia = inverseInertiaWorld(pose, r);
     }
     // Walls: the deepest surface sample on each side is pushed out; restitution and friction act at that point.
     for (var a = 0; a < 3; a++) {
@@ -1924,7 +1996,7 @@ fn integrateBodies(@builtin(local_invocation_index) lane: u32) {
     if (alive && USE_SHAPE_DYNAMICS && shapeOf(i) == SOFT_SHAPE) { pose = springBack(pose, dt); }
     if (alive) {
       b.posRadius = vec4f(x, r);
-      if(USE_FIXED_OBSTACLES) {
+      if(USE_FIXED_OBSTACLES && !isPinnedWheel(i)) {
         // With shape dynamics the surface meets the boxes in solveShapeFixed; this sweep only keeps the centre from
         // tunnelling through a thin box (0.35 radius: inside every shape, the baked ones reach no nearer than 0.6
         // radius from their origin, before any ballast offset).

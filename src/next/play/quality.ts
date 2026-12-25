@@ -36,6 +36,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'canard-jet',
   'vases-communicants',
   'jets-torricelli',
+  'vanne', // K8: its duct and the gate's stops are laid on the 7 mm grid of 65 k
   'aquarium-table', // Le galet et l'aquarium and its two bench trials (aquariumTableScene.ts), as `debordement`
   'aquarium-table-moyen',
   'aquarium-table-etroit',

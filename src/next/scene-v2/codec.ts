@@ -415,6 +415,26 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
               },
             }
           : {}),
+        ...(Object.hasOwn(record(value, path), 'valve')
+          ? {
+              valve: (valve: unknown, p: string) => {
+                const checked = shape(valve, p, {
+                  colliderId: id,
+                  openingsMetres: list(bounded(0, 0.5), 17),
+                  startStop: bounded(0, 16),
+                });
+                const openings = checked.openingsMetres as readonly number[];
+                if (
+                  openings.length < 2 ||
+                  openings[0] !== 0 ||
+                  openings.some((v, i) => i && v <= openings[i - 1])
+                )
+                  fail(`${p}.openingsMetres`, 'expected heights that grow from 0');
+                if (!Number.isInteger(checked.startStop) || Number(checked.startStop) >= openings.length)
+                  fail(`${p}.startStop`, 'expected one of the stops');
+              },
+            }
+          : {}),
         ...(Object.hasOwn(record(value, path), 'surface') ? { surface: literal('desk') } : {}),
         ...(Object.hasOwn(record(value, path), 'glassColliderIds') ? { glassColliderIds: list(id) } : {}),
       });
@@ -508,6 +528,15 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     }
     for (const glassId of document.world.glassColliderIds ?? [])
       requireReference(glassId, colliderIds, 'scene.world.glassColliderIds');
+    if (document.world.valve) {
+      const { colliderId } = document.world.valve,
+        gate = document.colliders.find((item) => item.id === colliderId);
+      requireReference(colliderId, colliderIds, 'scene.world.valve.colliderId');
+      if (gate?.shape.kind !== 'box' || Math.abs(gate.transform.orientation[3]) < 0.99999)
+        fail('scene.world.valve.colliderId', 'the gate is an upright box');
+      if (document.world.glassColliderIds?.includes(colliderId))
+        fail('scene.world.valve.colliderId', 'the gate is not a pane of glass');
+    }
     const regions: readonly InitialFluidRegion[] = document.initialFluidRegions ?? [];
     for (const [index, region] of regions.entries()) {
       if (region.interfacePerturbation) {

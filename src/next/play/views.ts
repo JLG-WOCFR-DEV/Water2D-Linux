@@ -75,6 +75,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'vases-communicants': { yaw: 0.18, pitch: 0.16, distance: 0.78, target: [0, 0.1, 0] },
   // Jets de Torricelli: from the front, the three jets in profile.
   'jets-torricelli': { yaw: 0.08, pitch: 0.12, distance: 0.72, target: [0, 0.1, 0] },
+  // K8 La vanne: from the front, the shaft, the duct and the jet in profile.
+  vanne: { yaw: 0.16, pitch: 0.16, distance: 0.76, target: [0, 0.115, 0] },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
   piscine: {
     yaw: 0.6,

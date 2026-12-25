@@ -61,6 +61,7 @@ const SHOTS = [
   ['mer-lumineuse', 0.8], // La mer qui s'allume: one second into a held spout, the water over the rim
   ['canard-jet', 1.6], // Le canard sous le jet: the jet on the duck's back
   ['vases-communicants', 2],
+  ['vanne', 4], // La vanne: the elbow, the red gate and the jet under it
   ['jets-torricelli', 4], // Jets de Torricelli: the three jets out, the basin still shallow
 ];
 const urlOf = (route) =>

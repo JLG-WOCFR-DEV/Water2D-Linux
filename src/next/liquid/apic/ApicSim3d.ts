@@ -38,6 +38,14 @@ import {
   type BrushSpec,
   type BrushState,
 } from './brush';
+import {
+  clampStop,
+  FIXED_CUTS_OFFSET,
+  ValveClock,
+  valveStops,
+  type ValveState,
+  type ValveStops,
+} from './valve';
 import { checkTape, GestureLoop, type GestureLoopState, type GestureTape } from './gestureLoop';
 import { encodeWaveMaker, WaveMakerClock, WAVE_MAKER_BYTES, type WaveMakerState } from './waveMaker';
 import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionState } from './tankMotion';
@@ -168,7 +176,10 @@ export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] =
   [0, 0, 0],
   [0, 0, 0],
   [0, 0, 0],
-]; // sphere, duck, cube, pebble, cylinder (M4)
+  [0, 0, 0],
+  [0, -0.4, 0],
+  [0, 0, 0],
+]; // sphere, duck, cube, pebble, cylinder (M4), prism, buoy, paddlewheel
 /** Surface samples per shape in the solver (bodies.sdf ships the same count); shape 0 is the analytic sphere. */
 const SHAPE_SAMPLES = 256;
 const MAX_IMPULSES = 16;
@@ -305,6 +316,7 @@ type PhysicsCommand =
   | { kind: 'impulse'; center: Vec3; radius: number; delta: Vec3 }
   | { kind: 'brush'; value: BrushSpec | null }
   | { kind: 'repeat'; value: GestureTape | null }
+  | { kind: 'valve'; value: number }
   | { kind: 'gravity'; value: Vec3 }
   | { kind: 'fields'; value: readonly GravityField[] }
   | { kind: 'shake'; value: ShakeSpec | null }
@@ -332,6 +344,8 @@ type ControlState = {
   brush?: BrushState;
   /** Lot 7: the gesture being repeated; absent when there is none. */
   gestureLoop?: GestureLoopState;
+  /** K8: the sluice gate; absent in a scene without one. */
+  valve?: ValveState;
   band?: { active: boolean; disabled: boolean };
   /** O3: tick of the last action on the water (calm.ts); absent in older snapshots. */
   lastActivityTick?: number;
@@ -482,7 +496,18 @@ export class ApicSim3d {
   private readonly fixedGhost: readonly GPUTexture[] | null;
   /** O2: g2p can read particles in block order (needs a ninth storage buffer in its stage). */
   private readonly sortedG2p: boolean;
-  private readonly fixedGeometry: readonly FixedBox[];
+  /** The fixed boxes as the solver has them now: a sluice gate at its stop. */
+  private get fixedGeometry(): readonly FixedBox[] {
+    return this.valve ? this.valve.stops.boxes[this.valve.clock.stop] : this.fixedBoxes;
+  }
+  private readonly fixedBoxes: readonly FixedBox[];
+  /** K8: the scene's sluice gate, its boxes and cut cells at every stop, and the stop the GPU has (valve.ts). */
+  private readonly valve: {
+    readonly clock: ValveClock;
+    readonly stops: ValveStops;
+    readonly upload: GPUBuffer;
+    placed: number;
+  } | null = null;
   /** The round bowl: the water lies inside the one fixed obstacle. */
   private readonly cavity: boolean;
   /** The water stands against a curved wall: the bowl's sphere or the round vessel's cylinder (K4). */
@@ -575,7 +600,7 @@ export class ApicSim3d {
     boxes: readonly FixedBox[],
   ) {
     this.layout = layout;
-    this.fixedGeometry = boxes;
+    this.fixedBoxes = boxes;
     this.cavity = boxes.some((box) => box.cavity === true);
     this.roundWall = this.cavity || boxes.some((box) => box.vessel === true);
     this.glassBoxes = glassBoxMask(scene, boxes);
@@ -642,6 +667,23 @@ export class ApicSim3d {
         { bytesPerRow: (layout.dims[0] + 1) * 16, rowsPerImage: layout.dims[1] + 1 },
         layout.dims.map((v) => v + 1),
       );
+    }
+    const { valve } = scene.world;
+    if (valve && boxes.length) {
+      const gate = scene.colliders.findIndex((c) => c.id === valve.colliderId),
+        stops = valveStops(valve, gate, boxes, layout),
+        upload = device.createBuffer({
+          label: 'sluice gate at every stop',
+          size: stops.data.byteLength,
+          usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+        });
+      device.queue.writeBuffer(upload, 0, stops.data);
+      this.valve = {
+        clock: new ValveClock(this.quantumSeconds, valve.openingsMetres.length - 1, valve.startStop),
+        stops,
+        upload,
+        placed: 0, // the textures above are filled with the gate closed
+      };
     }
     this.motion = new TankMotionClock(this.quantumSeconds);
     this.waveMakerClock = new WaveMakerClock(this.quantumSeconds);
@@ -1959,6 +2001,7 @@ export class ApicSim3d {
       50: this.massLevelTexture.createView(),
     });
     bind('densityShift', 'densityShift', {
+      6: b.densityRhs,
       0: P,
       5: b.densityPressure,
       7: b.cellType,
@@ -2066,6 +2109,7 @@ export class ApicSim3d {
     ] as const) {
       bind('bodySurfaceForces', key, {
         0: P,
+        4: b.faceVel,
         10: B,
         14: buffer,
         16: this.bodySurfaceForce,
@@ -2392,6 +2436,54 @@ export class ApicSim3d {
     if (!logged.ok) return logged;
     this.gestureLoop.set(tape && structuredClone(tape), this.ticks);
     return success(undefined);
+  }
+  /** K8: sends the sluice gate to a stop (0: closed); it gets there one stop at a time. */
+  setValve(stop: number): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (!this.valve) return refusal('unsupported', 'This scene has no sluice gate');
+    const target = clampStop(stop, this.valve.clock.stops);
+    if (target === this.valve.clock.target) return success(undefined);
+    const logged = this.record({ kind: 'valve', value: target });
+    if (!logged.ok) return logged;
+    this.valve.clock.set(target);
+    return success(undefined);
+  }
+  /** The gate: the stop it was sent to, and where it is drawn, in stops. */
+  valveNow(): { readonly target: number; readonly shown: number } | null {
+    return this.valve && { target: this.valve.clock.target, shown: this.valve.clock.shown(this.ticks) };
+  }
+  /** Puts the gate where the solver's clock has it: its boxes, the cells it cuts, then the nearest box of every face. */
+  private placeValve(encoder: GPUCommandEncoder, stop: number): void {
+    const valve = this.valve;
+    if (!valve || valve.placed === stop) return;
+    const { region, bytesPerRow, stride } = valve.stops;
+    encoder.copyBufferToBuffer(valve.upload, stop * stride, this.fixedUniform!, 0, FIXED_BOX_BYTES);
+    encoder.copyBufferToTexture(
+      {
+        buffer: valve.upload,
+        offset: stop * stride + FIXED_CUTS_OFFSET,
+        bytesPerRow,
+        rowsPerImage: region.size[1],
+      },
+      { texture: this.fixedTexture!, origin: [...region.origin] },
+      [...region.size],
+    );
+    valve.placed = stop;
+    this.fixedNearReady = false;
+  }
+  private findNearestFixed(encoder: GPUCommandEncoder): void {
+    if (!this.fixedNear || this.fixedNearReady) return;
+    const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
+      d = this.layout.dims;
+    pass.setPipeline(this.pipelines.get('fixedNearInit')!);
+    pass.setBindGroup(0, this.groups.get('fixedNearInit')!);
+    pass.dispatchWorkgroups(
+      Math.ceil((d[0] + 1) / 4),
+      Math.ceil((d[1] + 1) / 4),
+      Math.ceil((d[2] + 1) / 4),
+    );
+    pass.end();
+    this.fixedNearReady = true;
   }
   get repeatingGesture(): boolean {
     return this.gestureLoop.active;
@@ -2951,7 +3043,11 @@ export class ApicSim3d {
     const held = this.brushClock.spec(this.ticks);
     if (held && !looping)
       this.device.queue.writeBuffer(this.brushBuffer, 0, encodeBrush(held, this.layout, this.quantumSeconds));
-    const boxMoving = boxSteps.map((step) => step.wallVel.slice(0, 3).some((v) => v !== 0));
+    const gate = this.valve?.clock,
+      gateStops = gate ? boxSteps.map((_, q) => [gate.advance(this.ticks + q), gate.moving(this.ticks + q)] as const) : null;
+    const boxMoving = boxSteps.map(
+      (step, q) => step.wallVel.slice(0, 3).some((v) => v !== 0) || (gateStops?.[q][1] ?? false),
+    );
     const boxChanges = boxSteps.some((step) => step.active);
     if (boxChanges) {
       const size = quanta * BOX_BYTES;
@@ -2985,20 +3081,9 @@ export class ApicSim3d {
     }
     this.calmNow = calm[quanta - 1];
     this.spill?.observer?.prepare(this.ticks, quanta, steps, this.count);
-    if (this.fixedNear && !this.fixedNearReady) {
-      const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
-        d = this.layout.dims;
-      pass.setPipeline(this.pipelines.get('fixedNearInit')!);
-      pass.setBindGroup(0, this.groups.get('fixedNearInit')!);
-      pass.dispatchWorkgroups(
-        Math.ceil((d[0] + 1) / 4),
-        Math.ceil((d[1] + 1) / 4),
-        Math.ceil((d[2] + 1) / 4),
-      );
-      pass.end();
-      this.fixedNearReady = true;
-    }
     for (let q = 0; q < quanta; q++) {
+      if (gateStops) this.placeValve(encoder, gateStops[q][0]);
+      this.findNearestFixed(encoder);
       const bandStart = !!this.band && !this.band.active && !this.band.disabled && this.ticks >= 1;
       if (bandStart) this.band!.setMode(encoder, true);
       if (q === 0 && paint) {
@@ -4224,6 +4309,8 @@ export class ApicSim3d {
     }
     this.writeParams(0);
     const encoder = this.device.createCommandEncoder({ label: 'restored free surface' });
+    if (this.valve) this.placeValve(encoder, this.valve.clock.stop);
+    this.findNearestFixed(encoder);
     encoder.clearBuffer(this.buffers.faceAcc);
     encoder.clearBuffer(this.buffers.cellCount);
     encoder.clearBuffer(this.buffers.phiSum);
@@ -4276,6 +4363,7 @@ export class ApicSim3d {
       waveMaker: this.waveMakerClock.save(),
       ...(brush ? { brush } : {}),
       ...(gestureLoop ? { gestureLoop } : {}),
+      ...(this.valve ? { valve: this.valve.clock.save() } : {}),
       ...(this.band ? { band: this.band.state() } : {}),
       lastActivityTick: this.lastActivityTick,
       tuning: this.tuning,
@@ -4299,6 +4387,7 @@ export class ApicSim3d {
     this.waveMakerClock.restore(control.waveMaker ?? null);
     this.brushClock.restore(control.brush ?? null);
     this.gestureLoop.restore(control.gestureLoop ?? null);
+    if (control.valve) this.valve?.clock.restore(control.valve);
     const fields = new Uint8Array(this.fieldState);
     this.hasGravityFields = new Uint32Array(fields.buffer)[0] > 0;
     this.device.queue.writeBuffer(this.gravityFieldBuffer, 0, fields);
@@ -4527,6 +4616,9 @@ export class ApicSim3d {
         break;
       case 'repeat':
         result = this.repeatGesture(command.value);
+        break;
+      case 'valve':
+        result = this.setValve(command.value);
         break;
       case 'gravity':
         result = this.setGravity(command.value);
@@ -4947,6 +5039,7 @@ export class ApicSim3d {
     this.fixedUniform?.destroy();
     this.fixedPlaceholder?.destroy();
     this.fixedTexture?.destroy();
+    this.valve?.upload.destroy();
     this.fixedNear?.destroy();
     this.fixedGhost?.forEach((texture) => texture.destroy());
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();

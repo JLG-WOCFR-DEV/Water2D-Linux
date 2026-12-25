@@ -27,8 +27,13 @@ export const PLAIN_LOOK: BodyLook = {
   pattern: 'plain',
   porosity: 0,
 };
-// The rubber duck is a scene material, not a catalogue solid: its look is the catalogue's rubber.
-const ALIASES: Readonly<Record<string, string>> = { canard: 'caoutchouc' };
+// The rubber duck is a scene material, not a catalogue solid: its look is the catalogue's rubber;
+// the maritime buoy uses glossy polyethylene hull look; a scene's paddle wheel is oak.
+const ALIASES: Readonly<Record<string, string>> = {
+  canard: 'caoutchouc',
+  bouee: 'polyethylene',
+  roue: 'chene',
+};
 
 /**
  * Look of an object of material `id`: the catalogue's (solids.json), else the scene's PBR material of that id, else a

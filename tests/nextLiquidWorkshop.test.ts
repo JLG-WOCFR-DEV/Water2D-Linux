@@ -195,6 +195,11 @@ describe('liquid workshop pure model', () => {
       'steel-cylinder',
       'aluminium-cube',
       'boulder',
+      'ice-cube',
+      'glass-ball',
+      'glass-prism',
+      'buoy',
+      'paddlewheel',
     ]);
     expect(TRAY_OBJECTS.map((object) => object.materialId)).toEqual([
       'pin',
@@ -205,6 +210,11 @@ describe('liquid workshop pure model', () => {
       'acier',
       'aluminium',
       'granite',
+      'glace',
+      'verre',
+      'verre',
+      'bouee',
+      'chene',
     ]);
     expect(TRAY_OBJECTS.map(trayKind)).toEqual([
       'ball',
@@ -215,6 +225,11 @@ describe('liquid workshop pure model', () => {
       'cylinder',
       'cube',
       'pebble',
+      'cube',
+      'ball',
+      'prism',
+      'buoy',
+      'wheel',
     ]);
     expect(TRAY_OBJECTS[4].densityKgPerM3).toBe(2700);
     expect(TRAY_OBJECTS[4].sizeMetres).toBe(0.03); // Eurêka's sphere

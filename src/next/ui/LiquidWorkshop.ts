@@ -93,6 +93,7 @@ import { HELD_AT_START } from '../play/held';
 import { INVITATIONS, INVITATION_PAUSE_MS, nextInvitation, type InvitationStep } from '../play/invitations';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
 import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
+import type { ValveHandle as ValveHandlePart } from './ValveHandle';
 import { probeStart } from './probe';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
@@ -113,6 +114,9 @@ const MoonHandle = deferred<PropsOf<typeof MoonHandlePart>>(() =>
 );
 const ProbeHandle = deferred<PropsOf<typeof ProbeHandlePart>>(() =>
   import('./ProbeHandle').then((module) => module.ProbeHandle),
+);
+const ValveHandle = deferred<PropsOf<typeof ValveHandlePart>>(() =>
+  import('./ValveHandle').then((module) => module.ValveHandle),
 );
 
 /** A4: the object inspector is not in the first image; fetched once the water is on screen. */
@@ -612,7 +616,10 @@ export function LiquidWorkshop({
     viz: 'water',
     noclip: false,
     levelMarks: defaultLevelMarks,
+    obstacleMaterial: 'sand',
   });
+  const viewRef = useRef(view);
+  viewRef.current = view;
   // O3: each scene opens with its own choice of graduations (Vases communicants, Torricelli, or a guided step).
   useEffect(() => {
     setView((prev) => ({ ...prev, levelMarks: defaultLevelMarks }));
@@ -653,6 +660,7 @@ export function LiquidWorkshop({
   }, [runtime, status?.phase, probeOn, scene.tank.bounds, scene.initialFluidRegions]);
   const activeDose = useRef<ActiveDose | null>(null);
   const applyViewSpec = (next: Required<ViewSpec>) => {
+    viewRef.current = next;
     setView(next);
     runtime?.setView?.(next);
   };
@@ -813,15 +821,20 @@ export function LiquidWorkshop({
     if (fresh) {
       kept.current = null;
       bare.current = false;
+      setView((prev) => ({ ...prev, obstacleMaterial: 'sand' }));
     }
     if (fresh || composed.current?.runtime !== instance) return;
     if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
     const open = instance.status().overflowOpen ?? false;
+    const gate = instance.status().valve?.target ?? null;
+    const mat = viewRef.current.obstacleMaterial;
     kept.current = {
       light: lightChange(openingLight(from), lightRef.current),
       forces: forcesRef.current.changes(),
       overflowOpen: open === composed.current.overflowOpen ? null : open,
       repeat: instance.repeatedGesture(),
+      valve: gate === (from.world.valve?.startStop ?? null) ? null : gate,
+      ...(mat !== 'sand' ? { obstacleMaterial: mat } : {}),
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
     };
   };
@@ -1361,6 +1374,14 @@ export function LiquidWorkshop({
     const tank = scene.tank.bounds,
       count = instance.status().bodies.length,
       size = traySize(object, tank);
+    const defaultWheelPoint = (): [number, number, number] => {
+      const cx = (tank.min[0] + tank.max[0]) / 2;
+      const cy = tank.min[1] + 0.52 * (tank.max[1] - tank.min[1]);
+      const cz = (tank.min[2] + tank.max[2]) / 2;
+      const spanX = tank.max[0] - tank.min[0];
+      const offset = count === 0 ? 0 : ((count % 3) - 1) * Math.min(size * 2.5, spanX * 0.25);
+      return [Math.max(tank.min[0] + size * 1.6, Math.min(tank.max[0] - size * 1.6, cx + offset)), cy, cz];
+    };
     const result = instance.addBody({
       shape: 'sphere',
       sizeMetres: size,
@@ -1369,7 +1390,7 @@ export function LiquidWorkshop({
       ...(object.drawnAs ? { drawnAs: object.drawnAs } : {}),
       ...(object.id === 'boulder' ? { label: object.label } : {}),
       colourLinear: object.colourLinear,
-      positionMetres: at ?? dropPoint(tank, size, count),
+      positionMetres: at ?? (object.drawnAs === 'wheel' ? defaultWheelPoint() : dropPoint(tank, size, count)),
     });
     // On a phone the settings are a sheet over the lower half of the screen: it no longer opens by itself on the object
     // that has just been dropped (a tap on the object opens it); beside the object, on a wide screen, it still does.
@@ -1431,6 +1452,8 @@ export function LiquidWorkshop({
     forces.applyChanges(back.forces);
     if (back.overflowOpen !== null) runtime.setOverflow(back.overflowOpen);
     if (back.repeat) runtime.repeatGesture(back.repeat);
+    if (back.valve !== null) runtime.setValve(back.valve);
+    if (back.obstacleMaterial) applyViewSpec({ ...viewRef.current, obstacleMaterial: back.obstacleMaterial });
     const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
@@ -2590,6 +2613,7 @@ export function LiquidWorkshop({
           view,
           box,
           canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
+          canStyleObstacles: runtime?.hasOpaqueObstacles ?? false,
           canResizeBox: runtime?.canResizeBox ?? false,
           // K4: over a round rim the water has nowhere to go yet; K5 gives it the table.
           canOpenTop:
@@ -2778,6 +2802,7 @@ export function LiquidWorkshop({
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),
+    ready && status?.valve && h(ValveHandle, { active: true, runtime, ready, valve: status.valve }),
     probeOn &&
       ready &&
       h(ProbeHandle, {

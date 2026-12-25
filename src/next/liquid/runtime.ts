@@ -133,7 +133,8 @@ import { bodyLook, packBodyLooks, solidById, srgbToLinear } from './solidLooks';
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
-import { shownBoxes } from './shownGlass';
+import { shownBoxes, type ShownBox } from './shownGlass';
+import { openingAt } from './apic/valve';
 import { drawnTaps, visitorMouth } from './taps';
 import { isVerticalPour } from './apic/materials';
 import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
@@ -369,7 +370,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private lightVolumeSpec: LightVolumeSpec = LIGHT_VOLUME;
   private lightForced = false;
   private activeTier: LiquidTier = 'default';
-  private viewSpec: Required<ViewSpec> = { diorama: false, viz: 'water', noclip: false, levelMarks: false };
+  private viewSpec: Required<ViewSpec> = {
+    diorama: false,
+    viz: 'water',
+    noclip: false,
+    levelMarks: false,
+    obstacleMaterial: 'sand',
+  };
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
     splashes: true,
@@ -514,6 +521,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         },
         gestures: this.gestureAvailability(),
         repeat: { available: this.lastGesture !== null, on: this.sim.repeatingGesture },
+        ...this.valveStatus(),
       };
     } else {
       this.current = { ...this.current, gestures: { undo: null, redo: null } };
@@ -691,7 +699,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
       const shown = shownBoxes(this.options.scene);
       renderer.deskFloor = this.options.scene.world.surface === 'desk';
-      renderer.obstacles = shown.boxes;
+      this.shownObstacles = shown.boxes;
+      renderer.obstacles = this.obstaclesNow();
+      renderer.obstacleMaterial = this.viewSpec.obstacleMaterial;
       renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
@@ -1128,6 +1138,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
     if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
+    if (this.options.scene.world.valve) renderer.obstacles = this.obstaclesNow(); // K8
     renderer.taps = this.drawnTaps(); // on the rim that moves, over the water that falls, rewound or not
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
@@ -1654,6 +1665,43 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (on && !this.lastGesture) return refusal('invalid-input', 'No gesture to repeat yet');
     return this.repeatGesture(on ? this.lastGesture : null);
   }
+  /** K8: sends the sluice gate to the nearest stop; it moves in the water's time, and a rewind takes it back. */
+  setValve(stop: number): Result<void> {
+    this.takeOver();
+    const state = this.ready();
+    if (!state.ok || !this.sim) return state;
+    const result = this.sim.setValve(stop);
+    if (!result.ok) return result;
+    this.invalidatePausedFrame();
+    this.publish({});
+    return result;
+  }
+  private valveStatus(): Pick<LiquidStatus, 'valve'> {
+    const { valve } = this.options.scene.world,
+      now = valve && this.sim?.valveNow();
+    return now ? { valve: { target: now.target, openingsMetres: valve.openingsMetres } } : {};
+  }
+  /** The middle of the gate's top edge, as drawn; null without a gate. */
+  valveTop(): Vec3 | null {
+    const { valve } = this.options.scene.world,
+      gate = valve && this.shownObstacles.find((box) => box.id === valve.colliderId),
+      now = this.sim?.valveNow();
+    if (!gate || !now) return null;
+    const [x, y, z] = gate.centreMetres;
+    return [x, y + gate.halfExtentMetres[1] + openingAt(valve.openingsMetres, now.shown), z];
+  }
+  private shownObstacles: readonly ShownBox[] = [];
+  /** The gate drawn where it is on its way; the other boxes never move. */
+  private obstaclesNow(): WaterRenderer['obstacles'] {
+    const { valve } = this.options.scene.world,
+      now = valve && this.sim?.valveNow();
+    if (!now) return this.shownObstacles;
+    return this.shownObstacles.map((box) => {
+      if (box.id !== valve.colliderId) return box;
+      const [x, y, z] = box.centreMetres;
+      return { ...box, gate: true, centreMetres: [x, y + openingAt(valve.openingsMetres, now.shown), z] as const };
+    });
+  }
   /** The gesture being repeated, or null. */
   repeatedGesture(): GestureTape | null {
     return this.sim?.repeatedTape ?? null;
@@ -2178,15 +2226,21 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
     const noclip = view.noclip ?? this.viewSpec.noclip;
     const levelMarks = (view.levelMarks ?? this.viewSpec.levelMarks) && this.canShowLevelMarks;
-    this.viewSpec = { diorama, viz, noclip, levelMarks };
+    const obstacleMaterial = view.obstacleMaterial ?? this.viewSpec.obstacleMaterial;
+    this.viewSpec = { diorama, viz, noclip, levelMarks, obstacleMaterial };
     if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
     this.camera.setNoclip(noclip);
     if (this.renderer) {
       this.renderer.diorama = diorama || this.renderer.deskFloor;
       this.renderer.vizMode = viz;
+      this.renderer.obstacleMaterial = obstacleMaterial;
       this.renderer.levelMarks = levelMarks ? levelMarksFor(this.options.scene) : null;
     }
     this.invalidatePausedFrame();
+  }
+  get hasOpaqueObstacles(): boolean {
+    const glassIds = new Set(this.options.scene.world.glassColliderIds ?? []);
+    return this.options.scene.colliders.some((c) => c.shape.kind === 'box' && !glassIds.has(c.id));
   }
   view(): Required<ViewSpec> {
     return this.viewSpec;
