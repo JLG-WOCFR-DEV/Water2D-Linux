@@ -74,6 +74,7 @@ import { thumbnailFor } from '../play/thumbnails';
 import type { JourneyRoute } from '../play/journeys';
 import { JourneyCard } from './JourneyCard';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
+import { bodyChanges, isUntouched, lightChange, sceneBodies, type Composition } from './composition';
 import { decodeShare, SHARE_PARAM, sharedBodyRequests, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
@@ -472,6 +473,9 @@ export function shortcutFor(
   return key === 'Escape' ? 'deselect' : null;
 }
 
+/** Objects just put back are read from the card within this long (ms): a second « Recommencer » before it keeps them. */
+const SETTLING_MS = 1000;
+
 export interface LiquidWorkshopProps {
   readonly scene: SceneDoc4;
   readonly title: I18n;
@@ -760,18 +764,46 @@ export function LiquidWorkshop({
     (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) -
     scene.tank.bounds.min[1];
   const [narrow, setNarrow] = useState(false);
+  /** U4: what the visitor made of the experience, put back on the next solver; null on a first opening. */
+  const kept = useRef<Composition | null>(null);
   const forces = useForces({
     runtime,
     status,
     tank: scene.tank.bounds,
     depthMetres: waterDepth,
     materialId: pourMaterial,
-    preset,
+    preset: kept.current ? null : preset, // its forces are in what is kept
     enabled: visible.includes('forces'),
     scene,
   });
   const forcesRef = useRef(forces);
   forcesRef.current = forces;
+  const lightRef = useRef(light);
+  lightRef.current = light;
+  /** The solver on which what was kept is back in place, since when (ms), and whether its rim opened by itself. */
+  const composed = useRef<{ runtime: LiquidRuntime; at: number; overflowOpen: boolean } | null>(null);
+  /** A shared link lists every object: the experience then has none of its own, after a restart too (B1). */
+  const bare = useRef(false);
+  const startAfresh = useRef(false);
+  /** Reads what the visitor made before a solver goes. One that never was ready, or whose objects have only just been
+   * put back (they are read from the card a few frames later), leaves what was already kept. */
+  const keepComposition = (instance: LiquidRuntime, from: SceneDoc4) => {
+    const fresh = startAfresh.current;
+    startAfresh.current = false;
+    if (fresh) {
+      kept.current = null;
+      bare.current = false;
+    }
+    if (fresh || composed.current?.runtime !== instance) return;
+    if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
+    const open = instance.status().overflowOpen ?? false;
+    kept.current = {
+      light: lightChange(openingLight(from), lightRef.current),
+      forces: forcesRef.current.changes(),
+      overflowOpen: open === composed.current.overflowOpen ? null : open,
+      ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
+    };
+  };
 
   useEffect(() => {
     if (!pending) return;
@@ -826,10 +858,12 @@ export function LiquidWorkshop({
   function startRuntime(Runtime: typeof LiquidRuntime): () => void {
     const element = canvas.current!;
     let mounted = true;
-    // A readable share link lists every object of the tank: the experience then starts without its own (B1).
+    const back = kept.current && !isUntouched(kept.current);
+    if (sharedOnPage()) bare.current = true;
+    const started = bare.current ? { ...scene, bodies: [] } : scene;
     const instance = new Runtime({
       canvas: element,
-      scene: sharedOnPage() ? { ...scene, bodies: [] } : scene,
+      scene: started,
       minimumTier: minimumTierFor(authoredScene.id),
       heldBodies: heldAtStart,
       ...(scene.world.glow ? { light: openingLight(scene) } : {}),
@@ -840,7 +874,7 @@ export function LiquidWorkshop({
     instance.setViewAngles(EXPERIENCE_VIEWS[authoredScene.id]?.portrait);
     instance.setOpening(
       openingFor(openingKey ?? authoredScene.id, {
-        shared: sharedOnPage() !== null,
+        shared: sharedOnPage() !== null || !!back,
         disabled: new URLSearchParams(location.search).get('opening') === '0',
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       }),
@@ -876,6 +910,7 @@ export function LiquidWorkshop({
       observer.disconnect();
       detach();
       gate.dispose();
+      keepComposition(instance, started);
       instance.dispose();
       activePointers.current.clear();
       touches.current.clear();
@@ -1325,7 +1360,9 @@ export function LiquidWorkshop({
     } else if (!instance.retakeBody().ok) restart();
   };
   dropOrRetakeRef.current = dropOrRetake;
-  const restart = () => {
+  /** U4: the experience starts again with what the visitor made of it, or as authored (`afresh`). */
+  const restart = (afresh = false) => {
+    startAfresh.current = afresh;
     activeDose.current = null;
     setBox({ widthFraction: 1, depthFraction: 1 });
     setSelectedId(null);
@@ -1333,8 +1370,42 @@ export function LiquidWorkshop({
     setRetry((value) => value + 1);
   };
 
+  // U4: what was kept is put back once, through the same commands as by hand. The changes to the experience's own
+  // objects wait for the first list of objects, which names them.
+  const pendingEdits = useRef<Pick<Composition, 'edits' | 'removed'> | null>(null);
+  useEffect(() => {
+    if (!runtime || !ready || composed.current?.runtime === runtime) return;
+    composed.current = {
+      runtime,
+      at: performance.now(),
+      overflowOpen: runtime.status().overflowOpen ?? false,
+    };
+    pendingEdits.current = null;
+    const back = kept.current;
+    if (!back || isUntouched(back)) return;
+    if (back.light) applyLightSpec(back.light);
+    forces.applyChanges(back.forces);
+    if (back.overflowOpen !== null) runtime.setOverflow(back.overflowOpen);
+    const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
+    if (back.edits.length || back.removed.length) pendingEdits.current = back;
+    notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
+      label: text(liquidWorkshopCopy.compositionReset),
+      run: () => restart(true),
+    });
+  }, [runtime, ready]);
+  useEffect(() => {
+    const waiting = pendingEdits.current;
+    if (!runtime || !waiting || composed.current?.runtime !== runtime) return;
+    const listed = new Set(status?.bodies.map((body) => body.id));
+    if (![...waiting.edits.map(({ id }) => id), ...waiting.removed].every((id) => listed.has(id))) return;
+    pendingEdits.current = null;
+    for (const { id, ...patch } of waiting.edits) runtime.setBody(id, patch);
+    for (const id of waiting.removed) runtime.removeBody(id);
+    composed.current = { ...composed.current, at: performance.now() };
+  }, [runtime, status?.bodies]);
+
   // A share link is replayed once, when the water is ready, through the same commands as by hand; then it leaves the
-  // address bar, so « Recommencer » starts the experience itself again. Each object is added whole, in one command.
+  // address bar, so that a page loaded again opens the experience itself. Each object is added whole, in one command.
   const sharedDone = useRef<LiquidRuntime | null>(null);
   useEffect(() => {
     if (!runtime || !ready || sharedDone.current === runtime) return;
@@ -2126,7 +2197,7 @@ export function LiquidWorkshop({
         ),
         h(
           'button',
-          { type: 'button', class: 'ui-button ui-primary', onClick: restart },
+          { type: 'button', class: 'ui-button ui-primary', onClick: () => restart() },
           text(liquidWorkshopCopy.restart),
         ),
       ),
@@ -2592,7 +2663,7 @@ export function LiquidWorkshop({
             class: 'liquid-restart',
             'aria-label': text(liquidWorkshopCopy.restart),
             disabled: !runtime,
-            onClick: restart,
+            onClick: () => restart(),
           },
           h(Icon, { name: 'restart' }),
           h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart)),
@@ -2610,7 +2681,7 @@ export function LiquidWorkshop({
       realTimeRatio: status?.pace?.realTimeRatio ?? null,
       onGraphicsChange: applyGraphicsSpec,
       onTierChange: changeTier,
-      onReload: restart,
+      onReload: () => restart(),
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),

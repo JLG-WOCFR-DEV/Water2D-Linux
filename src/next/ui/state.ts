@@ -3,15 +3,20 @@ import { createParamStore } from '../params/store';
 import { params } from '../params';
 import type { Locale } from '../params/types';
 
+/** What a message offers to do about what it says. */
+export interface MessageAction {
+  readonly label: string;
+  run(): void;
+}
 export const ui = {
   params: createParamStore(params),
   theme: signal<'auto' | 'light' | 'dark'>('auto'),
-  message: signal<{ id: number; text: string } | null>(null),
+  message: signal<{ id: number; text: string; action?: MessageAction } | null>(null),
 };
 let messageId = 0;
 export const say = (fr: string, en: string) => (ui.params.locale.value === 'fr' ? fr : en);
-export const notify = (text: string) => {
-  ui.message.value = { id: ++messageId, text };
+export const notify = (text: string, action?: MessageAction) => {
+  ui.message.value = { id: ++messageId, text, ...(action ? { action } : {}) };
 };
 const THEME_STORAGE_KEY = 'water2d.theme';
 const readStoredTheme = (): 'auto' | 'light' | 'dark' | null => {

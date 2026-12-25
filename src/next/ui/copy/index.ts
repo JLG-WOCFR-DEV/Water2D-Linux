@@ -421,6 +421,15 @@ export const liquidWorkshopCopy = {
   },
   linkSelect: { fr: 'Le lien est prêt dans le menu Partager.', en: 'The link is ready in the Share menu.' },
   linkLabel: { fr: 'Lien de l’expérience', en: 'Experience link' },
+  compositionKept: {
+    fr: 'Vos objets et vos réglages sont gardés.',
+    en: 'Your objects and settings are kept.',
+  },
+  compositionPartial: {
+    fr: 'Réglages gardés, mais des objets n’ont pas pu être reposés.',
+    en: 'Settings kept, but some objects could not be put back.',
+  },
+  compositionReset: { fr: 'Remettre d’origine', en: 'Reset to original' },
   linkApplied: {
     fr: 'Expérience rouverte avec les réglages du lien.',
     en: 'Experience reopened with the link’s settings.',
