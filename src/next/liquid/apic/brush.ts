@@ -77,6 +77,26 @@ export function heldBrush(
   };
 }
 
+/** The shader's uniform (`Brush` in apic3d.wgsl). */
+export function encodeBrush(
+  spec: BrushSpec,
+  layout: Pick<ApicLayout, 'originMetres' | 'dxMetres'>,
+  quantumSeconds: number,
+): Float32Array<ArrayBuffer> {
+  const dx = layout.dxMetres,
+    force = BRUSH_FORCE[spec.shape];
+  return new Float32Array([
+    ...spec.centerMetres.map((v, a) => (v - layout.originMetres[a]) / dx),
+    spec.radiusMetres / dx,
+    ...spec.axis,
+    ((spec.strength ?? 1) * force.speed) / dx,
+    HELD_SHAPES.indexOf(spec.shape),
+    1 - Math.exp(-quantumSeconds / force.seconds),
+    spec.radiusMetres / spec.reachMetres,
+    WHIRL_CORE,
+  ]);
+}
+
 export interface BrushState {
   readonly spec: BrushSpec;
   readonly sinceTick: number;
@@ -113,20 +133,9 @@ export class BrushClock {
   settle(tick: number): void {
     if (!this.active(tick)) this.state = null;
   }
-  encode(layout: Pick<ApicLayout, 'originMetres' | 'dxMetres'>): Float32Array<ArrayBuffer> {
-    const { spec } = this.state!,
-      dx = layout.dxMetres,
-      force = BRUSH_FORCE[spec.shape];
-    return new Float32Array([
-      ...spec.centerMetres.map((v, a) => (v - layout.originMetres[a]) / dx),
-      spec.radiusMetres / dx,
-      ...spec.axis,
-      ((spec.strength ?? 1) * force.speed) / dx,
-      HELD_SHAPES.indexOf(spec.shape),
-      1 - Math.exp(-this.quantumSeconds / force.seconds),
-      spec.radiusMetres / spec.reachMetres,
-      WHIRL_CORE,
-    ]);
+  /** The gesture acting on this quantum, or null. */
+  spec(tick: number): BrushSpec | null {
+    return this.active(tick) ? this.state!.spec : null;
   }
   save(): BrushState | null {
     return structuredClone(this.state);

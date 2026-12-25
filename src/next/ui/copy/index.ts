@@ -22,6 +22,11 @@ export const timeCopy = {
   playing: { fr: 'Lecture.', en: 'Playing.' },
   rateAnnouncement: { fr: 'Vitesse : {rate}.', en: 'Speed: {rate}.' },
   rewindAnnouncement: { fr: 'Retour de {time}.', en: 'Rewound {time}.' },
+  marks: { fr: 'Moments', en: 'Moments' },
+  markRelease: { fr: 'Lâcher', en: 'Release' },
+  markImpact: { fr: 'Impact', en: 'Impact' },
+  markOverflow: { fr: 'Débordement', en: 'Overflow' },
+  markBack: { fr: '{kind}, il y a {time} : y revenir', en: '{kind}, {time} ago: go back to it' },
   refusedHint: {
     fr: 'La commande est indisponible. L’état affiché reste celui de l’expérience.',
     en: 'This control is unavailable. The display keeps the current experience state.',
@@ -279,6 +284,29 @@ export const liquidWorkshopCopy = {
     en: 'Press and hold: the water rises to your finger.',
   },
   brushSize: { fr: 'Taille du geste', en: 'Gesture size' },
+  brushRepeat: { fr: 'Répéter le dernier geste', en: 'Repeat the last gesture' },
+  brushRepeatHint: {
+    fr: 'Le geste se refait tout seul, au même endroit, jusqu’à l’arrêt.',
+    en: 'The gesture is made again by itself, in the same place, until you stop it.',
+  },
+  brushRepeatFirst: {
+    fr: 'Faites d’abord un geste dans l’eau.',
+    en: 'Make a gesture in the water first.',
+  },
+  compare: { fr: 'Comparer deux essais', en: 'Compare two tries' },
+  compareHint: {
+    fr: 'L’essai précédent se rejoue dans un coin, au même instant que le nouveau.',
+    en: 'The previous try plays again in a corner, at the same instant as the new one.',
+  },
+  compareStartHint: {
+    fr: 'Faites un essai, puis revenez en arrière ou recommencez : il se rejouera ici.',
+    en: 'Make a try, then rewind or restart: it will play again here.',
+  },
+  comparePrevious: { fr: 'Image de l’essai précédent', en: 'Picture of the previous try' },
+  compareDuring: { fr: 'Essai précédent, {time}', en: 'Previous try, {time}' },
+  compareBefore: { fr: 'L’essai précédent commence à {time}', en: 'The previous try starts at {time}' },
+  compareAfter: { fr: 'L’essai précédent s’arrête à {time}', en: 'The previous try stops at {time}' },
+  compareStop: { fr: 'Ne plus comparer', en: 'Stop comparing' },
   grabHint: {
     fr: 'Saisissez une balle et relâchez pour la lancer.',
     en: 'Grab a ball and release to throw it.',

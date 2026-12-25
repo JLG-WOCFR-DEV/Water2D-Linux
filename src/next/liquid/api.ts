@@ -4,6 +4,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
 import type { GridField, GridView, ObjectiveReading, ObjectiveSpec } from './objectives/model';
 import type { LiquidPace } from './pace';
 import type { LiquidFaultCode } from './gpu';
+import type { Moment } from './moments';
 import type { SolverStructure, SolverTuning, SolverTuningPatch } from './apic/tuning';
 export type { LiquidPace } from './pace';
 export type { LiquidFaultCode } from './gpu';
@@ -173,6 +174,8 @@ export interface LiquidStatus {
   };
   /** N4: undo/redo gesture targets (key + destination simulated seconds), or null when unavailable. */
   readonly gestures?: GestureAvailability;
+  /** Lot 7: whether there is a gesture to repeat, and whether one is being repeated. */
+  readonly repeat?: { readonly available: boolean; readonly on: boolean };
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
   readonly simSeconds: number;
@@ -456,6 +459,10 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   pointer(event: ToolPointerEvent, tool: LiquidTool): void;
   /** K3: what the next `stir` does, and how wide; a setting of the hand, not of the water (nothing is journaled). */
   setBrush?(brush: BrushTool): Result<void>;
+  /** Lot 7: the marks of the time bar, within what can be rewound, oldest first. */
+  moments?(): readonly Moment[];
+  /** Lot 7: makes the last gesture in the water again and again, or stops. */
+  repeatLast?(on: boolean): Result<void>;
   command(command: SimCommand): Result<void>;
   addBody(request: AddBodyRequest): Result<string>;
   setBody(id: string, patch: BodyPatch): Result<void>;

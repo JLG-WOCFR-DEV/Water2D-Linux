@@ -7,13 +7,16 @@ import {
   type LiquidRuntimeHandle,
   type PlaybackRate,
 } from '../liquid/api';
+import type { Moment } from '../liquid/moments';
 import {
   formatSimTime,
+  momentTarget,
   rateAccessibleName,
   rateLabel,
   rewindTarget,
   timeAnnouncement,
   timeControls,
+  timeMarks,
   timeShortcut,
   type TimeSnapshot,
 } from '../tools/time/timeModel';
@@ -24,7 +27,13 @@ import './timeBar.css';
 
 interface DisplayTime extends TimeSnapshot {
   readonly ready: boolean;
+  readonly moments: readonly Moment[];
 }
+const MARKS = {
+  release: { label: 'markRelease', icon: 'gravity' },
+  impact: { label: 'markImpact', icon: 'waves' },
+  overflow: { label: 'markOverflow', icon: 'pour' },
+} as const;
 interface Scrub {
   readonly available: number;
   value: number;
@@ -70,6 +79,7 @@ export function TimeBar({
     ...runtime.time(),
     simSeconds: runtime.status().simSeconds,
     ready: runtime.status().phase === 'ready',
+    moments: runtime.moments?.() ?? [],
   });
   const [display, setDisplay] = useState(read);
   const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
@@ -190,6 +200,14 @@ export function TimeBar({
     return () => window.removeEventListener('keydown', keydown);
   }, [runtime, capabilities, locale]);
 
+  /** Lot 7: just before a marked moment, in pause: « Reprendre » plays it again, a gesture changes it. */
+  const goBack = (moment: Moment) => {
+    const current = timeControls(capabilities, runtime.time(), runtime.status().phase === 'ready');
+    if (!current.scrubEnabled) return;
+    const seconds = momentTarget(moment, runtime.status().simSeconds, current.available, current.quantum);
+    if (seconds <= 0) return;
+    if (!runtime.setTime({ paused: true }).ok || !runtime.rewind(seconds).ok) refused();
+  };
   // One button cycles ×1 → ×½ → ×¼ → ×⅒ (phase 3 short bar); the arrow-key shortcuts still step through the rates.
   const nextRate = () =>
     rate(PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(runtime.time().rate) + 1) % PLAYBACK_RATES.length]);
@@ -267,6 +285,31 @@ export function TimeBar({
         'div',
         { class: 'time-bar-rewind' },
         h('label', { class: 'ui-sr-only', for: `${hintId}-range` }, text('rewind')),
+        h(
+          'div',
+          { class: 'time-bar-marks', role: 'group', 'aria-label': text('marks') },
+          timeMarks(display.moments, display.simSeconds, controls.available).map(({ moment, place }) => {
+            const { label, icon } = MARKS[moment.kind],
+              name = text('markBack')
+                .replace('{kind}', text(label))
+                .replace('{time}', formatSimTime(display.simSeconds - moment.seconds, locale));
+            return h(
+              'button',
+              {
+                key: `${moment.kind}-${moment.seconds.toFixed(2)}`,
+                type: 'button',
+                class: 'time-bar-mark',
+                'data-kind': moment.kind,
+                style: `--place:${place.toFixed(4)}`,
+                disabled: !controls.scrubEnabled,
+                title: name,
+                'aria-label': name,
+                onClick: () => goBack(moment),
+              },
+              h(Icon, { name: icon }),
+            );
+          }),
+        ),
         h('input', {
           id: `${hintId}-range`,
           type: 'range',

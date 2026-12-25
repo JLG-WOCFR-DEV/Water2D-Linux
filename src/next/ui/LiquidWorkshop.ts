@@ -61,6 +61,7 @@ import { ForcesMenu, useForces } from './ForcesMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
 import { BrushMenu, BrushRing } from './BrushMenu';
+import { TryCompare } from './TryCompare';
 import { PerformanceHud } from './PerformanceHud';
 import { FluidsMenu } from './FluidsMenu';
 import { MenuCloseButton, closeOtherMenus } from './menuClose';
@@ -583,6 +584,7 @@ export function LiquidWorkshop({
   const [gesture, setGesture] = useState<PointerTool | null>(null);
   /** K3: what a drag in the water does; a chosen gesture comes before moving the attractor. */
   const [brush, setBrush] = useState<BrushTool>(DEFAULT_BRUSH);
+  const [comparing, setComparing] = useState(false);
   const brushHeld = useRef(false);
   brushHeld.current = brush.shape !== 'push';
   useEffect(() => {
@@ -800,11 +802,14 @@ export function LiquidWorkshop({
   const bare = useRef(false);
   const startAfresh = useRef(false);
   const viewKept = useRef<CameraView | null>(null);
+  /** Lot 7: the last gesture, still there to repeat on the next solver: the same gesture for two tries. */
+  const gestureKept = useRef<LiquidRuntime['lastGesture']>(null);
   /** Reads what the visitor made before a solver goes. One that never was ready, or whose objects have only just been
    * put back (they are read from the card a few frames later), leaves what was already kept. */
   const keepComposition = (instance: LiquidRuntime, from: SceneDoc4) => {
     const fresh = startAfresh.current;
     startAfresh.current = false;
+    gestureKept.current = instance.lastGesture ?? gestureKept.current;
     if (fresh) {
       kept.current = null;
       bare.current = false;
@@ -816,6 +821,7 @@ export function LiquidWorkshop({
       light: lightChange(openingLight(from), lightRef.current),
       forces: forcesRef.current.changes(),
       overflowOpen: open === composed.current.overflowOpen ? null : open,
+      repeat: instance.repeatedGesture(),
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
     };
   };
@@ -1418,11 +1424,13 @@ export function LiquidWorkshop({
       overflowOpen: runtime.status().overflowOpen ?? false,
     };
     pendingEdits.current = null;
+    runtime.lastGesture = gestureKept.current;
     const back = kept.current;
     if (!back || isUntouched(back)) return;
     if (back.light) applyLightSpec(back.light);
     forces.applyChanges(back.forces);
     if (back.overflowOpen !== null) runtime.setOverflow(back.overflowOpen);
+    if (back.repeat) runtime.repeatGesture(back.repeat);
     const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
@@ -2453,7 +2461,16 @@ export function LiquidWorkshop({
                 ),
             ),
           ),
-        visible.includes('stir') && h(BrushMenu, { brush, disabled: !ready, onChange: setBrush }),
+        visible.includes('stir') &&
+          h(BrushMenu, {
+            brush,
+            disabled: !ready,
+            repeat: status?.repeat,
+            onChange: setBrush,
+            onRepeat: (on) => {
+              if (runtime && !runtime.repeatLast(on).ok) notify(text(inspectorCopy.refusedHint));
+            },
+          }),
         visible.includes('waves') &&
           h(
             'button',
@@ -2587,6 +2604,8 @@ export function LiquidWorkshop({
             if (runtime && !runtime.setOverflow(open).ok) notify(text(inspectorCopy.refusedHint));
           },
           onHideInterface: () => setBareView('menu'),
+          comparing,
+          onCompareChange: setComparing,
           probeOn,
           onProbeChange: (on: boolean) => {
             runtime?.setPressureProbe(
@@ -2744,6 +2763,7 @@ export function LiquidWorkshop({
       ),
     ),
 
+    comparing && h(TryCompare, { runtime, onClose: () => setComparing(false) }),
     forces.overlays,
     h(PerformanceHud, {
       runtime,

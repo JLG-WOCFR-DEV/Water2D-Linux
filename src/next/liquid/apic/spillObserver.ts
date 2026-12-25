@@ -479,6 +479,22 @@ export class SpillTransfer {
     pass.end();
   }
 
+  /** Particles gone over the glass since the start; the only count read while the scene plays. */
+  async readTransferred(): Promise<number> {
+    const staging = this.device.createBuffer({
+      size: 4,
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+    });
+    try {
+      const encoder = this.device.createCommandEncoder();
+      encoder.copyBufferToBuffer(this.counters, 0, staging, 0, 4);
+      this.device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      return new Uint32Array(staging.getMappedRange())[0];
+    } finally {
+      staging.destroy();
+    }
+  }
   async read(): Promise<SpillTransferReading> {
     const sources = [this.counters, this.volumeBuf, this.momBuf, this.flightsBuf];
     const staging = sources.map((source) =>

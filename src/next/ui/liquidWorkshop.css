@@ -712,6 +712,69 @@
   margin: 0;
   font-size: 13px;
 }
+.liquid-brush-repeat[aria-pressed='true'] {
+  color: var(--ui-accent);
+  background: var(--ui-wash);
+}
+/* Lot 7: the previous try, beside the present one. */
+.liquid-try {
+  position: absolute;
+  z-index: 2;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(var(--liquid-dock-clear, 96px) + 8px);
+  width: min(300px, 44vw);
+  overflow: hidden;
+  color: var(--ui-text);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+/* A tall screen has its free room above the tank, and tall pictures. */
+@media (orientation: portrait) {
+  .liquid-try {
+    top: 84px;
+    bottom: auto;
+    width: 32vw;
+  }
+}
+.liquid-try canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.liquid-try canvas[hidden] {
+  display: none;
+}
+.liquid-try[data-place='before'] canvas,
+.liquid-try[data-place='after'] canvas {
+  opacity: 0.55;
+}
+.liquid-try-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 2px 12px;
+}
+.liquid-try-foot p {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.liquid-try-foot button {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  height: 44px;
+  color: var(--ui-text);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.liquid-try-foot .ui-icon {
+  width: 16px;
+  height: 16px;
+}
 .liquid-brush-ring {
   position: absolute;
   inset: 0;

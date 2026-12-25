@@ -1,4 +1,5 @@
 import type { LightSpec } from '../liquid/api';
+import type { GestureTape } from '../liquid/apic/gestureLoop';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { LiquidRuntime } from '../liquid/runtime';
 import type { ForcesState, JetRate, Nozzle } from './forces';
@@ -34,6 +35,8 @@ export interface Composition {
   readonly forces: ForcesChange;
   /** The open rim, when the visitor switched it. */
   readonly overflowOpen: boolean | null;
+  /** Lot 7: the gesture being repeated. */
+  readonly repeat: GestureTape | null;
   readonly objects: readonly SharedObject[];
   readonly edits: readonly BodyEdit[];
   readonly removed: readonly string[];
@@ -124,6 +127,7 @@ export const isUntouched = (composition: Composition): boolean =>
   !composition.light &&
   Object.keys(composition.forces).length === 0 &&
   composition.overflowOpen === null &&
+  !composition.repeat &&
   !composition.objects.length &&
   !composition.edits.length &&
   !composition.removed.length;
