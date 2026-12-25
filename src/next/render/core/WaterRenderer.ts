@@ -2670,7 +2670,7 @@ export class WaterRenderer {
     this.dropParticles = this.device.createBuffer({
       label: 'water lone drops',
       size,
-      usage: GPUBufferUsage.STORAGE,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, // read by scripts/desk-water-check.mjs
     });
     return this.dropParticles;
   }

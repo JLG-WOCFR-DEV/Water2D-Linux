@@ -160,7 +160,9 @@ export async function waveMakerCheck(device: GPUDevice, tier: ApicTier) {
       nearSamples = [],
       pressureSamples = [],
       fluxSamples = [];
-    const beachRate = Number(params.get('beachRate') ?? 4) * 2 * Math.PI * frequency;
+    // Rate of the bench's sponge, in ω. A stronger one sends the wave back itself: at 1.6 Hz, 4 % at 2 ω, 6.5 % at 4 ω and
+    // 12 % at 8 ω (journal roadmap-2026-12-25).
+    const beachRate = Number(params.get('beachRate') ?? 2) * 2 * Math.PI * frequency;
     const beach = absorbing ? await WaveBeach.create(device, sim, length / 2, length, beachRate) : null;
     try {
       await advance(device, sim, ticksFor(sim, 2));

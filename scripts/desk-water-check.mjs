@@ -2,8 +2,9 @@
 // G1a: the water drawn on the desk is the water counted there. On the live wide pilot, seen from above, the same frame is
 // taken with and without that water, and every cell of the desk grid is looked up in the picture:
 //   - a cell that holds water changes the picture at its centre, a cell away from any water, on the desk or on its way
-//     down in front of it, leaves it as it was to one level of 255 (the bloom, which spreads the puddle's highlights
-//     around them, is switched off for the pictures);
+//     down in front of it, nor behind a drop of the tank's own spray, a lens that shows the puddle beside it, leaves it
+//     as it was to one level of 255 (the bloom, which spreads the puddle's highlights around them, is switched off for
+//     the pictures);
 //   - in flight, the drops' list holds one more drop per flight counted;
 //   - after a rewind the desk is, bit for bit, the one of the first pass.
 // --mutant draws the water three cells off: the check must then fail.
@@ -52,16 +53,19 @@ try {
         context = canvas.getContext('2d');
       context.drawImage(bitmap, 0, 0);
       const staging = device.createBuffer({
-        size: 80,
+        size: 80 + renderer.dropParticles.size,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
       });
       const encoder = device.createCommandEncoder();
       encoder.copyBufferToBuffer(renderer.jetDraw, 0, staging, 0, 80);
+      encoder.copyBufferToBuffer(renderer.dropParticles, 0, staging, 80, renderer.dropParticles.size);
       device.queue.submit([encoder.finish()]);
       await staging.mapAsync(GPUMapMode.READ);
-      const drops = new Uint32Array(staging.getMappedRange())[13];
+      const read = staging.getMappedRange(),
+        drops = new Uint32Array(read, 0, 20)[13],
+        listed = new Float32Array(read.slice(80, 80 + 32 * drops)); // centre, fade, velocity, number
       staging.destroy();
-      return { drops, image: context.getImageData(0, 0, bitmap.width, bitmap.height) };
+      return { drops, listed, image: context.getImageData(0, 0, bitmap.width, bitmap.height) };
     };
     const to = async (seconds) => {
       sim.deskWaterView = real;
@@ -111,7 +115,10 @@ try {
         [0, 1, 2, 3].map((row) =>
           p.reduce((sum, value, column) => sum + matrix[column * 4 + row] * value, 0),
         );
-      const [shown, hidden] = [(await picture(true)).image, (await picture(false)).image];
+      const [{ image: shown }, { image: hidden, listed: spray }] = [
+        await picture(true),
+        await picture(false),
+      ];
       const difference = (x, y) => {
         const at = (y * width + x) * 4;
         return Math.max(...[0, 1, 2].map((k) => Math.abs(shown.data[at + k] - hidden.data[at + k])));
@@ -123,7 +130,24 @@ try {
         return [(clip[0] / clip[3] / 2 + 0.5) * width, (0.5 - clip[1] / clip[3] / 2) * height];
       };
       const drops = await dropsInAir(project);
-      const count = { wet: 0, wetSeen: 0, dry: 0, dryChanged: 0 };
+      // The tank's own drops, each a streak along its path; they are listed where they are drawn.
+      const onScreen = (x, y, z) => {
+        const clip = apply(m.proj, apply(m.view, [x, y, z, 1]));
+        return [(clip[0] / clip[3] / 2 + 0.5) * width, (0.5 - clip[1] / clip[3] / 2) * height];
+      };
+      const EXPOSURE = 1 / 60; // 08-splashes.wgsl DROP_EXPOSURE
+      const streaks = [];
+      for (let i = 0; i < spray.length; i += 8) {
+        const end = (s) => onScreen(...[0, 1, 2].map((k) => spray[i + k] + s * EXPOSURE * spray[i + 4 + k]));
+        streaks.push([end(-0.5), end(0.5)]);
+      }
+      const behindSpray = (x, y) =>
+        streaks.some(([[ax, ay], [bx, by]]) => {
+          const [dx, dy] = [bx - ax, by - ay],
+            t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+          return Math.hypot(ax + t * dx - x, ay + t * dy - y) < 12;
+        });
+      const count = { wet: 0, wetSeen: 0, dry: 0, dryChanged: 0, behindSpray: 0 };
       const missed = [],
         changed = [],
         cells = [];
@@ -150,6 +174,10 @@ try {
             if (difference(x, y) > 0) count.wetSeen++;
             else if (missed.length < 5) missed.push([u, v, held]);
           } else if (!near && !drops.some(([dx, dy]) => Math.hypot(dx - x, dy - y) < 12)) {
+            if (behindSpray(x, y)) {
+              count.behindSpray++;
+              continue;
+            }
             count.dry++;
             if (difference(x, y) > 1) {
               count.dryChanged++;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cuveScene, GLOWING_SEA_ID, glowingSeaScene } from '../src/next/content/scenes/cuveScene';
 import { sceneById } from '../src/next/content/scenes';
 import { SOFT_GLOW, GLOW_DECAY_SECONDS, GLOW_RISE_SECONDS } from '../src/next/liquid/apic/GlowField';
+import { readTrial, trialKey, writeTrial } from '../src/next/liquid/qualityTrial';
 import { playsInRealTime } from '../src/next/liquid/smoothView';
 import { INVITATIONS, nextInvitation } from '../src/next/play/invitations';
 import { experienceById, experienceState, loadExperiences } from '../src/next/play/model';
@@ -65,6 +66,37 @@ describe("K7 « La mer qui s'allume »", () => {
     expect(minimumTierFor(GLOWING_SEA_ID)).toBeNull(); // or the light quality would be raised back
     expect(playsInRealTime(6.2, 1 / 120)).toBe(false); // Standard on the GTX 1070 (journal K6)
     expect(playsInRealTime(3, 1 / 120)).toBe(true);
+  });
+  it('remembers for the visit what a card can hold, card by card and scene by scene', () => {
+    const card = { vendor: 'nvidia', architecture: 'pascal', device: '', description: '' },
+      kept = new Map<string, string>(),
+      tab = {
+        getItem: (key: string) => kept.get(key) ?? null,
+        setItem: (k: string, v: string) => kept.set(k, v),
+      };
+    const key = trialKey('a', card);
+    expect(readTrial(tab, key)).toBeNull();
+    writeTrial(tab, key, false);
+    expect([...kept]).toEqual([[key, '0']]);
+    expect(readTrial(tab, key)).toBe(false);
+    expect(readTrial(tab, trialKey('b', card))).toBeNull();
+    expect(readTrial(tab, trialKey('a', { ...card, architecture: 'lovelace' }))).toBeNull();
+    kept.set(trialKey('c', card), '1'); // written by the page before a reload
+    expect(readTrial(tab, trialKey('c', card))).toBe(true);
+    kept.set(trialKey('d', card), 'later version');
+    expect(readTrial(tab, trialKey('d', card))).toBeNull();
+    // A frame without storage: the page's memory answers.
+    const closed = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    };
+    writeTrial(closed, trialKey('e', card), true);
+    expect(readTrial(closed, trialKey('e', card))).toBe(true);
+    expect(readTrial(null, trialKey('e', card))).toBe(true);
   });
   it('softens the light for a system that asks for less motion', () => {
     expect(SOFT_GLOW.riseSeconds).toBeGreaterThan(4 * GLOW_RISE_SECONDS);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rootOf, spreadLaw, spreadStep } from '../src/next/liquid/spill/spread';
+import { DESK_WATER, rootOf, spreadLaw, spreadStep } from '../src/next/liquid/spill/spread';
 import {
   createSurfaceState,
   neighboursOf,
@@ -11,7 +11,10 @@ import type { SpillSurface, SurfaceState } from '../src/next/liquid/spill/types'
 import { DX, fault, grid, TEN_ML, waiting } from './spillHarness';
 
 // The law on the CPU. The same cells come out of the GPU: scripts/spill-spread-check.mjs, which also runs 10 000 steps.
-const LAW = spreadLaw({ dxMetres: DX, cellMetres: DX / 2, stepSeconds: 1 / 240, gravity: 9.81 });
+const GRID = { dxMetres: DX, cellMetres: DX / 2, stepSeconds: 1 / 240, gravity: 9.81 };
+const LAW = spreadLaw(GRID);
+/** The same wood everywhere: only the grid could give a puddle its shape. */
+const PLAIN = spreadLaw(GRID, { ...DESK_WATER, grainShare: 0 });
 
 /** A round pour of `units` around cell `at`, thrown at `speed` m/s. */
 function pour(
@@ -34,13 +37,13 @@ function pour(
   }
 }
 
-function flow(surface: SpillSurface, start: SurfaceState, steps: number) {
+function flow(surface: SpillSurface, start: SurfaceState, steps: number, law = LAW) {
   const units = surfaceUnits(start),
     ledger = { ...waiting(units), pending: 0, table: units };
   let from = start,
     to = createSurfaceState(surface);
   for (let step = 0; step < steps; step++) {
-    spreadStep(surface, from, to, LAW, ledger);
+    spreadStep(surface, from, to, law, ledger);
     [from, to] = [to, from];
     if (step % 60 === 59) expect(fault(surface, from, ledger)).toBeNull();
   }
@@ -81,6 +84,32 @@ function pieces(surface: SpillSurface, { volume }: SurfaceState): number {
   return count;
 }
 
+/** How much of the disc that holds a puddle is wet, and its longest side along the grid over its width. */
+function outline({ dims: [nu, nv] }: SpillSurface, state: SurfaceState) {
+  const wet = (u: number, v: number) => u >= 0 && v >= 0 && u < nu && v < nv && state.volume[v * nu + u] > 0;
+  const cells = [...state.volume.keys()]
+      .filter((i) => state.volume[i])
+      .map((i) => [i % nu, Math.floor(i / nu)] as const),
+    middle = [0, 1].map((axis) => cells.reduce((sum, cell) => sum + cell[axis], 0) / cells.length),
+    reach = Math.max(...cells.map((cell) => Math.hypot(cell[0] - middle[0], cell[1] - middle[1]) + 0.5));
+  let side = 0;
+  for (const [du, dv] of [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+  ])
+    for (const [u, v] of cells) {
+      let run = 0;
+      while (wet(u + run * Math.abs(dv), v + run * Math.abs(du))) {
+        if (wet(u + run * Math.abs(dv) + du, v + run * Math.abs(du) + dv)) break;
+        run++;
+      }
+      side = Math.max(side, run);
+    }
+  return { round: cells.length / (Math.PI * reach ** 2), side: side / (2 * reach) };
+}
+
 describe('spilled water on the desk', () => {
   it('takes the integer square root', () => {
     for (const n of [0, 1, 2, 3, 4, 8, 9, 12_099, 12_100, 2 * 2047 ** 2])
@@ -92,18 +121,34 @@ describe('spilled water on the desk', () => {
       start = createSurfaceState(surface);
     pour(surface, start, TEN_ML / 2, [24, 24], 4);
     const { state } = flow(surface, start, 480);
-    const wet = [...state.volume.keys()].filter((i) => state.volume[i]),
-      reach = Math.max(...wet.map((i) => Math.hypot((i % 48) - 24, Math.floor(i / 48) - 24) + 0.5));
+    const wet = [...state.volume.keys()].filter((i) => state.volume[i]);
     const cm2 = wet.length * (DX / 2) ** 2 * 1e4;
     expect(cm2).toBeGreaterThan(20); // 2.5 mm deep, what an edge on varnish can hold
     expect(cm2).toBeLessThan(50); // 1 mm deep, what it keeps once it has stopped
-    expect(wet.length / (Math.PI * reach ** 2)).toBeGreaterThan(0.8); // a square would have 0.64, a cross less
+    expect(outline(surface, state).round).toBeGreaterThan(0.6); // the grain of the wood draws a tip here and there
     expect(pieces(surface, state)).toBe(1);
-    expect(Math.hypot(...centreOf(surface, state).map((c) => c - 24))).toBeLessThan(0.1);
+    expect(Math.hypot(...centreOf(surface, state).map((c) => c - 24))).toBeLessThan(0.5); // cells; the grain again
     const later = flow(surface, structuredClone(state), 120).state;
     expect([...later.volume.keys()].filter((i) => !later.volume[i] !== !state.volume[i])).toEqual([]);
     const moved = later.volume.reduce((sum, held, i) => sum + Math.abs(held - state.volume[i]), 0);
     expect(moved / surfaceUnits(state)).toBeLessThan(0.02);
+  });
+
+  it.each([
+    ['5 mL from 4 cells', 0.5, 4],
+    ['10 mL from 8 cells', 1, 8],
+    ['20 mL from 11 cells', 2, 11],
+    ['20 mL from 6 cells, which rush out', 2, 6],
+  ] as const)('comes to rest round on even wood: %s', (_, tens, radius) => {
+    const surface = grid({ dims: [60, 60] }),
+      start = createSurfaceState(surface);
+    pour(surface, start, tens * TEN_ML, [30, 30], radius);
+    const { state } = flow(surface, start, 300, PLAIN),
+      { round, side } = outline(surface, state);
+    console.log(_, round.toFixed(2), side.toFixed(2));
+    expect(round).toBeGreaterThan(0.8); // a square would have 0.64, a cross less
+    expect(Math.hypot(...centreOf(surface, state).map((c) => c - 30))).toBeLessThan(0.1);
+    expect(side).toBeLessThan(0.45); // of its width, along the grid: the old edge came to rest on sides of 0.5 to 0.8
   });
 
   it('leaves no chequered level behind a throw', () => {

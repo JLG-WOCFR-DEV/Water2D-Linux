@@ -1,5 +1,34 @@
 # Water2D — feuille de route
 
+## Point du 25 décembre 2026 · ordre des travaux
+
+Cette section prime sur l'ordre des sections plus anciennes, qui gardent le détail des fiches. Elle réunit les idées
+d'Astra et de Neon, vérifiées dans le code et au banc ([journal](docs/refonte-2026-10/journal/roadmap-2026-12-25.md)).
+En ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, S1 et les éclaboussures sont faits.
+
+| Lot | Contenu | Terminé quand | Dépend de |
+| --- | --- | --- | --- |
+| **1 · Défauts** ✓ | Eau derrière la plaque du batteur, flaques à bords droits, qualité remesurée à chaque ouverture, table sèche calculée pour rien | Fait le 25 décembre, contrôles au journal | — |
+| **2 · Ne plus perdre son travail** | U4 : objets, lumière et forces reposés après « Recommencer » et après un changement de qualité. | Trois objets, une lampe et un jet à leur place après chacun des trois cas ; `workshop-ui-check` étendu | — Pas de sauvegarde entre deux visites : l'application rouvre toujours sur l'état par défaut (décision de l'utilisateur, 25 décembre) |
+| **3 · Trouver et regarder** | Recherche et catégories dans le tiroir (42 expériences sans filtre) ; tout masquer d'une touche ; un seul réglage de qualité ; un seul « Lâcher le galet » à l'accueil ; U5, remuer, tourner et zoomer au clavier, contraste de 4,5 pour 1 ; bac plus large en portrait | Une expérience trouvée en deux gestes à 390 px ; aucun défaut à `workshop-ui-check` ni à l'accessibilité | Décision sur la qualité unique |
+| **4 · Appareils réels** | M4, Safari, un téléphone : contrôles, cadence par scène, puis verdict garder ou retirer pour chaque option en attente (tension équilibrée, glissement aux parois, surface anisotrope) | Tableau publié, échecs compris. Chaque option est adoptée ou supprimée du code | La machine et le téléphone de l'utilisateur |
+| **5 · La mémoire de l'eau** | A3b, trace humide qui sèche sur le bois ; puis A5, gouttes qui glissent sur la vitre et rejoignent la flaque | Bilan d'eau nul, retour arrière exact, coût ≤ 0,5 ms par image | Verdict sur l'image (O1) ou accord explicite |
+| **6 · Vitesse du solveur** | D'abord compter les itérations de pression utiles, par scène. Puis un seul essai pour s'arrêter plus tôt, sans lancement indirect. S2 : amas de la fontaine à vasques, fond trop peu dense après un choc | Gain médian ≥ 5 % sur le quantum complet, état identique au bit près sur cinq scènes ; amas divisé par deux | Lot 4 pour conclure |
+| **7 · Rejouer et construire** | Repères sur la barre de temps (lâcher, impact, débordement) ; répéter un geste du pinceau ; comparer deux essais. Puis K8, circuits : deux réservoirs, un coude, une vanne, à partir de `apic/circuit.ts` | Un geste répété 30 s est rejoué au bit près ; débit du premier circuit mesuré | Lots 2 et 3 |
+
+**Règles tirées de la vérification**
+
+- L'image finale lit déjà 16 textures, la limite par défaut : un nouvel effet en remplace une ou passe par une autre étape.
+- Pas de lancement indirect dans une boucle de calcul : environ 0,2 ms chacun dans Chrome. La fiche P2a est modifiée en
+  conséquence. Un drapeau lu à la première ligne d'une passe coûte bien moins.
+- Le mode de densité `residual` reste un réglage de banc : il refuse les objets et tasse l'eau sous forte poussée.
+- Les gros fichiers (`ApicSim3d.ts`, `runtime.ts`, `WaterRenderer.ts`, `LiquidWorkshop.ts`) se découpent quand un lot y
+  touche, un morceau à la fois, avec son test avant le déplacement. Pas de chantier séparé.
+
+**Idées gardées pour plus tard** : son lié à la simulation, ambiances complètes, mode contemplatif, caustiques dans la pièce,
+siphon, écluse, moulin, pluie. **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
+l'eau dans un fichier (trop lourd).
+
 ## Cuve lumineuse · L'eau qui s'allume quand elle bouge · 23 décembre 2026
 
 [Fiches K0 à K8](docs/refonte-2026-10/roadmap-cuve-lumineuse-2026-12.md) · Demande de l'utilisateur d'après une
