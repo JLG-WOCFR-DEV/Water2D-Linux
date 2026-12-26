@@ -20,6 +20,10 @@ export interface SpreadPhysics {
   /** Spots where the varnish holds the water more, or less: their size, and by how much of `edgeMetres`. By eye. */
   readonly grainMetres: number;
   readonly grainShare: number;
+  /** A3b: level under which an edge draws back over the wood it wetted: 2 ℓc sin(θ/2) at a receding angle near 26°. */
+  readonly recedeMetres: number;
+  /** Time in which a cell that draws back loses 63 % of its water. By eye. */
+  readonly recedeSeconds: number;
 }
 export const DESK_WATER: SpreadPhysics = {
   edgeMetres: 0.0022,
@@ -28,6 +32,8 @@ export const DESK_WATER: SpreadPhysics = {
   settlePerSecond: 1.5,
   grainMetres: 0.0216,
   grainShare: 0.13,
+  recedeMetres: 0.0012,
+  recedeSeconds: 0.25,
 };
 
 /** The law in units, cells and steps. Every field is a u32 of the shader's uniform, in this order. */
@@ -56,6 +62,10 @@ export interface SpreadLaw {
   readonly grain: number;
   /** Depth from which the waves go no faster: WAVE_REACH of a cell a step. */
   readonly wave: number;
+  /** Mean level under which the edge draws back. */
+  readonly recede: number;
+  /** One part in this many leaves a cell that draws back, at each step. */
+  readonly ebb: number;
 }
 export const SPREAD_LAW_FIELDS = [
   'carry',
@@ -71,6 +81,8 @@ export const SPREAD_LAW_FIELDS = [
   'patch',
   'grain',
   'wave',
+  'recede',
+  'ebb',
 ] as const satisfies readonly (keyof SpreadLaw)[];
 
 const DEEP_METRES = 0.0048;
@@ -111,6 +123,8 @@ export function spreadLaw(
     patch: Math.max(1, Math.round(physics.grainMetres / cell)),
     grain: Math.round(1024 * physics.grainShare),
     wave: units((WAVE_REACH * cell) ** 2 / (dt ** 2 * g)),
+    recede: units(physics.recedeMetres),
+    ebb: Math.max(1, Math.round(physics.recedeSeconds / dt)),
   };
 }
 
@@ -133,6 +147,12 @@ const BARE = 1782,
   NEAR = 73,
   SLANT = 164,
   LEAST = 307;
+/**
+ * A3b: the same for an edge that draws back, in 1/1024 of `recede`. A straight one has STRAIGHT of its disc wet or
+ * blocked; each cell less, as on a tip, makes it leave sooner, each cell more, as in a hollow, later.
+ */
+const STRAIGHT = 17,
+  BEND = 60;
 
 /** The water around `cell`: wet or blocked cells of the disc, wet ones, and the way out of the water. */
 function shoreOf(surface: SpillSurface, volume: Uint32Array, cell: number, visit?: (wet: number) => void) {
@@ -183,8 +203,10 @@ function grainOf(u: number, v: number, { patch, grain }: SpreadLaw): number {
   return Math.trunc((fine * 4 * grain + wide * (grain >> 1)) / (512 * patch * patch));
 }
 
+/** A3b: a wet cell of the edge whose water draws back. */
+const RECEDES = 2;
 /**
- * First pass: the dry cells the water may enter, 1 each. Decided once per cell, for all its sides alike, from the mean
+ * First pass: the dry cells the water may enter, 1 each; and the thin cells of an edge it leaves, RECEDES each. Decided once per cell, for all its sides alike, from the mean
  * level of the water in the disc and its speed straight out of the edge: judged side by side, from the one cell behind it
  * and along the grid, the edge let the water out along the diagonals.
  */
@@ -193,8 +215,12 @@ export function openEdges(surface: SpillSurface, state: SurfaceState, law: Sprea
     { volume, momentumU, momentumV } = state,
     open = new Uint8Array(volume.length);
   for (let to = 0; to < volume.length; to++) {
-    if (volume[to] || surface.blocked[to]) continue;
-    if (![0, 1, 2, 3].some((d) => next[to * 4 + d] >= 0 && volume[next[to * 4 + d]] >= law.film)) continue;
+    if (surface.blocked[to]) continue;
+    const held = volume[to],
+      beside = (test: (units: number) => boolean) =>
+        [0, 1, 2, 3].some((d) => next[to * 4 + d] >= 0 && test(volume[next[to * 4 + d]]));
+    if (held ? held >= law.recede || !beside((units) => !units) : !beside((units) => units >= law.film))
+      continue;
     let sum = 0,
       speedU = 0,
       speedV = 0;
@@ -203,11 +229,22 @@ export function openEdges(surface: SpillSurface, state: SurfaceState, law: Sprea
       speedU += Math.trunc(momentumU[cell] / volume[cell]);
       speedV += Math.trunc(momentumV[cell] / volume[cell]);
     });
+    if (!wet) continue;
     const [least, most] = [Math.abs(outU), Math.abs(outV)].sort((a, b) => a - b);
     const along = speedU * outU + speedV * outV,
       length = rootOf(256 * (outU * outU + outV * outV)); // × 16
     const speed = along > 0 ? Math.min(law.speedMax, Math.floor((along * 16) / (length * wet))) : 0;
     const level = Math.floor(sum / wet) + ((speed * speed * law.head) >>> 8);
+    if (held) {
+      const slant = most ? Math.min(BEND, Math.floor((150 * least) / most)) : BEND;
+      const share =
+        1024 +
+        BEND * (STRAIGHT - around) -
+        slant +
+        grainOf(to % surface.dims[0], Math.floor(to / surface.dims[0]), law);
+      if (level < Math.floor((law.recede * share) / 1024)) open[to] = RECEDES;
+      continue;
+    }
     const slant = most ? Math.min(SLANT, Math.floor((410 * least) / most)) : SLANT,
       grain = grainOf(to % surface.dims[0], Math.floor(to / surface.dims[0]), law);
     const share = Math.max(LEAST, BARE - NEAR * around + slant + grain);
@@ -216,7 +253,7 @@ export function openEdges(surface: SpillSurface, state: SurfaceState, law: Sprea
   return open;
 }
 
-/** Whether the water of `cell` may leave towards `d`: always into wet cells, over its edge into dry ones. */
+/** Whether the water of `cell` may leave towards `d`: into wet cells that do not draw back, over its edge into dry ones. */
 function opens(
   surface: SpillSurface,
   volume: Uint32Array,
@@ -228,7 +265,7 @@ function opens(
 ): boolean {
   const beside = neighboursOf(surface)[cell * 4 + d];
   if (beside === CLOSED) return false;
-  if (beside >= 0 && volume[beside]) return true;
+  if (beside >= 0 && volume[beside]) return open[beside] !== RECEDES;
   const held = volume[cell];
   if (held < law.film) return false;
   if (beside >= 0) return open[beside] === 1;
@@ -301,6 +338,17 @@ export function pushSurface(
   }
 }
 
+/**
+ * A3b: whether a cell that draws back gives its water to `beside`: to any wet cell that does not, or, where the whole
+ * place does, to the fuller one, so that a thread of water gathers into drops.
+ */
+const takes = (volume: Uint32Array, open: Uint8Array, cell: number, beside: number): boolean =>
+  beside >= 0 &&
+  volume[beside] > 0 &&
+  (open[beside] !== RECEDES ||
+    volume[beside] > volume[cell] ||
+    (volume[beside] === volume[cell] && beside > cell));
+
 /** Third pass: per cell and direction, what wants to leave. One signed proposal per face, read alike from both sides. */
 export function spreadDemands(
   surface: SpillSurface,
@@ -313,6 +361,14 @@ export function spreadDemands(
     out = new Uint32Array(volume.length * 4);
   for (let i = 0; i < volume.length; i++) {
     if (!volume[i]) continue;
+    if (open[i] === RECEDES) {
+      const ways = [0, 1, 2, 3].filter((d) => takes(volume, open, i, next[i * 4 + d])),
+        leaving = volume[i] <= law.film ? volume[i] : Math.floor(volume[i] / law.ebb) + 1;
+      ways.forEach((d, k) => {
+        out[i * 4 + d] = Math.floor(leaving / ways.length) + (k < leaving % ways.length ? 1 : 0);
+      });
+      continue;
+    }
     for (let d = 0; d < DIRECTIONS.length; d++) {
       const momentum = d < 2 ? state.momentumU : state.momentumV;
       if (!opens(surface, volume, momentum, open, law, i, d)) continue;

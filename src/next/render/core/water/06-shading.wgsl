@@ -632,6 +632,7 @@ fn ggxSpecular(n: vec3f, v: vec3f, l: vec3f, alpha: f32) -> f32 {
   return d * visibility * dielectricFresnel(max(dot(v, h), 0.0), 1.0, 1.5) * nl;
 }
 const DESK_SOAK = 0.7; // 0: varnish that lets no water in, 1: open grain (visual choice: 1 read as a stain, not as water)
+const DESK_DAMP = 0.55; // the same, where the water has drawn back (visual choice)
 // The table top at world point `seen`. Under the water spilled on it (G1a, 14-desk-water) the wood is seen displaced, bent
 // by the surface, and darker, part of the light it sends back being turned down again; the water's surface shines in place
 // of the varnish. One call for both: this function is copied at each of the tracer's exits, a second call in it doubled
@@ -666,6 +667,12 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
   var alpha = max(top.roughness * top.roughness, 0.002);
   var shine = top.normal; // of the varnish, or of the water on it
   var ior = 1.5;
+  // A3b: damp wood is darker, less than under water, and a little shinier while it still holds a film.
+  let damp = water.damp * (1.0 - water.cover);
+  if (damp > 0.0) {
+    top.albedo *= mix(vec3f(1.0), vec3f(0.49) / (1.0 - 0.47 * top.albedo), DESK_DAMP * damp);
+    alpha = mix(alpha, 0.5 * alpha, damp);
+  }
   if (water.cover > 0.0) {
     top.albedo *= mix(vec3f(1.0), vec3f(0.49) / (1.0 - 0.47 * top.albedo), DESK_SOAK * water.cover);
     alpha = mix(alpha, 0.002, water.cover);
@@ -749,7 +756,7 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
     let p = origin + direction * t;
     if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
       let distance = length(tankOrigin - F.eye.xyz) + t;
-      var water = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0), 0.0);
+      var water = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0), 0.0, 0.0);
       if (deskWaterOn()) { water = deskWaterAt(solverAt(toTankPoint(p)).xz, direction, distance); }
       return tableColour(p, direction, distance, water);
     }

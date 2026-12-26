@@ -1454,6 +1454,7 @@ export class ApicSim3d {
         surface.value,
         this.count,
         this.dtSubstep,
+        this.quantumSeconds,
         this.scene.gravityMPerSecond2,
         trayBounds,
       );
@@ -1490,6 +1491,7 @@ export class ApicSim3d {
       }),
       this.count,
       this.dtSubstep,
+      this.quantumSeconds,
       g,
       [1e9, 1e9, -1e9, -1e9], // no tray: every drop lands on the wood
       {
@@ -2654,7 +2656,7 @@ export class ApicSim3d {
       return refusal('disposed', 'APIC solver is disposed');
     }
     glow.timings = this.timing;
-    await this.spill?.transfer?.enableGlow({
+    this.spill?.transfer?.enableGlow({
       keptPerQuantum: Math.exp(-this.quantumSeconds / spec.decaySeconds),
       risePerQuantum: 1 - Math.exp(-this.quantumSeconds / (spec.riseSeconds ?? GLOW_RISE_SECONDS)),
       speeds: spec.trigger === 'speed' ? spec.range : GLOW_RANGES.speed, // one cell deep, it has no strain to read
@@ -3439,7 +3441,7 @@ export class ApicSim3d {
       // The mixtures' densities and colours: plain water has none, however many of its particles come and go.
       if (this.materials.physics || this.matter.salinity) this.materials.gather(encoder);
       this.glow?.advance(encoder);
-      this.spill?.transfer?.advanceGlow(encoder);
+      this.spill?.transfer?.remember(encoder);
       this.ticks++;
     }
     this.brushClock.settle(this.ticks);

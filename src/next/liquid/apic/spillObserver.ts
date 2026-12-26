@@ -218,6 +218,9 @@ export interface VesselSpill {
 const MAX_SPILL_FLIGHTS = 8192;
 /** K5: a tilted vessel pours out in a sheet, as many drops as the quality makes of it; refused, they wait on the lip. */
 const VESSEL_FLIGHT_SHARE = 1 / 4;
+/** A3b: from wet to dry wood once the water has drawn back. By eye: long enough to be seen, a film of 0.1 mm takes minutes. */
+const DRYING_SECONDS = 25;
+const DAMP_LEVELS = 32767; // spillGlow.wgsl DAMP
 /** Storage buffers bound by `spillTransfer`, over its two groups. */
 export const SPILL_TRANSFER_BUFFERS = 9;
 
@@ -232,13 +235,10 @@ export class SpillTransfer {
   private readonly vesselBuf: GPUBuffer | null = null;
   private readonly spread: SpillSpread;
   private readonly flightSlots: number;
-  /** K5: the light of the water on the table, once asked for (spillGlow.wgsl). */
-  private glow: {
-    readonly params: GPUBuffer;
-    readonly shown: GPUBuffer;
-    readonly pipeline: GPUComputePipeline;
-    readonly group: GPUBindGroup;
-  } | null = null;
+  /** A3b, K5: what each cell remembers for the picture, the damp of its wood and the light of its water (spillGlow.wgsl). */
+  private readonly shown: GPUBuffer;
+  private readonly memoryParams: GPUBuffer;
+  private memory: { readonly pipeline: GPUComputePipeline; readonly group: GPUBindGroup } | null = null;
   private transferPipe: GPUComputePipeline | null = null;
   private flightPipe: GPUComputePipeline | null = null;
   private transferGroup0: GPUBindGroup | null = null;
@@ -251,6 +251,7 @@ export class SpillTransfer {
     readonly surface: SpillSurface,
     count: number,
     dtSubstep: number,
+    quantumSeconds: number,
     gravity: Vec3,
     trayBounds: readonly [number, number, number, number],
     private readonly vessel?: VesselSpill,
@@ -277,6 +278,11 @@ export class SpillTransfer {
 
     this.blockedBuf = make('blocked', cells * 4);
     device.queue.writeBuffer(this.blockedBuf, 0, Uint32Array.from(surface.blocked));
+    this.shown = make('covered cells, damp and light', cells * 4);
+    device.queue.writeBuffer(this.shown, 0, Uint32Array.from(surface.blocked));
+    this.memoryParams = make('memory params', 32, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    const drying = Math.round((DAMP_LEVELS * quantumSeconds) / DRYING_SECONDS);
+    device.queue.writeBuffer(this.memoryParams, 0, new Uint32Array([cells, 0, drying]));
     this.volumeBuf = make('volume', cells * 4);
     this.momBuf = make('momentum', cells * 8);
     this.counters = make('counters', 64 + this.flightSlots * 4); // spillTransfer.wgsl: 16 counts, then the free places
@@ -326,7 +332,7 @@ export class SpillTransfer {
       constants.GLASS_R = vessel.outerRadiusMetres;
       constants.GLASS_RIM = vessel.rimMetres;
     }
-    const [transferPipe, flightPipe] = await Promise.all([
+    const [transferPipe, flightPipe, memoryPipe] = await Promise.all([
       this.device.createComputePipelineAsync({
         label: 'spill transfer',
         layout: 'auto',
@@ -337,10 +343,28 @@ export class SpillTransfer {
         layout: 'auto',
         compute: { module, entryPoint: 'stepFlights', constants },
       }),
+      this.device.createComputePipelineAsync({
+        label: 'spill memory',
+        layout: 'auto',
+        compute: {
+          module: this.device.createShaderModule({ label: 'spill memory', code: glowShader }),
+          entryPoint: 'rememberTable',
+        },
+      }),
       this.spread.compile(),
     ]);
     this.transferPipe = transferPipe;
     this.flightPipe = flightPipe;
+    this.memory = {
+      pipeline: memoryPipe,
+      group: this.device.createBindGroup({
+        layout: memoryPipe.getBindGroupLayout(0),
+        entries: [this.memoryParams, this.volumeBuf, this.momBuf, this.shown].map((buffer, binding) => ({
+          binding,
+          resource: { buffer },
+        })),
+      }),
+    };
 
     const g0Entries: [number, GPUBuffer][] = [
       [0, this.params],
@@ -407,7 +431,7 @@ export class SpillTransfer {
     const { originMetres, cellMetres, dims } = this.surface;
     return {
       volume: this.volumeBuf,
-      blocked: this.glow?.shown ?? this.blockedBuf,
+      blocked: this.shown,
       flights: this.flightsBuf,
       flightSlots: this.flightSlots,
       originMetres: [originMetres[0], originMetres[2]],
@@ -419,62 +443,28 @@ export class SpillTransfer {
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
   checkpointBuffers(): GPUBuffer[] {
-    return [
-      this.volumeBuf,
-      this.momBuf,
-      this.counters,
-      this.flightsBuf,
-      ...(this.glow ? [this.glow.shown] : []),
-    ];
+    return [this.volumeBuf, this.momBuf, this.counters, this.flightsBuf, this.shown];
   }
 
   /** K5: as `GlowField`, for the water on the table; asked for once, before the rewind starts. */
-  async enableGlow(spec: {
+  enableGlow(spec: {
     readonly keptPerQuantum: number;
     readonly risePerQuantum: number;
     readonly speeds: readonly [number, number];
-  }): Promise<void> {
-    const cells = this.surface.dims[0] * this.surface.dims[1];
-    const pipeline = await this.device.createComputePipelineAsync({
-      label: 'spill glow',
-      layout: 'auto',
-      compute: {
-        module: this.device.createShaderModule({ label: 'spill glow', code: glowShader }),
-        entryPoint: 'exciteTable',
-      },
-    });
-    const params = this.device.createBuffer({
-        label: 'spill glow params',
-        size: 32,
-        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-      }),
-      shown = this.device.createBuffer({
-        label: 'spill covered cells and light',
-        size: cells * 4,
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
-      });
-    this.device.queue.writeBuffer(params, 0, new Uint32Array([cells]));
+  }): void {
+    this.device.queue.writeBuffer(this.memoryParams, 4, new Uint32Array([1]));
     this.device.queue.writeBuffer(
-      params,
+      this.memoryParams,
       16,
       new Float32Array([spec.keptPerQuantum, ...spec.speeds, spec.risePerQuantum]),
     );
-    this.device.queue.writeBuffer(shown, 0, Uint32Array.from(this.surface.blocked));
-    const group = this.device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [params, this.volumeBuf, this.momBuf, shown].map((buffer, binding) => ({
-        binding,
-        resource: { buffer },
-      })),
-    });
-    this.glow = { params, shown, pipeline, group };
   }
   /** Once per quantum, after its substeps. */
-  advanceGlow(encoder: GPUCommandEncoder): void {
-    if (!this.glow) return;
-    const pass = encoder.beginComputePass({ label: 'spill glow' });
-    pass.setPipeline(this.glow.pipeline);
-    pass.setBindGroup(0, this.glow.group);
+  remember(encoder: GPUCommandEncoder): void {
+    if (!this.memory) return;
+    const pass = encoder.beginComputePass({ label: 'spill memory' });
+    pass.setPipeline(this.memory.pipeline);
+    pass.setBindGroup(0, this.memory.group);
     pass.dispatchWorkgroups(Math.ceil((this.surface.dims[0] * this.surface.dims[1]) / 64));
     pass.end();
   }
@@ -558,8 +548,8 @@ export class SpillTransfer {
       this.counters,
       this.flightsBuf,
       this.vesselBuf,
-      this.glow?.params,
-      this.glow?.shown,
+      this.shown,
+      this.memoryParams,
     ])
       buffer?.destroy();
   }

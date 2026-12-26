@@ -22,6 +22,8 @@ struct SpreadParams {
   patch_: u32, // `patch` is a reserved word
   grain: u32,
   wave: u32,
+  recede: u32,
+  ebb: u32,
 }
 @group(0) @binding(0) var<uniform> L: SpreadParams;
 @group(0) @binding(1) var<storage, read> blocked: array<u32>;
@@ -31,12 +33,13 @@ struct SpreadParams {
 @group(0) @binding(5) var<storage, read_write> movedVolume: array<u32>;
 @group(0) @binding(6) var<storage, read_write> movedMomentum: array<vec2i>;
 @group(0) @binding(7) var<storage, read_write> counters: array<atomic<u32>>; // spillTransfer.wgsl: 1, 3, 12
-@group(0) @binding(8) var<storage, read_write> edges: array<u32>; // 1: a dry cell the water may enter
+@group(0) @binding(8) var<storage, read_write> edges: array<u32>; // 1: a dry cell the water may enter; 2: a wet one it draws back from
 @group(0) @binding(9) var<storage, read_write> wetDesk: u32; // 1: there is water on the desk
 
 const CLOSED: i32 = -1;
 const EXIT: i32 = -2;
 const LEVEL_ENOUGH: u32 = 5u;
+const RECEDES: u32 = 2u;
 
 fn besideOf(cell: u32, d: u32) -> i32 {
   let at = vec2i(i32(cell % L.dims.x), i32(cell / L.dims.x));
@@ -60,6 +63,8 @@ const BARE: i32 = 1782;
 const NEAR: i32 = 73;
 const SLANT: i32 = 164;
 const LEAST: i32 = 307;
+const STRAIGHT: i32 = 17;
+const BEND: i32 = 60;
 
 struct Shore {
   around: i32,
@@ -118,15 +123,26 @@ fn openEdges(@builtin(global_invocation_id) id: vec3u) {
   if (wetDesk == 0u || any(id.xy >= L.dims)) { return; }
   let i = id.y * L.dims.x + id.x;
   edges[i] = 0u;
-  if (volume[i] != 0u || blocked[i] != 0u) { return; }
+  if (blocked[i] != 0u) { return; }
+  let held = volume[i];
+  if (held != 0u) { // A3b: a thin cell of the edge
+    if (held >= L.recede) { return; }
+    var bare = false;
+    for (var d = 0u; d < 4u; d++) {
+      let j = besideOf(i, d);
+      if (j >= 0 && volume[j] == 0u) { bare = true; }
+    }
+    if (!bare) { return; }
+  }
   // Most of the desk is dry: four reads put a cell aside. A blocked one beside it holds nothing.
   var beside = 0u;
   if (id.x > 0u) { beside = volume[i - 1u]; }
   if (id.x + 1u < L.dims.x) { beside = max(beside, volume[i + 1u]); }
   if (id.y > 0u) { beside = max(beside, volume[i - L.dims.x]); }
   if (id.y + 1u < L.dims.y) { beside = max(beside, volume[i + L.dims.x]); }
-  if (beside < L.film) { return; }
+  if (held == 0u && beside < L.film) { return; }
   let shore = shoreOf(i, true);
+  if (shore.wet == 0) { return; }
   let size = abs(shore.out);
   let most = max(size.x, size.y);
   let along = shore.speed.x * shore.out.x + shore.speed.y * shore.out.y;
@@ -134,6 +150,12 @@ fn openEdges(@builtin(global_invocation_id) id: vec3u) {
   var speed = 0u;
   if (along > 0) { speed = min(L.speedMax, u32(along * 16 / (length * shore.wet))); }
   let level = shore.units / u32(shore.wet) + ((speed * speed * L.head) >> 8u);
+  if (held != 0u) {
+    var slant = BEND;
+    if (most > 0) { slant = min(BEND, 150 * min(size.x, size.y) / most); }
+    if (level < (L.recede * u32(1024 + BEND * (STRAIGHT - shore.around) - slant + grainOf(id.x, id.y))) / 1024u) { edges[i] = RECEDES; }
+    return;
+  }
   var slant = SLANT;
   if (most > 0) { slant = min(SLANT, 410 * min(size.x, size.y) / most); }
   let share = max(LEAST, BARE - NEAR * shore.around + slant + grainOf(id.x, id.y));
@@ -142,7 +164,7 @@ fn openEdges(@builtin(global_invocation_id) id: vec3u) {
 
 fn opens(cell: u32, d: u32, p: i32, beside: i32) -> bool {
   if (beside == CLOSED) { return false; }
-  if (beside >= 0 && volume[beside] != 0u) { return true; }
+  if (beside >= 0 && volume[beside] != 0u) { return edges[beside] != RECEDES; }
   let held = volume[cell];
   if (held < L.film) { return false; }
   if (beside >= 0) { return edges[beside] == 1u; }
@@ -209,13 +231,37 @@ fn pushWater(@builtin(global_invocation_id) id: vec3u) {
   momentum[i] = p;
 }
 
+// A3b: the water of a cell that draws back, all of it once it is a film, shared between the cells that take it.
+fn drawnBack(cell: u32, held: u32) -> vec4u {
+  var ways = vec4u(0u);
+  for (var d = 0u; d < 4u; d++) {
+    let j = besideOf(cell, d);
+    if (j < 0) { continue; }
+    let there = volume[j];
+    if (there != 0u && (edges[j] != RECEDES || there > held || (there == held && u32(j) > cell))) { ways[d] = 1u; }
+  }
+  let count = ways.x + ways.y + ways.z + ways.w;
+  if (count == 0u) { return ways; }
+  let leaving = select(held / L.ebb + 1u, held, held <= L.film);
+  var asked = vec4u(0u);
+  var k = 0u;
+  for (var d = 0u; d < 4u; d++) {
+    if (ways[d] == 0u) { continue; }
+    asked[d] = leaving / count + select(0u, 1u, k < leaving % count);
+    k++;
+  }
+  return asked;
+}
+
 @compute @workgroup_size(8, 8)
 fn askFluxes(@builtin(global_invocation_id) id: vec3u) {
   if (wetDesk == 0u || any(id.xy >= L.dims)) { return; }
   let i = id.y * L.dims.x + id.x;
   let held = volume[i];
   var asked = vec4u(0u);
-  if (held != 0u) {
+  if (held != 0u && edges[i] == RECEDES) {
+    asked = drawnBack(i, held);
+  } else if (held != 0u) {
     for (var d = 0u; d < 4u; d++) {
       let axis = d >> 1u;
       let beside = besideOf(i, d);

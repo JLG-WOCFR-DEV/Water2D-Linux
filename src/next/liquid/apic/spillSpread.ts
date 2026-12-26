@@ -53,7 +53,7 @@ export class SpillSpread {
     this.groups = [Math.ceil(nu / 8), Math.ceil(nv / 8)];
     const scratch = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC;
     this.own = {
-      params: make('params', 64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
+      params: make('params', 80, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
       fluxes: make('fluxes', cells * 16, scratch),
       movedVolume: make('moved volume', cells * 4, scratch),
       movedMomentum: make('moved momentum', cells * 8, scratch),

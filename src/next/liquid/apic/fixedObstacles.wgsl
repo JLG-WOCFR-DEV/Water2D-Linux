@@ -180,6 +180,32 @@ fn deepestInFixed(lane: u32, i: u32, q: vec4f, x: vec3f, r: f32, k: u32) -> vec2
   workgroupBarrier();
   return hit;
 }
+// What else of the body rests on box k, as nextPastWall: (speed to take off, sample).
+fn boxNormalSeen(k: u32, x: vec3f, to: vec3f) -> vec4f { // normal, gap (0 when it stands in the box)
+  let clearance = fixedClearance(F.items[k], x, to);
+  if (clearance.w > 0.0) { return vec4f(clearance.xyz, 0.0); }
+  return vec4f(fixedBoxNormal(F.items[k], to), max(fixedBoxDistance(F.items[k], to), 0.0));
+}
+fn nextInFixed(lane: u32, i: u32, q: vec4f, x: vec3f, v: vec3f, w: vec3f, r: f32, k: u32) -> vec2f {
+  if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
+  workgroupBarrier();
+  var mine = 0.0;
+  var mineK = 0u;
+  for (var s = lane; s < SHAPE_SAMPLES; s += BODY_LANES) {
+    let arm = contactOffset(i, q, s, r);
+    if (fixedBoxDistance(F.items[k], x + arm) * P.hi.w > CONTACT_SKIN) { continue; }
+    let seen = boxNormalSeen(k, x, x + arm);
+    let closing = -dot(v + cross(w, arm), seen.xyz) - seen.w / P.sim.x;
+    if (closing > mine) { mine = closing; mineK = s; }
+  }
+  if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
+  workgroupBarrier();
+  if (mine > 0.0 && bitcast<u32>(mine) == atomicLoad(&contactKey)) { atomicMin(&contactIndex, mineK); }
+  workgroupBarrier();
+  let hit = vec2f(bitcast<f32>(atomicLoad(&contactKey)), f32(atomicLoad(&contactIndex)));
+  workgroupBarrier();
+  return hit;
+}
 // The deepest sample is pushed out on the centre's side (fixedClearance). A held body, restitution, friction: as at a wall.
 fn solveShapeFixed(i: u32, lane: u32) {
   if (uniformGate(isPinnedWheel(i), lane)) { return; }
@@ -213,8 +239,16 @@ fn solveShapeFixed(i: u32, lane: u32) {
             let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
             v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
           }
+          w = rolled(w, inverseInertia, rollingArm(i) * r * impulse);
         }
       }
+    }
+    if (!uniformGate(!held, lane)) { continue; }
+    let next = nextInFixed(lane, i, q, x, v, w, r, k);
+    if (next.x > 0.0 && next.x * P.hi.w < 0.2) {
+      let arm = contactOffset(i, q, u32(next.y), r);
+      let still = restedOn(i, v, w, arm, boxNormalSeen(k, x, x + arm).xyz, next.x, inverseInertia, r);
+      v = still[0]; w = still[1];
     }
   }
   b.posRadius = vec4f(x, r); b.velocity = vec4f(v, 1.0);

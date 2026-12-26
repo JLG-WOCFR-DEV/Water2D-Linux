@@ -62,6 +62,15 @@ fn deepestShapeContact(i: u32, j: u32, lane: u32) -> ShapeContact {
   return contact;
 }
 
+// Rolling resistance between two bodies: the turning impulse that holds back their relative spin (rolled, for a pair).
+fn pairRolled(i: u32, j: u32, spin: vec3f, inverseInertia: mat3x3f, support: f32) -> vec3f {
+  let speed = length(spin);
+  if (speed < 1e-6) { return vec3f(0.0); }
+  let axis = spin / speed;
+  let arm = min(rollingArm(i), rollingArm(j)) * min(bodies[i].posRadius.w, bodies[j].posRadius.w);
+  return axis * min(speed / max(dot(axis, inverseInertia * axis), 1e-12), arm * support);
+}
+
 fn solveShapePair(i: u32, j: u32, lane: u32) {
   var bi = bodies[i]; var bj = bodies[j];
   let wheelI = isPinnedWheel(i); let wheelJ = isPinnedWheel(j);
@@ -108,6 +117,9 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
         pi.angular = vec4f(pi.angular.xyz + ii * cross(ri, friction * t), pi.angular.w);
         pj.angular = vec4f(pj.angular.xyz - ij * cross(rj, friction * t), pj.angular.w);
       }
+      let turn = pairRolled(i, j, pj.angular.xyz - pi.angular.xyz, ii + ij, impulse);
+      pi.angular = vec4f(pi.angular.xyz + ii * turn, pi.angular.w);
+      pj.angular = vec4f(pj.angular.xyz - ij * turn, pj.angular.w);
     }
     if (wheelI) { pi.angular = vec4f(0.0, 0.0, pi.angular.z, pi.angular.w); }
     if (wheelJ) { pj.angular = vec4f(0.0, 0.0, pj.angular.z, pj.angular.w); }
@@ -116,6 +128,8 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
   workgroupBarrier();
   if (touching && lane == 0u) { bodies[i] = bi; bodies[j] = bj; poses[i] = pi; poses[j] = pj; }
   storageBarrier();
+  if (!uniformGate(!wheelI && !wheelJ, lane)) { return; }
+  solvePairRest(i, j, lane);
 }
 
 // The rest of the support. The deepest sample alone carried the weight: pushed out, it left every other sample of the
@@ -130,6 +144,19 @@ fn rolled(w: vec3f, inverseInertia: mat3x3f, support: f32) -> vec3f {
   let spin = length(w);
   if (spin < 1e-6) { return w; }
   return w * max(0.0, 1.0 - support * length(inverseInertia * (w / spin)) / spin);
+}
+// Speed and spin of body i once the point `arm` of its surface takes off `speed` along n (cells/s), with friction.
+fn restedOn(i: u32, v0: vec3f, w0: vec3f, arm: vec3f, n: vec3f, speed: f32, inverseInertia: mat3x3f, r: f32) -> mat2x3f {
+  let impulse = speed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+  var v = v0 + impulse * n; var w = w0 + inverseInertia * cross(arm, impulse * n);
+  let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+  let slipSpeed = length(slip);
+  if (slipSpeed > 1e-6) {
+    let t = slip / slipSpeed;
+    let friction = min(slipSpeed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+    v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+  }
+  return mat2x3f(v, rolled(w, inverseInertia, rollingArm(i) * r * impulse));
 }
 fn nextPastWall(lane: u32, i: u32, q: vec4f, x: vec3f, v: vec3f, w: vec3f, a: i32, sign: f32, wall: f32, r: f32, wallSpeed: f32) -> vec2f {
   if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
@@ -150,6 +177,60 @@ fn nextPastWall(lane: u32, i: u32, q: vec4f, x: vec3f, v: vec3f, w: vec3f, a: i3
   let hit = vec2f(bitcast<f32>(atomicLoad(&contactKey)), f32(atomicLoad(&contactIndex)));
   workgroupBarrier();
   return hit;
+}
+
+// The same between two bodies: the pair's sample within CONTACT_SKIN that closes fastest, held with friction and rolling
+// resistance. A cube on a cube rocked at 0.8 rad/s, a pebble on a cube turned by 5 degrees a second.
+fn solvePairRest(i: u32, j: u32, lane: u32) {
+  let bi = bodies[i]; let bj = bodies[j]; let pi = poses[i]; let pj = poses[j];
+  let wi = select(bi.props.x, 0.0, bi.props.z > 0.5); let wj = select(bj.props.x, 0.0, bj.props.z > 0.5);
+  if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
+  workgroupBarrier();
+  var mine = 0.0;
+  var mineT = 0xffffffffu;
+  for (var t = lane; t < 2u * SHAPE_SAMPLES; t += BODY_LANES) {
+    let sample = pairSample(i, j, t);
+    if (sample.w * P.hi.w > CONTACT_SKIN) { continue; }
+    let outward = bodyNormal(select(j, i, t >= SHAPE_SAMPLES), sample.xyz);
+    let n = select(-outward, outward, t >= SHAPE_SAMPLES);
+    let relative = bj.velocity.xyz + cross(pj.angular.xyz, sample.xyz - bj.posRadius.xyz) -
+      bi.velocity.xyz - cross(pi.angular.xyz, sample.xyz - bi.posRadius.xyz);
+    let closing = -dot(relative, n) - max(sample.w, 0.0) / P.sim.x;
+    if (closing > mine) { mine = closing; mineT = t; }
+  }
+  if (mineT != 0xffffffffu) { atomicMax(&contactKey, bitcast<u32>(mine)); }
+  workgroupBarrier();
+  if (mineT != 0xffffffffu && bitcast<u32>(mine) == atomicLoad(&contactKey)) { atomicMin(&contactIndex, mineT); }
+  workgroupBarrier();
+  let closing = bitcast<f32>(atomicLoad(&contactKey));
+  let t = atomicLoad(&contactIndex);
+  workgroupBarrier();
+  let resting = t != 0xffffffffu && closing * P.hi.w < 0.2;
+  if (resting && lane == 0u) {
+    let sample = pairSample(i, j, t);
+    let outward = bodyNormal(select(j, i, t >= SHAPE_SAMPLES), sample.xyz);
+    let n = select(-outward, outward, t >= SHAPE_SAMPLES);
+    let ri = sample.xyz - bi.posRadius.xyz; let rj = sample.xyz - bj.posRadius.xyz;
+    let ii = inverseInertiaWorld(pi, bi.posRadius.w) * wi; let ij = inverseInertiaWorld(pj, bj.posRadius.w) * wj;
+    let impulse = closing / (wi + wj + dot(n, cross(ii * cross(ri, n), ri) + cross(ij * cross(rj, n), rj)));
+    var vi = bi.velocity.xyz - impulse * wi * n; var vj = bj.velocity.xyz + impulse * wj * n;
+    var si = pi.angular.xyz - ii * cross(ri, impulse * n); var sj = pj.angular.xyz + ij * cross(rj, impulse * n);
+    let relative = vj + cross(sj, rj) - vi - cross(si, ri);
+    let slip = relative - n * dot(relative, n);
+    let slipSpeed = length(slip);
+    if (slipSpeed > 1e-6) {
+      let along = slip / slipSpeed;
+      let tangentMass = wi + wj + dot(along, cross(ii * cross(ri, along), ri) + cross(ij * cross(rj, along), rj));
+      let friction = min(slipSpeed / tangentMass, CONTACT_FRICTION * impulse);
+      vi += friction * wi * along; vj -= friction * wj * along;
+      si += ii * cross(ri, friction * along); sj -= ij * cross(rj, friction * along);
+    }
+    let turn = pairRolled(i, j, sj - si, ii + ij, impulse);
+    si += ii * turn; sj -= ij * turn;
+    bodies[i].velocity = vec4f(vi, 1.0); bodies[j].velocity = vec4f(vj, 1.0);
+    poses[i].angular = vec4f(si, pi.angular.w); poses[j].angular = vec4f(sj, pj.angular.w);
+  }
+  storageBarrier();
 }
 
 // A held body stops at the glass like any other (it went through it, up to a third of a radius from its centre). The hand
@@ -200,18 +281,8 @@ fn solveShapeWalls(i: u32, lane: u32) {
     let next = nextPastWall(lane, i, q, x, v, w, a, sign, wall, r, wallSpeed);
     // A blow keeps its restitution: only what rests is held here.
     if (next.x > 0.0 && next.x * P.hi.w < 0.2) {
-      let arm = contactOffset(i, q, u32(next.y), r);
-      let n = sign * axisUnit(a);
-      let impulse = next.x / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
-      v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
-      let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
-      let speed = length(slip);
-      if (speed > 1e-6) {
-        let t = slip / speed;
-        let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
-        v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
-      }
-      w = rolled(w, inverseInertia, rollingArm(i) * r * impulse);
+      let still = restedOn(i, v, w, contactOffset(i, q, u32(next.y), r), sign * axisUnit(a), next.x, inverseInertia, r);
+      v = still[0]; w = still[1];
     }
   } }
   b.posRadius = vec4f(x, r); b.velocity = vec4f(v, 1.0);
