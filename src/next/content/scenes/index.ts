@@ -34,6 +34,7 @@ import { debordementScene } from './debordementScene';
 import { AQUARIUM_TABLE_TRIALS, aquariumTableScene } from './aquariumTableScene';
 import { CUVE_ID, cuveScene, GLOWING_SEA_ID, glowingSeaScene } from './cuveScene';
 import { CIRCUIT_ID, circuitScene } from './circuitScene';
+import { MILL_ID, millScene } from './millScene';
 import canardJetJson from './canard-jet.json';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
@@ -131,6 +132,8 @@ export const T6_SCENES = Object.freeze({
   [GLOWING_SEA_ID]: validatedScene(GLOWING_SEA_ID, glowingSeaScene, 'T6'),
   // K8: two basins, an elbow and a sluice gate; the pump's flow is fixed, the gate sets the level.
   [CIRCUIT_ID]: validatedScene(CIRCUIT_ID, circuitScene, 'T6'),
+  // Two-tier overshot watermill: a sluice gate feeds two cascaded oak paddlewheels in a recirculating chute.
+  [MILL_ID]: validatedScene(MILL_ID, millScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({
   encre: validatedScene('encre', inkJson, 'T3'),

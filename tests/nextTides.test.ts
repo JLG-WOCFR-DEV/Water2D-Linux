@@ -86,6 +86,7 @@ describe('P17 first views', () => {
       'jets-torricelli',
       'marees',
       'mer-lumineuse', // K7
+      'moulin', // Le moulin à eau
       'ondes-faraday',
       'piscine',
       'plage',
