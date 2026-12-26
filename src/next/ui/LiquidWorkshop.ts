@@ -1424,10 +1424,14 @@ export function LiquidWorkshop({
   dropOrRetakeRef.current = dropOrRetake;
   /** U4: the experience starts again with what the visitor made of it, or as authored (`afresh`); from its first view,
    * or from the visitor's (`sameView`), when only the settings of the calculation change. */
-  // Lot 3: the interface hidden (H, or the View menu), and whether a menu's button did it: the focus was there.
-  const [bareView, setBareView] = useState<false | 'key' | 'menu'>(false);
+  // Lot 3: the interface hidden (H, or the View menu), or contemplative mode (hidden UI + slow camera drift).
+  const [bareView, setBareView] = useState<false | 'key' | 'menu' | 'contemplative'>(false);
   const bareRef = useRef(bareView);
   bareRef.current = bareView;
+  useEffect(() => {
+    runtime?.setContemplative(bareView === 'contemplative');
+    return () => runtime?.setContemplative(false);
+  }, [runtime, bareView]);
   const showInterface = () => {
     setBareView(false);
     queueMicrotask(() => canvas.current?.focus({ preventScroll: true }));
@@ -2187,7 +2191,12 @@ export function LiquidWorkshop({
       h('span', null, text(liquidWorkshopCopy.keyboardStirHint)),
       h('span', null, text(liquidWorkshopCopy.keyboardViewHint)),
     ),
-    bareView && h(BareView, { focusButton: bareView === 'menu', onShow: showInterface }),
+    bareView &&
+      h(BareView, {
+        focusButton: bareView === 'menu' || bareView === 'contemplative',
+        contemplative: bareView === 'contemplative',
+        onShow: showInterface,
+      }),
     h(
       'p',
       {
@@ -2643,6 +2652,7 @@ export function LiquidWorkshop({
             if (runtime && !runtime.setOverflow(open).ok) notify(text(inspectorCopy.refusedHint));
           },
           onHideInterface: () => setBareView('menu'),
+          onContemplative: () => setBareView('contemplative'),
           comparing,
           onCompareChange: setComparing,
           soundOn,
