@@ -38,6 +38,12 @@
   pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
   par seconde, lire `sim.quantumSeconds`), et un objet posé porte sur plusieurs points, au fond, sur un
   autre ou sur une marche (`nextPastWall`, `solvePairRest`, `nextInFixed` ; contrôle `scripts/rest-check.mjs`).
+- **Son lié à la simulation** (26 décembre, [journal](docs/refonte-2026-10/journal/son-simulation-2026-12.md)) : synthèse Web Audio
+  pure pilotée par les événements existants (`bubble` Minnaert stéréo, `impact` cavité + éclaboussure + gouttelettes via
+  `ImpactWatch.seeStrikes`, `pour` lit continu double bande pour robinets/buses/pompes/débordements, coupé sur pause ;
+  `ui/bubbleSound.ts`), interrupteur « Son de l'eau » dans le menu Vue (`ui/ViewMenu.ts`) pour toutes les expériences.
+  Contrôle `scripts/sound-check.mjs` + `workshop-ui-check --only=sound` + `contrast-check` (0 sous 4,5). Fusionné sur
+  `modernisation/2026-12` (en attente de publication sur l'artefact claude.ai ; non écouté sur M4 / Safari).
 - **La mémoire de l'eau** (lot 5, 26 décembre) : A3b ([journal](docs/refonte-2026-10/journal/trace-humide-2026-12.md)) — le bord
   mince d'une flaque se retire (`recede`, `spill/spread.ts` et `spillSpread.wgsl` ensemble) et le bois qu'elle quitte sèche en
   25 s (`rememberTable`, `spillGlow.wgsl`). A5 ([journal](docs/refonte-2026-10/journal/vitre-gouttes-2026-12.md)) — l'eau qui
