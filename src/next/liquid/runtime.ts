@@ -110,6 +110,7 @@ import {
   type GlassRing,
   type Moment,
 } from './moments';
+import { rainAreaFor, rainDropsForInterval } from './rain';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { GLOW_DECAY_SECONDS, GLOW_RANGES, SOFT_GLOW } from './apic/GlowField';
@@ -379,7 +380,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     noclip: false,
     levelMarks: false,
     obstacleMaterial: 'sand',
+    rain: 'off',
   };
+  private lastRainSeconds = 0;
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
     splashes: true,
@@ -1150,6 +1153,26 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
     if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
+    // Rain on the water surface: deterministic from simulated time, drives R1 ripples and live sound.
+    if (quanta > 0 && this.viewSpec.rain !== 'off' && this.renderGravity[1] < -1) {
+      const toSeconds = this.simSeconds();
+      const area = rainAreaFor(this.options.scene, liveBounds, this.glass);
+      const { drops, events } = rainDropsForInterval(
+        this.viewSpec.rain,
+        this.lastRainSeconds,
+        toSeconds,
+        area,
+        this.waterLevel(),
+        sim.completedTicks,
+      );
+      this.lastRainSeconds = toSeconds;
+      if (drops.length) renderer.addRippleDrops(drops);
+      if (events.length && this.eventListeners.size) {
+        for (const listener of [...this.eventListeners]) listener(events);
+      }
+    } else if (quanta > 0) {
+      this.lastRainSeconds = this.simSeconds();
+    }
     if (this.options.scene.world.valve) renderer.obstacles = this.obstaclesNow(); // K8
     renderer.taps = this.drawnTaps(); // on the rim that moves, over the water that falls, rewound or not
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
@@ -2268,7 +2291,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const noclip = view.noclip ?? this.viewSpec.noclip;
     const levelMarks = (view.levelMarks ?? this.viewSpec.levelMarks) && this.canShowLevelMarks;
     const obstacleMaterial = view.obstacleMaterial ?? this.viewSpec.obstacleMaterial;
-    this.viewSpec = { diorama, viz, noclip, levelMarks, obstacleMaterial };
+    const rain = view.rain ?? this.viewSpec.rain;
+    if (rain !== this.viewSpec.rain) this.lastRainSeconds = this.simSeconds();
+    this.viewSpec = { diorama, viz, noclip, levelMarks, obstacleMaterial, rain };
     if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
     this.camera.setNoclip(noclip);
     if (this.renderer) {
@@ -3302,6 +3327,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.overflows.reset();
     this.outside.reset();
     this.lastSpillSound = null;
+    this.lastRainSeconds = this.simSeconds();
     this.calmLevel = this.sim!.calmAmount; // else a splash redone over calm water is drawn flat until it plays again
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0;

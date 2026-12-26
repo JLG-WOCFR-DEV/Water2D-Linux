@@ -2,13 +2,22 @@ import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   OBSTACLE_MATERIALS,
+  RAIN_MODES,
   type BoxBoundsSpec,
   type ForceArrow,
   type LiquidRuntimeHandle,
   type ObstacleMaterialId,
   type PhysicsVizMode,
+  type RainMode,
   type ViewSpec,
 } from '../liquid/api';
+
+const RAIN_LABELS: Readonly<Record<RainMode, { readonly fr: string; readonly en: string }>> = {
+  off: { fr: 'Aucune', en: 'Off' },
+  light: { fr: 'Bruine', en: 'Drizzle' },
+  shower: { fr: 'Averse', en: 'Shower' },
+  storm: { fr: 'Orage', en: 'Storm' },
+};
 
 const OBSTACLE_MATERIAL_LABELS: Readonly<
   Record<ObstacleMaterialId, { readonly fr: string; readonly en: string }>
@@ -90,6 +99,7 @@ export interface ViewMenuProps {
   /** O3: flat front and back panes to put graduations on. */
   readonly canShowLevelMarks?: boolean;
   readonly canStyleObstacles?: boolean;
+  readonly canRain?: boolean;
   readonly canOpenTop?: boolean;
   readonly overflowOpen?: boolean;
   readonly disabled: boolean;
@@ -114,6 +124,7 @@ export function ViewMenu({
   canResizeBox = false,
   canShowLevelMarks = false,
   canStyleObstacles = false,
+  canRain = false,
   canOpenTop = false,
   overflowOpen = false,
   disabled,
@@ -140,6 +151,7 @@ export function ViewMenu({
     probeOn ||
     comparing ||
     soundOn ||
+    (canRain && view.rain !== 'off') ||
     (canStyleObstacles && view.obstacleMaterial !== 'sand');
 
   return h(
@@ -330,6 +342,35 @@ export function ViewMenu({
               },
               say('Taille d’origine', 'Reset box size'),
             ),
+        ),
+      canRain &&
+        h(
+          'div',
+          { class: 'liquid-view-rain' },
+          h('div', { class: 'liquid-view-section-title' }, say('Pluie sur l’eau', 'Rain on water')),
+          h(
+            'div',
+            {
+              class: 'liquid-view-modes',
+              role: 'radiogroup',
+              'aria-label': say('Pluie sur l’eau', 'Rain on water'),
+            },
+            RAIN_MODES.map((mode) =>
+              h(
+                'button',
+                {
+                  key: mode,
+                  type: 'button',
+                  role: 'radio',
+                  'aria-checked': view.rain === mode,
+                  disabled,
+                  onClick: () => onChange({ ...view, rain: mode }),
+                },
+                h('span', { 'aria-hidden': true }, view.rain === mode ? '✓' : ''),
+                say(RAIN_LABELS[mode].fr, RAIN_LABELS[mode].en),
+              ),
+            ),
+          ),
         ),
       canStyleObstacles &&
         h(

@@ -302,6 +302,8 @@ export type PhysicsVizMode = 'water' | 'pressure' | 'velocity' | 'forces' | 'vor
 export type WaterLookId = 'clear' | 'aquarium' | 'pool' | 'sea';
 export const OBSTACLE_MATERIALS = ['sand', 'slate', 'ceramic', 'frosted-glass', 'brass'] as const;
 export type ObstacleMaterialId = (typeof OBSTACLE_MATERIALS)[number];
+export const RAIN_MODES = ['off', 'light', 'shower', 'storm'] as const;
+export type RainMode = (typeof RAIN_MODES)[number];
 export interface ViewSpec {
   /** Glass-free diorama view: hides the aquarium glass panes and frame, leaving only the living water volume. */
   readonly diorama?: boolean;
@@ -313,6 +315,8 @@ export interface ViewSpec {
   readonly levelMarks?: boolean;
   /** Visual material for fixed opaque obstacles inside the tank. */
   readonly obstacleMaterial?: ObstacleMaterialId;
+  /** Deterministic rain on the water surface (drives R1 ripples and live water sound). */
+  readonly rain?: RainMode;
 }
 export interface BoxBoundsSpec {
   /** Right-wall piston width fraction in [0.42, 1.0]; left wall stays fixed. */
