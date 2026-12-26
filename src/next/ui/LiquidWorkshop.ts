@@ -1319,6 +1319,11 @@ export function LiquidWorkshop({
   useEffect(() => {
     if (runtime && soundOn) void sound.current?.enable((listener) => runtime.onEvents(listener));
   }, [runtime, soundOn]);
+  useEffect(() => {
+    if (!runtime || !soundOn) return;
+    sound.current?.setPaused(runtime.time().paused);
+    return runtime.subscribe(() => sound.current?.setPaused(runtime.time().paused));
+  }, [runtime, soundOn]);
   const toggleDive = () => {
     const next = !underwater;
     runtimeRef.current?.setUnderwater(next);
@@ -2630,6 +2635,12 @@ export function LiquidWorkshop({
           onHideInterface: () => setBareView('menu'),
           comparing,
           onCompareChange: setComparing,
+          soundOn,
+          onSoundChange: (status?.capabilities ?? []).includes('audio-events')
+            ? (on: boolean) => {
+                if (on !== soundOn) void toggleSound();
+              }
+            : undefined,
           probeOn,
           onProbeChange: (on: boolean) => {
             runtime?.setPressureProbe(

@@ -37,7 +37,14 @@ interface Falling {
   readonly centerMetres: readonly [number, number, number];
   readonly velocityMPerSecond: readonly [number, number, number];
   readonly radiusMetres: number;
+  readonly massKg?: number;
   readonly held: boolean;
+}
+export interface ImpactStrike {
+  readonly seconds: number;
+  readonly speedMPerSecond: number;
+  readonly energyJoules: number;
+  readonly positionMetres: readonly [number, number, number];
 }
 /** Slower, an object is laid on the water rather than dropped in it. */
 const STRIKE_SPEED = 0.25;
@@ -46,8 +53,8 @@ const STRIKE_SPEED = 0.25;
 export class ImpactWatch {
   private seconds = 0;
   private before = new Map<number, { bottom: number; rise: number }>();
-  see(bodies: readonly Falling[], level: number, gravityY: number, seconds: number): number[] {
-    const struck: number[] = [],
+  seeStrikes(bodies: readonly Falling[], level: number, gravityY: number, seconds: number): ImpactStrike[] {
+    const struck: ImpactStrike[] = [],
       span = seconds - this.seconds,
       next = new Map<number, { bottom: number; rise: number }>();
     for (const body of bodies) {
@@ -60,12 +67,22 @@ export class ImpactWatch {
       const height = from.bottom - level,
         root = Math.sqrt(Math.max(0, from.rise ** 2 - 2 * gravityY * height)),
         after = gravityY < 0 ? (from.rise + root) / -gravityY : (span * height) / (from.bottom - bottom);
-      if (Math.max(root, (from.bottom - bottom) / span) < STRIKE_SPEED) continue;
-      struck.push(this.seconds + Math.min(span, after));
+      const speed = Math.max(root, (from.bottom - bottom) / span);
+      if (speed < STRIKE_SPEED) continue;
+      const mass = body.massKg ?? (4 / 3) * Math.PI * body.radiusMetres ** 3 * 1000;
+      struck.push({
+        seconds: this.seconds + Math.min(span, after),
+        speedMPerSecond: speed,
+        energyJoules: 0.5 * mass * speed * speed,
+        positionMetres: [body.centerMetres[0], level, body.centerMetres[2]],
+      });
     }
     this.before = next;
     this.seconds = seconds;
     return struck;
+  }
+  see(bodies: readonly Falling[], level: number, gravityY: number, seconds: number): number[] {
+    return this.seeStrikes(bodies, level, gravityY, seconds).map((strike) => strike.seconds);
   }
   reset(): void {
     this.before.clear();

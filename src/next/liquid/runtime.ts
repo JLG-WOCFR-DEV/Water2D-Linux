@@ -336,6 +336,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private readonly impacts = new ImpactWatch();
   private readonly overflows = new OverflowWatch();
   private readonly outside = new OutsideWatch();
+  private lastSpillSound: { litres: number; seconds: number } | null = null;
   private readonly glass: GlassRing | null;
   get canvas(): HTMLCanvasElement {
     return this.options.canvas;
@@ -1649,10 +1650,38 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   private watchMoments(bodies: readonly BodyState[], goneLitres: number, seconds: number): void {
     const [gx, gy, gz] = this.renderGravity;
-    if (gy < 0 && Math.hypot(gx, gz) < 0.5 * -gy)
-      for (const at of this.impacts.see(bodies, this.waterLevel(), gy, seconds))
-        this.momentLog.add('impact', at);
-    else this.impacts.reset();
+    const audioEvents: LiquidEvent[] = [];
+    const tick = this.sim?.completedTicks ?? 0;
+    const level = this.waterLevel();
+    if (gy < 0 && Math.hypot(gx, gz) < 0.5 * -gy) {
+      for (const strike of this.impacts.seeStrikes(bodies, level, gy, seconds)) {
+        this.momentLog.add('impact', strike.seconds);
+        if (this.eventListeners.size) {
+          audioEvents.push({
+            kind: 'impact',
+            tick,
+            energyJoules: strike.energyJoules,
+            positionMetres: [...strike.positionMetres],
+          });
+        }
+      }
+    } else {
+      this.impacts.reset();
+    }
+    if (this.lastSpillSound && seconds > this.lastSpillSound.seconds) {
+      const dLitres = goneLitres - this.lastSpillSound.litres;
+      const dt = seconds - this.lastSpillSound.seconds;
+      if (this.eventListeners.size && dLitres > 1e-4 && dt > 0) {
+        const rate = dLitres / dt;
+        if (rate > 0.005) {
+          audioEvents.push({ kind: 'pour', tick, rateLitresPerSecond: rate, positionMetres: [0, level, 0] });
+        }
+      }
+    }
+    this.lastSpillSound = { litres: goneLitres, seconds };
+    if (audioEvents.length && this.eventListeners.size) {
+      for (const listener of [...this.eventListeners]) listener(audioEvents);
+    }
     if (this.glass && !this.surfaceSnapshot) return; // not read again yet since a rewind
     const around = this.glass ? this.outside.see(this.surfaceSnapshot!, this.glass) : 0;
     const over = this.overflows.see(goneLitres + around, seconds);
@@ -3272,6 +3301,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.impacts.reset();
     this.overflows.reset();
     this.outside.reset();
+    this.lastSpillSound = null;
     this.calmLevel = this.sim!.calmAmount; // else a splash redone over calm water is drawn flat until it plays again
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0;
