@@ -13,10 +13,13 @@ const AWAKE_MS = 2500;
  */
 export function BareView({
   focusButton,
+  contemplative = false,
   onShow,
 }: {
   /** Hidden from a menu: the focus was on what has just gone, it moves to the way back. */
   readonly focusButton: boolean;
+  /** True when entered via contemplative mode (slow camera drift + hidden UI). */
+  readonly contemplative?: boolean;
   onShow(): void;
 }) {
   const [awake, setAwake] = useState(true);
@@ -51,10 +54,18 @@ export function BareView({
       class: 'liquid-bare-exit',
       'data-awake': awake,
       'aria-keyshortcuts': 'H',
-      title: say('Afficher l’interface (H)', 'Show the interface (H)'),
+      title: contemplative
+        ? say('Quitter le mode contemplatif (H ou Échap)', 'Leave contemplative mode (H or Esc)')
+        : say('Afficher l’interface (H)', 'Show the interface (H)'),
       onClick: onShow,
     },
     h(Icon, { name: 'dive' }),
-    h('span', null, say('Afficher l’interface', 'Show the interface')),
+    h(
+      'span',
+      null,
+      contemplative
+        ? say('Quitter le mode contemplatif', 'Leave contemplative mode')
+        : say('Afficher l’interface', 'Show the interface'),
+    ),
   );
 }

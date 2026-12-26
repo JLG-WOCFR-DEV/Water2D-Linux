@@ -110,6 +110,8 @@ export interface ViewMenuProps {
   readonly onProbeChange?: (on: boolean) => void;
   /** Lot 3: the water alone on the screen. */
   readonly onHideInterface?: () => void;
+  /** Contemplative mode: hidden interface with gentle panoramic camera drift. */
+  readonly onContemplative?: () => void;
   /** Lot 7: the previous try beside the present one. */
   readonly comparing?: boolean;
   readonly onCompareChange?: (on: boolean) => void;
@@ -134,6 +136,7 @@ export function ViewMenu({
   probeOn = false,
   onProbeChange,
   onHideInterface,
+  onContemplative,
   comparing = false,
   onCompareChange,
   soundOn = false,
@@ -194,6 +197,21 @@ export function ViewMenu({
           h(Icon, { name: 'hide' }),
           say('Masquer l’interface', 'Hide the interface'),
           h('kbd', { 'aria-hidden': true }, 'H'),
+        ),
+      onContemplative &&
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'liquid-view-bare',
+            disabled,
+            onClick: () => {
+              if (details.current) details.current.open = false;
+              onContemplative();
+            },
+          },
+          h(Icon, { name: 'view' }),
+          say('Mode contemplatif', 'Contemplative mode'),
         ),
       onCompareChange &&
         h(

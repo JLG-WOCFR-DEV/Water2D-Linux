@@ -110,6 +110,7 @@ import {
   type GlassRing,
   type Moment,
 } from './moments';
+import { ContemplativeDrift } from './contemplative';
 import { rainAreaFor, rainDropsForInterval } from './rain';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
@@ -383,6 +384,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     rain: 'off',
   };
   private lastRainSeconds = 0;
+  private drift: ContemplativeDrift | null = null;
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
     splashes: true,
@@ -1528,6 +1530,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (elapsed > 0.001 && elapsed < 0.25) {
       this.smoothedFrameMs = this.smoothedFrameMs * 0.88 + elapsed * 1000 * 0.12;
     }
+    if (
+      this.drift &&
+      !this.drag &&
+      !this.camera.underwater &&
+      this.options.canvas.ownerDocument.visibilityState === 'visible'
+    ) {
+      const next = this.drift.step(elapsed);
+      this.camera.yaw = next.yaw;
+      this.camera.pitch = next.pitch;
+      this.cameraMoved = true;
+      if (this.timeControl.paused) this.pausedDirty = true;
+    }
     this.viewMatrices();
     this.viewTurning = this.smoothing && this.smooth.cuts && this.viewMoving;
     if (this.dynamicScale && this.turningScale) {
@@ -2019,6 +2033,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (drag.tool === 'orbit') {
       this.cameraMoved = true;
       this.camera.orbit(-dx * 0.006, dy * 0.006);
+      this.drift?.reanchor(this.camera.yaw, this.camera.pitch);
       return;
     }
     if (drag.grabbed) {
@@ -2068,7 +2083,20 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   turn(yaw: number, pitch: number): void {
     this.cameraMoved = true;
     this.camera.orbit(yaw, pitch);
+    this.drift?.reanchor(this.camera.yaw, this.camera.pitch);
     this.invalidatePausedFrame();
+  }
+  /** Contemplative mode: slow, serene panoramic drift around the tank (presentation only; never affects physics). */
+  setContemplative(on: boolean): void {
+    if (on) {
+      this.drift ??= new ContemplativeDrift(this.camera.yaw, this.camera.pitch);
+      this.invalidatePausedFrame();
+    } else {
+      this.drift = null;
+    }
+  }
+  get contemplative(): boolean {
+    return this.drift !== null;
   }
   /** U5: canvas CSS pixel of the water at rest, `offset` metres along x and z from the tank's middle: where a gesture
    * made without a pointer touches it. Null behind the camera. */
