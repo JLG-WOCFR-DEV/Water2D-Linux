@@ -7,6 +7,10 @@
 
 ## Current execution
 
+- **Publication du 26 décembre** — [Water APIC 3D](https://claude.ai/artifact/MbwiNnzyJWQfYBciQturLo),
+  version `1798283602-fc9a`, révision `bbe1ed76`. Les 45 expériences ont été ouvertes et rechargées avant publication
+  sur la GTX 1070. Contrôle du manifeste distant après publication, 74 fichiers du paquet et la photo déjà en place.
+
 - **Point du 25 décembre** — [ordre des travaux, lots 1 à 7](ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux),
   [journal](docs/refonte-2026-10/journal/roadmap-2026-12-25.md). Lot 1 en ligne :
   plaque du batteur, flaques rondes (`spill/spread.ts` et `spillSpread.wgsl` vont ensemble, contrôle
@@ -41,30 +45,28 @@
 - **Le moulin à eau** (26 décembre, [journal](docs/refonte-2026-10/journal/moulin-2026-12.md)) : 44ᵉ expérience (`moulin`,
   `content/scenes/millScene.ts`), deux roues sur axe fixe en cascade sous une vanne, pompe à 0,5 L/s. Vanne fermée, le bief
   passe par-dessus la crête et la roue haute tourne à l'envers. 30 i/s sur la GTX 1070, non mesuré sur le M4. Contrôle
-  `scripts/mill-check.mjs`. Fusionné, en attente de publication.
+  `scripts/mill-check.mjs`. Fusionné et en ligne.
 - **L'écluse** (26 décembre, [journal](docs/refonte-2026-10/journal/ecluse-2026-12.md)) : 45ᵉ expérience (`ecluse`,
   `content/scenes/lockScene.ts`), deux portes (`world.valves`, `setValve(cran, porte)` ; leurs zones ne doivent pas se
-  toucher, `regionsMeet`), un sas, le canard pour bateau, pompe à 0,08 L/s. Contrôle `scripts/lock-check.mjs`. Branche
-  `feat/ecluse`, à juger par l'utilisateur.
+  toucher, `regionsMeet`), un sas, le canard pour bateau, pompe à 0,08 L/s. Contrôle `scripts/lock-check.mjs`. En ligne.
 - **Vue qui tourne plus nette** (26 décembre, [journal](docs/refonte-2026-10/journal/gelatin-2026-12.md)) : l'anticrénelage relit
-  l'image précédente en cubique (`pastAt`, `render/core/taa.wgsl`), +0,004 ms ; idée prise à Gelatin. Branche `feat/vue-nette`.
+  l'image précédente en cubique (`pastAt`, `render/core/taa.wgsl`), +0,004 ms ; idée prise à Gelatin. En ligne.
 - **Mode contemplatif** (26 décembre, [journal](docs/refonte-2026-10/journal/contemplatif-2026-12.md)) : bouton « Mode
   contemplatif » dans le menu Vue (`ui/ViewMenu.ts`) : masque l'interface (`ui/BareView.ts`) et lance une dérive
   panoramique lente (`liquid/contemplative.ts`, ±19,5° / 48 s, ±3,2° / 31 s, réancrée sans à-coup si l'utilisateur tourne
   la vue, active même en pause, zéro effet sur le solveur ; sortie par Échap / H / clic). Contrôle
-  `scripts/contemplative-check.mjs` + `contrast-check` (0 sous 4,5). Fusionné sur `modernisation/2026-12` (en attente de
-  publication sur l'artefact claude.ai ; non mesuré sur M4 / Safari).
+  `scripts/contemplative-check.mjs` + `contrast-check` (0 sous 4,5). Fusionné sur `modernisation/2026-12` (en ligne, non mesuré sur M4 / Safari).
 - **Pluie sur l'eau** (26 décembre, [journal](docs/refonte-2026-10/journal/pluie-2026-12.md)) : pluie déterministe en temps
   simulée (`Aucune / Bruine / Averse / Orage`, `liquid/rain.ts`, menu Vue, conservée dans `ui/composition.ts`), injectée
   dans les rides R1 (`addRippleDrops`, anneaux concentriques + caustiques circulaires, 0 texture/tampon en plus) et reliée
   au son en direct (`bubble` + `pour`). Contrôle `scripts/rain-check.mjs` + `contrast-check` (0 sous 4,5). Fusionné sur
-  `modernisation/2026-12` (en attente de publication sur l'artefact claude.ai ; non mesuré sur M4 / Safari).
+  `modernisation/2026-12` (en ligne, non mesuré sur M4 / Safari).
 - **Son lié à la simulation** (26 décembre, [journal](docs/refonte-2026-10/journal/son-simulation-2026-12.md)) : synthèse Web Audio
   pure pilotée par les événements existants (`bubble` Minnaert stéréo, `impact` cavité + éclaboussure + gouttelettes via
   `ImpactWatch.seeStrikes`, `pour` lit continu double bande pour robinets/buses/pompes/débordements, coupé sur pause ;
   `ui/bubbleSound.ts`), interrupteur « Son de l'eau » dans le menu Vue (`ui/ViewMenu.ts`) pour toutes les expériences.
   Contrôle `scripts/sound-check.mjs` + `workshop-ui-check --only=sound` + `contrast-check` (0 sous 4,5). Fusionné sur
-  `modernisation/2026-12` (en attente de publication sur l'artefact claude.ai ; non écouté sur M4 / Safari).
+  `modernisation/2026-12` (en ligne, non écouté sur M4 / Safari).
 - **La mémoire de l'eau** (lot 5, 26 décembre) : A3b ([journal](docs/refonte-2026-10/journal/trace-humide-2026-12.md)) — le bord
   mince d'une flaque se retire (`recede`, `spill/spread.ts` et `spillSpread.wgsl` ensemble) et le bois qu'elle quitte sèche en
   25 s (`rememberTable`, `spillGlow.wgsl`). A5 ([journal](docs/refonte-2026-10/journal/vitre-gouttes-2026-12.md)) — l'eau qui
@@ -72,7 +74,7 @@
   `apic/spillGlass.wgsl`, `apic/spillGlass.ts`), rejoint la flaque au pied de la vitre (`footToDesk`, débit vitre = crédit table,
   résidu 0, retour arrière bit à bit) et est dessinée sur la face extérieure seulement (`14-desk-water.wgsl`, `04-bodies.wgsl`,
   0 texture de plus, 0,131 ms/image sur GTX 1070 ; contrôle `scripts/glass-water-check.mjs`). Fusionné sur `modernisation/2026-12`,
-  paquet `output/artifact/` reconstruit (en attente de publication sur l'artefact claude.ai ; non mesuré sur M4).
+  paquet `output/artifact/` reconstruit (en ligne, non mesuré sur M4).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,

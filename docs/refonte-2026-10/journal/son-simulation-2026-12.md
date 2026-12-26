@@ -1,7 +1,7 @@
 # Son lié à la simulation (26 décembre 2026)
 
 Branche `feat/son-simulation`, première des « idées gardées pour plus tard » de la [feuille de route](../../../ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux).
-À juger à l'oreille par l'utilisateur, pas en ligne.
+À juger à l'oreille par l'utilisateur. En ligne le 26 décembre.
 
 ## Ce qui pilote le son (zéro coût GPU de plus)
 

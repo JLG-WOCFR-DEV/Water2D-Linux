@@ -1,7 +1,7 @@
 # La flaque se retire et laisse le bois humide (A3b, 26 décembre 2026)
 
 Branche `feat/trace-humide`, lot 5 de la [feuille de route](../../../ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux).
-À juger par l'utilisateur, pas en ligne.
+À juger par l'utilisateur. En ligne le 26 décembre.
 
 ## Pourquoi la flaque doit d'abord reculer
 

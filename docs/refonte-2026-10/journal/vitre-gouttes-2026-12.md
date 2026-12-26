@@ -1,7 +1,7 @@
 # Gouttes qui glissent sur la vitre et rejoignent la flaque (A5, 26 décembre 2026)
 
 Branche `feat/vitre-gouttes`, seconde moitié du lot 5 de la [feuille de route](../../../ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux).
-À juger par l'utilisateur, pas en ligne.
+À juger par l'utilisateur. En ligne le 26 décembre.
 
 ## Ce qui entre sur la vitre et comment elle est découpée
 
