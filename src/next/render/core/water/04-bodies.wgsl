@@ -371,19 +371,38 @@ fn glassLit(p: vec3f) -> vec3f {
 }
 fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> GlassPass {
   let flat = glassFace(i, p);
-  let n = glassWave(p, flat);
+  var n = glassWave(p, flat);
   let top = F.obstacles[3u * i].y + F.obstacles[3u * i + 1u].y;
   let n1 = select(1.0, WATER_IOR, inWater);
-  let entry = interfaceFresnel(abs(dot(direction, n)), n1, GLASS_IOR);
   let lit = glassLit(p);
+  // A5: water drops and wet trails on the outer vertical glass faces only (never on inner or top faces).
+  var gw = GlassWater(0.0, 0.0, n, 0.0, 0.0);
+  if (!inWater) {
+    let gFace = glassFaceAt(p, flat);
+    if (gFace >= 0) {
+      gw = glassWaterAt(u32(gFace), p, flat, direction, distance(p, F.eye.xyz));
+      if (gw.cover > 0.0) { n = normalize(mix(n, gw.normal, gw.cover)); }
+    }
+  }
+  let entryIor = mix(GLASS_IOR, WATER_IOR, gw.cover);
+  let entry = interfaceFresnel(abs(dot(direction, n)), n1, entryIor);
   // The bevel mirrors another part of the room and lets little through: the bright line along a polished edge.
   let bevel = glassArris(i, p, flat);
   let room = environmentRadiance(reflect(direction, select(n, bevel.xyz, bevel.w > 0.3)));
-  var reflected = mix(room * entry, room * 0.35 + ambientGlass(flat) + 1.2 * lit, bevel.w);
+  let entryRoom = mix(room, deskDaylight(room), gw.cover);
+  var reflected = mix(entryRoom * entry, room * 0.35 + ambientGlass(flat) + 1.2 * lit, bevel.w);
   var through = (1.0 - entry) * (1.0 - 0.75 * bevel.w);
+  if (gw.cover > 0.0) {
+    // Curved droplet rim catches skylight and internal glass lamp light; water absorbs almost nothing over a millimetre.
+    let dropRim = pow(1.0 - max(dot(gw.normal, flat), 0.0), 0.65);
+    reflected += through * gw.cover * (0.35 * lit + 0.10 * dropRim * diffuseLight(gw.normal) + F.glow.rgb * F.glow.w * gw.light * gw.height * 8.0);
+  } else if (gw.damp > 0.0) {
+    // Faint glossy wet streak left behind a sliding drop while it dries.
+    reflected += through * 0.045 * gw.damp * (room + 0.3 * lit);
+  }
   if (flat.y > 0.5) { reflected += through * lit * 0.5; }
   if (!inWater) {
-    let marks = glassMarks(p, flat, top);
+    let marks = glassMarks(p, flat, top) * (1.0 - 0.85 * max(gw.cover, gw.damp));
     reflected += through * marks * (diffuseLight(flat) + lit); through *= 1.0 - marks;
   }
   var at = p - flat * 2e-5;
@@ -408,18 +427,35 @@ fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> Gl
       return GlassPass(vec3f(leaving.x, F.tankMin.y + 2e-4, leaving.z), ray, reflected, through * tint, false);
     }
     let water = wet(leaving + face.normal * 0.25 * F.volumeMin.w);
+    // A5: droplets on the far pane's outer face, seen through the tank from behind.
+    var exitNormal = face.normal;
+    var gwExit = GlassWater(0.0, 0.0, face.normal, 0.0, 0.0);
+    if (!water) {
+      let exitFace = glassFaceAt(leaving, face.normal);
+      if (exitFace >= 0) {
+        gwExit = glassWaterAt(u32(exitFace), leaving, face.normal, ray, distance(leaving, F.eye.xyz));
+        if (gwExit.cover > 0.0) { exitNormal = normalize(mix(face.normal, gwExit.normal, gwExit.cover)); }
+      }
+    }
     let n2 = select(1.0, WATER_IOR, water);
-    let bent = refract(ray, -face.normal, GLASS_IOR / n2);
+    let bent = refract(ray, -exitNormal, GLASS_IOR / n2);
     if (dot(bent, bent) < 1e-8) {
-      ray = reflect(ray, face.normal);
+      ray = reflect(ray, exitNormal);
       at = leaving - face.normal * 2e-5;
       continue;
     }
-    let exit = interfaceFresnel(dot(ray, face.normal), GLASS_IOR, n2);
+    let exit = interfaceFresnel(abs(dot(ray, exitNormal)), GLASS_IOR, n2);
     // Through two parallel faces, the second gives the room's reflection again, tinted by both crossings.
     // Down centimetres of glass the room's own light has gone green too: what lights a cut edge even before a dark wall.
     if (bounce > 0) { reflected += through * (0.8 * tint * lit + GLASS_EDGE_LIGHT * diffuseLight(flat) * (1.0 - exp(-12.0 * path))); }
     if (bounce == 0 && dot(face.normal, flat) < -0.9) { reflected += room * exit * through * through * tint * tint; }
+    if (gwExit.cover > 0.0) {
+      let backRim = pow(1.0 - max(dot(gwExit.normal, face.normal), 0.0), 0.65);
+      let backRoom = deskDaylight(environmentRadiance(reflect(ray, -exitNormal)));
+      reflected += through * tint * gwExit.cover * (0.30 * exit * backRoom + 0.25 * lit + 0.09 * backRim * diffuseLight(gwExit.normal) + F.glow.rgb * F.glow.w * gwExit.light * gwExit.height * 8.0);
+    } else if (gwExit.damp > 0.0) {
+      reflected += through * tint * 0.03 * gwExit.damp * (diffuseLight(face.normal) + 0.3 * lit);
+    }
     return GlassPass(leaving + bent * 2e-4, normalize(bent), reflected, through * (1.0 - exit) * tint, water);
   }
   // Light that never got out: the glow of the glass itself.

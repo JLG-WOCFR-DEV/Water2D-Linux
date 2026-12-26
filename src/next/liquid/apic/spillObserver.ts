@@ -7,12 +7,14 @@ import {
   type SpillGeometry,
 } from '../spill/impacts';
 import type { DeskWaterView } from '../../render/core/deskWater';
+import { glassLaw, type GlassSurface } from '../spill/glass';
 import { spreadLaw } from '../spill/spread';
 import type { SpillSurface } from '../spill/types';
 import { unitLitres } from '../spill/units';
 import unitsShader from '../spill/units.wgsl?raw';
 import { PARTICLE_STRIDE_BYTES } from './particleLayout';
 import observerShader from './spillObserver.wgsl?raw';
+import { SpillGlass } from './spillGlass';
 import { SpillSpread } from './spillSpread';
 import glowShader from './spillGlow.wgsl?raw';
 import transferShader from './spillTransfer.wgsl?raw';
@@ -198,6 +200,14 @@ export interface SpillTransferReading {
   readonly deskLandedUnits: number;
   /** Units the puddle lost over the edge of the desk; `exitedUnits` counts them too. */
   readonly runOffUnits: number;
+  /** A5: units currently on the outer glass faces, units transferred from glass foot to desk, and captured particles. */
+  readonly glassUnits: number;
+  readonly glassToTableUnits: number;
+  readonly glassCapturedParticles: number;
+  readonly glassVolume: Uint32Array | null;
+  readonly glassMomU: Int32Array | null;
+  readonly glassMomV: Int32Array | null;
+  readonly glassDims: readonly [number, number] | null;
   readonly refusedCapacity: number;
   readonly refusedBlocked: number;
   readonly volume: Uint32Array;
@@ -234,6 +244,7 @@ export class SpillTransfer {
   private readonly flightsBuf: GPUBuffer;
   private readonly vesselBuf: GPUBuffer | null = null;
   private readonly spread: SpillSpread;
+  readonly glass: SpillGlass | null = null;
   private readonly flightSlots: number;
   /** A3b, K5: what each cell remembers for the picture, the damp of its wood and the light of its water (spillGlow.wgsl). */
   private readonly shown: GPUBuffer;
@@ -255,6 +266,10 @@ export class SpillTransfer {
     gravity: Vec3,
     trayBounds: readonly [number, number, number, number],
     private readonly vessel?: VesselSpill,
+    glassSpec?: {
+      readonly surface: GlassSurface;
+      readonly grid: { readonly originMetres: Vec3; readonly dxMetres: number };
+    } | null,
   ) {
     this.flightSlots = vessel
       ? Math.max(MAX_SPILL_FLIGHTS, Math.ceil(count * VESSEL_FLIGHT_SHARE))
@@ -307,11 +322,29 @@ export class SpillTransfer {
       }),
       { blocked: this.blockedBuf, volume: this.volumeBuf, momentum: this.momBuf, counters: this.counters },
     );
+    if (glassSpec) {
+      this.glass = new SpillGlass(
+        device,
+        glassSpec.surface,
+        glassLaw({
+          dxMetres: this.solverCellMetres,
+          cellMetres: glassSpec.surface.cellMetres,
+          stepSeconds: dtSubstep,
+          gravityY: gravity[1],
+        }),
+        count,
+        dtSubstep,
+        quantumSeconds,
+        glassSpec.grid,
+        { volume: this.volumeBuf, momentum: this.momBuf, counters: this.counters },
+      );
+    }
   }
 
-  /** Of the drops in the air; the water on the table stays level. */
+  /** Of the drops in the air and the water on the glass; the water on the table stays level. */
   setGravity(gravity: Vec3): void {
     this.device.queue.writeBuffer(this.params, 32, new Float32Array(gravity));
+    this.glass?.setGravity(gravity);
   }
 
   /** `records`: the observer's, or null for a round vessel, which needs none. */
@@ -352,6 +385,7 @@ export class SpillTransfer {
         },
       }),
       this.spread.compile(),
+      ...(this.glass && records ? [this.glass.compile(particles, records, codes, overflow)] : []),
     ]);
     this.transferPipe = transferPipe;
     this.flightPipe = flightPipe;
@@ -409,6 +443,7 @@ export class SpillTransfer {
 
   commit(encoder: GPUCommandEncoder, count: number): void {
     const pass = encoder.beginComputePass({ label: 'spillTransfer and stepFlights' });
+    this.glass?.encodeCapture(pass, count);
     pass.setPipeline(this.transferPipe!);
     pass.setBindGroup(0, this.transferGroup0!);
     pass.setBindGroup(1, this.transferGroup1!);
@@ -418,6 +453,7 @@ export class SpillTransfer {
     pass.setBindGroup(1, this.flightGroup1!);
     pass.dispatchWorkgroups(Math.ceil(this.flightSlots / 64));
     pass.end();
+    this.glass?.encodeStep(encoder);
     this.spread.encode(encoder);
   }
 
@@ -426,7 +462,7 @@ export class SpillTransfer {
     return this.vessel?.grid.dxMetres ?? this.surface.cellMetres * 2;
   }
 
-  /** G1a: what the renderer reads to draw this water. */
+  /** G1a + A5: what the renderer reads to draw the desk puddle, flights, and outer-glass water. */
   deskWater(): DeskWaterView {
     const { originMetres, cellMetres, dims } = this.surface;
     return {
@@ -438,15 +474,23 @@ export class SpillTransfer {
       cellMetres,
       dims,
       unitMetres: unitLitres(this.solverCellMetres) / 1000 / cellMetres ** 2,
+      glass: this.glass?.view() ?? null,
     };
   }
 
   /** Buffers checkpointed in ApicSim3d.rewindSources() for lossless, zero-residual rewind. */
   checkpointBuffers(): GPUBuffer[] {
-    return [this.volumeBuf, this.momBuf, this.counters, this.flightsBuf, this.shown];
+    return [
+      this.volumeBuf,
+      this.momBuf,
+      this.counters,
+      this.flightsBuf,
+      this.shown,
+      ...(this.glass ? this.glass.checkpointBuffers() : []),
+    ];
   }
 
-  /** K5: as `GlowField`, for the water on the table; asked for once, before the rewind starts. */
+  /** K5: as `GlowField`, for the water on the table and glass; asked for once, before the rewind starts. */
   enableGlow(spec: {
     readonly keptPerQuantum: number;
     readonly risePerQuantum: number;
@@ -458,6 +502,7 @@ export class SpillTransfer {
       16,
       new Float32Array([spec.keptPerQuantum, ...spec.speeds, spec.risePerQuantum]),
     );
+    this.glass?.enableGlow(spec);
   }
   /** Once per quantum, after its substeps. */
   remember(encoder: GPUCommandEncoder): void {
@@ -467,26 +512,34 @@ export class SpillTransfer {
     pass.setBindGroup(0, this.memory.group);
     pass.dispatchWorkgroups(Math.ceil((this.surface.dims[0] * this.surface.dims[1]) / 64));
     pass.end();
+    this.glass?.remember(encoder);
   }
 
-  /** Particles gone over the glass since the start; the only count read while the scene plays. */
+  /** Particles gone over the glass since the start (direct to table + captured on glass); the only count read while playing. */
   async readTransferred(): Promise<number> {
     const staging = this.device.createBuffer({
-      size: 4,
+      size: 64,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
     try {
       const encoder = this.device.createCommandEncoder();
-      encoder.copyBufferToBuffer(this.counters, 0, staging, 0, 4);
+      encoder.copyBufferToBuffer(this.counters, 0, staging, 0, 64);
       this.device.queue.submit([encoder.finish()]);
       await staging.mapAsync(GPUMapMode.READ);
-      return new Uint32Array(staging.getMappedRange())[0];
+      const c = new Uint32Array(staging.getMappedRange());
+      return c[0] + c[15];
     } finally {
       staging.destroy();
     }
   }
   async read(): Promise<SpillTransferReading> {
-    const sources = [this.counters, this.volumeBuf, this.momBuf, this.flightsBuf];
+    const sources = [
+      this.counters,
+      this.volumeBuf,
+      this.momBuf,
+      this.flightsBuf,
+      ...(this.glass ? [this.glass.volumeBuf, this.glass.momBuf] : []),
+    ];
     const staging = sources.map((source) =>
       this.device.createBuffer({
         size: source.size,
@@ -498,7 +551,8 @@ export class SpillTransfer {
       sources.forEach((source, i) => encoder.copyBufferToBuffer(source, 0, staging[i], 0, source.size));
       this.device.queue.submit([encoder.finish()]);
       await Promise.all(staging.map((buffer) => buffer.mapAsync(GPUMapMode.READ)));
-      const [cRaw, vRaw, mRaw, fRaw] = staging.map((buffer) => buffer.getMappedRange().slice(0));
+      const raw = staging.map((buffer) => buffer.getMappedRange().slice(0));
+      const [cRaw, vRaw, mRaw, fRaw] = raw;
       const c = new Uint32Array(cRaw);
       const volume = new Uint32Array(vRaw);
       const momInterleaved = new Int32Array(mRaw);
@@ -508,6 +562,22 @@ export class SpillTransfer {
       for (let i = 0; i < cells; i++) {
         momU[i] = momInterleaved[i * 2];
         momV[i] = momInterleaved[i * 2 + 1];
+      }
+      let glassVolume: Uint32Array | null = null;
+      let glassMomU: Int32Array | null = null;
+      let glassMomV: Int32Array | null = null;
+      let glassDims: readonly [number, number] | null = null;
+      if (this.glass) {
+        glassVolume = new Uint32Array(raw[4]);
+        const gm = new Int32Array(raw[5]);
+        const gCells = glassVolume.length;
+        glassMomU = new Int32Array(gCells);
+        glassMomV = new Int32Array(gCells);
+        for (let i = 0; i < gCells; i++) {
+          glassMomU[i] = gm[i * 2];
+          glassMomV[i] = gm[i * 2 + 1];
+        }
+        glassDims = [this.glass.surface.nuTotal, this.glass.surface.nv];
       }
       return {
         dims: this.surface.dims,
@@ -528,6 +598,13 @@ export class SpillTransfer {
         deskLandedParticles: c[9],
         deskLandedUnits: c[10],
         runOffUnits: c[12],
+        glassUnits: c[13],
+        glassToTableUnits: c[14],
+        glassCapturedParticles: c[15],
+        glassVolume,
+        glassMomU,
+        glassMomV,
+        glassDims,
         volume,
         momU,
         momV,
@@ -540,6 +617,7 @@ export class SpillTransfer {
 
   dispose(): void {
     this.spread.dispose();
+    this.glass?.dispose();
     for (const buffer of [
       this.params,
       this.blockedBuf,

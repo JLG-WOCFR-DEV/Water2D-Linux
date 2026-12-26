@@ -88,6 +88,9 @@ struct Frame {
   spotPlace: vec4f,
   spotAxis: vec4f,
   spotColour: vec4f,
+  // A5: water sliding on the four outer vertical glass faces (14-desk-water, 04-bodies).
+  glassBounds: vec4f, // outerLo.x, outerLo.z, outerHi.x, outerHi.z (solver space, m)
+  glassGrid: vec4f,   // outerLo.y (m), cellMetres (m), nuZ, nuX (nv lives in F.deskCells.w; 0 = off)
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

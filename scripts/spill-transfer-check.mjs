@@ -77,9 +77,21 @@ try {
           if (tr.blocked[c] !== 0) blockedUnits += u;
         }
       }
+      let glassUnitsFromCells = 0;
+      let glassWetCells = 0;
+      if (tr.glassVolume) {
+        for (let c = 0; c < tr.glassVolume.length; c++) {
+          const u = tr.glassVolume[c];
+          if (u > 0) {
+            glassWetCells++;
+            glassUnitsFromCells += u;
+          }
+        }
+      }
       const initialUnits = initialActive * UNITS_PER_PARTICLE;
       const activeUnits = activeParticles * UNITS_PER_PARTICLE;
-      const totalAccounted = activeUnits + tr.pooledFlightUnits + tableUnitsFromCells + tr.exitedUnits;
+      const totalAccounted =
+        activeUnits + tr.pooledFlightUnits + tableUnitsFromCells + glassUnitsFromCells + tr.exitedUnits;
       const residualUnits = initialUnits - totalAccounted;
       return {
         label,
@@ -88,12 +100,19 @@ try {
         activeParticles,
         activeFlightParticles: tr.activeFlightParticles,
         transferredParticles: tr.transferredParticles,
+        glassCapturedParticles: tr.glassCapturedParticles,
+        glassUnitsFromCells,
+        glassToTableUnits: tr.glassToTableUnits,
+        glassWetCells,
         deskLandedParticles: tr.deskLandedParticles,
         exitedParticles: tr.exitedParticles,
         tableUnitsFromCells,
         tableUnitsCounterMatch:
           tr.tableUnits === tableUnitsFromCells &&
-          tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE - tr.runOffUnits,
+          tr.tableUnits === tr.transferredParticles * UNITS_PER_PARTICLE + tr.glassToTableUnits - tr.runOffUnits,
+        glassUnitsCounterMatch:
+          tr.glassUnits === glassUnitsFromCells &&
+          tr.glassUnits === tr.glassCapturedParticles * UNITS_PER_PARTICLE - tr.glassToTableUnits,
         flightCounterMatch:
           tr.activeFlightUnits === tr.activeFlightParticles * UNITS_PER_PARTICLE &&
           tr.pooledFlightUnits === tr.activeFlightUnits,
@@ -109,6 +128,9 @@ try {
         residualUnits,
         volumeHash: hashU32(tr.volume),
         momentumHash: hashU32(tr.momU) + hashU32(tr.momV),
+        glassHash: tr.glassVolume
+          ? hashU32(tr.glassVolume) + hashU32(tr.glassMomU) + hashU32(tr.glassMomV)
+          : '',
       };
     };
 
@@ -149,6 +171,7 @@ try {
         c.residualUnits === 0 &&
         c.blockedUnits === 0 &&
         c.tableUnitsCounterMatch &&
+        c.glassUnitsCounterMatch &&
         c.flightCounterMatch &&
         c.exitedCounterMatch &&
         c.refusedCapacity === 0,
@@ -159,7 +182,8 @@ try {
     report.afterRewind.residualUnits === 0 &&
     report.afterReplay.residualUnits === 0 &&
     report.afterReplay.volumeHash === last.volumeHash &&
-    report.afterReplay.momentumHash === last.momentumHash;
+    report.afterReplay.momentumHash === last.momentumHash &&
+    report.afterReplay.glassHash === last.glassHash;
   if (!ok) process.exit(1);
 } finally {
   await browser.close();
