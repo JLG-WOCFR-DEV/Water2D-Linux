@@ -38,6 +38,12 @@
   pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
   par seconde, lire `sim.quantumSeconds`), et un objet posé porte sur plusieurs points, au fond, sur un
   autre ou sur une marche (`nextPastWall`, `solvePairRest`, `nextInFixed` ; contrôle `scripts/rest-check.mjs`).
+- **Mode contemplatif** (26 décembre, [journal](docs/refonte-2026-10/journal/contemplatif-2026-12.md)) : bouton « Mode
+  contemplatif » dans le menu Vue (`ui/ViewMenu.ts`) : masque l'interface (`ui/BareView.ts`) et lance une dérive
+  panoramique lente (`liquid/contemplative.ts`, ±19,5° / 48 s, ±3,2° / 31 s, réancrée sans à-coup si l'utilisateur tourne
+  la vue, active même en pause, zéro effet sur le solveur ; sortie par Échap / H / clic). Contrôle
+  `scripts/contemplative-check.mjs` + `contrast-check` (0 sous 4,5). Fusionné sur `modernisation/2026-12` (en attente de
+  publication sur l'artefact claude.ai ; non mesuré sur M4 / Safari).
 - **Pluie sur l'eau** (26 décembre, [journal](docs/refonte-2026-10/journal/pluie-2026-12.md)) : pluie déterministe en temps
   simulée (`Aucune / Bruine / Averse / Orage`, `liquid/rain.ts`, menu Vue, conservée dans `ui/composition.ts`), injectée
   dans les rides R1 (`addRippleDrops`, anneaux concentriques + caustiques circulaires, 0 texture/tampon en plus) et reliée
