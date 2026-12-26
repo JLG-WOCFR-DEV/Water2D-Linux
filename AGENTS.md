@@ -46,6 +46,8 @@
   `content/scenes/lockScene.ts`), deux portes (`world.valves`, `setValve(cran, porte)` ; leurs zones ne doivent pas se
   toucher, `regionsMeet`), un sas, le canard pour bateau, pompe à 0,08 L/s. Contrôle `scripts/lock-check.mjs`. Branche
   `feat/ecluse`, à juger par l'utilisateur.
+- **Vue qui tourne plus nette** (26 décembre, [journal](docs/refonte-2026-10/journal/gelatin-2026-12.md)) : l'anticrénelage relit
+  l'image précédente en cubique (`pastAt`, `render/core/taa.wgsl`), +0,004 ms ; idée prise à Gelatin. Branche `feat/vue-nette`.
 - **Mode contemplatif** (26 décembre, [journal](docs/refonte-2026-10/journal/contemplatif-2026-12.md)) : bouton « Mode
   contemplatif » dans le menu Vue (`ui/ViewMenu.ts`) : masque l'interface (`ui/BareView.ts`) et lance une dérive
   panoramique lente (`liquid/contemplative.ts`, ±19,5° / 48 s, ±3,2° / 31 s, réancrée sans à-coup si l'utilisateur tourne

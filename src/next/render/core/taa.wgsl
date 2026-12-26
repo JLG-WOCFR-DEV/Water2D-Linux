@@ -77,6 +77,32 @@ fn currentUpsampled(uv: vec2f) -> Current {
   return Current(sum / max(total, 1e-6), max(lo, mean - sigma), min(hi, mean + sigma), sd.x, sd.y > 0.5, confidence);
 }
 
+// The history between its pixels, cubic instead of linear: read again every frame while the view turns, a linear one
+// blurs a little more each time. Catmull-Rom in five bilinear taps, corners dropped (Jimenez, "Filmic SMAA", SIGGRAPH
+// 2016; idea taken from Gelatin, MIT). On a pixel centre it returns the pixel itself: a still view hardly changes.
+fn pastAt(uv: vec2f) -> vec3f {
+  let size = T.texel.zw;
+  let p = uv * size;
+  let centre = floor(p - 0.5) + 0.5;
+  let f = p - centre;
+  let w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  let w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  let w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  let w3 = f * f * (-0.5 + 0.5 * f);
+  let w12 = w1 + w2;
+  let near = (centre - 1.0) / size;
+  let mid = (centre + w2 / w12) / size;
+  let far = (centre + 2.0) / size;
+  let weights = array<f32, 5>(w12.x * w0.y, w0.x * w12.y, w12.x * w12.y, w3.x * w12.y, w12.x * w3.y);
+  let sum = textureSampleLevel(history, linearClamp, vec2f(mid.x, near.y), 0.0).rgb * weights[0]
+    + textureSampleLevel(history, linearClamp, vec2f(near.x, mid.y), 0.0).rgb * weights[1]
+    + textureSampleLevel(history, linearClamp, mid, 0.0).rgb * weights[2]
+    + textureSampleLevel(history, linearClamp, vec2f(far.x, mid.y), 0.0).rgb * weights[3]
+    + textureSampleLevel(history, linearClamp, vec2f(mid.x, far.y), 0.0).rgb * weights[4];
+  let total = weights[0] + weights[1] + weights[2] + weights[3] + weights[4];
+  return max(sum / total, vec3f(0.0)); // the cubic dips below its samples next to a bright edge
+}
+
 fn taaFlag(bit: u32) -> bool { return (u32(T.volumeExtent.w + 0.5) & bit) != 0u; }
 
 @fragment
@@ -137,7 +163,7 @@ fn taaFs(in: VsOut) -> @location(0) vec4f {
   }
 
   // Neighbourhood clamp of the history to the current 3×3 range.
-  let reprojected = textureSampleLevel(history, linearClamp, prevUv, 0.0).rgb;
+  let reprojected = pastAt(prevUv);
   let past = clamp(reprojected, now.lo, now.hi);
   if (!upsampling) { return vec4f(mix(now.colour, past, blend), outAlpha); }
   // A display pixel that no sample came near this frame leans on its history (never below 8 % new), unless the
