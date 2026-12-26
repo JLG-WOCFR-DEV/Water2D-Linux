@@ -617,6 +617,7 @@ export function LiquidWorkshop({
     noclip: false,
     levelMarks: defaultLevelMarks,
     obstacleMaterial: 'sand',
+    rain: 'off',
   });
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -821,13 +822,14 @@ export function LiquidWorkshop({
     if (fresh) {
       kept.current = null;
       bare.current = false;
-      setView((prev) => ({ ...prev, obstacleMaterial: 'sand' }));
+      setView((prev) => ({ ...prev, obstacleMaterial: 'sand', rain: 'off' }));
     }
     if (fresh || composed.current?.runtime !== instance) return;
     if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
     const open = instance.status().overflowOpen ?? false;
     const gate = instance.status().valve?.target ?? null;
     const mat = viewRef.current.obstacleMaterial;
+    const rain = viewRef.current.rain;
     kept.current = {
       light: lightChange(openingLight(from), lightRef.current),
       forces: forcesRef.current.changes(),
@@ -835,6 +837,7 @@ export function LiquidWorkshop({
       repeat: instance.repeatedGesture(),
       valve: gate === (from.world.valve?.startStop ?? null) ? null : gate,
       ...(mat !== 'sand' ? { obstacleMaterial: mat } : {}),
+      ...(rain !== 'off' ? { rain } : {}),
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
     };
   };
@@ -1458,7 +1461,13 @@ export function LiquidWorkshop({
     if (back.overflowOpen !== null) runtime.setOverflow(back.overflowOpen);
     if (back.repeat) runtime.repeatGesture(back.repeat);
     if (back.valve !== null) runtime.setValve(back.valve);
-    if (back.obstacleMaterial) applyViewSpec({ ...viewRef.current, obstacleMaterial: back.obstacleMaterial });
+    if (back.obstacleMaterial || back.rain) {
+      applyViewSpec({
+        ...viewRef.current,
+        ...(back.obstacleMaterial ? { obstacleMaterial: back.obstacleMaterial } : {}),
+        ...(back.rain ? { rain: back.rain } : {}),
+      });
+    }
     const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
@@ -2619,6 +2628,7 @@ export function LiquidWorkshop({
           box,
           canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
           canStyleObstacles: runtime?.hasOpaqueObstacles ?? false,
+          canRain: scene.world.tankShape !== 'sphere',
           canResizeBox: runtime?.canResizeBox ?? false,
           // K4: over a round rim the water has nowhere to go yet; K5 gives it the table.
           canOpenTop:

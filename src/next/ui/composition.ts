@@ -1,4 +1,4 @@
-import type { LightSpec, ObstacleMaterialId } from '../liquid/api';
+import type { LightSpec, ObstacleMaterialId, RainMode } from '../liquid/api';
 import type { GestureTape } from '../liquid/apic/gestureLoop';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { LiquidRuntime } from '../liquid/runtime';
@@ -40,6 +40,7 @@ export interface Composition {
   /** K8: the stop the sluice gate was sent to, when the visitor moved it. */
   readonly valve: number | null;
   readonly obstacleMaterial?: ObstacleMaterialId | null;
+  readonly rain?: RainMode | null;
   readonly objects: readonly SharedObject[];
   readonly edits: readonly BodyEdit[];
   readonly removed: readonly string[];
@@ -133,6 +134,7 @@ export const isUntouched = (composition: Composition): boolean =>
   !composition.repeat &&
   composition.valve === null &&
   !composition.obstacleMaterial &&
+  !composition.rain &&
   !composition.objects.length &&
   !composition.edits.length &&
   !composition.removed.length;
