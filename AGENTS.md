@@ -38,9 +38,14 @@
   pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
   par seconde, lire `sim.quantumSeconds`), et un objet posé porte sur plusieurs points, au fond, sur un
   autre ou sur une marche (`nextPastWall`, `solvePairRest`, `nextInFixed` ; contrôle `scripts/rest-check.mjs`).
-- **La mémoire de l'eau** (lot 5, A3b, 26 décembre, [journal](docs/refonte-2026-10/journal/trace-humide-2026-12.md)) : le bord
+- **La mémoire de l'eau** (lot 5, 26 décembre) : A3b ([journal](docs/refonte-2026-10/journal/trace-humide-2026-12.md)) — le bord
   mince d'une flaque se retire (`recede`, `spill/spread.ts` et `spillSpread.wgsl` ensemble) et le bois qu'elle quitte sèche en
-  25 s (`rememberTable`, `spillGlow.wgsl`). Branche `feat/trace-humide`, à juger par l'utilisateur, pas en ligne.
+  25 s (`rememberTable`, `spillGlow.wgsl`). A5 ([journal](docs/refonte-2026-10/journal/vitre-gouttes-2026-12.md)) — l'eau qui
+  touche ou frôle les quatre faces verticales extérieures du verre glisse sous la gravité tangentielle (`spill/glass.ts`,
+  `apic/spillGlass.wgsl`, `apic/spillGlass.ts`), rejoint la flaque au pied de la vitre (`footToDesk`, débit vitre = crédit table,
+  résidu 0, retour arrière bit à bit) et est dessinée sur la face extérieure seulement (`14-desk-water.wgsl`, `04-bodies.wgsl`,
+  0 texture de plus, 0,131 ms/image sur GTX 1070 ; contrôle `scripts/glass-water-check.mjs`). Fusionné sur `modernisation/2026-12`,
+  paquet `output/artifact/` reconstruit (en attente de publication sur l'artefact claude.ai ; non mesuré sur M4).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
   qui suinte (S1), revue de l'utilisateur, M4. Contrôles à garder verts : `scripts/time-travel-check.mjs`,

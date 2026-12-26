@@ -1,6 +1,6 @@
 # Water2D
 
-Atelier d'eau 3D interactif dans le navigateur : 43 expériences jouables, 24 défis, un premier parcours guidé (*Où va le volume du rocher ?*), un bac en verre que l'on agite, des objets qui flottent ou coulent, des fontaines, des vagues et des fluides multiples.
+Atelier d'eau 3D interactif dans le navigateur : 43 expériences jouables, un parcours guidé (*Où va le volume du rocher ?*), un aquarium sur table qui déborde en flaques et gouttes sur les vitres, des objets qui flottent ou coulent, des fontaines, une vanne, une cuve lumineuse, des vagues et des fluides multiples.
 
 Simulation 3D APIC sur grille MAC avec projection de pression MGPCG, correction de densité, rendu raymarché WebGPU et interface Preact (FR/EN).
 
@@ -14,8 +14,8 @@ Water2D requiert un navigateur récent avec **WebGPU** activé et une carte grap
 
 | Appareil / moteur | État | Notes |
 | --- | --- | --- |
-| Apple M4 / Metal (Chromium) | Qualifié (socle O2 / défis) | Lots décembre (pompes, parois, Lobovský, parcours) à re-qualifier |
-| NVIDIA GTX 1070 / Vulkan (Chromium headless) | Essayé (lots 1–6 & 8, décembre 2026) | Bancs sans fenêtre via Playwright `chromium-headless-shell` + ANGLE/Vulkan |
+| Apple M4 / Metal (Chromium) | Qualifié (socle O2) | Lots décembre (pompes, parois, Lobovský, parcours, débordement, vanne, lot 5) à re-qualifier |
+| NVIDIA GTX 1070 / Vulkan (Chromium headless) | Essayé (lots 1–3 & 5–7, décembre 2026) | Bancs sans fenêtre via Playwright `chromium-headless-shell` + ANGLE/Vulkan |
 | Mac / Safari, iPhone / Safari, Android / Chrome réels | À essayer | Emulation mobile 375–390 px couverte côté disposition et accessibilité |
 
 ## Lancer le projet et reproduire un résultat (fiche 1)
@@ -50,9 +50,9 @@ Sur Linux, les bancs sans fenêtre utilisent le shell Chromium de Playwright ave
 | `src/next/liquid/` | Solveur APIC (`apic/ApicSim3d.ts`, `apic/apic3d.wgsl`), pompes, runtime et API de l'atelier |
 | `src/next/render/core/` | Rendu raymarché de l'eau, des verres, des objets et des effets (`water/`) |
 | `src/next/ui/`, `src/next/play/` | Accueil, parcours guidé (`journeys.ts`), atelier, inspecteur, barre de temps ; textes FR/EN dans `ui/copy/` |
-| `src/next/content/` | 43 expériences, 24 défis, scènes et matières sourcées (JSON), vignettes (`thumbnails/`) |
+| `src/next/content/` | 43 expériences, scènes et matières sourcées (JSON/TS), vignettes (`thumbnails/`) |
 | `src/next/contracts/`, `src/next/scene-v2/` | Types partagés et format de scène |
-| `src/next/dev/` | Bancs GPU (`apicCheck`, `pumpCheck`, `lobovskyCheck`, `plageCheck`, `challengeCheck`) |
+| `src/next/dev/` | Bancs GPU (`apicCheck`, `pumpCheck`, `lobovskyCheck`, `plageCheck`, `vesselCheck`) |
 
 ## Commandes principales
 
