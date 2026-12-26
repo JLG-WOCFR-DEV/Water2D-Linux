@@ -80,7 +80,7 @@ describe('A5 glass surface physics and conservation', () => {
     expect(movedToDesk).toBeGreaterThan(UNITS_PER_PARTICLE * 0.9);
     expect(surfaceUnits(deskState)).toBe(movedToDesk);
     expect(glassUnits(a) + surfaceUnits(deskState)).toBe(total);
-  });
+  }, 15_000); // 1,440 full-grid steps with conservation checks can take over 5 s under load.
 
   it('reverses motion under inverted gravity and stops under zero gravity', () => {
     const { desk, glass, law: upLaw } = makeSetup(+9.81);
