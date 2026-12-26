@@ -50,6 +50,11 @@ function flow(surface: SpillSurface, start: SurfaceState, steps: number, law = L
   return { state: from, ledger };
 }
 
+function saved(surface: SpillSurface, state: SurfaceState): SurfaceState {
+  const copy = createSurfaceState(surface);
+  restoreSurface(copy, saveSurface(state));
+  return copy;
+}
 const wetOf = (state: SurfaceState) => state.volume.filter(Boolean).length;
 function centreOf({ dims }: SpillSurface, { volume }: SurfaceState): [number, number] {
   let u = 0,
@@ -127,7 +132,7 @@ describe('spilled water on the desk', () => {
     expect(cm2).toBeLessThan(50); // 1 mm deep, what it keeps once it has stopped
     expect(outline(surface, state).round).toBeGreaterThan(0.6); // the grain of the wood draws a tip here and there
     expect(pieces(surface, state)).toBe(1);
-    expect(Math.hypot(...centreOf(surface, state).map((c) => c - 24))).toBeLessThan(0.5); // cells; the grain again
+    expect(Math.hypot(...centreOf(surface, state).map((c) => c - 24))).toBeLessThan(1); // cell; the grain holds one side more
     const later = flow(surface, structuredClone(state), 120).state;
     expect([...later.volume.keys()].filter((i) => !later.volume[i] !== !state.volume[i])).toEqual([]);
     const moved = later.volume.reduce((sum, held, i) => sum + Math.abs(held - state.volume[i]), 0);
@@ -248,6 +253,29 @@ describe('spilled water on the desk', () => {
         rough += Math.abs(state.volume[i] - around / 4);
       }
     expect(rough / surfaceUnits(state)).toBeLessThan(0.02);
+  });
+
+  it('draws its thin edge back into a smaller, thicker puddle, then holds', () => {
+    const surface = grid({ dims: [32, 32] }),
+      start = createSurfaceState(surface),
+      cells = Array.from({ length: 1024 }, (_, i) => i).filter(
+        (i) => Math.hypot((i % 32) - 16, Math.floor(i / 32) - 16) < 10,
+      );
+    // Half the height an edge draws back from: a film left by a wave.
+    for (const cell of cells) start.volume[cell] = Math.floor(LAW.recede / 2);
+    const units = surfaceUnits(start),
+      kept = flow(
+        surface,
+        saved(surface, start),
+        480,
+        spreadLaw(GRID, { ...DESK_WATER, recedeMetres: 1e-9 }),
+      ),
+      drawn = flow(surface, start, 960);
+    expect(wetOf(kept.state)).toBeGreaterThan(0.9 * cells.length);
+    expect(wetOf(drawn.state)).toBeLessThan(0.6 * cells.length);
+    expect(surfaceUnits(drawn.state)).toBe(units);
+    const still = wetOf(drawn.state);
+    expect(Math.abs(wetOf(flow(surface, drawn.state, 240).state) - still)).toBeLessThan(0.02 * still);
   });
 
   it('goes on from a saved surface as if it had never stopped', () => {

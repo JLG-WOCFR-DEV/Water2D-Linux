@@ -5,6 +5,7 @@
 //     down in front of it, nor behind a drop of the tank's own spray, a lens that shows the puddle beside it, leaves it
 //     as it was to one level of 255 (the bloom, which spreads the puddle's highlights around them, is switched off for
 //     the pictures);
+//   - a cell the water has left (A3b) stays darker than dry wood while it dries, never lighter;
 //   - in flight, the drops' list holds one more drop per flight counted;
 //   - after a rewind the desk is, bit for bit, the one of the first pass.
 // --mutant draws the water three cells off: the check must then fail.
@@ -104,9 +105,25 @@ try {
         if (units[i + 3] > 0) drops.push(project([at[i], at[i + 1], at[i + 2], 1]));
       return drops;
     };
+    /** How damp the wood of each cell is, 0 to 32767 (spillGlow.wgsl). */
+    const dampness = async () => {
+      const { shown } = sim.spill.transfer ?? sim.spill,
+        staging = device.createBuffer({
+          size: shown.size,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+      const encoder = device.createCommandEncoder();
+      encoder.copyBufferToBuffer(shown, 0, staging, 0, shown.size);
+      device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const damp = new Uint32Array(staging.getMappedRange().slice(0)).map((bits) => (bits >> 1) & 32767);
+      staging.destroy();
+      return damp;
+    };
     const compare = async (seconds) => {
       await to(seconds);
       above();
+      const damp = await dampness();
       const desk = await sim.readSpillTransfer(),
         [nu, nv] = desk.dims;
       const { width, height } = runtime.size,
@@ -122,6 +139,11 @@ try {
       const difference = (x, y) => {
         const at = (y * width + x) * 4;
         return Math.max(...[0, 1, 2].map((k) => Math.abs(shown.data[at + k] - hidden.data[at + k])));
+      };
+      /** Levels the desk's water adds to a pixel, all three colours together. */
+      const added = (x, y) => {
+        const at = (y * width + x) * 4;
+        return [0, 1, 2].reduce((sum, k) => sum + shown.data[at + k] - hidden.data[at + k], 0);
       };
       // Beside the aquarium the water is drawn against a pane thinner than the solver's (liquid/shownGlass.ts).
       const project = ([x, y, z, w]) => {
@@ -147,7 +169,16 @@ try {
             t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
           return Math.hypot(ax + t * dx - x, ay + t * dy - y) < 12;
         });
-      const count = { wet: 0, wetSeen: 0, dry: 0, dryChanged: 0, behindSpray: 0 };
+      const count = {
+        wet: 0,
+        wetSeen: 0,
+        dry: 0,
+        dryChanged: 0,
+        damp: 0,
+        dampDarker: 0,
+        dampLighter: 0,
+        behindSpray: 0,
+      };
       const missed = [],
         changed = [],
         cells = [];
@@ -163,11 +194,14 @@ try {
           const [x, y] = project(p).map(Math.floor);
           if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1) continue;
           cells.push((y * width + x) * 4);
-          let near = 0;
+          let near = 0,
+            nearDamp = 0;
           for (let dv = -2; dv <= 2; dv++)
             for (let du = -2; du <= 2; du++)
-              if (u + du >= 0 && v + dv >= 0 && u + du < nu && v + dv < nv)
+              if (u + du >= 0 && v + dv >= 0 && u + du < nu && v + dv < nv) {
                 near += desk.volume[(v + dv) * nu + u + du];
+                nearDamp += damp[(v + dv) * nu + u + du];
+              }
           const held = desk.volume[v * nu + u];
           if (held > 60) {
             count.wet++;
@@ -176,6 +210,15 @@ try {
           } else if (!near && !drops.some(([dx, dy]) => Math.hypot(dx - x, dy - y) < 12)) {
             if (behindSpray(x, y)) {
               count.behindSpray++;
+              continue;
+            }
+            if (nearDamp) {
+              // Its own cell damp, not only a neighbour's: the stain's rounded outline may leave the centre dry.
+              if (damp[v * nu + u] > 8000) {
+                count.damp++;
+                if (added(x, y) < 0) count.dampDarker++;
+                if (added(x, y) > 3) count.dampLighter++;
+              }
               continue;
             }
             count.dry++;
@@ -219,6 +262,9 @@ try {
     [report.early, report.late].every(
       (c) => c.wet > 500 && c.wetSeen >= 0.98 * c.wet && c.dry > 10000 && c.dryChanged === 0,
     ) &&
+    report.late.damp > 20 &&
+    report.late.dampDarker >= 0.9 * report.late.damp &&
+    report.late.dampLighter === 0 &&
     report.afterRewind.landed < report.afterRewind.ticks &&
     report.afterRewind.changed === 0;
   console.log(ok ? 'OK' : 'FAILED');

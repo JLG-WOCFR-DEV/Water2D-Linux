@@ -5,12 +5,13 @@
 //   F.deskWater: x, z of the grid's corner (m), cell (m), cells along x (0: no such water in the scene)
 //   F.deskCells: cells along z, metres of height per unit, flight slots, unused
 @group(0) @binding(68) var<storage, read> deskVolume: array<u32>;  // units per cell
-@group(0) @binding(69) var<storage, read> deskBlocked: array<u32>; // bit 0: under the glass and the tray's rims; bits 8 to 31: K5, the light of its water (spillGlow.wgsl)
+@group(0) @binding(69) var<storage, read> deskBlocked: array<u32>; // bit 0: under the glass and the tray's rims; 1 to 15: how damp the wood is; 16 to 31: K5, the light of its water (spillGlow.wgsl)
 struct DeskWater {
   cover: f32,    // share of the pixel's footprint under water
   height: f32,   // m
   normal: vec3f, // out of the water
   light: f32,    // K5: how lit it is, 0 to 1
+  damp: f32,     // A3b: of the wood, where the water stood, 0 to 1
 }
 fn deskWaterOn() -> bool { return F.deskWater.w > 0.5; }
 const DESK_BEAD = 0.0009; // m
@@ -19,30 +20,33 @@ const DESK_FULL_FILM = 0.0002; // m: a cell with less counts for less in the out
 // open cells' share is wet. That is the side of the cells along a straight edge, and a disc of about 0.3 cell for a lone one;
 // blocked cells count for nothing, so the water runs up to a wall without rounding off.
 fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
-  let dry = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0), 0.0);
+  var dry = DeskWater(0.0, 0.0, vec3f(0.0, 1.0, 0.0), 0.0, 0.0);
   let dims = vec2i(vec2f(F.deskWater.w, F.deskCells.x));
   let at = (p - F.deskWater.xy) / F.deskWater.z; // cells
   let first = vec2i(floor(at - 0.5)) - 1;
   if (any(first + 3 < vec2i(0)) || any(first >= dims)) { return dry; }
-  // Most of the wood is dry, and known to be so from one word per cell.
+  // Most of the wood is dry, and known to be so from two words per cell.
   var units: array<u32, 16>;
+  var marks: array<u32, 16>;
   var any16 = 0u;
   for (var k = 0; k < 16; k++) {
     let c = first + vec2i(k & 3, k >> 2u);
     if (any(c < vec2i(0)) || any(c >= dims)) { continue; }
     units[k] = deskVolume[c.y * dims.x + c.x];
-    any16 |= units[k];
+    marks[k] = deskBlocked[c.y * dims.x + c.x];
+    any16 |= units[k] | (marks[k] & 0xfffeu);
   }
   if (any16 == 0u) { return dry; }
   var open = 0.0; var openSlope = vec2f(0.0);
   var water = 0.0; var waterSlope = vec2f(0.0);
   var level = 0.0; var levelSlope = vec2f(0.0); var light = 0.0;
+  var stained = 0.0; var damp = 0.0;
   for (var k = 0; k < 16; k++) {
     let c = first + vec2i(k & 3, k >> 2u);
     if (any(c < vec2i(0)) || any(c >= dims)) { continue; }
     let r = at - (vec2f(c) + 0.5);
     let s = 1.0 - 0.25 * dot(r, r);
-    if (s <= 0.0 || (deskBlocked[c.y * dims.x + c.x] & 1u) != 0u) { continue; }
+    if (s <= 0.0 || (marks[k] & 1u) != 0u) { continue; }
     let s2 = s * s; let s5 = s2 * s2 * s;
     let bump = s5 * s;
     let slope = -3.0 * s5 * r;
@@ -50,9 +54,13 @@ fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
     let h = f32(units[k]) * F.deskCells.y;
     let wetness = min(h / DESK_FULL_FILM, 1.0);
     water += bump * wetness; waterSlope += slope * wetness;
-    light += bump * wetness * f32(deskBlocked[c.y * dims.x + c.x] >> 8u) / 16777215.0;
+    light += bump * wetness * f32(marks[k] >> 16u) / 65535.0;
+    let soaked = (marks[k] >> 1u) & 32767u;
+    if (soaked != 0u) { stained += bump; damp += bump * f32(soaked) / 32767.0; }
     level += bump * wetness * h; levelSlope += slope * wetness * h;
   }
+  // The stain keeps the outline the water had, a little softer, and pales as a whole while it dries.
+  if (stained > 0.0) { dry.damp = smoothstep(0.35, 0.65, stained / open) * damp / stained; }
   if (water <= 0.0) { return dry; }
   let share = water / open;
   let shareSlope = (waterSlope - share * openSlope) / open; // per cell
@@ -72,7 +80,7 @@ fn deskWaterAt(p: vec2f, direction: vec3f, distance: f32) -> DeskWater {
   let rise = 1.5 * hollow * 2.0 * shareSlope * select(0.0, 1.0, inside > 0.0 && inside < 1.0);
   // Water on wood gathers rather than thins out: the rim of the thinnest drop still stands DESK_BEAD high.
   let tilt = (max(meanLevel, DESK_BEAD) * rise + meanSlope * profile) / F.deskWater.z;
-  return DeskWater(cover, meanLevel * profile, normalize(vec3f(-tilt.x, 1.0, -tilt.y)), light / water);
+  return DeskWater(cover, meanLevel * profile, normalize(vec3f(-tilt.x, 1.0, -tilt.y)), light / water, dry.damp);
 }
 // What stands on the desk between the puddle and the room it mirrors: the tray's rims, in shadeObstacle's plain colour
 // (`hidden` 1 where one is met), and the aquarium's glass, which tints the room behind it
