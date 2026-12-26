@@ -62,6 +62,7 @@ const SHOTS = [
   ['canard-jet', 1.6], // Le canard sous le jet: the jet on the duck's back
   ['vases-communicants', 2],
   ['vanne', 4], // La vanne: the elbow, the red gate and the jet under it
+  ['moulin', 4], // Le moulin à eau: both oak paddlewheels turning under the two-tier cascade
   ['jets-torricelli', 4], // Jets de Torricelli: the three jets out, the basin still shallow
 ];
 const urlOf = (route) =>

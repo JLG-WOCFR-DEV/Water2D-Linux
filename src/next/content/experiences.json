@@ -1668,6 +1668,44 @@
           }
         ]
       }
+    },
+    {
+      "id": "moulin",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le moulin à eau",
+        "en": "The watermill"
+      },
+      "summary": {
+        "fr": "Deux roues à aubes en cascade entraînées par un bief réglable à la vanne.",
+        "en": "Two cascaded paddlewheels driven by a millrace metered by a sluice gate."
+      },
+      "scene": "moulin",
+      "tools": [
+        "stir",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "bodies",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "L’eau qui tombe d’une hauteur H à débit Q cède une puissance hydraulique ρgQH. Ici la même eau travaille deux fois : sortie sous la vanne du bief supérieur, elle entraîne une première roue à aubes en chêne, puis suit un canal intermédiaire et tombe sur une seconde roue avant d’être remontée par la pompe. Ouvrir ou fermer la vanne change le débit qui passe sur les deux roues et fait monter ou descendre le bief.",
+          "en": "Water falling a height H at flow rate Q delivers hydraulic power ρgQH. Here the same water works twice: leaving under the upper millrace gate, it spins a first oak paddlewheel, runs along a mid-level channel and spills onto a second wheel before the pump lifts it back up. Opening or closing the sluice gate changes the flow across both wheels and raises or lowers the headpond."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.6 Bernoulli's Equation",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-6-bernoullis-equation"
+          }
+        ]
+      }
     }
   ]
 }
