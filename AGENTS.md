@@ -34,8 +34,8 @@
   `apic3d.wgsl`), matières des murs (menu Vue ; code dans `F.obstacles[3i].w`, −1 pour la vanne).
 - **Moteur** (25 décembre, [mesures](docs/refonte-2026-10/journal/moteur-mesures-2026-12.md)) : pyramide min/max et tuiles du
   multigrille écartées. Parmi les boîtes fixes, un vrai tassement garde la correction entière même avec un objet (`packedGain`).
-  Branche `perf/standard-60` ([journal](docs/refonte-2026-10/journal/standard-60-2026-12.md)), à juger par l'utilisateur, pas en
-  ligne : pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
+  [Bacs simples](docs/refonte-2026-10/journal/standard-60-2026-12.md), acceptés et en ligne le 26 décembre :
+  pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
   par seconde, lire `sim.quantumSeconds`), et un objet posé au fond porte sur plusieurs points (`nextPastWall`).
 - **Point du 22 décembre** — [bilan](docs/refonte-2026-10/journal/bilan-2026-12-22.md), [ordre des
   travaux](docs/refonte-2026-10/roadmap-atelier-2026-12.md) (§0) : étaler puis dessiner l'eau débordée (A3a, G1a), le bord
