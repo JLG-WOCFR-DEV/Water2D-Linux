@@ -118,6 +118,40 @@ fn solveShapePair(i: u32, j: u32, lane: u32) {
   storageBarrier();
 }
 
+// The rest of the support. The deepest sample alone carried the weight: pushed out, it left every other sample of the
+// base clear of the floor, so each substep kicked the body round that one point. A pebble at rest rocked at 0.5 rad/s,
+// turned without end and pumped the water caught under it (0.5 m/s now and then). Among the samples within CONTACT_SKIN
+// of the floor, the one that would sink deepest by the next substep: (speed to take off it in cells/s, sample).
+const CONTACT_SKIN = 0.0005; // m
+// Rolling resistance: a contact is a small patch, which holds back a turn by up to this share of the radius times the
+// support. A ball keeps rolling; the others, drawn by samples 7 mm apart, would rock from one to the next for ever.
+fn rollingArm(i: u32) -> f32 { return select(0.05, 0.002, shapeOf(i) == 0u); }
+fn rolled(w: vec3f, inverseInertia: mat3x3f, support: f32) -> vec3f {
+  let spin = length(w);
+  if (spin < 1e-6) { return w; }
+  return w * max(0.0, 1.0 - support * length(inverseInertia * (w / spin)) / spin);
+}
+fn nextPastWall(lane: u32, i: u32, q: vec4f, x: vec3f, v: vec3f, w: vec3f, a: i32, sign: f32, wall: f32, r: f32, wallSpeed: f32) -> vec2f {
+  if (lane == 0u) { atomicStore(&contactKey, 0u); atomicStore(&contactIndex, 0xffffffffu); }
+  workgroupBarrier();
+  var mine = 0.0;
+  var mineK = 0u;
+  for (var k = lane; k < SHAPE_SAMPLES; k += BODY_LANES) {
+    let arm = contactOffset(i, q, k, r);
+    let gap = max(sign * (x[a] + arm[a] - wall), 0.0);
+    if (gap * P.hi.w > CONTACT_SKIN) { continue; }
+    let closing = sign * (wallSpeed - v[a] - cross(w, arm)[a]) - gap / P.sim.x;
+    if (closing > mine) { mine = closing; mineK = k; }
+  }
+  if (mine > 0.0) { atomicMax(&contactKey, bitcast<u32>(mine)); }
+  workgroupBarrier();
+  if (mine > 0.0 && bitcast<u32>(mine) == atomicLoad(&contactKey)) { atomicMin(&contactIndex, mineK); }
+  workgroupBarrier();
+  let hit = vec2f(bitcast<f32>(atomicLoad(&contactKey)), f32(atomicLoad(&contactIndex)));
+  workgroupBarrier();
+  return hit;
+}
+
 // A held body stops at the glass like any other (it went through it, up to a third of a radius from its centre). The hand
 // keeps it from turning or bouncing: it only loses its speed into the contact.
 fn solveShapeWalls(i: u32, lane: u32) {
@@ -158,8 +192,26 @@ fn solveShapeWalls(i: u32, lane: u32) {
             let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
             v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
           }
+          w = rolled(w, inverseInertia, rollingArm(i) * r * impulse);
         }
       }
+    }
+    if (!uniformGate(!held, lane)) { continue; }
+    let next = nextPastWall(lane, i, q, x, v, w, a, sign, wall, r, wallSpeed);
+    // A blow keeps its restitution: only what rests is held here.
+    if (next.x > 0.0 && next.x * P.hi.w < 0.2) {
+      let arm = contactOffset(i, q, u32(next.y), r);
+      let n = sign * axisUnit(a);
+      let impulse = next.x / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+      v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+      let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+      let speed = length(slip);
+      if (speed > 1e-6) {
+        let t = slip / speed;
+        let friction = min(speed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+        v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+      }
+      w = rolled(w, inverseInertia, rollingArm(i) * r * impulse);
     }
   } }
   b.posRadius = vec4f(x, r); b.velocity = vec4f(v, 1.0);

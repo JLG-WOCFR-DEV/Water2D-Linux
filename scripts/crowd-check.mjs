@@ -10,9 +10,10 @@ import { launchHeadless } from './headless-gpu.mjs';
 const option = (name, fallback) =>
   process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const base = option('base', 'http://127.0.0.1:4394'),
-  lean = Number(option('lean', 45)),
+  lean = option('lean', ''),
   routes = option('only', 'calme,ile,vases-communicants,bocal-rond').split(',');
 const MAX_CROWDED_SHARE = 0.05; // of the water, in cells over twice their rest
+const MAX_FULLEST = 100; // particles in one cell: 671 against the right wall of the resting tank, leant by 30 degrees
 
 /** In the page: the gesture, then the share of the water in crowded cells and the fullest cell. */
 async function tip(degrees) {
@@ -62,7 +63,10 @@ let browser,
   failed = false;
 try {
   browser = await launchHeadless();
-  for (const route of routes) {
+  const cases = routes.flatMap((route) =>
+    (lean ? [Number(lean)] : route === 'calme' ? [45, 30] : [45]).map((degrees) => [route, degrees]),
+  );
+  for (const [route, degrees] of cases) {
     const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
     await page.goto(`${base}/?calm=0&opening=0&paused=1#/play/${route}`);
     await page.waitForFunction(
@@ -70,10 +74,12 @@ try {
       undefined,
       { timeout: 180_000 },
     );
-    const result = await page.evaluate(tip, lean);
-    const passed = Object.values(result).every((r) => r.crowdedShare <= MAX_CROWDED_SHARE);
+    const result = await page.evaluate(tip, degrees);
+    const passed = Object.values(result).every(
+      (r) => r.crowdedShare <= MAX_CROWDED_SHARE && r.fullest <= MAX_FULLEST,
+    );
     failed ||= !passed;
-    console.log(passed ? 'pass' : 'FAIL', route, JSON.stringify(result));
+    console.log(passed ? 'pass' : 'FAIL', route, degrees, JSON.stringify(result));
     await page.close();
   }
 } finally {

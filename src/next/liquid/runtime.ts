@@ -115,6 +115,7 @@ import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { GLOW_DECAY_SECONDS, GLOW_RANGES, SOFT_GLOW } from './apic/GlowField';
 import { matterConfig } from './apic/matter';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
+import { tierForScene } from './apic/openStep';
 import {
   applyStructure,
   structureFromTier,
@@ -149,6 +150,7 @@ import {
   SubmissionClock,
   playsInRealTime,
   type ViewKind,
+  steadyQuanta,
 } from './smoothView';
 import {
   pickSurfaceOrFloor,
@@ -584,6 +586,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }
       // O3 expert mode: its creation-time settings replace the tier's (simulationPrefs.ts).
       const overrides = readExpertMode() ? readSimulationOverrides() : NO_OVERRIDES;
+      tier = tierForScene(tier, this.options.scene);
       this.structureDefaults = structureFromTier(tier);
       const expertTier = applyStructure(tier, overrides.structure);
       // P9 research switch, deliberately absent from production tier selection and product UI.
@@ -675,8 +678,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         created.value.dispose();
         tierName = this.activeTier = 'low';
         this.pace = new PaceGovernor(tierName);
-        this.structureDefaults = structureFromTier(TIERS.low);
-        created = await solver(applyStructure(TIERS.low, overrides.structure));
+        const low = tierForScene(TIERS.low, this.options.scene);
+        this.structureDefaults = structureFromTier(low);
+        created = await solver(applyStructure(low, overrides.structure));
       }
       if (this.disposed || this.current.phase === 'fault') {
         renderer.dispose();
@@ -954,6 +958,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   private readonly smooth = new SmoothView();
+  /** Quanta of the last ordinary picture (steadyQuanta). */
+  private lastQuanta = 0;
   private clock: SubmissionClock | null = null;
   /** Quanta handed to the solver in pieces and not in a picture yet. */
   private heldQuanta = 0;
@@ -989,7 +995,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       sim.encodeQuanta(encoder, quanta);
       return;
     }
-    const { parts, rest } = planBatch(sim.completedTicks, quanta, this.opening);
+    const { parts, rest } = planBatch(
+      sim.completedTicks,
+      quanta,
+      this.opening,
+      sim.quantumSeconds,
+    );
     this.opening = [...rest];
     for (const [index, part] of parts.entries()) {
       if (index === parts.length - 1) {
@@ -1084,7 +1095,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private waterDrawnAt = -Infinity;
   private holdBatch(moving: boolean): void {
     const sim = this.sim!,
-      quanta = this.smooth.batch(Math.floor(this.debt / sim.quantumSeconds + 1e-9), moving);
+      quanta = this.smooth.batch(Math.max(0, Math.floor(this.debt / sim.quantumSeconds + 1e-9)), moving);
     if (!quanta) return;
     this.debt -= quanta * sim.quantumSeconds;
     sim.holdQuanta(quanta);
@@ -1516,7 +1527,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
     const smoothing = this.smoothing && !quanta;
     if (!this.timeControl.paused && !smoothing) {
-      const fromDebt = Math.floor(this.debt / quantum + 1e-9);
+      const fromDebt = steadyQuanta(this.debt / quantum, this.lastQuanta);
+      this.lastQuanta = fromDebt;
       this.debt -= fromDebt * quantum;
       quanta += fromDebt;
     }

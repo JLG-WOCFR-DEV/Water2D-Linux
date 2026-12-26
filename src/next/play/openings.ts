@@ -1,8 +1,10 @@
 import type { Vec3 } from '../contracts/common';
 
+const OPENING_TICK_SECONDS = 1 / 120;
+
 /**
  * A1: what an experience does by itself in its first seconds, so that it shows its phenomenon before any gesture.
- * Each action is a solver command at a fixed simulation tick (120 per second), never at a wall-clock time: the
+ * Each action is a solver command at a fixed simulation time (`tick` counts 1/120 s), never at a wall-clock time: the
  * opening is the same on every machine and at every frame rate, and the rewind journal replays it like a gesture.
  * Presentation choices, checked on the captures of A1.
  */
@@ -172,20 +174,23 @@ export function planBatch(
   completedTicks: number,
   quanta: number,
   pending: readonly OpeningAction[],
+  /** The actions count in 1/120 s; at 1/60 s they used to come twice as late (High, Ultra). */
+  quantumSeconds = OPENING_TICK_SECONDS,
 ): {
   readonly parts: readonly { readonly quanta: number; readonly actions: readonly OpeningAction[] }[];
   readonly rest: readonly OpeningAction[];
 } {
   const parts: { quanta: number; actions: OpeningAction[] }[] = [];
+  const due = (action: OpeningAction) => Math.round((action.tick * OPENING_TICK_SECONDS) / quantumSeconds);
   let tick = completedTicks,
     left = quanta,
     index = 0;
-  while (index < pending.length && pending[index].tick < tick + left) {
-    const head = Math.max(0, pending[index].tick - tick),
+  while (index < pending.length && due(pending[index]) < tick + left) {
+    const head = Math.max(0, due(pending[index]) - tick),
       actions: OpeningAction[] = [];
     tick += head;
     left -= head;
-    while (index < pending.length && pending[index].tick <= tick) actions.push(pending[index++]);
+    while (index < pending.length && due(pending[index]) <= tick) actions.push(pending[index++]);
     parts.push({ quanta: head, actions });
   }
   if (left > 0) parts.push({ quanta: left, actions: [] });
