@@ -37,8 +37,8 @@ export interface Composition {
   readonly overflowOpen: boolean | null;
   /** Lot 7: the gesture being repeated. */
   readonly repeat: GestureTape | null;
-  /** K8: the stop the sluice gate was sent to, when the visitor moved it. */
-  readonly valve: number | null;
+  /** K8: the stops the sluice gates were sent to, when the visitor moved one. */
+  readonly valves: readonly number[] | null;
   readonly obstacleMaterial?: ObstacleMaterialId | null;
   readonly rain?: RainMode | null;
   readonly objects: readonly SharedObject[];
@@ -132,7 +132,7 @@ export const isUntouched = (composition: Composition): boolean =>
   Object.keys(composition.forces).length === 0 &&
   composition.overflowOpen === null &&
   !composition.repeat &&
-  composition.valve === null &&
+  composition.valves === null &&
   !composition.obstacleMaterial &&
   !composition.rain &&
   !composition.objects.length &&

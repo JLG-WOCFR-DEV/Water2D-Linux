@@ -64,7 +64,7 @@ describe('Rain on water (rain.ts)', () => {
       forces: {},
       overflowOpen: null,
       repeat: null,
-      valve: null,
+      valves: null,
       objects: [],
       edits: [],
       removed: [],

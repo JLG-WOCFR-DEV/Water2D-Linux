@@ -9,7 +9,7 @@ import {
 import type { ApicLayout } from './layout';
 
 /**
- * K8: the sluice gate, the one fixed box that moves. It slides straight up from stop to stop and never rests between
+ * K8: a sluice gate, the only kind of fixed box that moves (a lock has two). It slides straight up from stop to stop and never rests between
  * two: a stop is a whole cell of the grid of the default quality, so that no cell is ever cut nearly full by the gate (it
  * would trap particles, as with every fixed box). Each stop's cut cells are worked out when the scene loads; on the GPU
  * a move is two copies and one pass, at a quantum of its own, so that a rewind goes through the same water.
@@ -100,6 +100,9 @@ export interface ValveStops {
   readonly stride: number;
   readonly data: ArrayBuffer;
 }
+/** Whether two gates cut some of the same cells: each one's stops are worked out with the other shut. */
+export const regionsMeet = (a: FixedRegion, b: FixedRegion): boolean =>
+  a.origin.every((from, k) => from < b.origin[k] + b.size[k] && b.origin[k] < from + a.size[k]);
 export const FIXED_CUTS_OFFSET = Math.ceil(FIXED_BOX_BYTES / 256) * 256;
 
 export function valveStops(

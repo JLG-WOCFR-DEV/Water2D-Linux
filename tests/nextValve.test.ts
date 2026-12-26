@@ -16,7 +16,7 @@ import { BODY_VISUAL, visualForMaterial } from '../src/next/render/core/bodies/v
 import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 
 const scene = sceneById(CIRCUIT_ID)!,
-  valve = scene.world.valve!;
+  valve = scene.world.valves![0];
 const built = (tier: (typeof TIERS)[keyof typeof TIERS]) => {
   const layout = apicLayout(scene, tier);
   if (!layout.ok) throw new Error(layout.detail);
@@ -157,7 +157,7 @@ describe('K8 the gate', () => {
   });
   it('is refused where it cannot slide', () => {
     const bad = (patch: object) =>
-      validateSceneDoc4({ ...scene, world: { ...scene.world, valve: { ...valve, ...patch } } }, params).ok;
+      validateSceneDoc4({ ...scene, world: { ...scene.world, valves: [{ ...valve, ...patch }] } }, params).ok;
     expect(bad({})).toBe(true);
     expect(bad({ colliderId: 'absente' })).toBe(false);
     expect(bad({ startStop: 6 })).toBe(false);

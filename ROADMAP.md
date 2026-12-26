@@ -26,7 +26,7 @@ En ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, 
   touche, un morceau à la fois, avec son test avant le déplacement. Pas de chantier séparé.
 
 **Idées gardées, faites le 26 décembre** (journaux dans AGENTS.md) : son lié à la simulation, pluie, mode contemplatif, moulin.
-**Encore à faire** : écluse, ambiances complètes, caustiques dans la pièce, siphon. **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
+**Sur branche, à juger** : écluse (`feat/ecluse`). **Encore à faire** : ambiances complètes, caustiques dans la pièce, siphon. **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
 l'eau dans un fichier (trop lourd).
 
 ## Cuve lumineuse · L'eau qui s'allume quand elle bouge · 23 décembre 2026

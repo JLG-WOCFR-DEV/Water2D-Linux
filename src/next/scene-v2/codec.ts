@@ -415,9 +415,9 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
               },
             }
           : {}),
-        ...(Object.hasOwn(record(value, path), 'valve')
+        ...(Object.hasOwn(record(value, path), 'valves')
           ? {
-              valve: (valve: unknown, p: string) => {
+              valves: list((valve: unknown, p: string) => {
                 const checked = shape(valve, p, {
                   colliderId: id,
                   openingsMetres: list(bounded(0, 0.5), 17),
@@ -432,7 +432,7 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
                   fail(`${p}.openingsMetres`, 'expected heights that grow from 0');
                 if (!Number.isInteger(checked.startStop) || Number(checked.startStop) >= openings.length)
                   fail(`${p}.startStop`, 'expected one of the stops');
-              },
+              }, 2),
             }
           : {}),
         ...(Object.hasOwn(record(value, path), 'surface') ? { surface: literal('desk') } : {}),
@@ -528,14 +528,16 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     }
     for (const glassId of document.world.glassColliderIds ?? [])
       requireReference(glassId, colliderIds, 'scene.world.glassColliderIds');
-    if (document.world.valve) {
-      const { colliderId } = document.world.valve,
+    for (const [index, { colliderId }] of (document.world.valves ?? []).entries()) {
+      const path = `scene.world.valves[${index}].colliderId`,
         gate = document.colliders.find((item) => item.id === colliderId);
-      requireReference(colliderId, colliderIds, 'scene.world.valve.colliderId');
+      requireReference(colliderId, colliderIds, path);
       if (gate?.shape.kind !== 'box' || Math.abs(gate.transform.orientation[3]) < 0.99999)
-        fail('scene.world.valve.colliderId', 'the gate is an upright box');
+        fail(path, 'the gate is an upright box');
       if (document.world.glassColliderIds?.includes(colliderId))
-        fail('scene.world.valve.colliderId', 'the gate is not a pane of glass');
+        fail(path, 'the gate is not a pane of glass');
+      if (document.world.valves!.findIndex((v) => v.colliderId === colliderId) !== index)
+        fail(path, 'duplicate gate');
     }
     const regions: readonly InitialFluidRegion[] = document.initialFluidRegions ?? [];
     for (const [index, region] of regions.entries()) {

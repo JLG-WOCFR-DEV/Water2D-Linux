@@ -1706,6 +1706,44 @@
           }
         ]
       }
+    },
+    {
+      "id": "ecluse",
+      "tranche": "T6",
+      "title": {
+        "fr": "L’écluse",
+        "en": "The canal lock"
+      },
+      "summary": {
+        "fr": "Faites monter le canard d’un bief à l’autre avec deux portes.",
+        "en": "Lift the duck from one reach to the other with two gates."
+      },
+      "scene": "ecluse",
+      "tools": [
+        "stir",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "bodies",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une écluse soulève un bateau sans moteur : l’eau fait tout le travail. Porte aval ouverte, le sas est au niveau du bas. Une fois cette porte fermée, entrouvrir la porte amont laisse entrer l’eau, et le sas monte jusqu’à ce que la pression soit la même des deux côtés de la porte. Elle s’ouvre alors en grand sans courant et le bateau passe. Pour redescendre, on vide le sas par la porte aval. Chaque passage prend un sas d’eau au bief du haut : ici une pompe le lui rend, et le déversoir à l’arrière garde son niveau.",
+          "en": "A lock lifts a boat with no engine: the water does all the work. With the lower gate open, the chamber stands at the lower level. Once that gate is shut, opening the upper one a little lets water in, and the chamber rises until the pressure is the same on both sides of the gate. It then opens wide with no current and the boat goes through. To come down, the chamber empties through the lower gate. Each passage takes one chamber of water from the upper reach: here a pump gives it back, and the weir at the back keeps its level."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.1 Fluids, Density, and Pressure",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-1-fluids-density-and-pressure"
+          }
+        ]
+      }
     }
   ]
 }

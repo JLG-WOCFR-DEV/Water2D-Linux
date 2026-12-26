@@ -28,7 +28,7 @@
   Lot 7, première partie, en ligne : repères de la barre de temps (`liquid/moments.ts`), geste répété
   (`apic/gestureLoop.ts`, journalisé), essai précédent rejoué dans un coin (`ui/TryCompare.ts`). Contrôle
   `scripts/tries-check.mjs`. K8, « La vanne » (43ᵉ, roue à aubes en place, en ligne) : une boîte fixe qui coulisse de cran en cran sur les plans
-  de la grille (`world.valve`, `apic/valve.ts`, journalisée) ; une fente d'une seule maille ne coule pas. Contrôle
+  de la grille (`world.valves`, deux au plus, `apic/valve.ts`, journalisées) ; une fente d'une seule maille ne coule pas. Contrôle
   `scripts/circuit-check.mjs`.
   Objets et décor (en ligne) : glaçon, bille et prisme de verre, bouée, roue à aubes sur axe fixe (`isPinnedWheel`,
   `apic3d.wgsl`), matières des murs (menu Vue ; code dans `F.obstacles[3i].w`, −1 pour la vanne).
@@ -42,6 +42,10 @@
   `content/scenes/millScene.ts`), deux roues sur axe fixe en cascade sous une vanne, pompe à 0,5 L/s. Vanne fermée, le bief
   passe par-dessus la crête et la roue haute tourne à l'envers. 30 i/s sur la GTX 1070, non mesuré sur le M4. Contrôle
   `scripts/mill-check.mjs`. Fusionné, en attente de publication.
+- **L'écluse** (26 décembre, [journal](docs/refonte-2026-10/journal/ecluse-2026-12.md)) : 45ᵉ expérience (`ecluse`,
+  `content/scenes/lockScene.ts`), deux portes (`world.valves`, `setValve(cran, porte)` ; leurs zones ne doivent pas se
+  toucher, `regionsMeet`), un sas, le canard pour bateau, pompe à 0,08 L/s. Contrôle `scripts/lock-check.mjs`. Branche
+  `feat/ecluse`, à juger par l'utilisateur.
 - **Mode contemplatif** (26 décembre, [journal](docs/refonte-2026-10/journal/contemplatif-2026-12.md)) : bouton « Mode
   contemplatif » dans le menu Vue (`ui/ViewMenu.ts`) : masque l'interface (`ui/BareView.ts`) et lance une dérive
   panoramique lente (`liquid/contemplative.ts`, ±19,5° / 48 s, ±3,2° / 31 s, réancrée sans à-coup si l'utilisateur tourne

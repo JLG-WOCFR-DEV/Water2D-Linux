@@ -11,7 +11,7 @@ import { minimumTierFor } from '../src/next/play/quality';
 import { BODY_VISUAL, visualForMaterial } from '../src/next/render/core/bodies/visuals';
 
 const scene = sceneById(MILL_ID)!,
-  valve = scene.world.valve!;
+  valve = scene.world.valves![0];
 
 const built = (tier: (typeof TIERS)[keyof typeof TIERS]) => {
   const layout = apicLayout(scene, tier);

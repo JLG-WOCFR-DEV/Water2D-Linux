@@ -161,7 +161,7 @@ if (only.includes('rewind')) {
 }
 if (only.includes('ui')) {
   const page = await open(false);
-  const target = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().valve.target);
+  const target = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().valves[0].target);
   const handle = page.getByRole('slider', { name: 'Vanne' });
   await handle.waitFor({ timeout: 10000 });
   await page.waitForTimeout(500);

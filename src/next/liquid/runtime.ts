@@ -1175,7 +1175,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     } else if (quanta > 0) {
       this.lastRainSeconds = this.simSeconds();
     }
-    if (this.options.scene.world.valve) renderer.obstacles = this.obstaclesNow(); // K8
+    if (this.options.scene.world.valves) renderer.obstacles = this.obstaclesNow(); // K8
     renderer.taps = this.drawnTaps(); // on the rim that moves, over the water that falls, rewound or not
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
@@ -1743,39 +1743,47 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (on && !this.lastGesture) return refusal('invalid-input', 'No gesture to repeat yet');
     return this.repeatGesture(on ? this.lastGesture : null);
   }
-  /** K8: sends the sluice gate to the nearest stop; it moves in the water's time, and a rewind takes it back. */
-  setValve(stop: number): Result<void> {
+  /** K8: sends a sluice gate to the nearest stop; it moves in the water's time, and a rewind takes it back. */
+  setValve(stop: number, gate = 0): Result<void> {
     this.takeOver();
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
-    const result = this.sim.setValve(stop);
+    const result = this.sim.setValve(stop, gate);
     if (!result.ok) return result;
     this.invalidatePausedFrame();
     this.publish({});
     return result;
   }
-  private valveStatus(): Pick<LiquidStatus, 'valve'> {
-    const { valve } = this.options.scene.world,
-      now = valve && this.sim?.valveNow();
-    return now ? { valve: { target: now.target, openingsMetres: valve.openingsMetres } } : {};
+  private valveStatus(): Pick<LiquidStatus, 'valves'> {
+    const { valves } = this.options.scene.world;
+    if (!valves || !this.sim) return {};
+    return {
+      valves: valves.map(({ colliderId, openingsMetres, startStop }, gate) => ({
+        id: colliderId,
+        target: this.sim!.valveNow(gate)?.target ?? startStop,
+        openingsMetres,
+      })),
+    };
   }
-  /** The middle of the gate's top edge, as drawn; null without a gate. */
-  valveTop(): Vec3 | null {
-    const { valve } = this.options.scene.world,
-      gate = valve && this.shownObstacles.find((box) => box.id === valve.colliderId),
-      now = this.sim?.valveNow();
-    if (!gate || !now) return null;
-    const [x, y, z] = gate.centreMetres;
-    return [x, y + gate.halfExtentMetres[1] + openingAt(valve.openingsMetres, now.shown), z];
+  /** The middle of a gate's top edge, as drawn; null without this gate. */
+  valveTop(gate = 0): Vec3 | null {
+    const valve = this.options.scene.world.valves?.[gate],
+      box = valve && this.shownObstacles.find(({ id }) => id === valve.colliderId),
+      now = this.sim?.valveNow(gate);
+    if (!valve || !box || !now) return null;
+    const [x, y, z] = box.centreMetres;
+    return [x, y + box.halfExtentMetres[1] + openingAt(valve.openingsMetres, now.shown), z];
   }
   private shownObstacles: readonly ShownBox[] = [];
-  /** The gate drawn where it is on its way; the other boxes never move. */
+  /** The gates drawn where they are on their way; the other boxes never move. */
   private obstaclesNow(): WaterRenderer['obstacles'] {
-    const { valve } = this.options.scene.world,
-      now = valve && this.sim?.valveNow();
-    if (!now) return this.shownObstacles;
+    const { valves } = this.options.scene.world;
+    if (!valves) return this.shownObstacles;
     return this.shownObstacles.map((box) => {
-      if (box.id !== valve.colliderId) return box;
+      const gate = valves.findIndex(({ colliderId }) => colliderId === box.id),
+        valve = valves[gate],
+        now = valve && this.sim?.valveNow(gate);
+      if (!now) return box;
       const [x, y, z] = box.centreMetres;
       return { ...box, gate: true, centreMetres: [x, y + openingAt(valve.openingsMetres, now.shown), z] as const };
     });

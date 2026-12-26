@@ -92,7 +92,7 @@ export const circuitScene = {
     ...damBreakScene.world,
     bounds: tank,
     tankTopBoundary: 'open',
-    valve: { colliderId: 'vanne', openingsMetres: CIRCUIT.openingsMetres, startStop: 3 },
+    valves: [{ colliderId: 'vanne', openingsMetres: CIRCUIT.openingsMetres, startStop: 3 }],
   },
   cameras: [{ ...damBreakScene.cameras[0], position: [0.05, 0.25, 0.8] }],
   colliders: [

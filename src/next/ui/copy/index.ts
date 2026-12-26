@@ -294,6 +294,8 @@ export const liquidWorkshopCopy = {
     en: 'Make a gesture in the water first.',
   },
   valve: { fr: 'Vanne', en: 'Gate' },
+  gateUp: { fr: 'Porte amont', en: 'Upper gate' },
+  gateDown: { fr: 'Porte aval', en: 'Lower gate' },
   valveShut: { fr: 'fermée', en: 'shut' },
   valveOpen: { fr: 'ouverte de {cm} cm', en: 'open {cm} cm' },
   valveHint: {

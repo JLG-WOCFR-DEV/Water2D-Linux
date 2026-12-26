@@ -9,6 +9,11 @@ import { rayPlane } from './forces';
 import { Icon } from './primitives';
 import { say } from './state';
 
+/** A lock's two gates are told apart by their colliders. */
+const valveName = (id: string): string => {
+  const name = id === 'porte-amont' ? c.gateUp : id === 'porte-aval' ? c.gateDown : c.valve;
+  return say(name.fr, name.en);
+};
 /** What the gate lets through, in centimetres: the size of the opening under it. */
 export const valveText = (target: number, openings: readonly number[]): string =>
   target === 0
@@ -19,19 +24,25 @@ export const valveText = (target: number, openings: readonly number[]): string =
       );
 
 /**
- * K8: the handle of the sluice gate, on its top edge. Dragged up and down it sends the gate to the nearest stop; the
+ * K8: the handle of a sluice gate, on its top edge. Dragged up and down it sends the gate to the nearest stop; the
  * gate gets there at its own speed, in the water's time. Arrow keys: one stop; Home and End: shut and wide open.
  */
 export function ValveHandle({
   runtime,
   ready,
   valve,
+  gate,
+  labelSide,
 }: {
   runtime: LiquidRuntime | null;
   ready: boolean;
-  valve: NonNullable<LiquidStatus['valve']>;
+  valve: NonNullable<LiquidStatus['valves']>[number];
+  /** Its place among the scene's gates. */
+  gate: number;
+  labelSide: 'left' | 'right';
 }) {
   const openings = valve.openingsMetres,
+    name = valveName(valve.id),
     handle = useRef<HTMLButtonElement>(null),
     label = useRef<HTMLDivElement>(null),
     drag = useRef<{ point: Vec3; normal: Vec3; height: number; target: number } | null>(null);
@@ -42,7 +53,7 @@ export function ValveHandle({
     const loop = () => {
       const canvas = canvasOf(handle.current),
         main = canvas?.closest('main'),
-        top = runtime.valveTop();
+        top = runtime.valveTop(gate);
       if (canvas && main && handle.current && label.current && top) {
         const rect = canvas.getBoundingClientRect(),
           origin = main.getBoundingClientRect(),
@@ -52,14 +63,17 @@ export function ValveHandle({
           const x = rect.left - origin.left + at[0],
             y = rect.top - origin.top + at[1];
           handle.current.style.transform = `translate(${x}px, ${y}px)`;
-          label.current.style.transform = `translate(${x + 26}px, ${y}px)`;
+          label.current.style.transform =
+            labelSide === 'left'
+              ? `translate(calc(${x - 26}px - 100%), ${y}px)`
+              : `translate(${x + 26}px, ${y}px)`;
         }
       }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [runtime, ready]);
+  }, [runtime, ready, gate, labelSide]);
 
   const heightAt = (event: PointerEvent, plane: { point: Vec3; normal: Vec3 }): number | null => {
     const canvas = canvasOf(event.currentTarget as Element);
@@ -69,7 +83,7 @@ export function ValveHandle({
     return rayPlane(ray.origin, ray.direction, plane.point, plane.normal)?.[1] ?? null;
   };
   const start = (event: PointerEvent) => {
-    const point = runtime?.valveTop();
+    const point = runtime?.valveTop(gate);
     if (!runtime || !point) return;
     event.preventDefault();
     event.stopPropagation();
@@ -89,7 +103,8 @@ export function ValveHandle({
     if (!held) return;
     event.preventDefault();
     const height = heightAt(event, held);
-    if (height !== null) runtime?.setValve(stopFor(openings, openings[held.target] + height - held.height));
+    if (height !== null)
+      runtime?.setValve(stopFor(openings, openings[held.target] + height - held.height), gate);
   };
   const end = () => {
     drag.current = null;
@@ -106,14 +121,14 @@ export function ValveHandle({
     if (to === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    runtime?.setValve(to);
+    runtime?.setValve(to, gate);
   };
   const state = valveText(valve.target, openings);
   return [
     h(
       'div',
       { key: 'label', ref: label, class: 'liquid-probe-label', 'aria-hidden': true },
-      h('strong', null, say(c.valve.fr, c.valve.en)),
+      h('strong', null, name),
       h('span', null, state),
     ),
     h(
@@ -126,7 +141,7 @@ export function ValveHandle({
         disabled: !ready,
         role: 'slider',
         'aria-orientation': 'vertical',
-        'aria-label': say(c.valve.fr, c.valve.en),
+        'aria-label': name,
         'aria-valuemin': 0,
         'aria-valuemax': openings.length - 1,
         'aria-valuenow': valve.target,

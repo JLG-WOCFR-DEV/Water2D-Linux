@@ -80,6 +80,7 @@ describe('P17 first views', () => {
       'courant-densite',
       'cuve-ronde', // K4 bench pilot
       'debordement',
+      'ecluse', // L'écluse
       'feuilles-the',
       'fontaine-vasques',
       'ile',

@@ -63,6 +63,7 @@ const SHOTS = [
   ['vases-communicants', 2],
   ['vanne', 4], // La vanne: the elbow, the red gate and the jet under it
   ['moulin', 4], // Le moulin à eau: both oak paddlewheels turning under the two-tier cascade
+  ['ecluse', 3], // L'écluse: the duck below, both gates and the two levels
   ['jets-torricelli', 4], // Jets de Torricelli: the three jets out, the basin still shallow
 ];
 const urlOf = (route) =>

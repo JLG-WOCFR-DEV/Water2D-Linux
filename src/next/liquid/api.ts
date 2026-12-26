@@ -176,8 +176,12 @@ export interface LiquidStatus {
   readonly gestures?: GestureAvailability;
   /** Lot 7: whether there is a gesture to repeat, and whether one is being repeated. */
   readonly repeat?: { readonly available: boolean; readonly on: boolean };
-  /** K8: the scene's sluice gate: the stop it was sent to and the gap at each stop; absent without one. */
-  readonly valve?: { readonly target: number; readonly openingsMetres: readonly number[] };
+  /** K8: the scene's sluice gates: the stop each was sent to and the gap at each stop; absent without one. */
+  readonly valves?: readonly {
+    readonly id: string;
+    readonly target: number;
+    readonly openingsMetres: readonly number[];
+  }[];
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
   readonly simSeconds: number;
@@ -473,8 +477,8 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   moments?(): readonly Moment[];
   /** Lot 7: makes the last gesture in the water again and again, or stops. */
   repeatLast?(on: boolean): Result<void>;
-  /** K8: sends the sluice gate to a stop, the nearest one (0: shut). */
-  setValve?(stop: number): Result<void>;
+  /** K8: sends a sluice gate (the first by default) to a stop, the nearest one (0: shut). */
+  setValve?(stop: number, gate?: number): Result<void>;
   command(command: SimCommand): Result<void>;
   addBody(request: AddBodyRequest): Result<string>;
   setBody(id: string, patch: BodyPatch): Result<void>;

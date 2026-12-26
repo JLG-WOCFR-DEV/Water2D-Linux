@@ -827,7 +827,7 @@ export function LiquidWorkshop({
     if (fresh || composed.current?.runtime !== instance) return;
     if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
     const open = instance.status().overflowOpen ?? false;
-    const gate = instance.status().valve?.target ?? null;
+    const gates = instance.status().valves?.map((valve) => valve.target);
     const mat = viewRef.current.obstacleMaterial;
     const rain = viewRef.current.rain;
     kept.current = {
@@ -835,7 +835,7 @@ export function LiquidWorkshop({
       forces: forcesRef.current.changes(),
       overflowOpen: open === composed.current.overflowOpen ? null : open,
       repeat: instance.repeatedGesture(),
-      valve: gate === (from.world.valve?.startStop ?? null) ? null : gate,
+      valves: gates?.some((stop, i) => stop !== from.world.valves?.[i]?.startStop) ? gates : null,
       ...(mat !== 'sand' ? { obstacleMaterial: mat } : {}),
       ...(rain !== 'off' ? { rain } : {}),
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
@@ -1464,7 +1464,7 @@ export function LiquidWorkshop({
     forces.applyChanges(back.forces);
     if (back.overflowOpen !== null) runtime.setOverflow(back.overflowOpen);
     if (back.repeat) runtime.repeatGesture(back.repeat);
-    if (back.valve !== null) runtime.setValve(back.valve);
+    back.valves?.forEach((stop, gate) => runtime.setValve(stop, gate));
     if (back.obstacleMaterial || back.rain) {
       applyViewSpec({
         ...viewRef.current,
@@ -2833,7 +2833,18 @@ export function LiquidWorkshop({
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),
-    ready && status?.valve && h(ValveHandle, { active: true, runtime, ready, valve: status.valve }),
+    ready &&
+      status?.valves?.map((valve, gate) =>
+        h(ValveHandle, {
+          key: valve.id,
+          active: true,
+          runtime,
+          ready,
+          valve,
+          gate,
+          labelSide: gate === 0 && status.valves!.length > 1 ? 'left' : 'right',
+        }),
+      ),
     probeOn &&
       ready &&
       h(ProbeHandle, {

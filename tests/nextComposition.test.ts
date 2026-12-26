@@ -88,7 +88,7 @@ describe('U4: what the visitor made of an experience', () => {
       forces: {},
       overflowOpen: null,
       repeat: null,
-      valve: null,
+      valves: null,
       objects: [],
       edits: [],
       removed: [],

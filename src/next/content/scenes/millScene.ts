@@ -103,7 +103,7 @@ export const millScene = {
     ...damBreakScene.world,
     bounds: tank,
     tankTopBoundary: 'open',
-    valve: { colliderId: 'vanne', openingsMetres: MILL.openingsMetres, startStop: 2 },
+    valves: [{ colliderId: 'vanne', openingsMetres: MILL.openingsMetres, startStop: 2 }],
   },
   cameras: [{ ...damBreakScene.cameras[0], position: [0.06, 0.28, 0.92] }],
   colliders: [

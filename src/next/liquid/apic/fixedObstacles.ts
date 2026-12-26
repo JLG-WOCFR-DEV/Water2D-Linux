@@ -16,7 +16,9 @@ export interface FixedBox {
 }
 /** Fontaine: eight boxes (two wall basins of four); four until 11 November 2026. Same limit in fixedObstacles.wgsl. */
 export const MAX_FIXED_BOXES = 8;
-export const FIXED_BOX_BYTES = 16 + MAX_FIXED_BOXES * 80;
+export const FIXED_BOX_HEADER_BYTES = 16;
+export const FIXED_BOX_STRIDE_BYTES = 80;
+export const FIXED_BOX_BYTES = FIXED_BOX_HEADER_BYTES + MAX_FIXED_BOXES * FIXED_BOX_STRIDE_BYTES;
 const dot = (a: readonly number[], b: readonly number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 const sub = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v - b[i]);
 

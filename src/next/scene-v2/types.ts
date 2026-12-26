@@ -26,8 +26,8 @@ export interface SceneWorld {
   readonly surface?: 'desk';
   /** Colliders drawn as glass walls (the desk aquarium) instead of opaque blocks. */
   readonly glassColliderIds?: readonly string[];
-  /** K8: a collider that slides straight up as a sluice gate; its own transform is the closed place. */
-  readonly valve?: SceneValve;
+  /** K8: the colliders that slide straight up as sluice gates; their own transform is the closed place. */
+  readonly valves?: readonly SceneValve[];
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
 }

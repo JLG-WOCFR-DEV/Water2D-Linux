@@ -79,6 +79,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   vanne: { yaw: 0.16, pitch: 0.16, distance: 0.76, target: [0, 0.115, 0] },
   // Le moulin à eau: nearly from the front, showing the headpond, gate and both cascaded paddlewheels.
   moulin: { yaw: 0.14, pitch: 0.16, distance: 0.86, target: [0, 0.165, 0] },
+  // L'écluse: from the front and a little above, both gates and the two levels in profile, the weir behind.
+  ecluse: { yaw: 0.2, pitch: 0.3, distance: 0.8, target: [0, 0.1, 0] },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
   piscine: {
     yaw: 0.6,
