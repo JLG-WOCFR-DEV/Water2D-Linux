@@ -38,6 +38,10 @@
   pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
   par seconde, lire `sim.quantumSeconds`), et un objet posé porte sur plusieurs points, au fond, sur un
   autre ou sur une marche (`nextPastWall`, `solvePairRest`, `nextInFixed` ; contrôle `scripts/rest-check.mjs`).
+- **Le moulin à eau** (26 décembre, [journal](docs/refonte-2026-10/journal/moulin-2026-12.md)) : 44ᵉ expérience (`moulin`,
+  `content/scenes/millScene.ts`), deux roues sur axe fixe en cascade sous une vanne, pompe à 0,5 L/s. Vanne fermée, le bief
+  passe par-dessus la crête et la roue haute tourne à l'envers. 30 i/s sur la GTX 1070, non mesuré sur le M4. Contrôle
+  `scripts/mill-check.mjs`. Fusionné, en attente de publication.
 - **Mode contemplatif** (26 décembre, [journal](docs/refonte-2026-10/journal/contemplatif-2026-12.md)) : bouton « Mode
   contemplatif » dans le menu Vue (`ui/ViewMenu.ts`) : masque l'interface (`ui/BareView.ts`) et lance une dérive
   panoramique lente (`liquid/contemplative.ts`, ±19,5° / 48 s, ±3,2° / 31 s, réancrée sans à-coup si l'utilisateur tourne

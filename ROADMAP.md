@@ -25,8 +25,8 @@ En ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, 
 - Les gros fichiers (`ApicSim3d.ts`, `runtime.ts`, `WaterRenderer.ts`, `LiquidWorkshop.ts`) se découpent quand un lot y
   touche, un morceau à la fois, avec son test avant le déplacement. Pas de chantier séparé.
 
-**Idées gardées pour plus tard** : son lié à la simulation, ambiances complètes, mode contemplatif, caustiques dans la pièce,
-siphon, écluse, moulin, pluie. **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
+**Idées gardées, faites le 26 décembre** (journaux dans AGENTS.md) : son lié à la simulation, pluie, mode contemplatif, moulin.
+**Encore à faire** : écluse, ambiances complètes, caustiques dans la pièce, siphon. **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
 l'eau dans un fichier (trop lourd).
 
 ## Cuve lumineuse · L'eau qui s'allume quand elle bouge · 23 décembre 2026
