@@ -1,3 +1,22 @@
+import type { Vec3 } from '../../contracts/common';
+
+/**
+ * A5: water on the four outer vertical glass faces of a desk aquarium (liquid/apic/spillGlass.ts), read directly by
+ * water/14-desk-water.wgsl and water/04-bodies.wgsl without any extra texture.
+ */
+export interface GlassWaterView {
+  /** u32 per glass cell: units of water. */
+  readonly volume: GPUBuffer;
+  /** u32 per glass cell: bits 0..14 wet trail dampness; 16..31 glow light. */
+  readonly shown: GPUBuffer;
+  readonly outerLo: Vec3;
+  readonly outerHi: Vec3;
+  readonly cellMetres: number;
+  readonly nuZ: number;
+  readonly nuX: number;
+  readonly nv: number;
+}
+
 /**
  * G1a: the water spilled on the desk, as its owner counts it (liquid/apic/spillObserver.ts SpillTransfer), for
  * water/14-desk-water.wgsl. The source owns the buffers; the renderer only reads them, so that the puddle drawn is the
@@ -17,4 +36,6 @@ export interface DeskWaterView {
   readonly dims: readonly [number, number];
   /** Height one unit makes in one cell. */
   readonly unitMetres: number;
+  /** A5: outer vertical glass faces, when the scene has four rectangular glass panes. */
+  readonly glass?: GlassWaterView | null;
 }

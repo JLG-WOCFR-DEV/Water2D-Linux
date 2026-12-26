@@ -131,7 +131,8 @@ const FRAME_FLOATS =
   4 + // O3: calm water drawn flat
   8 + // G1a: the grid of the water spilled on the desk
   8 + // K1: glowing water
-  28; // the light in the water, and its lamp
+  28 + // the light in the water, and its lamp
+  8; // A5: water on the four outer vertical glass faces
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -363,7 +364,13 @@ export class WaterRenderer {
   private clearTemporal = false;
   /** What the last built water was drawn with, for the held views that follow it (`buildWater`). */
   private builtVolume: WaterRenderer['volume'] = null;
-  private held: { bodies?: GPUBuffer; poses?: GPUBuffer; puddle?: GPUBuffer } | null = null;
+  private held: {
+    bodies?: GPUBuffer;
+    poses?: GPUBuffer;
+    puddle?: GPUBuffer;
+    glass?: GPUBuffer;
+    glassShown?: GPUBuffer;
+  } | null = null;
   /** Keeps what a held view needs with each built water; off, a held view is a whole one. */
   holdViews = false;
   private taaState: {
@@ -1353,11 +1360,34 @@ export class WaterRenderer {
       viewAt + 20,
     );
     const desk = this.deskWater;
-    if (desk)
+    if (desk) {
+      const glass = desk.glass;
       data.set(
-        [...desk.originMetres, desk.cellMetres, ...desk.dims, desk.unitMetres, desk.flightSlots],
+        [
+          ...desk.originMetres,
+          desk.cellMetres,
+          ...desk.dims,
+          desk.unitMetres,
+          desk.flightSlots,
+          glass ? glass.nv : 0,
+        ],
         viewAt + 24,
       );
+      if (glass)
+        data.set(
+          [
+            glass.outerLo[0],
+            glass.outerLo[2],
+            glass.outerHi[0],
+            glass.outerHi[2],
+            glass.outerLo[1],
+            glass.cellMetres,
+            glass.nuZ,
+            glass.nuX,
+          ],
+          viewAt + 68,
+        );
+    }
     const glow = this.glow;
     if (glow)
       data.set(
@@ -2116,9 +2146,15 @@ export class WaterRenderer {
       this.releaseHeld();
       return;
     }
-    const sources = { bodies: bodies?.buffer, poses: bodies?.poses, puddle: this.deskWater?.volume };
+    const sources = {
+      bodies: bodies?.buffer,
+      poses: bodies?.poses,
+      puddle: this.deskWater?.volume,
+      glass: this.deskWater?.glass?.volume,
+      glassShown: this.deskWater?.glass?.shown,
+    };
     const held = (this.held ??= {});
-    for (const name of ['bodies', 'poses', 'puddle'] as const) {
+    for (const name of ['bodies', 'poses', 'puddle', 'glass', 'glassShown'] as const) {
       const source = sources[name];
       if (held[name]?.size !== source?.size) {
         held[name]?.destroy();
@@ -2212,7 +2248,9 @@ export class WaterRenderer {
     const lightView = this.lightVolume?.view() ?? this.noDye.createView();
     const bodyBuffer = kept?.bodies ?? bodies?.buffer ?? this.emptyBodies,
       poseBuffer = kept?.poses ?? bodies?.poses ?? this.emptyPoses,
-      puddle = kept?.puddle ?? this.deskWater?.volume ?? this.emptyDesk;
+      puddle = kept?.puddle ?? this.deskWater?.volume ?? this.emptyDesk,
+      glassVol = kept?.glass ?? this.deskWater?.glass?.volume ?? this.emptyDesk,
+      glassShown = kept?.glassShown ?? this.deskWater?.glass?.shown ?? this.emptyDesk;
     const targets = this.ensureTargets(width, height, sceneWidth, sceneHeight),
       hdr = targets.hdr.createView();
     const tapTargets = this.ensureTapTargets(sceneWidth, sceneHeight),
@@ -2297,6 +2335,8 @@ export class WaterRenderer {
             [69, { buffer: this.deskWater?.blocked ?? this.emptyDesk }],
             [70, glowView],
             [71, lightView],
+            [77, { buffer: glassVol }],
+            [78, { buffer: glassShown }],
             // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several
             // liquids stopped at their first frame from 10 to 12 December), and the plain one has no oil columns.
             ...((oil

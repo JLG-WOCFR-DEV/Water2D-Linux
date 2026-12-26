@@ -128,6 +128,100 @@ struct DeskFlight { centre: vec3f, units: u32, velocity: vec3f, age: f32 } // li
 const SHEET_CROWD = vec2f(0.15, 0.4);     // share of still water's particles: drops below, a sheet above
 const SHEET_SECONDS = vec2f(0.25, 0.45);  // after the rim: a sheet until the first, drops from the second
 @group(0) @binding(70) var<storage, read> deskFlights: array<DeskFlight>;
+// A5: water on the four outer vertical glass faces (liquid/apic/spillGlass.wgsl).
+@group(0) @binding(77) var<storage, read> glassVolume: array<u32>;
+@group(0) @binding(78) var<storage, read> glassShown: array<u32>; // bits 0..14: damp wet trail; 16..31: glow light
+struct GlassWater {
+  cover: f32,
+  height: f32,
+  normal: vec3f,
+  light: f32,
+  damp: f32,
+}
+const GLASS_BEAD = 0.0008;      // m: dome height of a thin drop on vertical glass
+const GLASS_FULL_FILM = 0.0002; // m: full outline coverage
+fn glassWaterOn() -> bool { return F.deskCells.w > 0.5; }
+// Which outer vertical glass face (0:-x, 1:+x, 2:-z, 3:+z) drawn point `p` with outward normal `flat` lies on, or -1.
+fn glassFaceAt(p: vec3f, flat: vec3f) -> i32 {
+  if (!glassWaterOn() || abs(flat.y) > 0.5) { return -1; }
+  let sp = solverAt(p);
+  let tol = 0.006;
+  if (flat.x < -0.5 && abs(sp.x - F.glassBounds.x) < tol) { return 0; }
+  if (flat.x > 0.5 && abs(sp.x - F.glassBounds.z) < tol) { return 1; }
+  if (flat.z < -0.5 && abs(sp.z - F.glassBounds.y) < tol) { return 2; }
+  if (flat.z > 0.5 && abs(sp.z - F.glassBounds.w) < tol) { return 3; }
+  return -1;
+}
+fn glassWaterAt(face: u32, p: vec3f, flat: vec3f, direction: vec3f, distance: f32) -> GlassWater {
+  var dry = GlassWater(0.0, 0.0, flat, 0.0, 0.0);
+  let nuZ = i32(F.glassGrid.z);
+  let nuX = i32(F.glassGrid.w);
+  let nuTotal = 2 * nuZ + 2 * nuX;
+  let nv = i32(F.deskCells.w);
+  let cellM = F.glassGrid.y;
+  let uWidth = select(nuX, nuZ, face < 2u);
+  let uStart = select(select(2 * nuZ + nuX, 2 * nuZ, face == 2u), select(nuZ, 0, face == 0u), face < 2u);
+  let sp = solverAt(p);
+  let uCoord = select(sp.x - F.glassBounds.x, sp.z - F.glassBounds.y, face < 2u);
+  let vCoord = sp.y - F.glassGrid.x;
+  let at = vec2f(uCoord, vCoord) / cellM;
+  let first = vec2i(floor(at - 0.5)) - 1;
+  if (first.x + 3 < 0 || first.y + 3 < 0 || first.x >= uWidth || first.y >= nv) { return dry; }
+  var units: array<u32, 16>;
+  var marks: array<u32, 16>;
+  var any16 = 0u;
+  for (var k = 0; k < 16; k++) {
+    let c = first + vec2i(k & 3, k >> 2u);
+    if (c.x < 0 || c.y < 0 || c.x >= uWidth || c.y >= nv) { continue; }
+    let idx = c.y * nuTotal + uStart + c.x;
+    units[k] = glassVolume[idx];
+    marks[k] = glassShown[idx];
+    any16 |= units[k] | marks[k];
+  }
+  if (any16 == 0u) { return dry; }
+  var open = 0.0; var openSlope = vec2f(0.0);
+  var water = 0.0; var waterSlope = vec2f(0.0);
+  var level = 0.0; var levelSlope = vec2f(0.0);
+  var light = 0.0; var stained = 0.0; var damp = 0.0;
+  for (var k = 0; k < 16; k++) {
+    let c = first + vec2i(k & 3, k >> 2u);
+    if (c.x < 0 || c.y < 0 || c.x >= uWidth || c.y >= nv) { continue; }
+    let r = at - (vec2f(c) + 0.5);
+    let s = 1.0 - 0.25 * dot(r, r);
+    if (s <= 0.0) { continue; }
+    let s2 = s * s; let s5 = s2 * s2 * s;
+    let bump = s5 * s;
+    let slope = -3.0 * s5 * r;
+    open += bump; openSlope += slope;
+    let h = f32(units[k]) * F.deskCells.y;
+    let wetness = min(h / GLASS_FULL_FILM, 1.0);
+    water += bump * wetness; waterSlope += slope * wetness;
+    light += bump * wetness * f32(marks[k] >> 16u) / 65535.0;
+    let soaked = marks[k] & 32767u;
+    if (soaked != 0u) { stained += bump; damp += bump * f32(soaked) / 32767.0; }
+    level += bump * wetness * h; levelSlope += slope * wetness * h;
+  }
+  if (open <= 0.0) { return dry; }
+  if (stained > 0.0) { dry.damp = smoothstep(0.30, 0.65, stained / open) * damp / stained; }
+  if (water <= 0.0) { return dry; }
+  let share = water / open;
+  let shareSlope = (waterSlope - share * openSlope) / open;
+  let pixel = distance * 2.0 * F.viewport.w / F.proj[1][1] / cellM;
+  let grazing = max(abs(dot(direction, flat)), 0.05);
+  let blur = pixel * length(shareSlope) / grazing;
+  let cover = clamp((share - 0.48) / max(blur, 1e-4) + 0.5, 0.0, 1.0);
+  if (cover <= 0.0) { return dry; }
+  let meanLevel = level / water;
+  let meanSlope = (levelSlope - meanLevel * waterSlope) / water;
+  let inside = clamp(2.0 * share - 0.96, 0.0, 1.0);
+  let hollow = sqrt(1.0 - inside);
+  let profile = 1.0 - hollow * (1.0 - inside);
+  let rise = 1.5 * hollow * 2.0 * shareSlope * select(0.0, 1.0, inside > 0.0 && inside < 1.0);
+  let tilt = (max(meanLevel, GLASS_BEAD) * rise + meanSlope * profile) / cellM;
+  let uDir = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), face < 2u);
+  let nDrop = normalize(flat - uDir * tilt.x - vec3f(0.0, 1.0, 0.0) * tilt.y);
+  return GlassWater(cover, meanLevel * profile, nDrop, light / water, dry.damp);
+}
 @compute @workgroup_size(64)
 fn listDeskFlights(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.deskCells.z)) { return; }

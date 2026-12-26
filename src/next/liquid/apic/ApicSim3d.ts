@@ -1410,10 +1410,12 @@ export class ApicSim3d {
       { SpillObserver, SpillTransfer, SPILL_TRANSFER_BUFFERS, spillTraceShader },
       { spillGeometry },
       { tableSurface },
+      { glassSurface },
     ] = await Promise.all([
         import('./spillObserver'),
         import('../spill/impacts'),
         import('../spill/surface'),
+        import('../spill/glass'),
       ]);
     const geometry = spillGeometry(this.scene, this.layout);
     if (!geometry.ok) return geometry;
@@ -1449,6 +1451,7 @@ export class ApicSim3d {
         o[0] + geometry.value.exitHi[0] * dx,
         o[2] + geometry.value.exitHi[1] * dx,
       ];
+      const glass = glassSurface(this.scene, surface.value);
       transfer = new SpillTransfer(
         this.device,
         surface.value,
@@ -1457,6 +1460,8 @@ export class ApicSim3d {
         this.quantumSeconds,
         this.scene.gravityMPerSecond2,
         trayBounds,
+        undefined,
+        glass ? { surface: glass, grid: this.layout } : null,
       );
     }
     this.spill = {
