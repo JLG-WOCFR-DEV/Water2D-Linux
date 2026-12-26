@@ -38,6 +38,11 @@
   pas de 1/60 s en Légère et Standard pour les bacs simples seulement (`apic/openStep.ts` ; ne jamais supposer 120 quanta
   par seconde, lire `sim.quantumSeconds`), et un objet posé porte sur plusieurs points, au fond, sur un
   autre ou sur une marche (`nextPastWall`, `solvePairRest`, `nextInFixed` ; contrôle `scripts/rest-check.mjs`).
+- **Pluie sur l'eau** (26 décembre, [journal](docs/refonte-2026-10/journal/pluie-2026-12.md)) : pluie déterministe en temps
+  simulée (`Aucune / Bruine / Averse / Orage`, `liquid/rain.ts`, menu Vue, conservée dans `ui/composition.ts`), injectée
+  dans les rides R1 (`addRippleDrops`, anneaux concentriques + caustiques circulaires, 0 texture/tampon en plus) et reliée
+  au son en direct (`bubble` + `pour`). Contrôle `scripts/rain-check.mjs` + `contrast-check` (0 sous 4,5). Fusionné sur
+  `modernisation/2026-12` (en attente de publication sur l'artefact claude.ai ; non mesuré sur M4 / Safari).
 - **Son lié à la simulation** (26 décembre, [journal](docs/refonte-2026-10/journal/son-simulation-2026-12.md)) : synthèse Web Audio
   pure pilotée par les événements existants (`bubble` Minnaert stéréo, `impact` cavité + éclaboussure + gouttelettes via
   `ImpactWatch.seeStrikes`, `pour` lit continu double bande pour robinets/buses/pompes/débordements, coupé sur pause ;
