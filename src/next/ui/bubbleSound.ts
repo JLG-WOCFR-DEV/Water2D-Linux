@@ -44,6 +44,8 @@ interface PourBed {
 export class BubbleSound {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private ear: BiquadFilterNode | null = null;
+  private submerged = false;
   private noiseBuffer: AudioBuffer | null = null;
   private pourBed: PourBed | null = null;
   private lastPlayed = 0;
@@ -73,12 +75,47 @@ export class BubbleSound {
     if (!this.master) {
       this.master = this.context.createGain();
       this.master.gain.value = this.masterVolume;
-      this.master.connect(this.context.destination);
+      this.ear = this.context.createBiquadFilter();
+      this.ear.type = 'lowpass';
+      this.ear.Q.value = -3;
+      this.ear.frequency.value = this.context.sampleRate / 2;
+      this.master.connect(this.ear).connect(this.context.destination);
     }
     this.ensureNoise();
     this.detach?.();
     this.detach = subscribe((events) => this.play(events));
     return this.enabled;
+  }
+
+  /** Camera only. The first reading sets the listener silently, including when sound is enabled mid-dive. */
+  setImmersed(wet: boolean, silent = false): void {
+    const ctx = this.context,
+      ear = this.ear;
+    if (!ctx || !ear || !this.master || (wet === this.submerged && !silent)) return;
+    this.submerged = wet;
+    const t = ctx.currentTime,
+      cutoff = wet ? 820 : ctx.sampleRate / 2;
+    ear.frequency.cancelScheduledValues(t);
+    if (silent) ear.frequency.setValueAtTime(cutoff, t);
+    else ear.frequency.setTargetAtTime(cutoff, t, wet ? 0.035 : 0.06);
+    if (silent || this.paused || !this.enabled || !this.noiseBuffer) return;
+
+    // A broad rush on the way down, a shorter, brighter trickle on the way out.
+    const src = ctx.createBufferSource(),
+      band = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    src.buffer = this.noiseBuffer;
+    band.type = 'bandpass';
+    band.frequency.setValueAtTime(wet ? 1800 : 470, t);
+    band.frequency.exponentialRampToValueAtTime(wet ? 300 : 2600, t + 0.19);
+    band.Q.value = 0.85;
+    const life = wet ? 0.38 : 0.26;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(wet ? 0.32 : 0.18, t + 0.032);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + life);
+    src.connect(band).connect(gain).connect(this.master);
+    src.start(t);
+    src.stop(t + life + 0.01);
   }
 
   setPaused(paused: boolean): void {
@@ -115,6 +152,8 @@ export class BubbleSound {
     void this.context?.close();
     this.context = null;
     this.master = null;
+    this.ear = null;
+    this.submerged = false;
   }
 
   private ensureNoise(): AudioBuffer | null {

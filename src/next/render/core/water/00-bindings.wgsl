@@ -70,7 +70,7 @@ struct Frame {
                                  // y = foam decay time (s): 2.5 fresh water, 3.9 sea water (08-splashes foamLife),
                                  // z = R8 anisotropic surface max ratio (0 = off / isotropic baseline, e.g. 2.5 = Yu & Turk),
                                  // w = bench flags: 1 = R13 wet glass film on the side panes (13-wetness), 2 = R12 air pockets (08-splashes),
-                                 // plus 8 x R13 meniscus slope a/w in thousandths (07-ripples meniscusNormal; 0 = off)
+                                 // 4 = beach film, plus 8 x R13 meniscus slope a/w in thousandths (07-ripples meniscusNormal; 0 = off)
   deskWater: vec4f,              // G1a: grid of the water spilled on the desk (14-desk-water)
   deskCells: vec4f,
   glow: vec4f,                   // K1 glowing plankton (08-splashes glowSource): linear colour, radiance per metre of fully lit water (0 = off)

@@ -137,7 +137,8 @@ const FRAME_FLOATS =
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
 const WET_OBJECT_TEXELS = 8 * 32 * 16; // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
-const WET_MAP_TEXELS = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
+const WET_PANE_END = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
+const WET_BEACH_END = WET_PANE_END + 256 * 8; // 13-wetness.wgsl: BEACH_U x BEACH_V
 const MARGIN_VOXELS = 2;
 /** K5: the drawn water of a round vessel goes on over the rim and past the glass, as far as the solver's (apic/layout.ts). */
 const VESSEL_AIR_METRES = 0.06;
@@ -354,6 +355,10 @@ export class WaterRenderer {
   meniscus = 1;
   /** R13: beads and running drops left on the side panes after the water falls (13-wetness.wgsl); on since 16 December, false = baseline. */
   wetGlass = true;
+  /** A strip on the inclined face of the beach, after the four pane maps. */
+  beach = false;
+  /** Camera seconds since surfacing. Negative when dry or submerged. */
+  lensAge = -1;
   /** Toggle bloom post-processing live from the graphics menu. */
   bloom = true;
   /**
@@ -611,7 +616,7 @@ export class WaterRenderer {
     }); // COPY_SRC: scripts/wave-bench.mjs
     this.wetMap = device.createBuffer({
       label: 'water object wet maps',
-      size: WET_MAP_TEXELS * 4, // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT, then 4 panes x GLASS_U x GLASS_V
+      size: WET_BEACH_END * 4, // 13-wetness.wgsl: objects, panes, beach
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.diffuseLive = device.createBuffer({
@@ -1355,6 +1360,7 @@ export class WaterRenderer {
         this.anisotropicSurface ? Math.max(1, this.anisotropicMaxRatio) : 0,
         (this.wetGlass ? 1 : 0) +
           (this.airPockets ? 2 : 0) +
+          (this.beach ? 4 : 0) +
           8 * Math.round(Math.max(0, this.meniscus) * 1000),
       ],
       viewAt + 20,
@@ -1911,7 +1917,7 @@ export class WaterRenderer {
         );
         compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
       }
-      if ((bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
+      if (this.beach || (bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
         // Lot 3: the objects' wet maps, at simulated time like the splashes; R13: the panes' film after them.
         compute.setPipeline(this.pipelines.wetness);
         compute.setBindGroup(
@@ -1928,7 +1934,13 @@ export class WaterRenderer {
         );
         // Once the switch goes off, one more pass zeroes the panes' film.
         compute.dispatchWorkgroups(
-          Math.ceil((this.wetGlass || this.wetGlassShown ? WET_MAP_TEXELS : WET_OBJECT_TEXELS) / 64),
+          Math.ceil(
+            (this.beach
+              ? WET_BEACH_END
+              : this.wetGlass || this.wetGlassShown
+                ? WET_PANE_END
+                : WET_OBJECT_TEXELS) / 64,
+          ),
         );
         this.wetGlassShown = this.wetGlass;
       }
@@ -2835,7 +2847,7 @@ export class WaterRenderer {
       this.device.queue.writeBuffer(
         uniforms[index],
         0,
-        new Float32Array([...sizeOf(source), POST.threshold, POST.knee, ...look]),
+        new Float32Array([...sizeOf(source), POST.threshold, POST.knee, ...look, this.lensAge, 0, 0, 0]),
       ),
     );
     const run = (
@@ -2926,7 +2938,7 @@ export class WaterRenderer {
       uniforms: Array.from({ length: 2 * POST.levels }, (_, i) =>
         this.device.createBuffer({
           label: `water post ${i}`,
-          size: 32,
+          size: 48,
           usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         }),
       ),

@@ -177,6 +177,28 @@ describe('simulation-driven water synthesis (BubbleSound & ImpactWatch)', () => 
     expect(strikes[0].positionMetres).toEqual([0.05, level, 0.02]);
   });
 
+  it('filters every source on a dive and sounds each crossing once, except in pause', async () => {
+    const fake = createFakeAudioContext();
+    const sound = new BubbleSound();
+    await sound.enable(
+      () => () => {},
+      () => fake.ctx,
+    );
+    sound.setImmersed(true, true);
+    expect(fake.noiseStarts).toHaveLength(0);
+    sound.setImmersed(false);
+    expect(fake.gainTargets.at(-1)?.value).toBe(fake.ctx.sampleRate / 2);
+    sound.setImmersed(true);
+    sound.setImmersed(true);
+    expect(fake.gainTargets.at(-1)?.value).toBe(820);
+    expect(fake.noiseStarts).toHaveLength(2);
+    sound.setPaused(true);
+    sound.setImmersed(false);
+    expect(fake.noiseStarts).toHaveLength(2);
+    expect(fake.gainTargets.at(-1)?.value).toBe(fake.ctx.sampleRate / 2);
+    sound.dispose();
+  });
+
   it('synthesizes bubbles, plunge impacts, and continuous pour streams, and mutes cleanly on pause', async () => {
     const fake = createFakeAudioContext();
     const sound = new BubbleSound();

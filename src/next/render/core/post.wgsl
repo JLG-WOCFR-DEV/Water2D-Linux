@@ -7,6 +7,7 @@
 struct Post {
   texel: vec4f,   // 1 / source width, 1 / source height, bloom threshold, soft knee
   look: vec4f,    // bloom intensity, exposure, frame index (dither), operator (0 AgX, 1 ACES fit)
+  lens: vec4f,   // seconds since surfacing, negative when clear
 }
 @group(0) @binding(0) var<uniform> U: Post;
 @group(0) @binding(1) var source: texture_2d<f32>;
@@ -92,9 +93,31 @@ fn dither(pixel: vec2f, frame: f32) -> f32 {
   let b = fract(sin(seed * 1.618) * 24634.6345);
   return (a + b - 1.0) / 255.0;
 }
+// A few beads refract the finished scene, after temporal resolve so moving drops leave no ghost.
+// One jittered bead per occupied cell. Keep a margin for the falling head even at the end of its life.
+fn throughLens(uv: vec2f, clear: vec3f, age: f32) -> vec3f {
+  let px = U.texel.xy;
+  let grid = uv * (8.0 * max(px.x, px.y)) / px;
+  let cell = floor(grid);
+  var hash = fract(vec3f(cell.xyx) * vec3f(0.1031, 0.1030, 0.0973));
+  hash += dot(hash, hash.yzx + 33.33);
+  let seed = fract((hash.xxy + hash.yzz) * hash.zyx);
+  if (seed.x > 0.17) { return clear; }
+  let t = min(age / (1.25 + 1.15 * seed.y), 1.0);
+  let radius = mix(0.042, 0.104, seed.z) * (1.0 - 0.38 * t);
+  let centre = vec2f(0.18 + 0.64 * seed.y, 0.16 + 0.30 * seed.z + 0.36 * seed.z * t * t);
+  let d = (fract(grid) - centre) * vec2f(1.0, 1.0 - 0.28 * t) / radius;
+  let l = dot(d, d);
+  if (l >= 1.0) { return clear; }
+  let bent = tap(uv - d * radius * 0.23 * px / max(px.x, px.y));
+  let glint = 1.0 - smoothstep(0.02, 0.21, dot(d + vec2f(0.34, 0.44), d + vec2f(0.34, 0.44)));
+  let cover = (1.0 - smoothstep(0.62, 1.0, l)) * (1.0 - smoothstep(0.24, 1.0, t));
+  return mix(clear, bent * (1.0 - 0.23 * l) + vec3f(0.18 * glint), 0.83 * cover);
+}
 @fragment
 fn finishFs(in: VsOut) -> @location(0) vec4f {
-  let hdr = textureLoad(source, vec2i(in.position.xy), 0).rgb;
+  var hdr = textureLoad(source, vec2i(in.position.xy), 0).rgb;
+  if (U.lens.x >= 0.0) { hdr = throughLens(in.uv, hdr, U.lens.x); }
   let glow = textureSampleLevel(bloom, linearClamp, in.uv, 0.0).rgb;
   let colour = (hdr + glow * U.look.x) * U.look.y;
   let mapped = select(agx(colour), acesFit(colour), U.look.w > 0.5);

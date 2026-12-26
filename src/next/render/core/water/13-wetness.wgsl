@@ -161,9 +161,41 @@ fn wetGlassEntry(entry: Entry, point: vec3f, flat: vec3f) -> Entry {
   e.weight *= (1.0 - 0.6 * f) * (1.0 - 0.35 * beads.rim * beads.cover);
   return e;
 }
+// Plage has one sand box tilted about z. Map its top along the slope and across the width of the flume.
+// Read the resolved water just above the grains. This film changes the look only, never the amount of water.
+const BEACH_BASE = GLASS_BASE + 4u * GLASS_U * GLASS_V;
+const BEACH_U = 256u;
+const BEACH_V = 8u;
+fn beachOn() -> bool { return (u32(F.calmLevel.w) & 4u) != 0u; }
+fn updateBeachFilm(index: u32) {
+  if (index >= BEACH_U * BEACH_V || !beachOn()) { return; }
+  let uv = (vec2f(f32(index % BEACH_U), f32(index / BEACH_U)) + 0.5) / vec2f(f32(BEACH_U), f32(BEACH_V));
+  let half = F.obstacles[1].xyz;
+  let rot = F.obstacles[2];
+  let z = mix(F.tankMin.z, F.tankMax.z, uv.y);
+  let samplePoint = F.obstacles[0].xyz + quatRotate(rot, vec3f((2.0 * uv.x - 1.0) * half.x, half.y + 0.7 * F.volumeMin.w, z - F.obstacles[0].z));
+  let at = BEACH_BASE + index;
+  let contact = all(samplePoint >= F.tankMin.xyz) && all(samplePoint <= F.tankMax.xyz) && wet(samplePoint);
+  wetMap[at] = select(wetMap[at] * exp(-F.diffuse.x / 7.0), 1.0, contact);
+}
+fn beachFilm(q: vec3f, z: f32) -> f32 {
+  let half = F.obstacles[1].xyz;
+  // Let moisture penetrate a thin band on the cut viewed through the front glass.
+  let edge = 1.0 - smoothstep(0.001, 0.012, half.y - q.y);
+  if (edge <= 0.0) { return 0.0; }
+  let uv = vec2f(0.5 + 0.5 * q.x / half.x, (z - F.tankMin.z) / (F.tankMax.z - F.tankMin.z));
+  let size = vec2f(f32(BEACH_U), f32(BEACH_V));
+  let xy = clamp(uv * size - 0.5, vec2f(0.0), size - 1.0);
+  let x = u32(xy.x); let x1 = min(x + 1u, BEACH_U - 1u);
+  let a = BEACH_BASE + u32(xy.y) * BEACH_U;
+  let b = BEACH_BASE + min(u32(xy.y) + 1u, BEACH_V - 1u) * BEACH_U;
+  return edge * mix(mix(wetMapRead[a+x], wetMapRead[a+x1], fract(xy.x)),
+                     mix(wetMapRead[b+x], wetMapRead[b+x1], fract(xy.x)), fract(xy.y));
+}
 @compute @workgroup_size(64)
 fn updateWetness(@builtin(global_invocation_id) id: vec3u) {
   let texels = WET_LON * WET_LAT;
+  if (id.x >= BEACH_BASE) { updateBeachFilm(id.x - BEACH_BASE); return; }
   if (id.x >= 8u * texels) { updateGlassFilm(id.x - 8u * texels); return; }
   let i = id.x / texels;
   let texel = id.x % texels;

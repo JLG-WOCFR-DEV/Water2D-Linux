@@ -248,7 +248,9 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   }
   // Sand: warm grains, darker once wet (below the water it was drawn through).
   let grain = 0.85 + 0.3 * valueNoise(p * 900.0);
-  var albedo = vec3f(0.78, 0.66, 0.47) * grain * select(1.0, 0.62, inWater);
+  var damp = select(0.0, 1.0, inWater);
+  if (beachOn() && !inWater && i == 0u) { damp = beachFilm(q, p.z); }
+  var albedo = vec3f(0.78, 0.66, 0.47) * grain * mix(1.0, 0.62, damp);
   if (F.obstacles[3u * i].w < -0.5) { albedo = vec3f(0.55, 0.09, 0.05) * mix(1.0, grain, 0.15); } // K8: the gate, red paint
   let light = diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
   return albedo * light;

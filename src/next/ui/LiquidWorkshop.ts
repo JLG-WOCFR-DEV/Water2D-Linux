@@ -1325,7 +1325,12 @@ export function LiquidWorkshop({
   useEffect(() => {
     if (!runtime || !soundOn) return;
     sound.current?.setPaused(runtime.time().paused);
-    return runtime.subscribe(() => sound.current?.setPaused(runtime.time().paused));
+    const stopPause = runtime.subscribe(() => sound.current?.setPaused(runtime.time().paused));
+    const stopImmersion = runtime.onImmersion((wet, silent) => sound.current?.setImmersed(wet, silent));
+    return () => {
+      stopPause();
+      stopImmersion();
+    };
   }, [runtime, soundOn]);
   const toggleDive = () => {
     const next = !underwater;

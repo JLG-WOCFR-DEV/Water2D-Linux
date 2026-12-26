@@ -711,6 +711,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.deskFloor = this.options.scene.world.surface === 'desk';
       this.shownObstacles = shown.boxes;
       renderer.obstacles = this.obstaclesNow();
+      renderer.beach = this.options.scene.id === 'plage';
       renderer.obstacleMaterial = this.viewSpec.obstacleMaterial;
       renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
@@ -1543,6 +1544,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.timeControl.paused) this.pausedDirty = true;
     }
     this.viewMatrices();
+    this.updateImmersion(elapsed);
     this.viewTurning = this.smoothing && this.smooth.cuts && this.viewMoving;
     if (this.dynamicScale && this.turningScale) {
       const scale = (this.viewTurning ? this.turningScale : this.dynamicScale).sample(
@@ -2495,6 +2497,53 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       tank.min[1] + 0.012,
     );
   }
+  private immersed = false;
+  private readonly immersionListeners = new Set<(wet: boolean, silent: boolean) => void>();
+  onImmersion(listener: (wet: boolean, silent: boolean) => void): () => void {
+    this.immersionListeners.add(listener);
+    listener(this.immersed, true);
+    return () => this.immersionListeners.delete(listener);
+  }
+  /** Follow the eye, including free zoom. Reuse the pick surface, with a dead band against small ripples. */
+  private updateImmersion(elapsed: number): void {
+    const renderer = this.renderer;
+    if (!renderer) return;
+    let wet = false;
+    if (this.camera.underwater || this.camera.noclip) {
+      const eye = this.tankCamera().eye,
+        { min, max } = this.liveTankBounds();
+      const insideShape =
+        renderer.shape === 'box' ||
+        Math.hypot(
+          eye[0] - (max[0] + min[0]) / 2,
+          renderer.shape === 'sphere' ? eye[1] - (max[1] + min[1]) / 2 : 0,
+          eye[2] - (max[2] + min[2]) / 2,
+        ) < (max[0] - min[0]) / 2;
+      if (insideShape && eye.every((v, i) => v > min[i] && v < max[i])) {
+        const surface = this.surfaceSnapshot;
+        if (this.surfaceSnapshotTick === 0 || (!surface && this.simSeconds() === 0)) {
+          // At tick zero the pick texture still contains only its empty sentinel.
+          wet = !!this.options.scene.initialFluidRegions?.some(({ bounds }) =>
+            eye.every((v, i) => v >= bounds.min[i] && v < bounds.max[i]),
+          );
+        } else if (surface && heightSurfaceSupported(this.renderGravity)) {
+          const y = surfaceHeightAt(surface, eye[0], eye[2]);
+          wet = y !== null && eye[1] < y + (this.immersed ? 0.005 : -0.005);
+        } else wet = this.camera.underwater;
+      }
+    }
+    if (this.immersed !== wet) {
+      this.immersed = wet;
+      for (const listener of this.immersionListeners) listener(wet, false);
+      renderer.lensAge = wet || this.options.softGlow ? -1 : 0;
+      this.pausedDirty = true;
+    } else if (renderer.lensAge >= 0) {
+      // The lens belongs to the camera, so it drains even if the water is paused.
+      renderer.lensAge += elapsed;
+      if (renderer.lensAge >= 2.4) renderer.lensAge = -1;
+      this.pausedDirty = true;
+    }
+  }
   get underwater(): boolean {
     return this.camera.underwater;
   }
@@ -3365,6 +3414,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.lastSpillSound = null;
     this.lastRainSeconds = this.simSeconds();
     this.calmLevel = this.sim!.calmAmount; // else a splash redone over calm water is drawn flat until it plays again
+    if (this.renderer) this.renderer.lensAge = -1;
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0;
     this.heldQuanta = 0; // the batch in pieces belongs to the time left behind
@@ -3415,6 +3465,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.listeners.clear();
     this.progressListeners.clear();
     this.eventListeners.clear();
+    this.immersionListeners.clear();
     this.objectiveListeners.clear();
     this.objectiveResult = null;
     this.cleanupAccent?.();
