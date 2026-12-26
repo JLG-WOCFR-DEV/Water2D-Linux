@@ -103,6 +103,9 @@ export interface ViewMenuProps {
   /** Lot 7: the previous try beside the present one. */
   readonly comparing?: boolean;
   readonly onCompareChange?: (on: boolean) => void;
+  /** Simulation-driven water sound (bubbles, plunges, pouring/overflow), available in any scene. */
+  readonly soundOn?: boolean;
+  readonly onSoundChange?: (on: boolean) => void;
 }
 
 export function ViewMenu({
@@ -122,6 +125,8 @@ export function ViewMenu({
   onHideInterface,
   comparing = false,
   onCompareChange,
+  soundOn = false,
+  onSoundChange,
 }: ViewMenuProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const boxResized =
@@ -134,6 +139,7 @@ export function ViewMenu({
     overflowOpen ||
     probeOn ||
     comparing ||
+    soundOn ||
     (canStyleObstacles && view.obstacleMaterial !== 'sand');
 
   return h(
@@ -187,6 +193,21 @@ export function ViewMenu({
             checked: comparing,
             disabled,
             onChange: onCompareChange,
+          }),
+        ),
+      onSoundChange &&
+        h(
+          'div',
+          { class: 'liquid-view-row' },
+          h(Switch, {
+            label: say('Son de l’eau', 'Water sound'),
+            help: say(
+              'Synthèse en direct des bulles, éclaboussures et écoulements depuis la simulation.',
+              'Live synthesis of bubbles, splashes, and water streams driven by the simulation.',
+            ),
+            checked: soundOn,
+            disabled,
+            onChange: onSoundChange,
           }),
         ),
       h('div', { class: 'liquid-view-section-title' }, say('Aquarium', 'Tank')),
