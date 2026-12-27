@@ -91,6 +91,8 @@ struct Frame {
   // A5: water sliding on the four outer vertical glass faces (14-desk-water, 04-bodies).
   glassBounds: vec4f, // outerLo.x, outerLo.z, outerHi.x, outerHi.z (solver space, m)
   glassGrid: vec4f,   // outerLo.y (m), cellMetres (m), nuZ, nuX (nv lives in F.deskCells.w; 0 = off)
+  rock: vec4f,        // the scene's rock (16-rock): first node of its lattice (tank frame, m), node spacing (m)
+  inspect: vec4f,     // the view that looks at the simulation (17-inspect, 0: none); where it starts across the picture (scene pixels)
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;
@@ -132,7 +134,7 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 @group(0) @binding(17) var dye: texture_3d<f32>; // P6: R, G, B, A = cyan, magenta, yellow, salt fractions at cell centres
 // P7: the tap, rasterised before the composite (linear colour, distance from the eye); the composite shows it wherever
 // it is nearer than the first thing a ray would meet.
-@group(0) @binding(22) var materials: texture_3d<f32>; // P7: same grid as the dye volume
+@group(0) @binding(22) var materials: texture_3d<f32>; // P7: same grid as the dye volume; in a scene with a rock, its distances (16-rock)
 @group(0) @binding(23) var oilColumnsOut: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(24) var oilColumns: texture_2d<f32>;
 // Two indirect draws, plain then oil. Column writers agree on the same integer counts (no reduction order).

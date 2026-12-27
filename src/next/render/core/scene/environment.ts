@@ -39,6 +39,14 @@ export const FLOOR_STYLES = {
     tileLinear: [0.06, 0.25, 0.36],
     groutLinear: 0.62,
   },
+  /** Coarse sand between the rocks of the cove: one plain colour, no joints. Authored. */
+  sand: {
+    tileSizeMetres: 1,
+    groutFraction: 0,
+    groutContrast: 0,
+    tileLinear: [0.36, 0.3, 0.2],
+    groutLinear: null,
+  },
 } as const satisfies Record<
   string,
   {
@@ -52,3 +60,5 @@ export const FLOOR_STYLES = {
 export type FloorStyle = keyof typeof FLOOR_STYLES;
 /** Scenes laid on the pool floor; every other scene keeps the atelier's. */
 export const POOL_FLOOR_SCENES: ReadonlySet<string> = new Set(['piscine', 'piscine-nuit']);
+export const floorStyleOf = (sceneId: string): FloorStyle =>
+  POOL_FLOOR_SCENES.has(sceneId) ? 'pool' : sceneId === 'crique' ? 'sand' : 'atelier';

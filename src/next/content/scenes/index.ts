@@ -36,6 +36,7 @@ import { CUVE_ID, cuveScene, GLOWING_SEA_ID, glowingSeaScene } from './cuveScene
 import { CIRCUIT_ID, circuitScene } from './circuitScene';
 import { MILL_ID, millScene } from './millScene';
 import { LOCK_ID, lockScene } from './lockScene';
+import { COVE_ID, coveScene } from './coveScene';
 import canardJetJson from './canard-jet.json';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
@@ -137,6 +138,8 @@ export const T6_SCENES = Object.freeze({
   [MILL_ID]: validatedScene(MILL_ID, millScene, 'T6'),
   // A lock: two reaches, a chamber between two lifting gates, a weir and a pump that keep the upper level.
   [LOCK_ID]: validatedScene(LOCK_ID, lockScene, 'T6'),
+  // Waves in a basalt inlet: a rock of any shape, one field of distances for the solver and the picture.
+  [COVE_ID]: validatedScene(COVE_ID, coveScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({
   encre: validatedScene('encre', inkJson, 'T3'),

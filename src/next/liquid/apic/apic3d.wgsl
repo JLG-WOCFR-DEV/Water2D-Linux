@@ -1323,6 +1323,21 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
           }
           delta += min(0.05 * crowd, CROWD_STEP) * way;
         }
+      } else if (rocky(F.items[0])) {
+        // La crique: the water gathers where a cliff meets the bed, in cells the rock leaves a twentieth of, which the
+        // correction above skips (56 particles in one after 8 s). Counted against their open part, stepped off the rock and
+        // the panes.
+        let inside = clamp(min(vec3f(c) + 1.0, P.hi.xyz) - max(vec3f(c), P.lo.xyz), vec3f(0.25), vec3f(1.0));
+        let share = inside.x * inside.y * inside.z * clamp(0.5 + rockAt(vec3f(c) + 0.5).w, 0.25, 1.0);
+        let crowd = count / max(share, 0.25) - 2.0;
+        if (crowd > 0.0) {
+          var way = crowdDirection(id.x);
+          let here = rockAt(p.pos.xyz);
+          if (here.w < 1.0) { way = normalize(way + 1.2 * normalize(here.xyz + vec3f(0.0, 1e-4, 0.0))); }
+          way = select(way, abs(way), p.pos.xyz < P.lo.xyz + 1.0);
+          way = select(way, -abs(way), p.pos.xyz > P.hi.xyz - 1.0);
+          delta += min(0.05 * crowd, CROWD_STEP) * way;
+        }
       } else {
         let crowd = count - 2.0;
         if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * awayFromCorner(p.pos.xyz, crowdDirection(id.x)); }

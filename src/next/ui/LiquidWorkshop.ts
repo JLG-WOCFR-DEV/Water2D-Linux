@@ -60,6 +60,7 @@ import {
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
 import { PhysicsOverlay, ViewMenu } from './ViewMenu';
+import { ViewDivider } from './ViewDivider';
 import { BrushMenu, BrushRing } from './BrushMenu';
 import { TryCompare } from './TryCompare';
 import { PerformanceHud } from './PerformanceHud';
@@ -614,6 +615,7 @@ export function LiquidWorkshop({
   const [view, setView] = useState<Required<ViewSpec>>({
     diorama: false,
     viz: 'water',
+    split: 0,
     noclip: false,
     levelMarks: defaultLevelMarks,
     obstacleMaterial: 'sand',
@@ -2837,6 +2839,9 @@ export function LiquidWorkshop({
       onReload: () => restart({ sameView: true }),
     }),
     h(PhysicsOverlay, { runtime, viz: view.viz }),
+    view.viz !== 'water' &&
+      view.split > 0 &&
+      h(ViewDivider, { split: view.split, onChange: (split) => applyViewSpec({ ...view, split }) }),
     tides && h(MoonHandle, { active: true, runtime, ready, tides, world: scene.world.bounds }),
     ready &&
       status?.valves?.map((valve, gate) =>

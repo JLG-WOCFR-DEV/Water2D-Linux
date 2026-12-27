@@ -14,6 +14,8 @@ import tap from './12-tap.wgsl?raw';
 import wetness from './13-wetness.wgsl?raw';
 import deskWater from './14-desk-water.wgsl?raw';
 import light from './15-light.wgsl?raw';
+import rock from './16-rock.wgsl?raw';
+import inspect from './17-inspect.wgsl?raw';
 
 /**
  * O2: the water renderer's shader, one file per section (bindings and constants first, then one effect each). They are
@@ -37,19 +39,23 @@ export const WATER_SHADER_SECTIONS = Object.freeze([
   ['13-wetness.wgsl', wetness],
   ['14-desk-water.wgsl', deskWater],
   ['15-light.wgsl', light],
+  ['16-rock.wgsl', rock],
+  ['17-inspect.wgsl', inspect],
 ] as const);
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');
 
 export type TankShape = 'box' | 'sphere' | 'cylinder';
 const SHAPE_LINE = 'const TANK_SHAPE = 0u;';
-/** The same shader for a tank of this shape. Lines keep their numbers (`waterShaderLocation`). */
-export function waterShader(shape: TankShape): string {
+const ROCK_LINE = 'const ROCKY = false;';
+/** The same shader for a tank of this shape, with or without a rock in it. Lines keep their numbers (`waterShaderLocation`). */
+export function waterShader(shape: TankShape, rock = false): string {
   if (!WATER_SHADER.includes(SHAPE_LINE)) throw new Error('TANK_SHAPE is missing from the water shader');
+  if (!WATER_SHADER.includes(ROCK_LINE)) throw new Error('ROCKY is missing from the water shader');
   return WATER_SHADER.replace(
     SHAPE_LINE,
     `const TANK_SHAPE = ${['box', 'sphere', 'cylinder'].indexOf(shape)}u;`,
-  );
+  ).replace(ROCK_LINE, `const ROCKY = ${rock};`);
 }
 
 /** A one-based line of the joined shader (a WebGPU diagnostic) as its section file and line, or null. */

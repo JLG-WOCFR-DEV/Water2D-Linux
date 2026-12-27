@@ -195,6 +195,7 @@ fn beachFilm(q: vec3f, z: f32) -> f32 {
 @compute @workgroup_size(64)
 fn updateWetness(@builtin(global_invocation_id) id: vec3u) {
   let texels = WET_LON * WET_LAT;
+  if (id.x >= ROCK_FILM_BASE) { updateRockFilm(id.x - ROCK_FILM_BASE); return; }
   if (id.x >= BEACH_BASE) { updateBeachFilm(id.x - BEACH_BASE); return; }
   if (id.x >= 8u * texels) { updateGlassFilm(id.x - 8u * texels); return; }
   let i = id.x / texels;

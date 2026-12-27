@@ -12,13 +12,13 @@ describe('P15 normal quality kept where the light tier is not qualified', () => 
     expect(raiseToMinimum('high', 'default', null, 'default')).toBe('high'); // never lowered
     expect(raiseToMinimum('default', 'default', 'garbage', 'default')).toBe('default');
   });
-  it("lists only real experiences, the nine outside tolerances at 32 k, the fountain, the round bowl, the desk aquarium, the pebble's aquarium, the duck under the jet, the communicating vessels, the Torricelli jets, the sluice gate, the watermill and the lock", () => {
+  it("lists only real experiences, the nine outside tolerances at 32 k, the fountain, the round bowl, the desk aquarium, the pebble's aquarium, the duck under the jet, the communicating vessels, the Torricelli jets, the sluice gate, the watermill, the lock and the cove", () => {
     // The catalogue's experiences, and the two E1b trials (dev builds only, out of the catalogue).
     const ids = new Set(loadExperiences().map((item) => item.id));
     for (const id of FULL_QUALITY_EXPERIENCES)
       expect(ids.has(id) || experienceById(id) !== undefined).toBe(true);
-    expect([...FULL_QUALITY_EXPERIENCES].filter((id) => ids.has(id))).toHaveLength(19);
-    expect(FULL_QUALITY_EXPERIENCES.size).toBe(21); // two aquarium pilots out of the catalogue
+    expect([...FULL_QUALITY_EXPERIENCES].filter((id) => ids.has(id))).toHaveLength(20);
+    expect(FULL_QUALITY_EXPERIENCES.size).toBe(22); // two aquarium pilots out of the catalogue
     expect(minimumTierFor('vague-solitaire')).toBeNull(); // held for its challenge only
     expect(minimumTierFor('doigts-rayleigh')).toBe('default');
     expect(minimumTierFor('calme')).toBeNull();

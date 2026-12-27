@@ -7,6 +7,12 @@
 
 ## Current execution
 
+- **La crique et les vues de débogage** (27 décembre, [journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md),
+  [ordre des travaux](ROADMAP.md#point-du-27-décembre-2026--ordre-des-travaux)) : branche `feat/crique`, au-dessus de `feat/immersion`,
+  à juger, pas en ligne. 46ᵉ expérience, `world.rock` (`liquid/rock.ts`, `apic/rockField.ts`, un seul champ de distance pour l'eau et
+  l'image). Vues Argile, Particules, Maillage, Mouillage et barre de comparaison (`17-inspect.wgsl`, `ui/ViewDivider.ts`,
+  `ViewSpec.split`). Pipelines en `layout: 'auto'` : une liaison atteinte même par du code mort doit être dans le groupe de chaque passe,
+  sinon la scène reste sur « chargement » sans erreur. Contrôle `scripts/cove-check.mjs`.
 - **Point du 25 décembre** — [ordre des travaux, lots 1 à 7](ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux),
   [journal](docs/refonte-2026-10/journal/roadmap-2026-12-25.md). Lot 1 en ligne :
   plaque du batteur, flaques rondes (`spill/spread.ts` et `spillSpread.wgsl` vont ensemble, contrôle

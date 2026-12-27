@@ -173,6 +173,7 @@ fn obstacleSignedDist(i: u32, p: vec3f) -> f32 {
 fn insideObstacle(p: vec3f, margin: f32) -> i32 {
   var best = -1;
   var bestDist = 1e9;
+  if (insideRock(p, margin)) { return i32(ROCK_ID); }
   for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
     let sd = obstacleSignedDist(i, p);
     if (sd <= margin) {
@@ -183,6 +184,7 @@ fn insideObstacle(p: vec3f, margin: f32) -> i32 {
   return best;
 }
 fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  if (ROCKY && i == ROCK_ID) { return shadeRock(p, direction, inWater); }
   let half = F.obstacles[3u * i + 1u].xyz;
   let rot = F.obstacles[3u * i + 2u];
   let q = obstacleLocal(i, p);
@@ -255,7 +257,7 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   let light = diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
   return albedo * light;
 }
-fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(plateHit(origin, direction), obstacleHit(origin, direction)); }
+fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(rockHit(origin, direction), min(plateHit(origin, direction), obstacleHit(origin, direction))); }
 fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   let i = insideObstacle(p, 1e-3);
   if (i >= 0 && !(F.waveMaker.z > 0.5 && all(p >= plateLo() - 1e-4) && all(p <= plateHi() + 1e-4))) { return shadeObstacle(u32(i), p, direction, inWater); }
@@ -263,7 +265,7 @@ fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
 }
 // Desk scene: the world's floor is the table, and its glass aquarium walls are fixed boxes marked as glass.
 fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }
-fn obstacleGlass(i: u32) -> bool { return abs(F.obstacles[3u * i].w - 1.0) < 0.25; }
+fn obstacleGlass(i: u32) -> bool { return i < MAX_OBSTACLES && abs(F.obstacles[3u * i].w - 1.0) < 0.25; }
 fn obstacleMaterial(i: u32) -> u32 { return u32(round(F.obstacles[3u * i].w)); }
 // A ray through the aquarium's glass (V1): bent where it goes in and where it comes out, and turned back inside by total
 // reflection as often as it takes. That is what shows a thick pane: its cut edges carry light down centimetres of glass

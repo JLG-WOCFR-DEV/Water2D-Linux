@@ -1744,6 +1744,46 @@
           }
         ]
       }
+    },
+    {
+      "id": "crique",
+      "tranche": "T6",
+      "title": {
+        "fr": "La crique",
+        "en": "The cove"
+      },
+      "summary": {
+        "fr": "Des vagues se brisent dans une crique de basalte et remplissent une vasque.",
+        "en": "Waves break in a basalt inlet and top up a rock pool."
+      },
+      "scene": "crique",
+      "tools": [
+        "stir",
+        "grab",
+        "waves",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "waves",
+        "bodies",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le batteur envoie une longue vague toutes les 1,25 s. En eau peu profonde, une vague avance à √(g·h) : environ 1,1 m/s pour 13 cm d’eau. Quand le fond remonte, h diminue : l’avant ralentit, l’arrière le rattrape et la vague se dresse. La ravine se resserre et concentre l’eau, qui grimpe bien plus haut que la houle, puis redescend en rencontrant la vague suivante. C’est dans ces chocs que l’air est emprisonné et que l’écume naît. La roche mouillée reste sombre, puis sèche.",
+          "en": "The wave maker sends one long wave every 1.25 s. In shallow water a wave travels at √(g·h): about 1.1 m/s for 13 cm of water. Where the bed rises, h shrinks: the front slows down, the back catches up with it and the wave steepens. The gully narrows and gathers the water, which climbs much higher than the swell, then runs back into the next wave. These shocks trap air, and that is where foam is born. The wetted rock stays dark, then dries."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §16.2 Mathematics of Waves",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/16-2-mathematics-of-waves"
+          }
+        ]
+      }
     }
   ]
 }

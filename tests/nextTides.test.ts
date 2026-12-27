@@ -78,6 +78,7 @@ describe('P17 first views', () => {
       'aquarium-table-etroit',
       'aquarium-table-moyen',
       'courant-densite',
+      'crique', // La crique
       'cuve-ronde', // K4 bench pilot
       'debordement',
       'ecluse', // L'écluse

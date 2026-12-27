@@ -302,7 +302,17 @@ export type RoomAmbiance = 'day' | 'night';
 export const MAX_WATER_LIGHTS = 6 as const;
 
 export type DyePigment = 'cyan' | 'magenta' | 'yellow';
-export type PhysicsVizMode = 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases';
+/** Views of the simulation itself, without glass or refraction (water/17-inspect.wgsl), after Intertidal's. */
+export const INSPECT_MODES = ['clay', 'particles', 'mesh', 'wetness'] as const;
+export type InspectMode = (typeof INSPECT_MODES)[number];
+export type PhysicsVizMode =
+  | 'water'
+  | 'pressure'
+  | 'velocity'
+  | 'forces'
+  | 'vorticity'
+  | 'phases'
+  | InspectMode;
 export type WaterLookId = 'clear' | 'aquarium' | 'pool' | 'sea';
 export const OBSTACLE_MATERIALS = ['sand', 'slate', 'ceramic', 'frosted-glass', 'brass'] as const;
 export type ObstacleMaterialId = (typeof OBSTACLE_MATERIALS)[number];
@@ -313,6 +323,8 @@ export interface ViewSpec {
   readonly diorama?: boolean;
   /** Scientific field overlay inside the water volume. */
   readonly viz?: PhysicsVizMode;
+  /** Share of the picture, from the left, that keeps the plain water beside the chosen view; 0: none of it. */
+  readonly split?: number;
   /** No clip: the camera crosses the glass and the water; zooming in past its nearest distance flies on. */
   readonly noclip?: boolean;
   /** O3: graduations on the glass, every centimetre from the floor (the scene's own scales, else one at each end). */

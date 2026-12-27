@@ -65,7 +65,7 @@ describe('the overflowing aquarium on the desk', () => {
     const renderer = readFileSync('src/next/render/core/WaterRenderer.ts', 'utf8');
     expect(bodies).toContain('fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }');
     expect(bodies).toContain(
-      'fn obstacleGlass(i: u32) -> bool { return abs(F.obstacles[3u * i].w - 1.0) < 0.25; }',
+      'fn obstacleGlass(i: u32) -> bool { return i < MAX_OBSTACLES && abs(F.obstacles[3u * i].w - 1.0) < 0.25; }',
     );
     expect(shading.match(/throughGlassObstacle\(u32\(glass\)/g)).toHaveLength(2);
     expect(shading.match(/if \(deskFloor\(\)\) \{ leave\(/g)).toHaveLength(2);

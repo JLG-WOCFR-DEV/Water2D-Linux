@@ -28,6 +28,8 @@ export interface SceneWorld {
   readonly glassColliderIds?: readonly string[];
   /** K8: the colliders that slide straight up as sluice gates; their own transform is the closed place. */
   readonly valves?: readonly SceneValve[];
+  /** La crique: a rock of any shape, cut by the panes where it meets them (liquid/rock.ts). */
+  readonly rock?: SceneRock;
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
 }
@@ -37,6 +39,22 @@ export interface SceneValve {
   readonly colliderId: string;
   readonly openingsMetres: readonly number[];
   readonly startStop: number;
+}
+
+/** La crique: rounded blocks melted together, pools carved out of them, and the size of the relief on top. Tank frame, SI. */
+export interface SceneRock {
+  readonly seed: number;
+  readonly blendMetres: number;
+  readonly roughnessMetres: number;
+  /** Tilted about z first (radians, counter-clockwise seen from +z), then turned about the vertical. */
+  readonly blocks: readonly {
+    readonly centerMetres: Vec3;
+    readonly halfExtentMetres: Vec3;
+    readonly yawRadians: number;
+    readonly tiltRadians: number;
+    readonly cornerMetres: number;
+  }[];
+  readonly pools?: readonly { readonly centerMetres: Vec3; readonly radiusMetres: Vec3 }[];
 }
 
 /** O3: one tick per step from the tank floor, numbered in centimetres every `majorEvery` steps, on up to four scales. */

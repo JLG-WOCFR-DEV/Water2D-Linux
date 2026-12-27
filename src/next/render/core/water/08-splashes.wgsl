@@ -192,6 +192,24 @@ fn pocketAxis(a: i32) -> vec3f {
   if (a < 4) { return vec3f(0.0, s, 0.0); }
   return vec3f(0.0, 0.0, s);
 }
+// Churned water (27 December, after Intertidal's `force`): where a wave is crushed against a rock or a wall the flow changes
+// from one cell to the next, and the skin of the water takes in air all over, with neither a crest nor a drop leaving.
+// Rate per second per particle of the surface layer, rate of deformation (1/s) and speed (m/s) at which it starts and is
+// full. A travelling wave deforms by its speed over its length, a few per second, and stays clear.
+const CHURN_RATE = 30.0;            // (visual choice)
+const CHURN_STRAIN = vec2f(8.0, 24.0);
+const CHURN_SPEED = vec2f(0.3, 0.8);
+// Tuned at High in the cove, 11.5 mm cells. Larger cells round the shocks off, and fewer of them make up a surface.
+fn churnScale() -> f32 { return clamp(F.particle.w / 0.0115, 0.5, 2.0); }
+fn churn(p: vec3f, speed: f32, rho: f32) -> f32 {
+  if (rho < 0.35 || rho > 0.9 || speed < CHURN_SPEED.x) { return 0.0; }
+  let h = F.volumeMin.w;
+  let x = fluidVelocity(p + vec3f(h, 0.0, 0.0)) - fluidVelocity(p - vec3f(h, 0.0, 0.0));
+  let y = fluidVelocity(p + vec3f(0.0, h, 0.0)) - fluidVelocity(p - vec3f(0.0, h, 0.0));
+  let z = fluidVelocity(p + vec3f(0.0, 0.0, h)) - fluidVelocity(p - vec3f(0.0, 0.0, h));
+  let strain = sqrt(dot(x, x) + dot(y, y) + dot(z, z)) / (2.0 * h);
+  return smoothstep(CHURN_STRAIN.x, CHURN_STRAIN.y, strain * churnScale()) * smoothstep(CHURN_SPEED.x, CHURN_SPEED.y, speed);
+}
 fn flowCurl(p: vec3f) -> f32 {
   let h = F.volumeMin.w;
   let dx = (fluidVelocity(p + vec3f(h, 0.0, 0.0)) - fluidVelocity(p - vec3f(h, 0.0, 0.0))) / (2.0 * h);
@@ -329,6 +347,12 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
       diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, MIST_LIFE * (0.6 + 0.4 * hash1(seed + 16u))), vec4f(v * 0.3, 4.0 + bornTag(seed + 18u)));
     }
   }
+  let churned = churn(p, speed, rho);
+  if (churned > 0.0 && hash1(seed + 20u) < CHURN_RATE * churnScale() * churnScale() * churned * perCell * dt) {
+    let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
+    let jitter = vec3f(hash1(seed + 21u), hash1(seed + 22u), hash1(seed + 23u)) - 0.5;
+    diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, foamLife(hash1(seed + 24u))), vec4f(v, 1.0 + bornTag(seed + 25u)));
+  }
   if (energy <= 0.0 && crest <= 0.0) { return; }
   // Impact: a particle that crossed the surface downward this frame drags air under, as a jet plunging into a pool or a
   // splash falling back does. The air is a share of its own volume, so the count follows the jet's flow (particles per
@@ -378,6 +402,35 @@ fn crestPotential(p: vec3f, v: vec3f, rho: f32) -> f32 {
   return smoothstep(CREST_SHARP.x, CREST_SHARP.y, spread) * smoothstep(CREST_SPEED.x, CREST_SPEED.y, speed) * smoothstep(0.5, 0.8, outward);
 }
 
+// Foam in rafts (27 December), after two ideas of Intertidal (jeantimex, MIT, cohere.wgsl and diffuse.wgsl; written anew):
+// bubbles drain slower among others than alone, and floating ones draw together (Vella & Mahadevan 2005, "The Cheerios
+// effect", American Journal of Physics 73, https://doi.org/10.1119/1.1898523). The flecks are counted on a flat grid seen
+// from above; each reads the grid of the frame before. Thin foam goes first, thick foam stays: a sheet opens into holes and
+// threads instead of fading all at once. The two rates stand either side of the measured one (foamDecaySeconds).
+const COVER_SIDE = 128; // cells (WaterRenderer.ts)
+const FOAM_ALONE = 1.4;     // life spent per second by a lone fleck
+const FOAM_IN_RAFT = 0.6;   // and by one in a raft
+const FOAM_DRAW = 0.022;    // m/s: how fast flecks close up, or spread when they pile up (visual choice)
+@group(0) @binding(79) var<storage, read_write> foamCounts: array<atomic<u32>>;
+@group(0) @binding(80) var<storage, read> foamCounted: array<u32>;
+fn coverCell() -> f32 { let size = F.tankMax.xz - F.tankMin.xz; return max(max(size.x, size.y) / f32(COVER_SIDE), 0.006); }
+fn coverIndex(c: vec2i) -> i32 { let q = clamp(c, vec2i(0), vec2i(COVER_SIDE - 1)); return q.x + COVER_SIDE * q.y; }
+// Layers of foam over a point: about 1 where the flecks just cover the water.
+fn foamCoverAt(xz: vec2f) -> f32 {
+  let g = (xz - F.tankMin.xz) / coverCell() - 0.5;
+  let c = vec2i(floor(g)); let f = g - floor(g);
+  let near = mix(f32(foamCounted[coverIndex(c)]), f32(foamCounted[coverIndex(c + vec2i(1, 0))]), f.x);
+  let far = mix(f32(foamCounted[coverIndex(c + vec2i(0, 1))]), f32(foamCounted[coverIndex(c + vec2i(1, 1))]), f.x);
+  return mix(near, far, f.y) * 5e-5 / (coverCell() * coverCell()); // a fleck covers about half a square centimetre
+}
+fn foamGathering(p: vec3f, cover: f32) -> vec3f {
+  let h = 1.5 * coverCell();
+  let slope = vec2f(foamCoverAt(p.xz + vec2f(h, 0.0)) - foamCoverAt(p.xz - vec2f(h, 0.0)), foamCoverAt(p.xz + vec2f(0.0, h)) - foamCoverAt(p.xz - vec2f(0.0, h)));
+  let steep = length(slope);
+  if (steep < 1e-3) { return vec3f(0.0); }
+  let pull = FOAM_DRAW * min(steep, 1.0) * (1.0 - 2.0 * smoothstep(1.2, 3.0, cover));
+  return vec3f(slope.x, 0.0, slope.y) / steep * pull;
+}
 // True only on an open water-air interface inside the tank (never underwater against a glass pane or fixed obstacle).
 fn freeSurfaceAir(p: vec3f, n: vec3f) -> bool {
   let outPt = p + n * 1.5 * F.volumeMin.w;
@@ -416,6 +469,8 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(tag * 23u)); }
   // Bubbles keep their own motion until they burst, even while a plunge carries them down through the surface layer.
   var lostFoam = false;
+  var cover = 0.0;
+  if (kind == 1.0) { cover = foamCoverAt(p.xz); }
   if (kind == 4.0) {
     // Mist: braked by the air within a fifth of a second, then settling slowly (droplets of some ten micrometres fall at
     // about a centimetre per second); gone in water.
@@ -435,7 +490,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
         if (rho > 0.72) { kind = 2.0; d.pos.w = min(d.pos.w, 1.2); }
         else { lostFoam = true; }
       }
-      let flow = fluidVelocity(p);
+      let flow = fluidVelocity(p) + foamGathering(p, cover);
       v = mix(v, flow - n * dot(flow, n), 1.0 - exp(-9.0 * dt));
     }
   } else if (kind != 2.0 && rho < 0.3) {
@@ -475,12 +530,13 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     else { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
   }
   // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
-  let decay = select(select(1.0, select(1.0, 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
+  let decay = select(select(1.0, select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && (kind == 0.0 || kind == CROWN_KIND)) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind + fract(d.vel.w));
   diffuse[id.x] = d;
   if (d.pos.w > 0.0) {
+    if (kind == 1.0) { atomicAdd(&foamCounts[coverIndex(vec2i(floor((p.xz - F.tankMin.xz) / coverCell())))], 1u); }
     if (kind == 1.0) { diffuseLive[atomicAdd(&diffuseDraw[1], 1u)] = id.x; }
     else { diffuseLiveOther[atomicAdd(&diffuseDraw[6], 1u)] = id.x; }
   }

@@ -415,6 +415,38 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
               },
             }
           : {}),
+        ...(Object.hasOwn(record(value, path), 'rock')
+          ? {
+              rock: (rock: unknown, p: string) => {
+                const metres =
+                    (min: number, max: number): Check =>
+                    (v, q) => {
+                      vec3(v, q);
+                      for (const part of v as readonly number[]) bounded(min, max)(part, q);
+                    },
+                  fields: Record<string, Check> = {
+                    seed: bounded(0, 65535),
+                    blendMetres: bounded(0.001, 0.2),
+                    roughnessMetres: bounded(0, 0.03),
+                    blocks: list((block, q) => {
+                      shape(block, q, {
+                        centerMetres: metres(-10, 10),
+                        halfExtentMetres: metres(0.005, 10),
+                        yawRadians: bounded(-Math.PI, Math.PI),
+                        tiltRadians: bounded(-Math.PI, Math.PI),
+                        cornerMetres: bounded(0, 0.2),
+                      });
+                    }, 24),
+                  };
+                if (Object.hasOwn(record(rock, p), 'pools'))
+                  fields.pools = list((pool, q) => {
+                    shape(pool, q, { centerMetres: metres(-10, 10), radiusMetres: metres(0.005, 1) });
+                  }, 8);
+                const checked = shape(rock, p, fields);
+                if (!(checked.blocks as readonly unknown[]).length) fail(`${p}.blocks`, 'expected a block');
+              },
+            }
+          : {}),
         ...(Object.hasOwn(record(value, path), 'valves')
           ? {
               valves: list((valve: unknown, p: string) => {

@@ -1641,6 +1641,7 @@ fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
 fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); } // sprites hide behind the tap
+  plainSide = fragment.x < F.inspect.y;
   let colour = compositeColour(fragment);
   return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
 }
@@ -1853,6 +1854,7 @@ fn compositeColour(fragment: vec4f) -> vec4f {
 fn oilCompositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); }
+  plainSide = fragment.x < F.inspect.y;
   let colour = oilCompositeColour(fragment);
   return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
 }

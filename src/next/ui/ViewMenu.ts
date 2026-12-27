@@ -5,6 +5,7 @@ import {
   RAIN_MODES,
   type BoxBoundsSpec,
   type ForceArrow,
+  type InspectMode,
   type LiquidRuntimeHandle,
   type ObstacleMaterialId,
   type PhysicsVizMode,
@@ -89,6 +90,56 @@ const VIZ_MODES: readonly {
     maxFr: '',
     minEn: '',
     maxEn: '',
+  },
+];
+
+/** The views of the simulation itself, and what their colours say (water/17-inspect.wgsl). */
+const INSPECT_VIEWS: readonly {
+  readonly id: InspectMode;
+  readonly fr: string;
+  readonly en: string;
+  readonly keys: readonly (readonly [colour: string, fr: string, en: string])[];
+}[] = [
+  {
+    id: 'clay',
+    fr: 'Argile',
+    en: 'Clay',
+    keys: [
+      ['#c9c6c0', 'Eau', 'Water'],
+      ['#85827c', 'Solides', 'Solids'],
+    ],
+  },
+  {
+    id: 'particles',
+    fr: 'Particules',
+    en: 'Particles',
+    keys: [
+      ['#2f6fd0', 'Eau, claire si rapide', 'Water, bright when fast'],
+      ['#4cb85a', 'Hors de la surface', 'Outside the surface'],
+      ['#d9f5ec', 'Écume', 'Foam'],
+      ['#f08a3c', 'Embruns', 'Spray'],
+      ['#b06cf0', 'Bulles', 'Bubbles'],
+    ],
+  },
+  {
+    id: 'mesh',
+    fr: 'Maillage',
+    en: 'Mesh',
+    keys: [
+      ['#5cc4cf', 'Une case du calcul par carreau', 'One solver cell per square'],
+      ['#9a866c', 'Roche et parois', 'Rock and walls'],
+    ],
+  },
+  {
+    id: 'wetness',
+    fr: 'Mouillage',
+    en: 'Wetness',
+    keys: [
+      ['#e8902f', 'Mouillé il y a peu', 'Wet a moment ago'],
+      ['#6b6360', 'Sec', 'Dry'],
+      ['#a9d8bd', 'Eau mince', 'Thin water'],
+      ['#2a6aa8', 'Eau profonde', 'Deep water'],
+    ],
   },
 ];
 
@@ -462,6 +513,44 @@ export function ViewMenu({
           ),
         ),
       ),
+      h('div', { class: 'liquid-view-section-title' }, say('Vues de débogage', 'Debug views')),
+      h(
+        'div',
+        {
+          class: 'liquid-view-modes',
+          role: 'group',
+          'aria-label': say('Vues de débogage', 'Debug views'),
+        },
+        INSPECT_VIEWS.map((mode) =>
+          h(
+            'button',
+            {
+              key: mode.id,
+              type: 'button',
+              'aria-pressed': view.viz === mode.id,
+              disabled,
+              // The same button takes the plain water back.
+              onClick: () => onChange({ ...view, viz: view.viz === mode.id ? 'water' : mode.id }),
+            },
+            h('span', { 'aria-hidden': true }, view.viz === mode.id ? '✓' : ''),
+            say(mode.fr, mode.en),
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'liquid-view-row' },
+        h(Switch, {
+          label: say('Comparer avec l’eau', 'Compare with the water'),
+          help: say(
+            'Un curseur sur l’image : l’eau à gauche, la vue choisie à droite, au même instant.',
+            'A slider over the picture: the water on the left, the chosen view on the right, at the same instant.',
+          ),
+          checked: view.viz !== 'water' && view.split > 0,
+          disabled: disabled || view.viz === 'water',
+          onChange: (checked) => onChange({ ...view, split: checked ? 0.5 : 0 }),
+        }),
+      ),
       h(MenuCloseButton, {
         onClose: () => {
           if (details.current) details.current.open = false;
@@ -509,6 +598,22 @@ export function PhysicsOverlay({
   }, [runtime, viz]);
 
   if (viz === 'water') return null;
+  const inspect = INSPECT_VIEWS.find((m) => m.id === viz);
+  if (inspect)
+    return h(
+      'div',
+      { class: 'liquid-physics-overlay', 'aria-hidden': true },
+      h(
+        'div',
+        { class: 'liquid-viz-legend' },
+        h('div', { class: 'liquid-viz-legend-title' }, say(inspect.fr, inspect.en)),
+        h(
+          'div',
+          { class: 'liquid-viz-force-keys liquid-viz-keys-column' },
+          inspect.keys.map(([colour, fr, en]) => legendKey(colour, say(fr, en))),
+        ),
+      ),
+    );
   const meta = VIZ_MODES.find((m) => m.id === viz)!;
 
   return h(

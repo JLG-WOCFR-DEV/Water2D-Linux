@@ -135,7 +135,7 @@ describe('Round vessel (K4): scene, pointer and picture', () => {
   });
 
   it('compiles one shader per shape of tank, its lines unchanged', () => {
-    const [box, sphere, cylinder] = (['box', 'sphere', 'cylinder'] as const).map(waterShader);
+    const [box, sphere, cylinder] = (['box', 'sphere', 'cylinder'] as const).map((shape) => waterShader(shape));
     expect(box).toContain('const TANK_SHAPE = 0u;');
     expect(sphere).toContain('const TANK_SHAPE = 1u;');
     expect(cylinder).toContain('const TANK_SHAPE = 2u;');

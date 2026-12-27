@@ -380,7 +380,7 @@ fn waterAroundBody(id: vec3u, myPos: vec3f, nearMask: u32, nObs: u32, stride: i3
   for (var step = 0; step < 32 && insideBody(F.volumeMin.xyz + (vec3f(probe) + 0.5) * F.volumeMin.w); step++) {
     probe.y += stride;
   }
-  if (nObs == 0u) {
+  if (nObs == 0u && nearMask == 0u) {
     underBody = binomialTaps(probe, stride, true).sum / (4096.0 * rest);
   } else {
     let above = nearObstacleTaps(probe, nearMask, nObs, stride, true);
@@ -437,6 +437,8 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
       }
     }
   }
+  if (insideRock(myPos, 2.6 * F.volumeMin.w * f32(stride))) { nearMask |= 1u << ROCK_ID; }
+  if (behindPlate(myPos, 2.6 * F.volumeMin.w * f32(stride))) { nearMask |= 1u << PLATE_ID; }
   if (nearMask == 0u) {
     let fine = blurIn[voxelIndex(vec3i(id))];
     var taps = BlurTaps(fine.x, fine.yzw);
@@ -500,9 +502,15 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
       inObstacle = true;
     }
   }
+  if ((nearMask & (1u << ROCK_ID)) != 0u && insideRock(myPos, 0.0)) { inObstacle = true; }
+  if ((nearMask & (1u << PLATE_ID)) != 0u && behindPlate(myPos, 0.0)) { inObstacle = true; }
   let column = select(myPos.xz, here.centroid, inObstacle && here.weight > 0.5);
   textureStore(volumeOut, vec3i(id), vec4f(levelled(vec3f(column.x, myPos.y, column.y), densityVal), velocity));
 }
+// The piston of the waves is a wall like the others, that moves: without this the blur mixed in the void behind it and the
+// water was drawn rounded off along it, a finger short of the plate (seen in the clay and particles views, 27 December).
+const PLATE_ID = 9u; // after the boxes and the rock
+fn behindPlate(p: vec3f, margin: f32) -> bool { return F.waveMaker.z > 0.5 && p.x - plateHi().x <= margin; }
 const BULK_DEPTH = 3;
 struct ObstacleTaps { sum: f32, weight: f32, momentum: vec3f, centroid: vec2f }
 // The 3x3x3 binomial taps around voxel `centre`, `spacing` voxels apart (one solver cell), that lie outside the nearby
@@ -514,7 +522,8 @@ fn nearObstacleTaps(centre: vec3i, nearMask: u32, nObs: u32, spacing: i32, skipB
   for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
     let c = foldedVoxel(centre + vec3i(i, j, k) * spacing);
     let tapPos = F.volumeMin.xyz + (vec3f(c) + 0.5) * F.volumeMin.w;
-    var blocked = false;
+    var blocked = ((nearMask & (1u << ROCK_ID)) != 0u && insideRock(tapPos, -0.05 * F.volumeMin.w))
+      || ((nearMask & (1u << PLATE_ID)) != 0u && behindPlate(tapPos, -0.05 * F.volumeMin.w));
     for (var o = 0u; o < nObs; o++) {
       if ((nearMask & (1u << o)) == 0u) { continue; }
       if (all(abs(obstacleLocal(o, shownAt(tapPos))) <= F.obstacles[3u * o + 1u].xyz - 0.05 * F.volumeMin.w)) {

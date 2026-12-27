@@ -17,7 +17,9 @@ fn insideVessel(p: vec3f) -> bool { let off = p.xz - bowlCentre().xz; return dot
 // From the inside's floor down to the table: the glass under the tank.
 fn baseThickness() -> f32 { return F.tankMin.w * select(1.0, 2.5, vessel()); }
 fn diorama() -> bool { return F.viewFlags.x > 0.5; }
-fn vizMode() -> u32 { return u32(max(F.viewFlags.y, 0.0) + 0.5); }
+// Left of the divider the water stays plain, for comparison.
+var<private> plainSide: bool = false;
+fn vizMode() -> u32 { return select(u32(max(F.viewFlags.y, 0.0) + 0.5), 0u, plainSide); }
 fn bowlCentre() -> vec3f { return 0.5 * (F.tankMin.xyz + F.tankMax.xyz); }
 fn bowlRadius() -> f32 { return 0.5 * (F.tankMax.x - F.tankMin.x); }
 // Near and far distances of the ray to a sphere; near > far when it misses.

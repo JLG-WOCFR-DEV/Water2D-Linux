@@ -9,7 +9,7 @@ import type { GravityField } from '../../scene-v2/types';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE, FLOOR_STYLES, type FloorStyle } from './scene/environment';
-import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
+import { decodeRgbe, irradianceSh, toHalf, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
 import { fetchBinary } from './assets/fetchBinary';
 import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
@@ -18,7 +18,7 @@ import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
-import type { ObstacleMaterialId } from '../../liquid/api';
+import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
 
 const OBSTACLE_MAT_CODE: Readonly<Record<ObstacleMaterialId, number>> = {
@@ -132,13 +132,17 @@ const FRAME_FLOATS =
   8 + // G1a: the grid of the water spilled on the desk
   8 + // K1: glowing water
   28 + // the light in the water, and its lamp
-  8; // A5: water on the four outer vertical glass faces
+  8 + // A5: water on the four outer vertical glass faces
+  4 + // the scene's rock
+  4; // the views of the simulation and their divider
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
+const FOAM_COVER_BYTES = 128 * 128 * 4; // 08-splashes.wgsl COVER_SIDE
 const WET_OBJECT_TEXELS = 8 * 32 * 16; // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
 const WET_PANE_END = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
 const WET_BEACH_END = WET_PANE_END + 256 * 8; // 13-wetness.wgsl: BEACH_U x BEACH_V
+const WET_ROCK_END = WET_BEACH_END + 96 * 36 * 64; // 16-rock.wgsl: ROCK_FILM
 const MARGIN_VOXELS = 2;
 /** K5: the drawn water of a round vessel goes on over the rim and past the glass, as far as the solver's (apic/layout.ts). */
 const VESSEL_AIR_METRES = 0.06;
@@ -227,6 +231,9 @@ export class WaterRenderer {
   private readonly diffuseLive: GPUBuffer;
   private readonly diffuseLiveOther: GPUBuffer;
   private readonly wetMap: GPUBuffer;
+  /** Flecks of foam per cell seen from above: this frame's count, and the frame before's, which the flecks read. */
+  private readonly foamCounts: GPUBuffer;
+  private readonly foamCounted: GPUBuffer;
   private readonly diffuseDraw: GPUBuffer;
   private readonly spriteIndices: GPUBuffer;
   /**
@@ -418,7 +425,61 @@ export class WaterRenderer {
   /** K2: where the water glows, and the lamp it makes for the room (liquid/apic/GlowField.ts); null: dark water. */
   glowField: { readonly view: GPUTextureView; readonly lamp: GPUBuffer } | null = null;
   /** Scientific field visualization overlay: 0 normal water, 1 pressure, 2 velocity, 3 forces, 4 vorticity, 5 phases. */
-  vizMode: 'water' | 'pressure' | 'velocity' | 'forces' | 'vorticity' | 'phases' = 'water';
+  vizMode: PhysicsVizMode = 'water';
+  /** Share of the picture, from the left, that keeps the plain water beside that view. */
+  vizSplit = 0;
+  /** 17-inspect.wgsl, compiled the first time one of its views is asked for; the plain water shows until then. */
+  private inspectPipelines: {
+    readonly surface: GPURenderPipeline;
+    readonly beads: GPURenderPipeline;
+    readonly sparks: GPURenderPipeline;
+  } | null = null;
+  private inspectCompilation: Promise<void> | null = null;
+  private inspectZ: GPUTexture | null = null;
+  private inspecting(): number {
+    return this.inspectPipelines ? INSPECT_MODES.indexOf(this.vizMode as InspectMode) + 1 : 0;
+  }
+  /** Null when the view asked for needs nothing more. */
+  compileInspect(): Promise<void> | null {
+    if (this.inspectPipelines || !INSPECT_MODES.includes(this.vizMode as InspectMode)) return null;
+    return (this.inspectCompilation ??= this.compileInspectPasses());
+  }
+  private async compileInspectPasses(): Promise<void> {
+    const module = this.device.createShaderModule({
+      label: 'water views',
+      code: waterShader(this.shape, this.rocky),
+    });
+    const points = (entryPoint: 'beadVs' | 'sparkVs') =>
+      this.device.createRenderPipelineAsync({
+        label: `water ${entryPoint}`,
+        layout: 'auto',
+        vertex: { module, entryPoint },
+        fragment: { module, entryPoint: 'beadFs', targets: [{ format: HDR_FORMAT }] },
+        primitive: { topology: 'triangle-list' },
+        // The beads hide one another; what is only drawn shows through them.
+        depthStencil: {
+          format: 'depth32float',
+          depthWriteEnabled: entryPoint === 'beadVs',
+          depthCompare: entryPoint === 'beadVs' ? 'less' : 'always',
+        },
+      });
+    const [surface, beads, sparks] = await Promise.all([
+      this.device.createRenderPipelineAsync({
+        label: 'water views',
+        layout: 'auto',
+        vertex: { module, entryPoint: 'fullscreenVs' },
+        fragment: {
+          module,
+          entryPoint: 'inspectFs',
+          targets: [{ format: HDR_FORMAT }, { format: 'rg32float' }],
+        },
+        primitive: { topology: 'triangle-list' },
+      }),
+      points('beadVs'),
+      points('sparkVs'),
+    ]);
+    this.inspectPipelines = { surface, beads, sparks };
+  }
   private vizClockSeconds = 0;
   /** K2: byte offset in the frame uniform of the light entry the glow writes; null without one. */
   private glowLampOffset: number | null = null;
@@ -496,6 +557,44 @@ export class WaterRenderer {
     originMetres: V3;
     dxMetres: number;
   } | null = null;
+  /** The scene's rock (16-rock.wgsl): metres to it at the nodes of the solver's lattice (liquid/apic/rockField.ts). */
+  private rock: {
+    readonly texture: GPUTexture;
+    readonly view: GPUTextureView;
+    readonly originMetres: V3;
+    readonly spacingMetres: number;
+  } | null = null;
+  setRock(
+    field: { nodes: readonly [number, number, number]; metres: Float32Array; originMetres: V3; spacingMetres: number } | null,
+  ): void {
+    this.rock?.texture.destroy();
+    this.rock = null;
+    if (!field) return;
+    const [nx, ny, nz] = field.nodes,
+      texture = this.device.createTexture({
+        label: 'water rock',
+        dimension: '3d',
+        size: [nx, ny, nz],
+        format: 'r16float',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+    this.device.queue.writeTexture(
+      { texture },
+      Uint16Array.from(field.metres, toHalf),
+      { bytesPerRow: nx * 2, rowsPerImage: ny },
+      [nx, ny, nz],
+    );
+    this.rock = {
+      texture,
+      view: texture.createView(),
+      originMetres: field.originMetres,
+      spacingMetres: field.spacingMetres,
+    };
+  }
+  /** The slot the rock and the liquids share: a scene has one or the other. */
+  private solidOrLiquids(): GPUTextureView {
+    return this.rock?.view ?? this.materials?.view ?? this.noDye.createView();
+  }
   private readonly noDye: GPUTexture;
   /** P7 audio events: bubbles popping at the surface, read back a frame or two later. */
   private readonly pops: GPUBuffer;
@@ -566,6 +665,7 @@ export class WaterRenderer {
     private readonly shapes: BodyShapes,
     /** Bocal rond: the glass sphere inscribed in the (cubic) bounds; K4: the open round vessel inscribed in them. */
     readonly shape: TankShape,
+    private readonly rocky = false,
   ) {
     this.frame = device.createBuffer({
       label: 'water frame',
@@ -614,9 +714,17 @@ export class WaterRenderer {
       size: DIFFUSE_CAPACITY * 32,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     }); // COPY_SRC: scripts/wave-bench.mjs
+    const cover = (label: string, use: GPUBufferUsageFlags) =>
+      device.createBuffer({
+        label,
+        size: FOAM_COVER_BYTES,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | use,
+      });
+    this.foamCounts = cover('water foam count', GPUBufferUsage.COPY_SRC);
+    this.foamCounted = cover('water foam counted', 0);
     this.wetMap = device.createBuffer({
       label: 'water object wet maps',
-      size: WET_BEACH_END * 4, // 13-wetness.wgsl: objects, panes, beach
+      size: (rocky ? WET_ROCK_END : WET_BEACH_END) * 4, // 13-wetness.wgsl: objects, panes, beach, then the rock
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.diffuseLive = device.createBuffer({
@@ -732,8 +840,9 @@ export class WaterRenderer {
     device: GPUDevice,
     format: GPUTextureFormat,
     shape: TankShape = 'box',
+    rock = false,
   ): Promise<WaterRenderer> {
-    const module = device.createShaderModule({ label: 'water', code: waterShader(shape) });
+    const module = device.createShaderModule({ label: 'water', code: waterShader(shape, rock) });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter((message) => message.type === 'error');
     const where = (m: GPUCompilationMessage) => {
@@ -1057,6 +1166,7 @@ export class WaterRenderer {
       table,
       shapes,
       shape,
+      rock,
     );
   }
 
@@ -1345,6 +1455,8 @@ export class WaterRenderer {
     this.vizClockSeconds += Math.max(0, Math.min(this.stepSeconds, 0.05));
     const viewAt = moodAt + 4 + MAX_WATER_LIGHTS * 12;
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
+    const divider = this.vizMode === 'water' ? 0 : Math.round(this.vizSplit * width);
+    data.set([this.inspecting(), divider], viewAt + 80);
     // Lot 1: solver pressure volume, cells per axis; w = 1 when bound (its origin and cell size are F.particle's).
     data.set(this.pressure ? [...this.pressure.dims, 1] : [1, 1, 1, 0], viewAt + 4);
     const marks = this.levelMarks,
@@ -1394,6 +1506,7 @@ export class WaterRenderer {
           viewAt + 68,
         );
     }
+    if (this.rock) data.set([...this.rock.originMetres, this.rock.spacingMetres], viewAt + 76);
     const glow = this.glow;
     if (glow)
       data.set(
@@ -1625,6 +1738,7 @@ export class WaterRenderer {
       encoder.clearBuffer(this.diffuseDraw, 4, 4);
       encoder.clearBuffer(this.diffuseDraw, 24, 4);
       encoder.clearBuffer(this.wetMap);
+      encoder.clearBuffer(this.foamCounts);
       this.clearTemporal = false;
     }
     // R1: ripples follow simulated time like the splashes; off where the column heights do not describe the surface.
@@ -1682,6 +1796,8 @@ export class WaterRenderer {
     if (this.stepSeconds > 0 && this.splashes) {
       encoder.clearBuffer(this.diffuseDraw, 4, 4);
       encoder.clearBuffer(this.diffuseDraw, 24, 4);
+      encoder.copyBufferToBuffer(this.foamCounts, 0, this.foamCounted, 0, FOAM_COVER_BYTES);
+      encoder.clearBuffer(this.foamCounts);
     }
     const compute = encoder.beginComputePass({
       label: 'water density volume',
@@ -1804,6 +1920,7 @@ export class WaterRenderer {
         [9, this.shapes.distance.createView()],
         [11, this.clampSampler],
         [16, { buffer: bodies?.poses ?? this.emptyPoses }],
+        [22, this.solidOrLiquids()],
         [33, { buffer: this.rippleUniform }],
         [58, { buffer: calmLevels }],
       ]),
@@ -1913,11 +2030,14 @@ export class WaterRenderer {
             [56, { buffer: this.diffuseLiveOther }],
             [52, { buffer: this.diffuseDraw }],
             [19, { buffer: this.popCount }],
+            [22, this.solidOrLiquids()],
+            [79, { buffer: this.foamCounts }],
+            [80, { buffer: this.foamCounted }],
           ]),
         );
         compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
       }
-      if (this.beach || (bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
+      if (this.rock || this.beach || (bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
         // Lot 3: the objects' wet maps, at simulated time like the splashes; R13: the panes' film after them.
         compute.setPipeline(this.pipelines.wetness);
         compute.setBindGroup(
@@ -1929,13 +2049,16 @@ export class WaterRenderer {
             [9, this.shapes.distance.createView()],
             [11, this.clampSampler],
             [16, { buffer: bodies?.poses ?? this.emptyPoses }],
+            [22, this.solidOrLiquids()],
             [54, { buffer: this.wetMap }],
           ]),
         );
         // Once the switch goes off, one more pass zeroes the panes' film.
         compute.dispatchWorkgroups(
           Math.ceil(
-            (this.beach
+            (this.rock
+              ? WET_ROCK_END
+              : this.beach
               ? WET_BEACH_END
               : this.wetGlass || this.wetGlassShown
                 ? WET_PANE_END
@@ -1992,6 +2115,7 @@ export class WaterRenderer {
           [9, this.shapes.distance.createView()],
           [11, this.clampSampler],
           [16, { buffer: bodies?.poses ?? this.emptyPoses }],
+          [22, this.solidOrLiquids()],
           [27, sourceIn],
           [28, sourceOut],
           [29, { buffer: ripple.kick }],
@@ -2074,7 +2198,7 @@ export class WaterRenderer {
     return (this.lightCompilation ??= this.compileLightPasses());
   }
   private async compileLightPasses(): Promise<void> {
-    const module = this.device.createShaderModule({ label: 'water light', code: waterShader(this.shape) });
+    const module = this.device.createShaderModule({ label: 'water light', code: waterShader(this.shape, this.rocky) });
     const compile = (entryPoint: string) =>
       this.device.createComputePipelineAsync({
         label: `water ${entryPoint}`,
@@ -2129,12 +2253,18 @@ export class WaterRenderer {
         clamped,
         ...objects,
         [17, this.dye?.view ?? this.noDye.createView()],
-        [22, this.materials?.view ?? this.noDye.createView()],
+        [22, this.solidOrLiquids()],
         [27, ripple.fields[ripple.current].createView()],
         [33, { buffer: this.rippleUniform }],
         [38, ripple.slopes.createView()],
       ],
-      castEmitters: [frame, clamped, ...objects, [17, this.dye?.view ?? this.noDye.createView()]],
+      castEmitters: [
+        frame,
+        clamped,
+        ...objects,
+        [17, this.dye?.view ?? this.noDye.createView()],
+        [22, this.solidOrLiquids()],
+      ],
       resolveSun: [frame],
       resolveFloor: [frame],
       bornLight: [
@@ -2142,6 +2272,7 @@ export class WaterRenderer {
         water,
         clamped,
         ...objects,
+        [22, this.solidOrLiquids()],
         [70, (this.glow && this.glowField?.view) || this.noDye.createView()],
       ],
       halveLight: [],
@@ -2305,6 +2436,7 @@ export class WaterRenderer {
       tapPass.draw(tapMesh.count);
       tapPass.end();
     }
+    const plainWidth = this.inspecting() ? Math.round(this.vizSplit * sceneWidth) : sceneWidth;
     for (let repeat = 0; repeat < this.compositeRepeat; repeat++) {
       const pass = encoder.beginRenderPass({
         label: 'water composite',
@@ -2337,7 +2469,7 @@ export class WaterRenderer {
             [55, { buffer: this.wetMap }],
             [20, tapTargets.colour.createView()],
             [21, tapTargets.depth.createView()],
-            [22, this.materials?.view ?? this.noDye.createView()],
+            [22, this.solidOrLiquids()],
             [25, { buffer: this.jetPaths }],
             [27, rippleIn(ripple.current)],
             [33, { buffer: this.rippleUniform }],
@@ -2359,8 +2491,32 @@ export class WaterRenderer {
         if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0);
         else pass.draw(3);
       };
-      composite(this.pipelines.composite, false);
-      if (this.materials) composite(this.pipelines.compositeOil, true);
+      // The views of the simulation: right of the divider only, and nothing of the usual picture is traced under them.
+      const views = this.inspecting() ? this.inspectPipelines : null;
+      if (views) pass.setScissorRect(0, 0, plainWidth, sceneHeight);
+      if (plainWidth > 0) {
+        composite(this.pipelines.composite, false);
+        if (this.materials) composite(this.pipelines.compositeOil, true);
+      }
+      if (views && plainWidth < sceneWidth) {
+        pass.setScissorRect(plainWidth, 0, sceneWidth - plainWidth, sceneHeight);
+        pass.setPipeline(views.surface);
+        pass.setBindGroup(
+          0,
+          group(views.surface, [
+            [0, { buffer: this.frame }],
+            [4, volume.texture.createView()],
+            [8, { buffer: bodyBuffer }],
+            [9, this.shapes.distance.createView()],
+            [11, this.clampSampler],
+            [16, { buffer: poseBuffer }],
+            [21, tapTargets.depth.createView()],
+            [22, this.solidOrLiquids()],
+            [55, { buffer: this.wetMap }],
+          ]),
+        );
+        pass.draw(3);
+      }
       pass.end();
     }
     const jetTargets = this.ensureJetTargets(sceneWidth, sceneHeight);
@@ -2412,6 +2568,7 @@ export class WaterRenderer {
           [0, { buffer: this.frame }],
           [4, volume.texture.createView()],
           [11, this.clampSampler],
+          [22, this.solidOrLiquids()],
           [14, depth.createView()],
           [15, { buffer: this.diffuse }],
           [45, jetTargets.depth.createView()],
@@ -2458,6 +2615,7 @@ export class WaterRenderer {
       colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }],
     });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
+    if (plainWidth < sceneWidth) sprites.setScissorRect(0, 0, plainWidth, sceneHeight);
     if (jetTiles) this.drawJetShade(sprites, group, jetTargets, jetTiles, depth, glowView);
     // The cloud under the water, then the foam on it: over the jets, which hide them, under the spray and the beads.
     if (clouded) {
@@ -2510,6 +2668,7 @@ export class WaterRenderer {
           [5, this.sampler],
           [6, this.environment.texture.createView()],
           [11, this.clampSampler],
+          [22, this.solidOrLiquids()],
           [14, depth.createView()],
           [15, { buffer: this.diffuse }],
           [44, jetTargets.behind.createView()],
@@ -2528,6 +2687,8 @@ export class WaterRenderer {
       }
     }
     sprites.end();
+    if (this.inspecting() && this.vizMode === 'particles' && plainWidth < sceneWidth)
+      this.drawBeads(encoder, group, targets.hdr, depth, volume.texture, particles, particles.count, plainWidth);
     let resolved = targets.hdr;
     if (taa) {
       // Unjittered camera of this frame (tank frame) for reprojection; the previous one is kept from the last frame.
@@ -2591,6 +2752,76 @@ export class WaterRenderer {
       resolved,
       upsampling ? targets.hdr : resolved,
     );
+  }
+
+  /** The particles view: every particle of the solver, then the ones that are only drawn (17-inspect.wgsl). */
+  private drawBeads(
+    encoder: GPUCommandEncoder,
+    group: (
+      pipeline: GPURenderPipeline | GPUComputePipeline,
+      entries: [number, GPUBindingResource][],
+    ) => GPUBindGroup,
+    hdr: GPUTexture,
+    depth: GPUTexture,
+    volume: GPUTexture,
+    particles: ParticleBufferView,
+    count: number,
+    left: number,
+  ): void {
+    const { beads, sparks } = this.inspectPipelines!;
+    if (this.inspectZ?.width !== hdr.width || this.inspectZ.height !== hdr.height) {
+      this.inspectZ?.destroy();
+      this.inspectZ = this.device.createTexture({
+        label: 'water beads depth',
+        size: [hdr.width, hdr.height],
+        format: 'depth32float',
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      });
+    }
+    const pass = encoder.beginRenderPass({
+      label: 'water beads',
+      timestampWrites: this.timings?.('render.water beads'),
+      colorAttachments: [{ view: hdr.createView(), loadOp: 'load', storeOp: 'store' }],
+      depthStencilAttachment: {
+        view: this.inspectZ.createView(),
+        depthClearValue: 1,
+        depthLoadOp: 'clear',
+        depthStoreOp: 'discard',
+      },
+    });
+    pass.setScissorRect(left, 0, hdr.width - left, hdr.height);
+    pass.setIndexBuffer(this.spriteIndices, 'uint16');
+    pass.setPipeline(beads);
+    pass.setBindGroup(
+      0,
+      group(beads, [
+        [0, { buffer: this.frame }],
+        [1, { buffer: particles.buffer }],
+        [4, volume.createView()],
+        [11, this.clampSampler],
+        [14, depth.createView()],
+      ]),
+    );
+    pass.drawIndexed(6, count);
+    if (this.splashes) {
+      pass.setPipeline(sparks);
+      for (const [list, offset] of [
+        [this.diffuseLiveOther, 20],
+        [this.diffuseLive, 0],
+      ] as const) {
+        pass.setBindGroup(
+          0,
+          group(sparks, [
+            [0, { buffer: this.frame }],
+            [14, depth.createView()],
+            [15, { buffer: this.diffuse }],
+            [53, { buffer: list }],
+          ]),
+        );
+        pass.drawIndexedIndirect(this.diffuseDraw, offset);
+      }
+    }
+    pass.end();
   }
 
   /**
@@ -2712,7 +2943,7 @@ export class WaterRenderer {
         [6, this.environment.texture.createView()],
         [11, this.clampSampler],
         [14, depth.createView()],
-        [22, this.materials?.view ?? this.noDye.createView()],
+        [22, this.solidOrLiquids()],
         [25, { buffer: this.jetPaths }],
         [67, { buffer: this.streamPaths }],
         [43, jets.thickness.createView()],
@@ -3064,6 +3295,8 @@ export class WaterRenderer {
     this.emptyBodies.destroy();
     this.emptyPoses.destroy();
     this.noDye.destroy();
+    this.inspectZ?.destroy();
+    this.rock?.texture.destroy();
     this.pops.destroy();
     this.popCount.destroy();
     this.popStaging.destroy();
@@ -3094,6 +3327,8 @@ export class WaterRenderer {
     this.diffuseLive.destroy();
     this.diffuseLiveOther.destroy();
     this.wetMap.destroy();
+    this.foamCounts.destroy();
+    this.foamCounted.destroy();
     this.diffuseDraw.destroy();
     this.diffuseCursor.destroy();
     this.spriteIndices.destroy();

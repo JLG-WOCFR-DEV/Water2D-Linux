@@ -896,7 +896,8 @@
   background: var(--ui-wash);
   color: var(--ui-text);
 }
-.liquid-menu-options .liquid-view-modes > button[aria-checked='true'] {
+.liquid-menu-options .liquid-view-modes > button[aria-checked='true'],
+.liquid-menu-options .liquid-view-modes > button[aria-pressed='true'] {
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font-weight: 600;
@@ -975,6 +976,61 @@
   margin-top: 2px;
   font-size: 11px;
   font-weight: 600;
+}
+
+/* The plain water on the left, the chosen view on the right (ViewDivider.ts). */
+.liquid-viz-keys-column {
+  flex-direction: column;
+  gap: 4px;
+}
+.liquid-view-divider {
+  position: absolute;
+  top: 0;
+  bottom: var(--liquid-dock-clear, 96px); /* never over the toolbar: it would take its clicks */
+  z-index: 0;
+  width: 44px;
+  margin-left: -22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.liquid-view-divider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 21px;
+  width: 2px;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: 0 0 4px rgb(0 0 0 / 60%);
+}
+.liquid-view-divider > span {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+}
+.liquid-view-divider svg {
+  width: 18px;
+  height: 18px;
+}
+.liquid-view-divider:focus-visible {
+  outline: none;
+}
+.liquid-view-divider:focus-visible > span {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
 }
 
 /* Top-left FPS counter + Graphics & Particles popover — Liquid Glass */

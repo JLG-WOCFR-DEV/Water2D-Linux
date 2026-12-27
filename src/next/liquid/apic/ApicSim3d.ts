@@ -28,6 +28,7 @@ import {
   FIXED_BOX_STRIDE_BYTES,
   type FixedBox,
 } from './fixedObstacles';
+import type { RockField } from './rockField';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Aabb, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
@@ -223,6 +224,7 @@ const WAVE_ENTRIES = [
   'applyShift',
   'g2p',
   'integrateBodies',
+  'fixedGhostFaces',
 ];
 const FIXED_ENTRIES = [
   'massLevel',
@@ -491,6 +493,8 @@ export class ApicSim3d {
   private readonly fixedUniform: GPUBuffer | null;
   /** Bound in place of the box descriptors when the scene has none (the shader then never reads it); sized like them. */
   private readonly fixedPlaceholder: GPUBuffer | null;
+  /** La crique: distances to the rock, solver cells, two nodes per cell (rockField.ts). */
+  private readonly rockTexture: GPUTexture | null;
   private readonly fixedTexture: GPUTexture | null;
   /** O2: nearest fixed box at every MAC face position, filled once on the GPU (fixedNearInit). */
   private readonly fixedNear: GPUTexture | null;
@@ -507,6 +511,8 @@ export class ApicSim3d {
     return boxes;
   }
   private readonly fixedBoxes: readonly FixedBox[];
+  /** La crique: the rock as the water meets it, for the picture; null without one. */
+  readonly rock: RockField | null;
   /** K8: the scene's sluice gates, their boxes and cut cells at every stop, and the stop the GPU has (valve.ts). */
   private readonly valves: readonly {
     readonly clock: ValveClock;
@@ -643,6 +649,24 @@ export class ApicSim3d {
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         })
       : null;
+    const rock = boxes.find((box) => box.rock)?.rock?.();
+    this.rockTexture = rock
+      ? device.createTexture({
+          label: 'distance to the rock',
+          dimension: '3d',
+          size: [...rock.nodes],
+          format: 'r32float',
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+        })
+      : null;
+    if (rock)
+      device.queue.writeTexture(
+        { texture: this.rockTexture! },
+        rock.distances as Float32Array<ArrayBuffer>,
+        { bytesPerRow: rock.nodes[0] * 4, rowsPerImage: rock.nodes[1] },
+        [...rock.nodes],
+      );
+    this.rock = rock ?? null;
     this.sortedG2p =
       device.limits.maxStorageBuffersPerShaderStage >= 9 && (tier.transfer ?? 'scatter') === 'tiled';
     this.fixedNear = boxes.length
@@ -1570,10 +1594,9 @@ export class ApicSim3d {
         CELL_METRES: this.layout.dxMetres,
         SLOW_VISCOSITY: this.glassBoxes ? SLOW_VISCOSITY_M2_PER_SECOND / this.layout.dxMetres ** 2 : 0,
       };
-      // The grid ghosts serve every g2p but the piston's, whose ghost sampling clamps to the moving paddle.
       const ghosts: Record<string, number> =
         descriptor.compute.entryPoint === 'g2p'
-          ? { FIXED_GHOST_GRID: Number(this.fixedUniform !== null && !name.includes('.wave')) }
+          ? { FIXED_GHOST_GRID: Number(this.fixedUniform !== null) }
           : descriptor.compute.entryPoint === 'addDensityDivergence'
             ? { PRESSURE_DENSITY_RATE: this.tier.pressureDensityRate ?? 0 }
             : descriptor.compute.entryPoint === 'densityResidualRhs'
@@ -1886,7 +1909,7 @@ export class ApicSim3d {
           ...(GRAVITY_ENTRIES.includes(entry) ? { 33: this.motionBuffer } : {}),
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
-          ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
+          ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder!, 52: (this.rockTexture ?? this.shapeField).createView() } : {}),
           ...(entry === 'faces' || entry === 'densityMean' || entry === 'densityRhs' || entry === 'densityResidualRhs' || entry === 'classifySurface' || entry === 'levelSet'
             ? { 42: (this.fixedTexture ?? this.shapeField).createView() }
             : {}),
@@ -1948,6 +1971,7 @@ export class ApicSim3d {
         0: P,
         41: this.fixedUniform,
         44: this.fixedNear.createView(),
+        52: (this.rockTexture ?? this.shapeField).createView(),
       });
     if (this.fixedUniform && this.fixedNear && this.fixedGhost)
       bind('fixedGhostFaces', 'fixedGhostFaces', {
@@ -1959,6 +1983,7 @@ export class ApicSim3d {
         43: this.fixedNear.createView(),
         47: this.fixedGhost[0].createView(),
         48: this.fixedGhost[1].createView(),
+        52: (this.rockTexture ?? this.shapeField).createView(),
       });
     if (this.fixedUniform)
       bind('fixedGhostP2g', 'fixedGhostP2g', {
@@ -1966,6 +1991,7 @@ export class ApicSim3d {
         1: this.particles,
         2: b.faceAcc,
         41: this.fixedUniform,
+        52: (this.rockTexture ?? this.shapeField).createView(),
       });
     bind('levelSet', 'levelSet', {
       0: P,
@@ -3378,12 +3404,13 @@ export class ApicSim3d {
         // O2: block order needs this substep's binning (tiled transfer, no narrow band); with a reserve only the
         // active particles are binned (9 December: the overflow scene lost 4x on G2P as its water mixed).
         const sorted = this.sortedG2p && tiled && !this.band?.active;
-        if (this.fixedGhost && !waving) {
+        if (this.fixedGhost) {
+          const ghosts = waving ? 'fixedGhostFaces.wave' : 'fixedGhostFaces'; // the piston's clamps to its plate
           const d = this.layout.dims;
           dispatch(
             'fixedGhostFaces',
-            this.pipelines.get('fixedGhostFaces')!,
-            this.groups.get('fixedGhostFaces')!,
+            this.pipelines.get(ghosts)!,
+            this.groups.get(ghosts)!,
             Math.ceil((d[0] + 1) / 4),
             Math.ceil((d[1] + 1) / 4),
             Math.ceil((d[2] + 1) / 4),
@@ -5065,6 +5092,7 @@ export class ApicSim3d {
     this.fixedUniform?.destroy();
     this.fixedPlaceholder?.destroy();
     this.fixedTexture?.destroy();
+    this.rockTexture?.destroy();
     for (const { upload } of this.valves) upload.destroy();
     this.fixedNear?.destroy();
     this.fixedGhost?.forEach((texture) => texture.destroy());

@@ -15,7 +15,20 @@ fn fixedWorld(b: FixedBox, x: vec3f) -> vec3f { return b.a0.xyz*x.x+b.a1.xyz*x.y
 // Bocal rond: extent.w = 1 marks the outside of a sphere (centre, radius extent.x): the water is inside it.
 // K4, K5: extent.w = 2 marks a round vessel's wall: outside an upright cylinder (axis through the centre, radius extent.x)
 // and under its rim, extent.y above the centre. vesselDistance, fixedObstacles.ts. x: to the glass, inwards; y: above the rim.
-fn roundVessel(b: FixedBox) -> bool { return b.extent.w>1.5; }
+fn roundVessel(b: FixedBox) -> bool { return b.extent.w>1.5 && b.extent.w<2.5; }
+// La crique: extent.w = 3 is a rock of any shape, its distance in cells at every half cell of the grid (rockField.ts).
+// xyz: its slope there, unscaled; w: the distance, linear between the nodes, so that slope is exact for it.
+@group(0) @binding(52) var rockField: texture_3d<f32>;
+fn rocky(b: FixedBox) -> bool { return b.extent.w>2.5; }
+fn rockAt(x: vec3f) -> vec4f {
+  let last=vec3f(textureDimensions(rockField))-1.0; let g=clamp(2.0*x,vec3f(0.0),last);
+  let base=min(floor(g),last-1.0); let f=g-base; let n=vec3i(base);
+  let a=vec4f(textureLoad(rockField,n,0).r,textureLoad(rockField,n+vec3i(1,0,0),0).r,textureLoad(rockField,n+vec3i(0,1,0),0).r,textureLoad(rockField,n+vec3i(1,1,0),0).r);
+  let b=vec4f(textureLoad(rockField,n+vec3i(0,0,1),0).r,textureLoad(rockField,n+vec3i(1,0,1),0).r,textureLoad(rockField,n+vec3i(0,1,1),0).r,textureLoad(rockField,n+vec3i(1,1,1),0).r);
+  let c=mix(a,b,f.z); let d=mix(c.xy,c.zw,f.y); let e=b-a; let k=mix(e.xy,e.zw,f.y);
+  return vec4f(2.0*(d.y-d.x),2.0*mix(c.z-c.x,c.w-c.y,f.x),2.0*mix(k.x,k.y,f.x),mix(d.x,d.y,f.x));
+}
+fn rockNormal(x: vec3f) -> vec3f { let g=rockAt(x).xyz; let l=length(g); return select(vec3f(0.0,1.0,0.0),g/l,l>1e-6); }
 fn vesselPlace(b: FixedBox, x: vec3f) -> vec2f { return vec2f(b.extent.x-length(x.xz-b.center.xz),x.y-b.center.y-b.extent.y); }
 fn vesselDistance(place: vec2f) -> f32 {
   if(place.y<=0.0) { return select(max(place.x,place.y),place.x,place.x>=0.0); }
@@ -30,12 +43,14 @@ fn vesselNormal(b: FixedBox, x: vec3f) -> vec3f {
   return (place.x*inward+vec3f(0.0,place.y,0.0))/length(place);
 }
 fn fixedBoxDistance(b: FixedBox, x: vec3f) -> f32 {
+  if(rocky(b)) { return rockAt(x).w; }
   if(roundVessel(b)) { return vesselDistance(vesselPlace(b,x)); }
   if(b.extent.w>0.5) { return b.extent.x-length(x-b.center.xyz); }
   let q=abs(fixedLocal(b,x))-b.extent.xyz;
   return length(max(q,vec3f(0.0)))+min(max(q.x,max(q.y,q.z)),0.0);
 }
 fn fixedBoxNormal(b: FixedBox, x: vec3f) -> vec3f {
+  if(rocky(b)) { return rockNormal(x); }
   if(roundVessel(b)) { return vesselNormal(b,x); }
   if(b.extent.w>0.5) { let d=b.center.xyz-x; let l=length(d); return select(vec3f(0.0,1.0,0.0),d/l,l>1e-6); }
   let local=fixedLocal(b,x); let q=abs(local)-b.extent.xyz;
@@ -79,6 +94,27 @@ fn vesselContact(b: FixedBox, start: vec3f, end: vec3f, reach: f32) -> FixedCont
   let normal=vesselNormal(b,end);
   return FixedContact(end+normal*(reach+0.001-gap),normal);
 }
+// La crique: walked in strides the distance allows (half a cell at least), so that no step crosses a ridge. What is left of
+// it past the stone slides along; then the point is brought back out to `reach`.
+fn rockContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
+  let delta=end-start; let far=length(delta); var at=end; var normal=vec3f(0.0);
+  if(far>0.5) {
+    var t=0.0;
+    for(var k=0;k<12;k++) {
+      let here=rockAt(start+t*delta);
+      if(here.w<reach && dot(here.xyz,delta)<0.0) {
+        let n=here.xyz/max(length(here.xyz),1e-6); let left=(1.0-t)*delta;
+        at=start+t*delta+left-n*min(dot(left,n),0.0); normal=n; break;
+      }
+      t+=max(here.w-reach,0.5)/far; if(t>=1.0) { break; }
+    }
+  }
+  for(var k=0;k<4;k++) {
+    let here=rockAt(at); if(here.w>=reach+0.001) { break; }
+    normal=here.xyz/max(length(here.xyz),1e-6); at+=normal*(reach+0.0015-here.w);
+  }
+  return FixedContact(at,normal);
+}
 // Continuous slab contact, followed by endpoint projection. Expanding each local extent-extent by reach is a
 // conservative sphere proxy for bodies (and exact point-vs-box for particles). Fixed order, no float atomics.
 fn fixedContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
@@ -88,8 +124,18 @@ fn fixedContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
   // the sweeps below would return it unchanged.
   if(nearestFixed(start).y>length(end-start)+1.75*(reach+0.001)+0.005) { return result; }
   if(roundVessel(F.items[0])) { return vesselContact(F.items[0],start,end,reach); } // it stands alone (vesselGeometry)
+  if(rocky(F.items[0]) && F.counts.x==1u) { // the walk again only after a slide, which may meet another face
+    let met=rockContact(start,end,reach); if(dot(met.normal,met.normal)<0.5) { return met; }
+    let again=rockContact(start,met.position,reach); if(dot(again.normal,again.normal)<0.5) { return met; }
+    return again;
+  }
   for(var sweep=0;sweep<4;sweep++) { for(var i=0u;i<F.counts.x;i++) {
     let b=F.items[i];
+    if(rocky(b)) {
+      let met=rockContact(start,result.position,reach);
+      if(dot(met.normal,met.normal)>0.5) { result=met; }
+      continue;
+    }
     if(b.extent.w>0.5) { // a convex cavity cannot be tunnelled out of: the end point is brought back inside
       let d=result.position-b.center.xyz; let r=length(d); let limit=max(b.extent.x-reach-0.001,0.0);
       if(r>limit) { result.normal=-d/r; result.position=b.center.xyz+d*(limit/r); }
@@ -313,7 +359,7 @@ fn fixedGridSample(point: vec3f) -> FixedGridSample {
 // on the grid only, not on the particle. It is computed here once per substep, after the projection, with the same
 // arithmetic g2p used for each of the 81 nodes of each particle. Per face node: the ghost velocity per axis, then bits
 // 0-2 (the ghost is valid on that axis) and bits 3-5 (that axis' face lies inside an obstacle); the second texture
-// holds the ghost of the transferred field (FLIP reference). Not used with the piston (FIXED_GHOST_GRID).
+// holds the ghost of the transferred field (FLIP reference).
 override FIXED_GHOST_GRID: bool = false;
 // A particle is outside every obstacle and its stencil reaches 1.5 cells along each axis, 2.6 cells in all: the nodes
 // deeper than this are read by no particle.

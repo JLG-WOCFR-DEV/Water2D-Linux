@@ -39,6 +39,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'vanne', // K8: its duct and the gate's stops are laid on the 7 mm grid of 65 k
   'moulin', // Le moulin à eau: millrace, terrace and gate stops laid on the 7 mm grid of 65 k
   'ecluse', // L'écluse: both reaches, the weir and the gates' stops laid on the 7 mm grid of 65 k
+  'crique', // La crique: at 32 k its gully is two cells wide
   'aquarium-table', // Le galet et l'aquarium and its two bench trials (aquariumTableScene.ts), as `debordement`
   'aquarium-table-moyen',
   'aquarium-table-etroit',

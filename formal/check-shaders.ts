@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spillTraceShader } from '../src/next/liquid/apic/spillObserver';
-import { WATER_SHADER, WATER_SHADER_SECTIONS } from '../src/next/render/core/water';
+import { WATER_SHADER, WATER_SHADER_SECTIONS, waterShader } from '../src/next/render/core/water';
 import { loadShader, shaderVariants } from '../src/next/shaders/catalog';
 
 const root = path.resolve('src/next');
@@ -56,6 +56,7 @@ modules.push({
   from: WATER_SHADER_SECTIONS.map(([file]) => `render/core/water/${file}`),
   code: WATER_SHADER,
 });
+modules.push({ name: 'water-rock', from: [], code: waterShader('box', true) }); // La crique
 
 // The preprocessed shaders (#include, generated uniform structs), in each of their constant variants.
 for (const file of ['scan/block.wgsl', 'scan/add.wgsl', 'probe/layout.wgsl'] as const)
@@ -94,7 +95,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/apic/spillSpread.ts': 1,
   'liquid/developmentThrottle.ts': 1,
   'liquid/objectives/GpuObjectives.ts': 1,
-  'render/core/WaterRenderer.ts': 4, // the light volume compiles the joined water shader once more
+  'render/core/WaterRenderer.ts': 5, // the light volume and the debug views each compile the joined water shader once more
   'render/core/mipmaps.ts': 1,
   'runtime/ComputePipelineCache.ts': 1, // compiles the source it is given
   'runtime/GpuCalibration.ts': 1,

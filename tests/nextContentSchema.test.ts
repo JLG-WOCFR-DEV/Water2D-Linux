@@ -36,7 +36,7 @@ const authoredScenes = import.meta.glob<{ readonly id: string }>('../src/next/co
 });
 const authoredSceneIds = new Set(Object.values(authoredScenes).map((scene) => scene.id));
 /** Written in code, not in a JSON file. */
-const codeSceneIds = new Set<string>(['aquarium-table', 'mer-lumineuse', 'vanne', 'moulin', 'ecluse']);
+const codeSceneIds = new Set<string>(['aquarium-table', 'mer-lumineuse', 'vanne', 'moulin', 'ecluse', 'crique']);
 
 describe('content schemas (V2-01)', () => {
   it('accepts a valid experience list', () => {

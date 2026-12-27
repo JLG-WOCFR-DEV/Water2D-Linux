@@ -2,6 +2,8 @@ import { refusal, success, type Result, type Vec3 } from '../../contracts/common
 import type { Collider } from '../../contracts/scene';
 import { fluidBoxes, type ApicLayout } from './layout';
 import type { SceneDoc4 } from '../../scene-v2/types';
+import { freeVolume } from '../rock';
+import { bakeRock, rockDistance, type RockField } from './rockField';
 
 export interface FixedBox {
   readonly center: Vec3;
@@ -13,6 +15,8 @@ export interface FixedBox {
    * rim, `half[1]` above the centre. The solid goes on outwards under the rim's height: nothing of the solver's lives
    * there, the water that has crossed the glass leaves as drops. The floor is the grid's own. */
   readonly vessel?: true;
+  /** La crique: a rock of any shape, read from its lattice of distances (rockField.ts). */
+  readonly rock?: () => RockField;
 }
 /** Fontaine: eight boxes (two wall basins of four); four until 11 November 2026. Same limit in fixedObstacles.wgsl. */
 export const MAX_FIXED_BOXES = 8;
@@ -112,6 +116,7 @@ export function fixedGeometry(
   checkThickness = true,
 ): Result<readonly FixedBox[]> {
   const boxes = fixedBoxes(scene.colliders, layout, checkThickness);
+  if (boxes.ok && scene.world.rock) return rockGeometry(scene, layout, boxes.value);
   if (!boxes.ok || !scene.world.tankShape) return boxes;
   if (scene.world.tankShape === 'cylinder') return vesselGeometry(scene, layout, boxes.value);
   if (boxes.value.length) return refusal('unsupported', 'A spherical tank takes no fixed box collider');
@@ -180,6 +185,34 @@ function vesselGeometry(
     },
   ]);
 }
+/** The last rock measured: a restart or a second read of the same scene does not measure it again. */
+let lastRock: { readonly key: string; readonly field: RockField } | null = null;
+/** La crique: the rock, before the boxes. Its lattice is measured when it is first read. */
+function rockGeometry(
+  scene: SceneDoc4,
+  layout: ApicLayout,
+  boxes: readonly FixedBox[],
+): Result<readonly FixedBox[]> {
+  const rock = scene.world.rock!;
+  if (scene.world.tankShape) return refusal('unsupported', 'A round tank takes no rock');
+  if (scene.world.valves?.length) return refusal('unsupported', 'A rock takes no sluice gate');
+  if (boxes.length >= MAX_FIXED_BOXES)
+    return refusal('unsupported', `A rock leaves room for ${MAX_FIXED_BOXES - 1} fixed box colliders`);
+  const key = JSON.stringify([rock, layout.dims, layout.originMetres, layout.dxMetres]);
+  return success([
+    {
+      center: [0, 0, 0],
+      half: [0, 0, 0],
+      axes: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      rock: () => (lastRock?.key === key ? lastRock : (lastRock = { key, field: bakeRock(rock, layout) })).field,
+    },
+    ...boxes,
+  ]);
+}
 /** K5: signed distance to the wall of a round vessel, a solid ring without outer face, cut level at the rim. */
 export function vesselDistance(toGlass: number, aboveRim: number): number {
   if (aboveRim <= 0) return toGlass >= 0 ? toGlass : Math.max(toGlass, aboveRim);
@@ -191,6 +224,7 @@ export const sphericalCapVolume = (radius: number, height: number): number => {
   return (Math.PI * h * h * (3 * radius - h)) / 3;
 };
 export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
+  if (box.rock) return rockDistance(box.rock(), p);
   if (box.cavity)
     return box.half[0] - Math.hypot(p[0] - box.center[0], p[1] - box.center[1], p[2] - box.center[2]);
   if (box.vessel)
@@ -223,6 +257,11 @@ export function fixedFluidVolume(scene: SceneDoc4, boxes: readonly FixedBox[], l
       area = Math.PI * (vessel.half[0] * layout.dxMetres) ** 2;
     return fluidBoxes(scene).reduce((sum, box) => sum + area * (box.max[1] - Math.max(box.min[1], floor)), 0);
   }
+  if (scene.world.rock)
+    return fluidBoxes(scene).reduce(
+      (sum, region) => sum + freeVolume(scene.world.rock!, region.min, region.max),
+      0,
+    );
   let total = 0;
   for (const bounds of fluidBoxes(scene)) {
     const corners = Array.from({ length: 8 }, (_, i) =>
@@ -304,7 +343,7 @@ export function encodeFixedBoxes(boxes: readonly FixedBox[]): ArrayBuffer {
     const k = 4 + i * 20;
     f.set(b.center, k);
     f.set(b.half, k + 4);
-    f[k + 7] = b.cavity ? 1 : b.vessel ? 2 : 0;
+    f[k + 7] = b.cavity ? 1 : b.vessel ? 2 : b.rock ? 3 : 0;
     b.axes.forEach((a, j) => f.set(a, k + 8 + j * 4));
   });
   return out;

@@ -1,10 +1,37 @@
 # Water2D — feuille de route
 
+## Point du 27 décembre 2026 · ordre des travaux
+
+Cette section prime sur toutes les autres. En ligne : 45 expériences (version `1798283602-fc9a`, 26 décembre). Les sept lots du 25
+décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visites, ni essai sur téléphone (décisions de l'utilisateur).
+
+**À juger, puis à fusionner et publier**
+
+| Branche | Contenu |
+| --- | --- |
+| `feat/immersion` | Sons étouffés sous l'eau, gouttes sur l'objectif à la sortie, sable qui reste humide ([journal](docs/refonte-2026-10/journal/immersion-2026-12.md)) |
+| `feat/crique` | La crique, 46ᵉ expérience ; quatre vues de débogage et la barre de comparaison ; écume née du choc ; batteur dessiné juste et plus rapide près des obstacles ([journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md)) |
+
+**Ensuite, dans cet ordre**
+
+| Lot | Contenu | Terminé quand |
+| --- | --- | --- |
+| **1 · Chercher les défauts avec les vues** | Passer les 46 expériences en vue Argile et Particules, relever l'eau mal dessinée ou entassée, corriger. Une erreur du GPU au chargement s'affiche au lieu de « chargement » sans fin | Une planche des 46 scènes ; plus de maille au-delà de cinq fois le repos en Standard ; panne simulée affichée |
+| **2 · Eau blanche** | L'écume d'un choc dur descend en bulles puis remonte ; l'eau mince et rapide jette de grosses gouttes ; écume qui dérive et se rassemble | Planche avant/après sur la crique, le grand splash et le moulin ; scènes calmes inchangées ; 0,3 ms de plus au maximum |
+| **3 · La crique, suite** | Vagues espacées et plus hautes, au choix dans le menu ; ouverture plus rapide (la roche calculée hors du fil principal) ; une seconde roche si la première plaît | La vague passe la ravine et remplit la vasque à chaque série ; ouverture sous 5 s, pipelines en cache |
+| **4 · Coût du dessin** | L'image finale prend 5 à 10 ms selon la scène, plus que le calcul de l'eau dans la plupart. Mesurer par morceau (roche, réflexions, ombres) avant de toucher | Gain mesuré d'au moins 15 % à image égale, sinon piste fermée |
+| **5 · Lumière et décor** | Ambiances complètes (heure, lumière, pièce, son ensemble), caustiques projetées dans la pièce | Une ambiance se choisit en un geste ; pas de 17ᵉ texture dans l'image finale |
+| **6 · Siphon** | Dernier circuit prévu | Le siphon s'amorce, tient et se désamorce sans tricher |
+| **7 · M4 et Safari** | Cadence par scène, contrôles, options en attente adoptées ou supprimées | Quand l'utilisateur le demande |
+
+**Écarté** : trois millions de particules à demi-vitesse comme Intertidal (hors temps réel) ; correction par la pression des mailles
+presque pleines de roche (elle entasse davantage). Les règles techniques du 25 décembre, ci-dessous, restent valables.
+
 ## Point du 25 décembre 2026 · ordre des travaux
 
-Cette section prime sur l'ordre des sections plus anciennes, qui gardent le détail des fiches. Elle réunit les idées
+Remplacée par le point du 27 décembre pour l'ordre des travaux. Elle réunit les idées
 d'Astra et de Neon, vérifiées dans le code et au banc ([journal](docs/refonte-2026-10/journal/roadmap-2026-12-25.md)).
-En ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, S1 et les éclaboussures sont faits.
+À cette date, en ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, S1 et les éclaboussures sont faits.
 
 | Lot | Contenu | Terminé quand | Dépend de |
 | --- | --- | --- | --- |
@@ -26,7 +53,7 @@ En ligne : 42 expériences, dont « La mer qui s'allume ». K0 à K7, A3a, G1a, 
   touche, un morceau à la fois, avec son test avant le déplacement. Pas de chantier séparé.
 
 **Idées gardées, faites le 26 décembre** (journaux dans AGENTS.md) : son lié à la simulation, pluie, mode contemplatif, moulin.
-**Sur branche, à juger** : écluse (`feat/ecluse`). **Encore à faire** : ambiances complètes, caustiques dans la pièce, siphon. **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
+L'écluse est en ligne depuis. **Encore à faire** : ambiances complètes, caustiques dans la pièce, siphon (lots 5 et 6 ci-dessus). **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
 l'eau dans un fichier (trop lourd).
 
 ## Cuve lumineuse · L'eau qui s'allume quand elle bouge · 23 décembre 2026

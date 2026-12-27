@@ -44,7 +44,7 @@ export interface ViewAngles {
 /** A3: long channels in portrait, seen along a three-quarter diagonal from a little above. */
 const PORTRAIT_CHANNEL: ViewAngles = { yaw: 1.1, pitch: 0.42 };
 import { pointerDrops } from '../render/core/ripples';
-import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
+import { floorStyleOf } from '../render/core/scene/environment';
 import {
   BODY_KINDS,
   DEFAULT_LIGHT,
@@ -137,6 +137,7 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes, type ShownBox } from './shownGlass';
+import { ROCK_NODES_PER_CELL } from './apic/rockField';
 import { openingAt } from './apic/valve';
 import { drawnTaps, visitorMouth } from './taps';
 import { isVerticalPour } from './apic/materials';
@@ -378,6 +379,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private viewSpec: Required<ViewSpec> = {
     diorama: false,
     viz: 'water',
+    split: 0,
     noclip: false,
     levelMarks: false,
     obstacleMaterial: 'sand',
@@ -666,7 +668,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         );
       const [made, renderer] = await Promise.all([
         solver(solverTier),
-        WaterRenderer.create(device, format, this.options.scene.world.tankShape),
+        WaterRenderer.create(
+          device,
+          format,
+          this.options.scene.world.tankShape,
+          this.options.scene.world.rock !== undefined,
+        ),
       ]).finally(() => compilation?.stop());
       let created = made;
       // The night pool opens with its LEDs lit: their light in the water is compiled ahead, not after the first image.
@@ -712,6 +719,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.shownObstacles = shown.boxes;
       renderer.obstacles = this.obstaclesNow();
       renderer.beach = this.options.scene.id === 'plage';
+      if (this.sim.rock) {
+        const { dxMetres, originMetres } = this.sim.layout;
+        renderer.setRock({
+          nodes: this.sim.rock.nodes,
+          metres: this.sim.rock.distances.map((cells) => cells * dxMetres),
+          originMetres,
+          spacingMetres: dxMetres / ROCK_NODES_PER_CELL,
+        });
+      }
       renderer.obstacleMaterial = this.viewSpec.obstacleMaterial;
       renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
@@ -782,7 +798,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
       applyLight(renderer, this.lightSpec);
       renderer.diorama = this.viewSpec.diorama || renderer.deskFloor; // the desk scene has no tank to draw
-      renderer.vizMode = this.viewSpec.viz;
+      this.showViz(renderer);
       if (this.options.scene.world.levelMarks) this.viewSpec = { ...this.viewSpec, levelMarks: true };
       renderer.levelMarks = this.viewSpec.levelMarks ? levelMarksFor(this.options.scene) : null;
       this.graphicsSpec = {
@@ -795,7 +811,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         renderScale: this.dynamicScale ? 'auto' : this.renderScale,
         fineSurface: this.graphicsSpec.fineSurface,
       };
-      renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
+      renderer.floorStyle = floorStyleOf(this.options.scene.id);
       // Spray, foam and bubbles know the box tank only: in a round tank they would be drawn through the glass. In the bowl
       // the ripples and the caustics too: they need a level floor under the water.
       if (renderer.shape !== 'box') {
@@ -2326,21 +2342,30 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setView(view: ViewSpec): void {
     const diorama = view.diorama ?? this.viewSpec.diorama;
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
+    const split = Math.min(1, Math.max(0, view.split ?? this.viewSpec.split));
     const noclip = view.noclip ?? this.viewSpec.noclip;
     const levelMarks = (view.levelMarks ?? this.viewSpec.levelMarks) && this.canShowLevelMarks;
     const obstacleMaterial = view.obstacleMaterial ?? this.viewSpec.obstacleMaterial;
     const rain = view.rain ?? this.viewSpec.rain;
     if (rain !== this.viewSpec.rain) this.lastRainSeconds = this.simSeconds();
-    this.viewSpec = { diorama, viz, noclip, levelMarks, obstacleMaterial, rain };
+    this.viewSpec = { diorama, viz, split, noclip, levelMarks, obstacleMaterial, rain };
     if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
     this.camera.setNoclip(noclip);
     if (this.renderer) {
       this.renderer.diorama = diorama || this.renderer.deskFloor;
-      this.renderer.vizMode = viz;
+      this.showViz(this.renderer);
       this.renderer.obstacleMaterial = obstacleMaterial;
       this.renderer.levelMarks = levelMarks ? levelMarksFor(this.options.scene) : null;
     }
     this.invalidatePausedFrame();
+  }
+  private showViz(renderer: WaterRenderer): void {
+    renderer.vizMode = this.viewSpec.viz;
+    renderer.vizSplit = this.viewSpec.split;
+    renderer.compileInspect()?.then(
+      () => !this.disposed && this.renderer === renderer && this.invalidatePausedFrame(),
+      (error: unknown) => console.warn(`View not available: ${error instanceof Error ? error.message : String(error)}`),
+    );
   }
   get hasOpaqueObstacles(): boolean {
     const glassIds = new Set(this.options.scene.world.glassColliderIds ?? []);
@@ -2356,7 +2381,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   get canResizeBox(): boolean {
     const s = this.options.scene;
-    return !s.world.tankShape && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled);
+    return !s.world.tankShape && !s.world.rock && s.colliders.length === 0 && !s.drains.some((drain) => drain.enabled);
   }
   liveTankBounds(): Aabb {
     return this.canResizeBox && this.sim ? this.sim.liveTankBounds() : this.options.scene.tank.bounds;
