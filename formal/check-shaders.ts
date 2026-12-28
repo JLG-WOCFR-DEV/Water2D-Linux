@@ -47,6 +47,7 @@ join('spillSpread', 'liquid/spill/units.wgsl', apic('spillSpread'));
 join('spillGlass', 'liquid/spill/units.wgsl', apic('spillGlass'));
 join('spillGlow', apic('spillGlow'));
 join('objectives', 'liquid/objectives/objectives.wgsl');
+join('foamBake', 'render/core/foamBake.wgsl');
 join('post', 'render/core/post.wgsl');
 join('taa', 'render/core/taa.wgsl');
 join('calibration', 'runtime/calibration.wgsl');
@@ -96,6 +97,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/developmentThrottle.ts': 1,
   'liquid/objectives/GpuObjectives.ts': 1,
   'render/core/WaterRenderer.ts': 5, // the light volume and the debug views each compile the joined water shader once more
+  'render/core/foamBake.ts': 1,
   'render/core/mipmaps.ts': 1,
   'runtime/ComputePipelineCache.ts': 1, // compiles the source it is given
   'runtime/GpuCalibration.ts': 1,

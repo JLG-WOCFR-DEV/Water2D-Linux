@@ -20,6 +20,7 @@ import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
 import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
+import { FoamBubbleAtlas } from './foamBake';
 
 const OBSTACLE_MAT_CODE: Readonly<Record<ObstacleMaterialId, number>> = {
   sand: 0,
@@ -297,6 +298,8 @@ export class WaterRenderer {
   screenJets = true;
   /** R5 comparison switch: false draws the foam patch by patch, each blended over the last (`?foam=0`). */
   foamLayer = true;
+  /** Opt-in Overclock.js / Swash GPU-baked bubble-raft foam (`?foam=bubbles`); 'classic' stays bit-identical. */
+  foamStyle: 'classic' | 'bubbles' = 'classic';
   /** R5 comparison switch: false draws each fine bubble as a speck instead of one milky cloud (`?cloud=0`). */
   bubbleCloud = true;
   /** R4 development view of the jet surface: 0 shaded, 1 normal, 2 thickness. */
@@ -596,6 +599,15 @@ export class WaterRenderer {
     return this.rock?.view ?? this.materials?.view ?? this.noDye.createView();
   }
   private readonly noDye: GPUTexture;
+  private readonly noFoamBubbles: GPUTexture;
+  private foamBubbles: FoamBubbleAtlas | null = null;
+  private foamBubblesView(): GPUTextureView {
+    if (this.foamStyle === 'bubbles') {
+      this.foamBubbles ??= FoamBubbleAtlas.create(this.device);
+      return this.foamBubbles.view;
+    }
+    return this.noFoamBubbles.createView({ dimension: '2d-array' });
+  }
   /** P7 audio events: bubbles popping at the surface, read back a frame or two later. */
   private readonly pops: GPUBuffer;
   private readonly popCount: GPUBuffer;
@@ -801,6 +813,13 @@ export class WaterRenderer {
       label: 'water no dye',
       dimension: '3d',
       size: [1, 1, 1],
+      format: 'rgba16float',
+      usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    this.noFoamBubbles = device.createTexture({
+      label: 'water no foam bubbles',
+      dimension: '2d',
+      size: [1, 1, 2],
       format: 'rgba16float',
       usage: GPUTextureUsage.TEXTURE_BINDING,
     });
@@ -1344,7 +1363,7 @@ export class WaterRenderer {
       [
         NOZZLE_GEOMETRY.flangeRadiusMetres,
         NOZZLE_GEOMETRY.flangeMetres,
-        this.foamLayer ? 1 : 0,
+        this.foamLayer ? (this.foamStyle === 'bubbles' ? 2 : 1) : 0,
         this.bubbleCloud ? 1 : 0,
       ],
       this.waveMaker ? [this.waveMaker.positionMetres, this.waveMaker.thicknessMetres, 1, 0] : [0, 0, 0, 0],
@@ -2625,7 +2644,18 @@ export class WaterRenderer {
     }
     if (layered) {
       sprites.setPipeline(this.pipelines.foamShade);
-      sprites.setBindGroup(0, group(this.pipelines.foamShade, [[48, foamView]]));
+      sprites.setBindGroup(
+        0,
+        group(this.pipelines.foamShade, [
+          [0, { buffer: this.frame }],
+          [4, volume.texture.createView()],
+          [11, this.clampSampler],
+          [36, this.tableSampler],
+          [48, foamView],
+          [49, foamNearest],
+          [81, this.foamBubblesView()],
+        ]),
+      );
       sprites.draw(3);
     }
     // The solver's detached particles: with R4, the lone drops listed by the jet selection (R19: the streams' particles
@@ -3295,6 +3325,9 @@ export class WaterRenderer {
     this.emptyBodies.destroy();
     this.emptyPoses.destroy();
     this.noDye.destroy();
+    this.noFoamBubbles.destroy();
+    this.foamBubbles?.destroy();
+    this.foamBubbles = null;
     this.inspectZ?.destroy();
     this.rock?.texture.destroy();
     this.pops.destroy();
