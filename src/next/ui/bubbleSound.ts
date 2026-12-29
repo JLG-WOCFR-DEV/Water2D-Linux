@@ -1,4 +1,5 @@
 import type { LiquidEvent } from '../liquid/api';
+import type { RoomBed, RoomSound } from './roomSound';
 
 /**
  * Simulation-driven physical water synthesis (Web Audio API, zero external samples):
@@ -32,6 +33,9 @@ export function panFromMetres(xMetres: number, halfSpanMetres = 0.25): number {
   return Math.max(-0.85, Math.min(0.85, xMetres / halfSpanMetres));
 }
 
+/** The echo beside the sound itself. */
+const ECHO_LEVEL = 0.35;
+
 interface PourBed {
   readonly source: AudioBufferSourceNode;
   readonly bodyFilter: BiquadFilterNode;
@@ -53,6 +57,8 @@ export class BubbleSound {
   private paused = false;
   private masterVolume = 0.5;
   private detach: (() => void) | null = null;
+  private room: { readonly sound: RoomSound; readonly echo: GainNode } | null = null;
+  private beds: readonly RoomBed[] = [];
 
   get enabled(): boolean {
     return this.context !== null && this.context.state === 'running';
@@ -118,6 +124,28 @@ export class BubbleSound {
     src.stop(t + life + 0.01);
   }
 
+  /** Lot 5: the sounds round the tank, and the room's echo on the water's, which goes with them. They go on in pause. */
+  async setRoom(beds: readonly RoomBed[]): Promise<void> {
+    if (beds.join() === this.beds.join()) return;
+    this.beds = beds;
+    if (!this.room && beds.length) {
+      const { RoomSound, roomEcho } = await import('./roomSound');
+      const { context, master, ear } = this;
+      if (!context || !master || !ear) return;
+      if (!this.room) {
+        const walls = context.createConvolver(),
+          echo = context.createGain();
+        walls.buffer = roomEcho(context);
+        echo.gain.value = 0;
+        master.connect(walls).connect(echo).connect(ear);
+        this.room = { sound: new RoomSound(context, master), echo };
+      }
+    }
+    if (!this.room || !this.context) return;
+    this.room.echo.gain.setTargetAtTime(this.beds.length ? ECHO_LEVEL : 0, this.context.currentTime, 0.2);
+    this.room.sound.play(this.beds);
+  }
+
   setPaused(paused: boolean): void {
     this.paused = paused;
     if (paused) this.silencePour(0.04);
@@ -138,6 +166,9 @@ export class BubbleSound {
   }
 
   dispose(): void {
+    this.room?.sound.stop();
+    this.room = null;
+    this.beds = [];
     this.detach?.();
     this.detach = null;
     if (this.pourBed) {

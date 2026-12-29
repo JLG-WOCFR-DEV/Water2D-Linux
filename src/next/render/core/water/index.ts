@@ -17,6 +17,7 @@ import light from './15-light.wgsl?raw';
 import rock from './16-rock.wgsl?raw';
 import inspect from './17-inspect.wgsl?raw';
 import glassDrops from './18-glass-drops.wgsl?raw';
+import tableLight from './19-table-light.wgsl?raw';
 
 /**
  * O2: the water renderer's shader, one file per section (bindings and constants first, then one effect each). They are
@@ -43,6 +44,7 @@ export const WATER_SHADER_SECTIONS = Object.freeze([
   ['16-rock.wgsl', rock],
   ['17-inspect.wgsl', inspect],
   ['18-glass-drops.wgsl', glassDrops],
+  ['19-table-light.wgsl', tableLight],
 ] as const);
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');

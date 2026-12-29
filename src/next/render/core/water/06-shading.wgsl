@@ -62,9 +62,10 @@ const CAUSTIC_MAX = 12.0;
 // sun). Floor not reached through the top surface (along the far wall, where the sun comes in through the glass) is
 // lit as under flat water.
 fn causticTap(uv: vec2f) -> f32 {
-  let o = 0.6 / vec2f(textureDimensions(causticMap));
-  let c = 0.25 * (textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv + vec2f(-o.x, o.y), 0.0)
-    + textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, -o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv - o, 0.0));
+  let size = vec2f(textureDimensions(causticMap)); let o = 0.6 / size;
+  let last = F.sunMap.xy - 0.5 / size; let at = uv * F.sunMap.xy; // the floor's part of the map
+  let c = 0.25 * (textureSampleLevel(causticMap, clampSampler, min(at + vec2f(o.x, o.y), last), 0.0) + textureSampleLevel(causticMap, clampSampler, min(at + vec2f(-o.x, o.y), last), 0.0)
+    + textureSampleLevel(causticMap, clampSampler, min(at + vec2f(o.x, -o.y), last), 0.0) + textureSampleLevel(causticMap, clampSampler, min(at - o, last), 0.0));
   return c.r + max(1.0 - c.g, 0.0);
 }
 fn caustic(p: vec3f) -> f32 { return mix(1.0, causticLight(p), F.floorTiles.w); }
@@ -83,7 +84,7 @@ fn causticRGB(p: vec3f) -> vec3f {
   let sunXZ = lightDirection().xz;
   let sunLen = length(sunXZ);
   let dir = select(vec2f(0.707, 0.707), sunXZ / max(sunLen, 1e-4), sunLen > 1e-3);
-  let disp = dir * (0.95 / vec2f(textureDimensions(causticMap)));
+  let disp = dir * (0.95 / (vec2f(textureDimensions(causticMap)) * F.sunMap.xy));
   let g = causticTap(uv);
   let r = causticTap(uv + disp);
   let b = causticTap(uv - disp);
@@ -683,14 +684,18 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
   }
   var room = glossyRadiance(toTankDir(mirrored), alpha);
   if (water.cover > 0.0) { room = mix(room, mix(deskDaylight(room) * rim.tint + rim.lit, rim.rim, rim.hidden), water.cover); }
-  var colour = top.albedo * diffuseLight(toTankDir(top.normal)) * shadow * (1.0 - fresnel)
+  // The sun itself comes through the tank or is stopped by it (19-table-light); the room's light alone is dimmed at its foot.
+  let sun = F.sunLight.rgb * F.sunLight.w * 0.9 * max(dot(top.normal, normalize(F.sun.xyz)), 0.0);
+  var reached = vec3f(shadow);
+  if (tableSunOn()) { reached = tableSun(receiver) * mix(0.35, 1.0, bodyShadow(receiver, lightDirection())); }
+  var colour = top.albedo * ((diffuseLight(toTankDir(top.normal)) - sun) * shadow + sun * reached) * (1.0 - fresnel)
     + room * fresnel * occlusion;
   // K5: a film of glowing water, far thinner than the vessel: its light has the gain of the drops', and that of the wood under it.
   if (glowing() && water.light > 0.0) {
     colour += F.glow.rgb * F.glow.w * F.glowRange.z * water.light * water.cover * water.height * (1.0 + top.albedo) * (1.0 - fresnel);
   }
   // diffuseLight's sun term is albedo x 0.9 x sunLight x n.l, an irradiance of 0.9 pi sunLight.
-  if (F.sunLight.w > 0.5) { colour += F.sunLight.rgb * (0.9 * PI) * ggxSpecular(shine, v, normalize(F.sun.xyz), max(alpha, 0.014 * water.cover)) * shadow; }
+  if (F.sunLight.w > 0.5) { colour += F.sunLight.rgb * (0.9 * PI) * ggxSpecular(shine, v, normalize(F.sun.xyz), max(alpha, 0.014 * water.cover)) * reached; }
   // Realistic room feel on the oak table: sunlit window panes by day, cool moonlit window + cozy warm room lamp by night.
   let nAmt = nightAmount();
   let winRel = p.xz - vec2f(-0.34, 0.14);
@@ -720,22 +725,6 @@ fn tableColour(seen: vec3f, direction: vec3f, distance: f32, water: DeskWater) -
   // Subtle coloured glow spilling out through the tank glass onto the oak table when underwater LEDs/neons are on.
   if (waterLightCount() > 0u) {
     colour += top.albedo * waterLightsDiffuse(receiver, toTankDir(top.normal), false) * (1.0 - fresnel) * select(0.42, 1.0, glowing());
-  }
-  // Sunlit / bright-room caustics refracted through the tank water & glass onto the oak table beside the tank shadow.
-  if (nightAmount() < 0.5 && F.floorTiles.w > 0.0 && !bowl() && !vessel()) {
-    let sunTank = lightDirection();
-    if (sunTank.y > 0.08) {
-      let tSpan = boxHit(receiver, sunTank, F.tankMin.xyz, F.tankMax.xyz);
-      if (tSpan.x > 0.0 && tSpan.x < tSpan.y && tSpan.x < 0.28) {
-        let tankHit = receiver + sunTank * (tSpan.x + 0.005);
-        if (wet(tankHit)) {
-          let cProj = max(causticRGB(tankHit) - vec3f(0.45), vec3f(0.0));
-          let falloff = exp(-tSpan.x / 0.14) * smoothstep(0.28, 0.04, tSpan.x);
-          let sunCol = select(vec3f(0.95, 0.97, 1.0) * 0.36 * (1.0 - nightAmount()), F.sunLight.rgb * 0.65, F.sunLight.w > 0.5);
-          colour += top.albedo * sunCol * cProj * falloff * (1.0 - fresnel);
-        }
-      }
-    }
   }
   return colour;
 }

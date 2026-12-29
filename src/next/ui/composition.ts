@@ -5,6 +5,7 @@ import type { LiquidRuntime } from '../liquid/runtime';
 import { isDefaultStyle, type WaterStyle } from '../liquid/waterStyle';
 import type { ForcesState, JetRate, Nozzle } from './forces';
 import type { SharedObject } from './share';
+import type { AtmosphereId } from './atmosphere';
 
 /**
  * U4: what the visitor added to an experience, put back when it starts again (« Recommencer », another quality). The
@@ -45,6 +46,8 @@ export interface Composition {
   /** Look of the water, when any of it was changed, and the sun left to walk by itself. */
   readonly waterStyle?: WaterStyle | null;
   readonly dayCycle?: boolean;
+  /** Lot 5: whose sounds are heard round the tank; its light and its rain are kept with the others. */
+  readonly atmosphere?: AtmosphereId | null;
   readonly objects: readonly SharedObject[];
   readonly edits: readonly BodyEdit[];
   readonly removed: readonly string[];
@@ -141,6 +144,7 @@ export const isUntouched = (composition: Composition): boolean =>
   !composition.rain &&
   (!composition.waterStyle || isDefaultStyle(composition.waterStyle)) &&
   !composition.dayCycle &&
+  !composition.atmosphere &&
   !composition.objects.length &&
   !composition.edits.length &&
   !composition.removed.length;

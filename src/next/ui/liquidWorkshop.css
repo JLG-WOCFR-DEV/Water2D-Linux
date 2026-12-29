@@ -129,6 +129,15 @@
   grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
+.liquid-atmospheres {
+  display: grid;
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .liquid-atmospheres {
+    padding-top: 14px; /* its title clear of the cadence pill */
+  }
+}
 .liquid-light-presets button {
   display: block;
   min-height: 40px;
@@ -137,7 +146,7 @@
   font-size: 13px;
   border: 1px solid var(--ui-line);
 }
-.liquid-light-presets button[aria-checked='true'] {
+.liquid-light-panel.liquid-menu-options .liquid-light-presets button[aria-checked='true'] {
   color: var(--ui-on-accent);
   background: var(--ui-accent);
   border-color: var(--ui-accent);

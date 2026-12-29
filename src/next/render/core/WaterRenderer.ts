@@ -141,7 +141,13 @@ const FRAME_FLOATS =
   8 + // A5: water on the four outer vertical glass faces
   4 + // the scene's rock
   4 + // the views of the simulation and their divider
-  12; // what the visitor set in the look of the water (waterStyle.ts)
+  12 + // what the visitor set in the look of the water (waterStyle.ts)
+  12; // the sun through the tank onto the table
+/** 19-table-light.wgsl: rays a side of the lattice on the table, bytes of a landing, texels a side of their map. */
+const SUN_RAYS = 352,
+  LANDING_BYTES = 24,
+  TABLE_TEXELS = 384,
+  TABLE_MARGIN = 0.1; // m round the shadow, for the light bent out of it
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -181,6 +187,14 @@ const halton = (index: number, base: number) => {
     i = Math.floor(i / base);
   }
   return r;
+};
+/** Where the sun's rays aim: two cells beyond the shadow all round, moved with the anti-aliasing's pictures. */
+const sunLattice = (
+  [x, z, width, depth]: readonly number[],
+  jitter: readonly [number, number],
+): readonly [number, number, number, number] => {
+  const cell = [width / (SUN_RAYS - 7), depth / (SUN_RAYS - 7)];
+  return [x + (jitter[0] - 3) * cell[0], z + (jitter[1] - 3) * cell[1], cell[0], cell[1]];
 };
 const jitterSequence = (length: number): readonly [number, number][] =>
   Array.from({ length }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
@@ -720,6 +734,8 @@ export class WaterRenderer {
       calmLevels: GPUComputePipeline;
       calmBlocks: GPUComputePipeline;
       caustics: GPURenderPipeline;
+      tableSun: GPURenderPipeline;
+      castTableSun: GPUComputePipeline;
     },
     private readonly environment: Environment,
     private readonly table: Table,
@@ -910,6 +926,11 @@ export class WaterRenderer {
       size: 16 * 16,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
+    this.landings = device.createBuffer({
+      label: 'sun rays landed on the table',
+      size: SUN_RAYS * SUN_RAYS * LANDING_BYTES,
+      usage: GPUBufferUsage.STORAGE,
+    });
     this.rippleUniform = device.createBuffer({
       label: 'ripple parameters',
       size: 7 * 16,
@@ -1013,6 +1034,13 @@ export class WaterRenderer {
       layout: 'auto',
       vertex: { module, entryPoint: 'causticVs' },
       fragment: { module, entryPoint: 'causticFs', targets: [{ format: 'rg16float', blend: additive }] },
+      primitive: { topology: 'triangle-list' },
+    });
+    const tableSunPipeline = device.createRenderPipelineAsync({
+      label: 'water sun on the table',
+      layout: 'auto',
+      vertex: { module, entryPoint: 'tableSunVs' },
+      fragment: { module, entryPoint: 'tableSunFs', targets: [{ format: 'rg16float', blend: additive }] },
       primitive: { topology: 'triangle-list' },
     });
     // R4: the detached particles' nearest view depth (depth-tested) and summed thickness, in one pass; then the filter and the shading.
@@ -1157,6 +1185,8 @@ export class WaterRenderer {
       compute('calmLevelColumns'),
       compute('calmMassBlocks'),
       causticPipeline,
+      tableSunPipeline,
+      compute('castTableSun'),
       loadEnvironment(device),
       loadTable(device),
       loadBodyShapes(device),
@@ -1202,6 +1232,8 @@ export class WaterRenderer {
       calmLevels,
       calmBlocks,
       caustics,
+      tableSun,
+      castTableSun,
       environment,
       table,
       shapes,
@@ -1257,6 +1289,8 @@ export class WaterRenderer {
         calmLevels,
         calmBlocks,
         caustics,
+        tableSun,
+        castTableSun,
       },
       environment,
       table,
@@ -1573,6 +1607,20 @@ export class WaterRenderer {
       ],
       viewAt + 84,
     );
+    const map = this.causticMapSize(tank),
+      floorDims = rippleGrid(tank).dims,
+      patch = (this.sunPatch = this.tablePatch(drawnTank, glassMetres));
+    data.set(
+      [
+        ...(patch?.patch ?? [0, 0, 0, 0]),
+        floorDims[0] / map[0],
+        floorDims[1] / map[1],
+        TABLE_TEXELS / map[0],
+        TABLE_TEXELS / map[1],
+        ...sunLattice(patch?.shadow ?? [0, 0, 0, 0], jitter ? TAA_JITTER[this.frameIndex % TAA_JITTER.length] : [0, 0]),
+      ],
+      viewAt + 96,
+    );
     // Lot 1: solver pressure volume, cells per axis; w = 1 when bound (its origin and cell size are F.particle's).
     data.set(this.pressure ? [...this.pressure.dims, 1] : [1, 1, 1, 0], viewAt + 4);
     const marks = this.levelMarks,
@@ -1772,6 +1820,40 @@ export class WaterRenderer {
       this.foamKept.shift()!.textures.forEach((texture) => texture.destroy());
   }
 
+  /** The floor's caustics, a texel for each of the ripples', and under them the table's part of the map. */
+  private causticMapSize(tank: Aabb): [number, number] {
+    const [columns, rows] = rippleGrid(tank).dims;
+    return [Math.max(columns, TABLE_TEXELS), rows + TABLE_TEXELS];
+  }
+  /** Development comparison: false draws the table's light as before 30 December, without the sun's shadow of the water. */
+  tableSun = true;
+  /** The part of the table the tank stands in the sun's way of (`shadow`), and with a little round it for the light bent
+   * out of it (`patch`): corner and size (tank frame, m). */
+  private tablePatch(tank: Aabb, glass: number): { readonly shadow: readonly number[]; readonly patch: readonly number[] } | null {
+    if (!this.sunLight || !this.tableSun || this.deskFloor || this.diorama) return null;
+    const { angleRadians, offsetMetres } = this.tankMotion,
+      [c, s] = [Math.cos(angleRadians), Math.sin(angleRadians)],
+      height = tank.max[1] - tank.min[1] + 3 * glass,
+      [x, y, z] = this.sun,
+      rise = height / Math.max(y, 1e-3),
+      // The sun in the tank's frame; the shadow runs away from it.
+      along = [-(c * x - s * z) * rise, -(s * x + c * z) * rise],
+      half = tableHalfSize(tank, glass),
+      bounds = (margin: number) => {
+        const [[left, right], [back, front]] = [0, 2].map((axis, i) => {
+          // A tank that turns or moves shows it more of the table than its two sides.
+          const edge = angleRadians ? Math.hypot(...half) : half[i] + Math.abs(offsetMetres[axis]);
+          return [
+            Math.max(tank.min[axis] - glass + Math.min(along[i], 0) - margin, -edge - margin),
+            Math.min(tank.max[axis] + glass + Math.max(along[i], 0) + margin, edge + margin),
+          ];
+        });
+        return [left, back, right - left, front - back];
+      };
+    return { shadow: bounds(0), patch: bounds(TABLE_MARGIN) };
+  }
+  private sunPatch: { readonly shadow: readonly number[]; readonly patch: readonly number[] } | null = null;
+  private readonly landings: GPUBuffer;
   private ensureCausticMap(dims: readonly [number, number]): GPUTexture {
     if (this.causticMap && this.causticMap.width === dims[0] && this.causticMap.height === dims[1])
       return this.causticMap;
@@ -2406,6 +2488,28 @@ export class WaterRenderer {
     compute.end();
     if (this.stepSeconds > 0) this.keepFoam(encoder);
     // R2: the floor's caustics from this frame's surface and ripples (a flat surface leaves r = 1 under the water).
+    if (this.sunPatch) {
+      const rays = encoder.beginComputePass({
+        label: 'water sun rays to the table',
+        timestampWrites: this.timings?.('render.sun rays to the table'),
+      });
+      rays.setPipeline(this.pipelines.castTableSun);
+      rays.setBindGroup(
+        0,
+        group(this.pipelines.castTableSun, [
+          [0, { buffer: this.frame }],
+          [4, volume.texture.createView()],
+          [11, this.clampSampler],
+          [22, this.solidOrLiquids()],
+          [27, rippleIn(ripple.current)],
+          [33, { buffer: this.rippleUniform }],
+          [38, ripple.slopes.createView()],
+          [86, { buffer: this.landings }],
+        ]),
+      );
+      rays.dispatchWorkgroups(SUN_RAYS / 8, SUN_RAYS / 8);
+      rays.end();
+    }
     const causticPass = encoder.beginRenderPass({
       label: 'water caustics',
       timestampWrites: this.timings?.('render.water caustics'),
@@ -2414,6 +2518,7 @@ export class WaterRenderer {
       ],
     });
     if (this.caustics && LOOK.caustic > 0) {
+      causticPass.setViewport(0, 0, ...ripple.grid.dims, 0, 1);
       causticPass.setPipeline(this.pipelines.caustics);
       causticPass.setBindGroup(
         0,
@@ -2428,6 +2533,18 @@ export class WaterRenderer {
       );
       const [columns, rows] = ripple.grid.dims.map((n) => Math.ceil(n / CAUSTIC_STRIDE));
       causticPass.draw(6 * (columns - 1) * (rows - 1));
+    }
+    if (this.sunPatch) {
+      causticPass.setViewport(0, ripple.grid.dims[1], TABLE_TEXELS, TABLE_TEXELS, 0, 1);
+      causticPass.setPipeline(this.pipelines.tableSun);
+      causticPass.setBindGroup(
+        0,
+        group(this.pipelines.tableSun, [
+          [0, { buffer: this.frame }],
+          [87, { buffer: this.landings }],
+        ]),
+      );
+      causticPass.draw(6 * (SUN_RAYS - 1) ** 2);
     }
     causticPass.end();
     this.buildLight(encoder, group, built, bodies);
@@ -2625,7 +2742,7 @@ export class WaterRenderer {
       rippleIn = (index: 0 | 1) => ripple.fields[index].createView(),
       jetParticles = this.ensureJetParticles(listed),
       dropParticles = this.screenJets ? this.ensureDropParticles(listed) : null,
-      causticMap = this.ensureCausticMap(ripple.grid.dims);
+      causticMap = this.ensureCausticMap(this.causticMapSize(tank));
     if (!kept)
       this.buildWater(
         encoder,
@@ -3599,6 +3716,7 @@ export class WaterRenderer {
     this.rippleDrops.destroy();
     this.rippleBodies.destroy();
     this.rippleUniform.destroy();
+    this.landings.destroy();
     this.causticMap?.destroy();
     this.causticMap = null;
     this.releaseHeld();
