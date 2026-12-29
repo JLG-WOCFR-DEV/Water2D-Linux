@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { params } from '../src/next/params';
 import { sceneById } from '../src/next/content/scenes';
-import { COVE_DEPTH_METRES, COVE_ID, COVE_ROCK } from '../src/next/content/scenes/coveScene';
+import {
+  COVE_DEPTH_METRES,
+  COVE_ID,
+  COVE_ROCK,
+  COVE_SPACED_WAVES,
+} from '../src/next/content/scenes/coveScene';
 import { fixedFluidVolume, fixedGeometry } from '../src/next/liquid/apic/fixedObstacles';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
 import { bakeRock, ROCK_NODES_PER_CELL, rockDistance } from '../src/next/liquid/apic/rockField';
-import { freeVolume, reliefReach, rockShape } from '../src/next/liquid/rock';
+import { freeVolume, reliefReach, rockShape, sampleRock } from '../src/next/liquid/rock';
 import { minimumTierFor } from '../src/next/play/quality';
 import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 import { splitAt } from '../src/next/ui/ViewDivider';
@@ -58,6 +63,30 @@ describe('La crique', () => {
     expect(seen).toBeGreaterThan(500);
     expect(apart / seen).toBeLessThan(0.01);
   });
+  it('is read from its shape to the bit near the surface, and on the right side of it elsewhere', () => {
+    const step = 0.011,
+      nodes = [90, 34, 60],
+      first = [min[0] - 0.002, 0.003, min[2] + 0.001],
+      seen = sampleRock(
+        COVE_ROCK,
+        new Float64Array(nodes[0] * nodes[1] * nodes[2]),
+        nodes,
+        first,
+        [step, step, step],
+        step,
+      );
+    let near = 0,
+      wrong = 0;
+    for (let k = 0, at = 0; k < nodes[2]; k++)
+      for (let j = 0; j < nodes[1]; j++)
+        for (let i = 0; i < nodes[0]; i++, at++) {
+          const wanted = shape(first[0] + i * step, first[1] + j * step, first[2] + k * step) / step;
+          if (Math.abs(wanted) <= 2) near++;
+          if (Math.abs(wanted) <= 2 ? seen[at] !== wanted : seen[at] < 0 !== wanted < 0) wrong++;
+        }
+    expect(near).toBeGreaterThan(5000);
+    expect(wrong).toBe(0);
+  });
   it('gives the solver the volume the rock leaves to the sea', () => {
     const boxes = fixedGeometry(scene, layout);
     if (!boxes.ok) throw new Error(boxes.detail);
@@ -66,7 +95,8 @@ describe('La crique', () => {
     expect(wanted).toBeLessThan(0.75 * COVE_DEPTH_METRES * (max[0] - min[0]) * (max[2] - min[2]));
   });
   it('leaves the piston its stroke, and never opens below the normal quality', () => {
-    const reach = scene.waveMaker!.amplitudeMetres * 2 + 0.02;
+    const strokes = [scene.waveMaker!, COVE_SPACED_WAVES].map((waves) => waves.amplitudeMetres * 2),
+      reach = Math.max(...strokes) + 0.02;
     for (let y = 0.05; y < COVE_DEPTH_METRES; y += 0.02)
       for (let z = min[2] + 0.02; z < 0.3; z += 0.03) expect(shape(min[0] + reach, y, z)).toBeGreaterThan(0);
     expect(minimumTierFor(COVE_ID)).toBe('default');

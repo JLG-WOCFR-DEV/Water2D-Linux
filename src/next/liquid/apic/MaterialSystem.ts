@@ -1,3 +1,4 @@
+import { compileTogether } from './compileTogether';
 import shader from './materials.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
 import pumpShader from './pump.wgsl?raw';
@@ -183,8 +184,38 @@ export class MaterialSystem {
       label: 'APIC materials',
       code: particleShader + '\n' + shader,
     });
-    const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === 'error');
-    if (errors.length) throw new Error(errors.map((m) => `${m.lineNum}: ${m.message}`).join('\n'));
+    const plain = (label: string, entryPoint: string, constants?: Record<string, number>) => ({
+      label,
+      layout: 'auto' as const,
+      compute: { module, entryPoint, ...(constants ? { constants } : {}) },
+    });
+    const own = compileTogether(this.device, module, [
+      ...['emit', 'removeOverflow', 'scatterMaterials', 'resolveMaterials'].map((entry) => plain(entry, entry)),
+      plain('directed jet', 'emit', { DIRECTED_JET: 1 }),
+      plain('implicit viscosity', 'viscosity'),
+    ]);
+    const pumpModule =
+      this.pump &&
+      this.device.createShaderModule({
+        label: 'APIC recirculation pump',
+        code: particleShader + '\n' + pumpShader,
+      });
+    const [[emit, removeOverflow, scatterMaterials, resolveMaterials, directed, pipeline], pumps] =
+      await Promise.all([
+        own,
+        pumpModule
+          ? compileTogether(
+              this.device,
+              pumpModule,
+              ['drainCount', 'drainScan', 'pump'].map((entryPoint) => ({
+                label: `pump ${entryPoint}`,
+                layout: 'auto' as const,
+                compute: { module: pumpModule, entryPoint },
+              })),
+            )
+          : [],
+      ]);
+    const byEntry = { emit, removeOverflow, scatterMaterials, resolveMaterials };
     const resources: Record<number, GPUBindingResource> = {
       0: { buffer: this.params },
       1: { buffer: particles },
@@ -202,11 +233,7 @@ export class MaterialSystem {
       ['scatterMaterials', [0, 1, 2, 3]],
       ['resolveMaterials', [0, 3, 4, 5]],
     ] as const) {
-      const pipeline = await this.device.createComputePipelineAsync({
-        label: entry,
-        layout: 'auto',
-        compute: { module, entryPoint: entry },
-      });
+      const pipeline = byEntry[entry];
       this.pipelines.set(entry, pipeline);
       this.groups.set(
         entry,
@@ -218,11 +245,6 @@ export class MaterialSystem {
         }),
       );
       if (entry === 'emit') {
-        const directed = await this.device.createComputePipelineAsync({
-          label: 'directed jet',
-          layout: 'auto',
-          compute: { module, entryPoint: entry, constants: { DIRECTED_JET: 1 } },
-        });
         this.pipelines.set('emit.jet', directed);
         this.groups.set(
           'emit.jet',
@@ -236,12 +258,7 @@ export class MaterialSystem {
       }
     }
     if (this.pump) {
-      const pumpModule = this.device.createShaderModule({
-        label: 'APIC recirculation pump',
-        code: particleShader + '\n' + pumpShader,
-      });
-      const pumpErrors = (await pumpModule.getCompilationInfo()).messages.filter((m) => m.type === 'error');
-      if (pumpErrors.length) throw new Error(pumpErrors.map((m) => `${m.lineNum}: ${m.message}`).join('\n'));
+      let at = 0;
       const bound: Record<number, GPUBindingResource> = {
         0: { buffer: this.pump.uniform },
         1: { buffer: particles },
@@ -255,11 +272,7 @@ export class MaterialSystem {
         ['drainScan', [0, 3, 5]],
         ['pump', [0, 1, 2, 3, 4]],
       ] as const) {
-        const pumpPipeline = await this.device.createComputePipelineAsync({
-          label: `pump ${entry}`,
-          layout: 'auto',
-          compute: { module: pumpModule, entryPoint: entry },
-        });
+        const pumpPipeline = pumps[at++];
         this.pipelines.set(entry, pumpPipeline);
         this.groups.set(
           entry,
@@ -270,11 +283,6 @@ export class MaterialSystem {
         );
       }
     }
-    const pipeline = await this.device.createComputePipelineAsync({
-      label: 'implicit viscosity',
-      layout: 'auto',
-      compute: { module, entryPoint: 'viscosity' },
-    });
     this.pipelines.set('viscosity', pipeline);
     for (const [key, input, output] of [
       ['visc0', this.visc[0], this.visc[1]],

@@ -5,7 +5,6 @@ import {
   GRAVITY_STRENGTHS,
   JET_RATES,
   MAX_NOZZLES,
-  SCENE_RHYTHMS,
   WAVE_HEIGHTS,
   WAVE_RHYTHMS,
   dialAngle,
@@ -358,7 +357,7 @@ export default function ForcesPanel({
           icon: 'waves',
           onToggle: () =>
             forces.applyWaves(
-              state.waves ? null : { rhythm: forces.sceneWaves ? 'resonance' : 'slow', height: 'medium' },
+              state.waves ? null : { rhythm: forces.sceneWaves?.[0] ?? 'slow', height: 'medium' },
             ),
         }),
         state.waves &&
@@ -368,7 +367,7 @@ export default function ForcesPanel({
             // A scene with its own piston compares its rhythm with one far off resonance, at the same stroke.
             h(Segmented<WaveRhythm>, {
               label: c.rhythm,
-              options: forces.sceneWaves ? [...SCENE_RHYTHMS] : WAVE_RHYTHMS.map((item) => item.id),
+              options: forces.sceneWaves ?? WAVE_RHYTHMS.map((item) => item.id),
               current: state.waves.rhythm,
               copy: RHYTHM_COPY,
               disabled: !ready,

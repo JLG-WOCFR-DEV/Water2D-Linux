@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkPour, checkWaveMaker, type JetDescriptor } from '../src/next/liquid/api';
-import { T5_SCENES } from '../src/next/content/scenes';
+import { sceneById, T5_SCENES } from '../src/next/content/scenes';
+import { COVE_ID, COVE_SPACED_WAVES } from '../src/next/content/scenes/coveScene';
 import { productBaseScene } from '../src/next/liquid/productTank';
 import {
   NO_FORCES,
@@ -11,6 +12,7 @@ import {
   nozzleOfJet,
   rateOfJet,
   sceneForces,
+  sceneRhythms,
   waveMachinePiston,
 } from '../src/next/ui/forces';
 
@@ -76,6 +78,19 @@ describe('P11 forces a scene sets itself', () => {
     expect(on).toEqual(authored);
     expect(off).toEqual({ amplitudeMetres: authored.amplitudeMetres, frequencyHz: OFFBEAT_HZ });
     expect(checkWaveMaker(off).ok).toBe(true);
+  });
+  it('offers La crique its own waves or higher, spaced ones, and leaves the piston room for them', () => {
+    const scene = sceneById(COVE_ID)!,
+      tank = scene.tank.bounds,
+      authored = sceneForces(scene).waveMaker!,
+      piston = (rhythm: 'regular' | 'spaced') =>
+        waveMachinePiston({ rhythm, height: 'medium' }, tank.max[0] - tank.min[0], 0.13, authored);
+    expect(initialForces(scene, [], tank).waves).toEqual({ rhythm: 'regular', height: 'medium' });
+    expect(sceneRhythms(COVE_ID)).toEqual(['regular', 'spaced']);
+    expect(sceneRhythms('resonance-bac')).toEqual(['resonance', 'offbeat']);
+    expect(piston('regular')).toEqual(authored);
+    expect(piston('spaced')).toEqual(COVE_SPACED_WAVES);
+    expect(checkWaveMaker(piston('spaced')).ok).toBe(true);
   });
   it('takes the four Fontaines nozzles from the solver without restarting them, each on its own wall', () => {
     const scene = T5_SCENES['fontaines-croisees'],

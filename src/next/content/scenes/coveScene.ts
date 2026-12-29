@@ -1,3 +1,4 @@
+import type { WaveMakerSpec } from '../../liquid/api';
 import type { SceneDoc4, SceneRock } from '../../scene-v2/types';
 import { damBreakScene } from './flowScenes';
 
@@ -9,6 +10,13 @@ import { damBreakScene } from './flowScenes';
 // §16.2 gives wave speed, https://openstax.org/books/university-physics-volume-1/pages/16-2-mathematics-of-waves .
 export const COVE_ID = 'crique';
 export const COVE_DEPTH_METRES = 0.13;
+
+/**
+ * « Hautes, espacées » in the Forces menu (29 December): the piston's whole stroke pushed in 0.4 s, then a slow way back.
+ * Each wave leaves twice the water on the rock that the steady ones do, and tops up the pool. Tried around it: a push of
+ * 0.3 s whitens the water at the plate itself, and a wave every 2.2 s meets the backwash and brings half as much.
+ */
+export const COVE_SPACED_WAVES: WaveMakerSpec = { amplitudeMetres: 0.03, frequencyHz: 0.5, pushSeconds: 0.4 };
 
 const block = (
   centerMetres: [number, number, number],

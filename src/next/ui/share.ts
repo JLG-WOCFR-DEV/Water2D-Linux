@@ -12,6 +12,7 @@ import {
   GRAVITY_STRENGTHS,
   JET_RATES,
   MAX_NOZZLES,
+  COVE_RHYTHMS,
   SCENE_RHYTHMS,
   WAVE_HEIGHTS,
   WAVE_RHYTHMS,
@@ -210,7 +211,7 @@ export function decodeShare(code: string): SharedSettings | null {
   if (r.f && typeof r.f === 'object' && !Array.isArray(r.f)) {
     const f = r.f as { g?: unknown; w?: unknown; j?: unknown; a?: unknown };
     const strengths = GRAVITY_STRENGTHS.map((item) => item.id),
-      rhythms = [...WAVE_RHYTHMS.map((item) => item.id), ...SCENE_RHYTHMS];
+      rhythms = [...WAVE_RHYTHMS.map((item) => item.id), ...SCENE_RHYTHMS, ...COVE_RHYTHMS];
     const strength = Array.isArray(f.g) ? member(strengths, f.g[0]) : null,
       angle = Array.isArray(f.g) ? f.g[1] : null;
     const gravity =

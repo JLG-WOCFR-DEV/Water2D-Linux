@@ -372,7 +372,11 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
   if (version === 4) {
     if (Object.hasOwn(envelope, 'waveMaker'))
       fields.waveMaker = (value, path) => {
-        shape(value, path, { amplitudeMetres: number, frequencyHz: number });
+        shape(value, path, {
+          amplitudeMetres: number,
+          frequencyHz: number,
+          ...(Object.hasOwn(Object(value), 'pushSeconds') ? { pushSeconds: number } : {}),
+        });
         const checked = checkWaveMaker(value as WaveMakerSpec);
         if (!checked.ok) fail(path, checked.detail);
       };

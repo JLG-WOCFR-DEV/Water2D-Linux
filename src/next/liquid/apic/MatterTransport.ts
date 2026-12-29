@@ -1,3 +1,4 @@
+import { compileTogether } from './compileTogether';
 import shader from './matter.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
 import type { Vec3 } from '../../contracts/common';
@@ -112,8 +113,6 @@ export class MatterTransport {
       label: 'APIC matter transport',
       code: particleShader + '\n' + shader,
     });
-    const errors = (await module.getCompilationInfo()).messages.filter((m) => m.type === 'error');
-    if (errors.length) throw new Error(errors.map((m) => `${m.lineNum}: ${m.message}`).join('\n'));
     const resources: Record<number, GPUBindingResource> = {
       0: { buffer: this.params },
       1: { buffer: particles },
@@ -128,19 +127,29 @@ export class MatterTransport {
       10: { buffer: this.aqueous },
       11: { buffer: scalars },
     };
-    for (const [entry, bindings] of [
+    const entries = [
       ['paint', [0, 1, 6]],
       ['scatter', [0, 1, 2]],
       ['resolve', [0, 2, 3, 4, 5, 7]],
       ['diffuse', [0, 1, 3, 4]],
-    ] as const) {
+    ] as const;
+    // All requested before any is awaited, the source checked first (compileTogether).
+    const ready = await compileTogether(
+      this.device,
+      module,
+      entries.flatMap(([entry]) =>
+        [false, true].map((population) => ({
+          label: `matter ${entry}${population ? '.population' : ''}`,
+          layout: 'auto' as const,
+          compute: { module, entryPoint: entry, constants: { USE_POPULATION: Number(population) } },
+        })),
+      ),
+    );
+    let at = 0;
+    for (const [entry, bindings] of entries) {
       for (const population of [false, true]) {
         const key = entry + (population ? '.population' : '');
-        const pipeline = await this.device.createComputePipelineAsync({
-          label: `matter ${key}`,
-          layout: 'auto',
-          compute: { module, entryPoint: entry, constants: { USE_POPULATION: Number(population) } },
-        });
+        const pipeline = ready[at++];
         this.pipelines.set(key, pipeline);
         const additional =
           entry === 'resolve' ? [9, 10] : entry === 'scatter' ? [8, 9] : entry === 'diffuse' ? [8, 10] : [8];
@@ -195,9 +204,7 @@ export class MatterTransport {
     pass.setPipeline(this.pipelines.get(key)!);
     pass.setBindGroup(0, this.groups.get(key)!);
     pass.dispatchWorkgroups(
-      Math.ceil(
-        (entry === 'resolve' ? this.grid.size / 16 : this.population ? this.used : this.count) / 64,
-      ),
+      Math.ceil((entry === 'resolve' ? this.grid.size / 16 : this.population ? this.used : this.count) / 64),
     );
     pass.end();
   }
