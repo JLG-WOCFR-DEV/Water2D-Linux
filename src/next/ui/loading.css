@@ -41,6 +41,17 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+.loading-detail {
+  color: var(--ui-muted);
+}
+.loading-detail pre {
+  max-height: 30vh;
+  margin: var(--ui-space-3) 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
 .loading-actions {
   display: flex;
   flex-wrap: wrap;

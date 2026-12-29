@@ -66,6 +66,16 @@ export const loadingCopy = {
     fr: 'Un souci est survenu pendant la simulation. Vous pouvez réessayer.',
     en: 'Something went wrong during the simulation. You can try again.',
   },
+  startFaultTitle: { fr: "La simulation n'a pas pu démarrer", en: 'The simulation could not start' },
+  startFaultBody: {
+    fr: 'La carte graphique a signalé une erreur pendant la préparation. Vous pouvez réessayer.',
+    en: 'The graphics card reported an error during the preparation. You can try again.',
+  }, // échec avant la première image
+  faultDetail: { fr: 'Détail technique', en: 'Technical detail' },
+  stalledBody: {
+    fr: 'C’est plus long que prévu. Vous pouvez attendre encore ou recharger la page.',
+    en: 'This is taking longer than expected. You can keep waiting or reload the page.',
+  }, // plus aucun progrès, sans erreur
   retry: { fr: 'Réessayer', en: 'Try again' },
   backToExperiences: { fr: 'Retour aux expériences', en: 'Back to experiences' },
 } as const satisfies Record<string, I18n>;

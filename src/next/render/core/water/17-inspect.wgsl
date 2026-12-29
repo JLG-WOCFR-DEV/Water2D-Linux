@@ -24,6 +24,17 @@ fn opaqueBoxHit(origin: vec3f, direction: vec3f) -> vec2f {
   }
   return best;
 }
+// The next pane of an aquarium inside the tank left after `start`: where the ray enters it, leaves it, and which it is.
+fn nextPane(origin: vec3f, direction: vec3f, start: f32) -> vec3f {
+  var best = vec3f(1e9, 1e9, 0.0);
+  for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
+    if (!obstacleGlass(i)) { continue; }
+    let half = F.obstacles[3u * i + 1u].xyz;
+    let t = boxHit(obstacleLocal(i, origin), quatRotate(quatConj(F.obstacles[3u * i + 2u]), direction), -half, half);
+    if (t.y > max(t.x, start) && t.x < best.x) { best = vec3f(t, f32(i)); }
+  }
+  return best;
+}
 // The first thing on a straight ray: `throughWater` looks past the water.
 fn firstSeen(pixel: vec2f, eye: vec3f, direction: vec3f, throughWater: bool) -> Seen {
   var seen = Seen(SEEN_NOTHING, 1e9, vec3f(0.0, 1.0, 0.0), 0u);
@@ -65,8 +76,21 @@ fn firstSeen(pixel: vec2f, eye: vec3f, direction: vec3f, throughWater: bool) -> 
     return Seen(SEEN_WATER, begin, n, 0u);
   }
   if (span.x <= 0.0 && wet(start)) { return seen; } // the eye under water sees what is in it
-  let t = marchSurface(start, direction, limit, false);
-  if (t >= 0.0) { return Seen(SEEN_WATER, begin + t, waterNormal(start + direction * t), 0u); }
+  // From pane to pane: the field goes on inside the glass, for the surface to meet it level (resolve, 01-density.wgsl), and
+  // marched there it drew the table aquariums' water rounded off like soap (29 December).
+  var at = 0.0;
+  for (var k = 0; k < 8; k++) {
+    let pane = nextPane(start, direction, at);
+    let stop = min(limit, max(pane.x, at));
+    if (stop > at) {
+      let t = marchSurface(start + direction * at, direction, stop - at, false);
+      if (t >= 0.0) { return Seen(SEEN_WATER, begin + at + t, waterNormal(start + direction * (at + t)), 0u); }
+    }
+    at = pane.y + 1e-4;
+    if (pane.x >= limit || at >= limit) { break; }
+    let q = start + direction * at;
+    if (wet(q) && insideObstacle(q, 0.0) < 0) { return Seen(SEEN_WATER, begin + at, glassFace(u32(pane.z), q), 0u); }
+  }
   return seen;
 }
 fn inspectLight(n: vec3f, direction: vec3f) -> f32 {

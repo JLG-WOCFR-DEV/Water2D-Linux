@@ -27,10 +27,13 @@ const GPU_REFUSED = new Set(['adapter-unavailable', 'device-request-failed', 'co
 
 export type LoadingView =
   | { kind: 'progress'; stageText: I18n; percent: number; announce: boolean }
-  | { kind: 'fault' }
+  | { kind: 'fault'; starting?: true }
   | { kind: 'gpu-unavailable' }
   | { kind: 'gpu-refused' }
   | { kind: 'hidden' };
+
+/** Without the least progress for this long, the visitor is told so. The loading goes on: a cold card may still answer. */
+export const STALL_SECONDS = 30;
 
 const stageCopy = {
   adapter: loadingCopy.stageAdapter,
@@ -53,15 +56,11 @@ export function loadingView(
   if (!gpuAvailable) return { kind: 'gpu-unavailable' };
   if (status?.phase === 'ready') return { kind: 'hidden' };
   // P15: the runtime names its failure.
-  if (status?.phase === 'fault')
-    return {
-      kind:
-        status.errorCode === 'webgpu-unavailable'
-          ? 'gpu-unavailable'
-          : status.errorCode && GPU_REFUSED.has(status.errorCode)
-            ? 'gpu-refused'
-            : 'fault',
-    };
+  if (status?.phase === 'fault') {
+    if (status.errorCode === 'webgpu-unavailable') return { kind: 'gpu-unavailable' };
+    if (status.errorCode && GPU_REFUSED.has(status.errorCode)) return { kind: 'gpu-refused' };
+    return progress && progress.stage !== 'ready' ? { kind: 'fault', starting: true } : { kind: 'fault' };
+  }
   const stageText = stageCopy[progress?.stage ?? 'adapter'];
   return {
     kind: 'progress',
@@ -115,6 +114,21 @@ export function Loading(props: LoadingProps): VNode | null {
     [props.source, props.gpuAvailable],
   );
 
+  // A driver that never answers raises no error: only the silence tells. Hidden, the page's compilation may be on hold.
+  const [silent, setSilent] = useState(false);
+  useEffect(() => {
+    setSilent(false);
+    if (view.kind !== 'progress') return;
+    let seconds = 0;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible' && ++seconds >= STALL_SECONDS) {
+        clearInterval(timer);
+        setSilent(true);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [view.kind, state.progress]);
+
   useEffect(() => {
     if (view.kind === 'fault') document.getElementById('loading-fault-title')?.focus();
     else if (view.kind !== 'progress') document.getElementById('loading-gpu-title')?.focus();
@@ -161,8 +175,19 @@ export function Loading(props: LoadingProps): VNode | null {
       h(
         'section',
         { class: 'loading-panel', 'aria-labelledby': 'loading-fault-title' },
-        h('h1', { id: 'loading-fault-title', tabIndex: -1 }, localized(loadingCopy.faultTitle)),
-        h('p', null, localized(loadingCopy.faultBody)),
+        h(
+          'h1',
+          { id: 'loading-fault-title', tabIndex: -1 },
+          localized(view.starting ? loadingCopy.startFaultTitle : loadingCopy.faultTitle),
+        ),
+        h('p', null, localized(view.starting ? loadingCopy.startFaultBody : loadingCopy.faultBody)),
+        state.status?.error &&
+          h(
+            'details',
+            { class: 'loading-detail' },
+            h('summary', null, localized(loadingCopy.faultDetail)),
+            h('pre', null, state.status.error.slice(0, 600)),
+          ),
         h(
           'div',
           { class: 'loading-actions' },
@@ -207,6 +232,26 @@ export function Loading(props: LoadingProps): VNode | null {
         ),
       ),
       h('p', { class: 'loading-percent', 'aria-hidden': true }, `${view.percent}%`),
+      h(
+        'p',
+        { class: 'loading-stall', role: 'status', hidden: !silent },
+        silent && localized(loadingCopy.stalledBody),
+      ),
+      silent &&
+        h(
+          'div',
+          { class: 'loading-actions' },
+          h(
+            'button',
+            { class: 'ui-button ui-primary', type: 'button', onClick: () => location.reload() },
+            localized(loadingCopy.reload),
+          ),
+          h(
+            'a',
+            { class: 'ui-button ui-secondary', href: props.backHref },
+            localized(loadingCopy.backToExperiences),
+          ),
+        ),
     ),
   ) as VNode;
 }

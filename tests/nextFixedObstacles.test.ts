@@ -7,7 +7,14 @@ import {
   FIXED_BOX_BYTES,
   fixedFractions,
   fixedFluidVolume,
+  fixedGeometry,
+  SLIVER_CELLS,
 } from '../src/next/liquid/apic/fixedObstacles';
+import { valveStops } from '../src/next/liquid/apic/valve';
+import { TIERS, apicLayout } from '../src/next/liquid/apic/layout';
+import * as sceneSets from '../src/next/content/scenes';
+import type { SceneDoc4 } from '../src/next/scene-v2/types';
+import type { Result } from '../src/next/contracts/common';
 import { productBaseScene } from '../src/next/liquid/productTank';
 import type { Collider } from '../src/next/contracts/scene';
 import type { ApicLayout } from '../src/next/liquid/apic/layout';
@@ -132,4 +139,50 @@ it('subtracts submerged union volume once, including overlapping boxes and rotat
     ] as const,
   };
   expect(fixedFluidVolume(scene, [rotated], layout)).toBeCloseTo(0, 12);
+});
+
+const take = <T>(result: Result<T>): T => {
+  if (!result.ok) throw new Error(result.detail);
+  return result.value;
+};
+const everyScene = Object.values(sceneSets).flatMap((set) =>
+  typeof set === 'object' && set !== null && !Array.isArray(set)
+    ? Object.values(set as Record<string, SceneDoc4>).filter((scene) => scene?.world && scene.colliders)
+    : [],
+);
+it('leaves no sliver of a cell beside a box, in any scene or quality, nor at any stop of a gate', () => {
+  const seen = new Set<string>();
+  for (const scene of everyScene) {
+    if (seen.has(scene.id) || !scene.colliders.length || scene.world.rock || scene.world.tankShape) continue;
+    seen.add(scene.id);
+    for (const tier of Object.values(TIERS)) {
+      const first = take(apicLayout(scene, tier)),
+        volume = fixedFluidVolume(scene, take(fixedGeometry(scene, first, false)), first),
+        layout = take(apicLayout(scene, tier, volume)),
+        boxes = take(fixedGeometry(scene, layout, false)),
+        stops = (tier === TIERS.default ? (scene.world.valves ?? []) : []).flatMap((valve) => {
+          const gate = scene.colliders.findIndex((c) => c.id === valve.colliderId);
+          return valveStops(valve, gate, boxes, layout).boxes;
+        });
+      for (const box of [boxes, ...stops].flat()) {
+        if (box.axes.some((axis, a) => axis[a] < 1 - 1e-9)) continue;
+        box.center.forEach((c, a) => {
+          const from = c - box.half[a],
+            to = c + box.half[a];
+          // Laid against the far glass, a box leaves nothing open behind it either.
+          if (a !== 1 && to >= layout.hi[a]) expect(to).toBeGreaterThanOrEqual(Math.ceil(layout.hi[a]));
+          const open = [
+            from > layout.lo[a] ? from - Math.floor(from) : 0,
+            to < layout.hi[a] ? Math.ceil(to) - to : 0,
+          ];
+          for (const gap of open)
+            expect(
+              gap < 1e-6 || gap >= SLIVER_CELLS,
+              `${scene.id} ${tier.targetParticles} ${'xyz'[a]} ${gap}`,
+            ).toBe(true);
+        });
+      }
+    }
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['ecluse', 'moulin', 'vanne', 'fontaine-vasques']));
 });

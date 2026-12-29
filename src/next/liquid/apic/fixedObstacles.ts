@@ -72,7 +72,43 @@ export function fixedBoxes(
       ],
     });
   }
-  return success(boxes);
+  return success(boxes.map((box) => seatedOnGrid(box, layout)));
+}
+/** A cell a box leaves open by less than this, in cells, is closed: its face moves out to the plane of the grid. */
+export const SLIVER_CELLS = 0.1;
+/** How far beyond that plane, in cells: the 0.2 mm the scenes give their own boxes, on their 7 mm grid. */
+const SEAT_CELLS = 0.03;
+/**
+ * 29 December, seen in the debug views: water stuck to a face lies in the sliver of a cell the box leaves open, which the
+ * density correction skips and the pressure hardly sees. « L'écluse » gathered 341 particles where eight belong, in two
+ * thousandths of a cell: its boxes are laid on a 7 mm grid, but what they take from the water makes the cell 6.992 mm,
+ * and the other qualities have cells of their own. The faces of upright boxes move by a tenth of a cell at most (0.7 mm).
+ *
+ * A box laid against the far glass goes on to the next plane of the grid. In High quality that glass cuts a cell, and what
+ * the box left of it, behind the glass, counted as open water all along the box: the pressure drove the upper reach of
+ * « L'écluse » into it, 14 643 particles in one cell after nine seconds.
+ */
+export function seatedOnGrid(box: FixedBox, layout: Pick<ApicLayout, 'lo' | 'hi'>): FixedBox {
+  if (box.cavity || box.vessel || box.rock || box.axes.some((axis, a) => axis[a] < 1 - 1e-9)) return box;
+  const faces = box.center.map((c, a) => {
+    let from = c - box.half[a],
+      to = c + box.half[a];
+    const under = from - Math.floor(from),
+      over = Math.ceil(to) - to;
+    if (from > layout.lo[a] && under > 1e-6 && under < SLIVER_CELLS) from = Math.floor(from) - SEAT_CELLS;
+    if (to < layout.hi[a] && over > 1e-6 && over < SLIVER_CELLS) to = Math.ceil(to) + SEAT_CELLS;
+    if (a !== 1 && to >= layout.hi[a]) to = Math.max(to, Math.ceil(layout.hi[a]) + SEAT_CELLS);
+    return [from, to];
+  });
+  if (
+    faces.every(([from, to], a) => from === box.center[a] - box.half[a] && to === box.center[a] + box.half[a])
+  )
+    return box;
+  return {
+    ...box,
+    center: faces.map(([from, to]) => (from + to) / 2) as unknown as Vec3,
+    half: faces.map(([from, to]) => (to - from) / 2) as unknown as Vec3,
+  };
 }
 /**
  * S1: between glass panes, water slower than a quarter of this keeps a FLIP share of 0.1 at most (SLOW_FLIP, g2p), and
