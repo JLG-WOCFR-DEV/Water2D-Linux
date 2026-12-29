@@ -7,16 +7,17 @@
 
 ## Current execution
 
-- **Publication du 29 décembre** — [Water APIC 3D](https://claude.ai/artifact/MbwiNnzyJWQfYBciQturLo),
-  version `1798556410-ec75`, révision `e6718f2c`. Les 46 expériences ont été ouvertes et rechargées avant publication
-  sur la GTX 1070 (`artifact-check`, un quart d'heure et plus). 76 fichiers du paquet et la photo déjà en place. La page d'accueil est
-  désormais un document HTML complet (`scripts/artifact/landing.html`) : l'outil de publication n'ajoute plus d'en-tête.
+- **Publication du 29 décembre, au soir** — [Water APIC 3D](https://claude.ai/artifact/MbwiNnzyJWQfYBciQturLo),
+  version `1798574759-bbb1`, révision `3c231fd5`. Les 47 expériences ont été ouvertes et rechargées avant publication
+  sur la GTX 1070 (`artifact-check --parallel 3`, moins de dix minutes) ; empreintes des fichiers en ligne vérifiées ensuite. La page
+  d'accueil est un document HTML complet (`scripts/artifact/landing.html`). Avant de remplacer une page en ligne, le serveur
+  demande de la relire (`read_file`).
 - **Gouttes sur les vitres** (29 décembre, [journal](docs/refonte-2026-10/journal/gouttes-vitres-2026-12.md)), branche
   `feat/gouttes-vitres`, ni fusionné ni en ligne : les perles laissées par l'eau se rassemblent, coulent et la rejoignent
   (`18-glass-drops.wgsl`, `aimDrops` puis `gatherDrops`, dans le tampon `wetMap`). Dessin seul : le solveur n'a jamais perdu cette eau.
   Contrôle `scripts/glass-drops-check.mjs`.
 - **Défauts trouvés avec les vues** (29 décembre, [journal](docs/refonte-2026-10/journal/defauts-46-2026-12.md)), branche
-  `fix/defauts-46`, fusionné, pas encore en ligne : l'eau ne s'entasse plus contre les boîtes fixes (`onUprightFace`,
+  `fix/defauts-46`, fusionné, en ligne : l'eau ne s'entasse plus contre les boîtes fixes (`onUprightFace`,
   `fixedObstacles.wgsl` ; `seatedOnGrid`, qui avance une face jusqu'au plan de la grille, vitre avant et crans de vanne compris).
   Balayage des 46 scènes `scripts/views-sweep.mjs` (`--tier=high` après tout changement du solveur). Un chargement muet 30 s le dit
   (`STALL_SECONDS`, `ui/Loading.ts`) ; contrôle `scripts/startup-fault-check.mjs`.
@@ -27,14 +28,14 @@
   `ViewSpec.split`). Pipelines en `layout: 'auto'` : une liaison atteinte même par du code mort doit être dans le groupe de chaque passe,
   sinon la scène reste sur « chargement » sans erreur. Contrôle `scripts/cove-check.mjs`.
 - **Ouverture et vagues de la crique** (29 décembre, [journal](docs/refonte-2026-10/journal/ouverture-crique-2026-12.md)), branche
-  `feat/crique-suite`, fusionné, pas encore en ligne : tous les programmes du GPU sont demandés avant d'en attendre un
+  `feat/crique-suite`, fusionné, en ligne : tous les programmes du GPU sont demandés avant d'en attendre un
   (`compileTogether.ts`) ; pas de tableau créé par valeur ou par maille dans ce qui tourne à l'ouverture. Batteur à poussée brève
   (`WaveMakerSpec.pushSeconds`), menu Forces de la crique. Contrôle `scripts/cove-check.mjs`.
   Suite (branche `feat/ouverture-variantes`) : seuls les programmes du solveur que la scène emploie sont prêts à l'ouverture, les autres
   suivent derrière les premières images. Tout nouveau programme ou variante entre dans `apic/pipelineVariants.ts` ; contrôle
   `scripts/opening-check.mjs`.
-- **Le souffleur** (29 décembre, [journal](docs/refonte-2026-10/journal/souffleur-2026-12.md)), branche `feat/seconde-roche`, ni fusionné ni
-  en ligne : 47ᵉ expérience (`souffleur`, `content/scenes/blowholeScene.ts`), seconde roche `world.rock`. Le jet tient au rythme du bac
+- **Le souffleur** (29 décembre, [journal](docs/refonte-2026-10/journal/souffleur-2026-12.md)), branche `feat/seconde-roche`, fusionné, en
+  ligne : 47ᵉ expérience (`souffleur`, `content/scenes/blowholeScene.ts`), seconde roche `world.rock`. Le jet tient au rythme du bac
   (0,88 Hz). Dans une roche, une fente plus fine qu'une maille reste vide et reflète la fenêtre : arrondir. Contrôle
   `scripts/blowhole-check.mjs`.
 - **Écume en radeau de bulles** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-bulles-2026-12.md)), fusionné sur
