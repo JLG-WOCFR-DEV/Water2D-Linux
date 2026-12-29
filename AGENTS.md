@@ -13,13 +13,14 @@
   d'accueil est un document HTML complet (`scripts/artifact/landing.html`). Avant de remplacer une page en ligne, le serveur
   demande de la relire (`read_file`).
   Treize minutes plus tard, version `1798575559-fc2a`, révision `b9918e2f` : les gouttes sur les vitres en plus, mêmes contrôles.
+  Puis version `1798583034-6805`, révision `10e3a8a6` : ambiances, soleil sur la table, écume qui se rassemble, mêmes contrôles.
 - **Ambiances et soleil sur la table** (lot 5, 29 décembre, [journal](docs/refonte-2026-10/journal/ambiances-2026-12.md)), branche
-  `feat/ambiances`, fusionné, accepté le 29 décembre : menu Lumière, une ambiance règle soleil, pièce,
+  `feat/ambiances`, fusionné, accepté et en ligne le 29 décembre : menu Lumière, une ambiance règle soleil, pièce,
   pluie et sons ensemble (`ui/atmosphere.ts`, `ui/roomSound.ts`, synthèse seule). Ombre et caustiques du bac sur la table par 124 000 rayons
   (`19-table-light.wgsl`), dans un coin de la carte des caustiques du fond (`F.sunMap` : toute lecture de `causticMap` reste dans
   sa part). Contrôles `scripts/atmosphere-check.mjs`, `scripts/room-sound-check.mjs`.
 - **Coût du dessin** (lot 4, 29 décembre, [journal](docs/refonte-2026-10/journal/dessin-2026-12.md)), branche `perf/dessin`,
-  fusionné, pas encore en ligne : 4 à 10 % de moins sur l'image finale par l'ombre du bac (`boxPlaneOcclusion`), aucune part ne domine, piste fermée.
+  fusionné, en ligne : 4 à 10 % de moins sur l'image finale par l'ombre du bac (`boxPlaneOcclusion`), aucune part ne domine, piste fermée.
   Banc `scripts/composite-parts.mjs` (coût de chaque part, avant et après sur la même eau, à 0,1 ms près).
 - **Gouttes sur les vitres** (29 décembre, [journal](docs/refonte-2026-10/journal/gouttes-vitres-2026-12.md)), branche
   `feat/gouttes-vitres`, fusionné, en ligne : les perles laissées par l'eau se rassemblent, coulent et la rejoignent
@@ -54,7 +55,7 @@
   Calée sur des photos : bande contre la vitre (`foamAtGlass`), cuve ronde comprise ; coupée dans le bocal et sur l'eau qui luit
   (`foamless`, `runtime.ts`).
 - **Écume qui se rassemble** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-derive-2026-12.md)), branche `feat/ecume-derive`,
-  fusionné, pas encore en ligne : en mer, l'écume laissée par la vague se déchire en îlots et en filets (`foamGather`, `LOOSE_LIFE`,
+  fusionné, en ligne : en mer, l'écume laissée par la vague se déchire en îlots et en filets (`foamGather`, `LOOSE_LIFE`,
   `RAFT_LIFE`, `09-foam.wgsl`). Tout changement garde la durée mesurée : `foam-kinds-check`, puis `cove-check --only=gather`.
 - **Ralenti fluide** (29 décembre, [journal](docs/refonte-2026-10/journal/ralenti-2026-12.md)), branche `feat/ralenti-fluide`,
   fusionné, pas encore en ligne : entre deux pas du solveur, l'image montre un instant intermédiaire (`liquid/shownTime.ts`,
