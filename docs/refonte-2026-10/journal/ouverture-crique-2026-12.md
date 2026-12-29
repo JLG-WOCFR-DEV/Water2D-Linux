@@ -36,7 +36,8 @@ s'ouvrent sur la GTX 1070 (serveur de développement, qualité automatique) sans
 ## Vagues hautes et espacées
 
 Menu Forces, « Machine à vagues », dans la crique : « Régulières » (celles d'avant, par défaut) ou « Hautes, espacées ». Le menu
-proposait « Résonance » et « Hors résonance », qui n'y avaient pas de sens.
+Forces n'y était pas : il remplace le bouton « Vagues », comme sur la plage (`pistonOnly` : ni gravité ni jet), et « Un coup de
+batteur » s'y trouve aussi. Dans tous les menus Forces, l'option choisie ne pâlit plus sous la souris.
 
 Le batteur pousse toute sa course (6 cm) en 0,4 s puis recule en 1,6 s : `WaveMakerSpec.pushSeconds`, facultatif, journalisé comme
 le reste. Sans lui la formule d'avant est inchangée.

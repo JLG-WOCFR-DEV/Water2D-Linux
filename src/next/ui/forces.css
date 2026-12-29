@@ -109,6 +109,8 @@
   font-size: 13px;
   border-radius: calc(var(--ui-radius-control) - 2px);
 }
+/* `:enabled` outweighs the menus' hover rule: the chosen option turned pale under the pointer. */
+.liquid-forces-panel .liquid-segmented-options button[aria-checked='true']:enabled,
 .liquid-forces-panel .liquid-segmented-options button[aria-checked='true'] {
   color: var(--ui-on-accent);
   background: var(--ui-accent);

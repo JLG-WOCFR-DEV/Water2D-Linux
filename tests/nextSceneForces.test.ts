@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkPour, checkWaveMaker, type JetDescriptor } from '../src/next/liquid/api';
 import { sceneById, T5_SCENES } from '../src/next/content/scenes';
 import { COVE_ID, COVE_SPACED_WAVES } from '../src/next/content/scenes/coveScene';
+import catalog from '../src/next/content/experiences.json';
 import { productBaseScene } from '../src/next/liquid/productTank';
 import {
   NO_FORCES,
@@ -11,6 +12,7 @@ import {
   jetPour,
   nozzleOfJet,
   rateOfJet,
+  pistonOnly,
   sceneForces,
   sceneRhythms,
   waveMachinePiston,
@@ -91,6 +93,9 @@ describe('P11 forces a scene sets itself', () => {
     expect(piston('regular')).toEqual(authored);
     expect(piston('spaced')).toEqual(COVE_SPACED_WAVES);
     expect(checkWaveMaker(piston('spaced')).ok).toBe(true);
+    // The choice is in the Forces menu: the experience must show it.
+    expect(catalog.experiences.find((item) => item.id === COVE_ID)!.tools).toContain('forces');
+    expect(pistonOnly(COVE_ID)).toBe(true);
   });
   it('takes the four Fontaines nozzles from the solver without restarting them, each on its own wall', () => {
     const scene = T5_SCENES['fontaines-croisees'],

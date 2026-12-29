@@ -351,7 +351,7 @@ export default function ForcesPanel({
         { class: 'liquid-force', 'data-on': !!state.waves },
         h(ForceToggle, {
           label: c.waveMachine,
-          hint: c.waveMachineHint,
+          hint: forces.sceneWaves ? c.wavePistonHint : c.waveMachineHint,
           on: !!state.waves,
           disabled: !ready,
           icon: 'waves',

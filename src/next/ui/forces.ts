@@ -305,8 +305,8 @@ export function pulseLabel(
     ? mm
     : `${mm} · ${number(option.spec.durationSeconds)} s`;
 }
-/** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach). */
-const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage']);
+/** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach, or into the rock). */
+const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage', COVE_ID]);
 export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
 /** Nozzles sit on flat walls and pour into the tank: none on the beach, none on the round vessel (K4). */
 export const takesNozzles = (scene: SceneDoc4) =>

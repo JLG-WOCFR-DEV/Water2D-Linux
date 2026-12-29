@@ -423,6 +423,10 @@ export const liquidWorkshopCopy = {
     fr: 'Le bac va et vient : choisissez le rythme et la hauteur des vagues.',
     en: 'The tank rocks to and fro: choose the rhythm and the height of the waves.',
   },
+  wavePistonHint: {
+    fr: 'Le batteur pousse l’eau et la reprend : choisissez le rythme des vagues.',
+    en: 'The piston pushes the water and draws it back: choose the rhythm of the waves.',
+  }, // scènes qui ont leur propre batteur
   rhythm: { fr: 'Rythme', en: 'Rhythm' },
   rhythmSlow: { fr: 'Lent', en: 'Slow' },
   rhythmMedium: { fr: 'Moyen', en: 'Medium' },
