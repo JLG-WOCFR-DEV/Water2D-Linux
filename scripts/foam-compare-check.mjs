@@ -39,7 +39,7 @@ async function waitForServer(url, timeoutMs = 20_000) {
   throw new Error(`Vite dev server did not respond at ${url}`);
 }
 
-async function acquireWithWait(lockPath, mission, maxWaitMs = 150_000) {
+async function acquireWithWait(lockPath, mission, maxWaitMs = 300_000) {
   const end = Date.now() + maxWaitMs;
   while (Date.now() < end) {
     if (acquire(lockPath, mission, { ttlMinutes: 10 }).ok) return true;
@@ -65,7 +65,7 @@ try {
   browser = await launchHeadless();
   const context = await browser.newContext({ viewport: { width: 960, height: 600 }, locale: 'fr-FR' });
 
-  async function runCase(route, timesSeconds, foamQuery) {
+  async function runCase(route, shots, foamQuery) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -79,11 +79,12 @@ try {
       timeout: 90_000,
     });
 
-    const captures = await page.evaluate(async (times) => {
+    const captures = await page.evaluate(async (shotList) => {
       const { runtime, renderer } = globalThis.__water2dDev;
       const sim = runtime.sim;
       const canvas = document.querySelector('canvas.liquid-workshop-canvas');
       const results = [];
+      const defaultView = runtime.camera.save();
       let currentTicks = 0;
 
       const advanceTo = async (targetSeconds) => {
@@ -95,6 +96,20 @@ try {
         }
         currentTicks = Math.max(currentTicks, targetTicks);
         await sim.device.queue.onSubmittedWorkDone();
+      };
+
+      const applyCamera = (cam) => {
+        // Never call renderer.resetTemporal() here: it clears this.diffuse (all active foam/spray particles).
+        // Moving the camera already invalidates TAA history cleanly, and 31 settle frames reconverge it.
+        if (cam) {
+          runtime.camera.setNoclip(true);
+          runtime.camera.target = [...cam.target];
+          runtime.camera.distance = cam.distance;
+          runtime.camera.yaw = cam.yaw;
+          runtime.camera.pitch = cam.pitch;
+        } else {
+          runtime.camera.restore(defaultView);
+        }
       };
 
       const settleAndCapture = async () => {
@@ -137,19 +152,20 @@ try {
         };
       };
 
-      for (const t of times) {
-        await advanceTo(t);
-        const shot = await settleAndCapture();
-        results.push({ t, ...shot });
+      for (const shot of shotList) {
+        await advanceTo(shot.t);
+        applyCamera(shot.camera ?? null);
+        const shotData = await settleAndCapture();
+        results.push({ t: shot.t, tag: shot.tag, ...shotData });
       }
       return results;
-    }, timesSeconds);
+    }, shots);
 
     await page.close();
     return { captures, errors };
   }
 
-  async function buildComparison(route, t, a, b, savePath) {
+  async function buildComparison(route, labelTag, a, b, savePath) {
     const helper = await context.newPage();
     const out = await helper.evaluate(
       async ({ urlA, urlB, labelA, labelB }) => {
@@ -236,8 +252,8 @@ try {
       {
         urlA: a.dataUrl,
         urlB: b.dataUrl,
-        labelA: `${route} t=${t}s — Classic R5 (foam=${a.foamLayerMs?.toFixed(3) ?? 'n/a'} ms, frame=${a.frameMs.toFixed(2)} ms)`,
-        labelB: `${route} t=${t}s — ?foam=bubbles (foam=${b.foamLayerMs?.toFixed(3) ?? 'n/a'} ms, frame=${b.frameMs.toFixed(2)} ms)`,
+        labelA: `${route} ${labelTag} — Classic R5 (foam=${a.foamLayerMs?.toFixed(3) ?? 'n/a'} ms, shade=${a.foamShadeMs?.toFixed(3) ?? 'n/a'} ms, frame=${a.frameMs.toFixed(2)} ms)`,
+        labelB: `${route} ${labelTag} — ?foam=bubbles (foam=${b.foamLayerMs?.toFixed(3) ?? 'n/a'} ms, shade=${b.foamShadeMs?.toFixed(3) ?? 'n/a'} ms, frame=${b.frameMs.toFixed(2)} ms)`,
       },
     );
     await helper.close();
@@ -247,22 +263,28 @@ try {
 
   const summary = { cases: [], errors: [] };
 
-  // 1. Default omitted vs classic sanity check on grand-splash t=0.7s
-  const splashDefault = await runCase('grand-splash', [0.7, 2.2], '');
-  const splashBubbles = await runCase('grand-splash', [0.7, 2.2], 'bubbles');
+  // 1. Grand splash: wide t=0.7s, wide t=2.2s, macro close-up t=2.2s
+  const splashShots = [
+    { t: 0.7, tag: '0.7s' },
+    { t: 2.2, tag: '2.2s' },
+    { t: 2.2, tag: '2.2s-macro', camera: { target: [0.0, 0.19, 0.0], distance: 0.34, yaw: 0.45, pitch: 0.92 } },
+  ];
+  const splashDefault = await runCase('grand-splash', splashShots, '');
+  const splashBubbles = await runCase('grand-splash', splashShots, 'bubbles');
   summary.errors.push(...splashDefault.errors, ...splashBubbles.errors);
-  for (let i = 0; i < 2; i++) {
-    const t = splashDefault.captures[i].t;
+  for (let i = 0; i < splashShots.length; i++) {
+    const shot = splashShots[i];
     const cmp = await buildComparison(
       'grand-splash',
-      t,
+      shot.tag,
       splashDefault.captures[i],
       splashBubbles.captures[i],
-      path.join(outDir, `foam-ab-grand-splash-${t}s.png`),
+      path.join(outDir, `foam-ab-grand-splash-${shot.tag}.png`),
     );
     summary.cases.push({
       route: 'grand-splash',
-      t,
+      t: shot.t,
+      tag: shot.tag,
       classic: {
         foamStyle: splashDefault.captures[i].foamStyle,
         frameMs: Number(splashDefault.captures[i].frameMs.toFixed(2)),
@@ -279,22 +301,28 @@ try {
     });
   }
 
-  // 2. La crique (waves breaking on rock)
-  const criqueDefault = await runCase('crique', [2.0, 4.0], '');
-  const criqueBubbles = await runCase('crique', [2.0, 4.0], 'bubbles');
+  // 2. La crique (waves breaking on rock): wide t=2.0s, wide t=4.0s, macro close-up t=4.0s
+  const criqueShots = [
+    { t: 2.0, tag: '2s' },
+    { t: 4.0, tag: '4s' },
+    { t: 4.0, tag: '4s-macro', camera: { target: [0.16, 0.14, -0.02], distance: 0.38, yaw: -0.25, pitch: 0.85 } },
+  ];
+  const criqueDefault = await runCase('crique', criqueShots, '');
+  const criqueBubbles = await runCase('crique', criqueShots, 'bubbles');
   summary.errors.push(...criqueDefault.errors, ...criqueBubbles.errors);
-  for (let i = 0; i < 2; i++) {
-    const t = criqueDefault.captures[i].t;
+  for (let i = 0; i < criqueShots.length; i++) {
+    const shot = criqueShots[i];
     const cmp = await buildComparison(
       'crique',
-      t,
+      shot.tag,
       criqueDefault.captures[i],
       criqueBubbles.captures[i],
-      path.join(outDir, `foam-ab-crique-${t}s.png`),
+      path.join(outDir, `foam-ab-crique-${shot.tag}.png`),
     );
     summary.cases.push({
       route: 'crique',
-      t,
+      t: shot.t,
+      tag: shot.tag,
       classic: {
         foamStyle: criqueDefault.captures[i].foamStyle,
         frameMs: Number(criqueDefault.captures[i].frameMs.toFixed(2)),
@@ -312,28 +340,29 @@ try {
   }
 
   // 3. Calme (no foam -> must match ~0)
-  const calmeDefault = await runCase('calme', [0.5], '');
-  const calmeBubbles = await runCase('calme', [0.5], 'bubbles');
+  const calmeDefault = await runCase('calme', [{ t: 0.5, tag: '0.5s' }], '');
+  const calmeBubbles = await runCase('calme', [{ t: 0.5, tag: '0.5s' }], 'bubbles');
   summary.errors.push(...calmeDefault.errors, ...calmeBubbles.errors);
-  const calmeCmp = await buildComparison('calme', 0.5, calmeDefault.captures[0], calmeBubbles.captures[0], null);
+  const calmeCmp = await buildComparison('calme', '0.5s', calmeDefault.captures[0], calmeBubbles.captures[0], null);
   summary.cases.push({
     route: 'calme',
     t: 0.5,
+    tag: '0.5s',
     classic: { frameMs: Number(calmeDefault.captures[0].frameMs.toFixed(2)) },
     bubbles: { frameMs: Number(calmeBubbles.captures[0].frameMs.toFixed(2)) },
     ...calmeCmp,
   });
 
   // 4. Default omitted vs explicit ?foam=classic sanity check
-  const splashClassic = await runCase('grand-splash', [0.7], 'classic');
+  const splashClassic = await runCase('grand-splash', [{ t: 0.7, tag: '0.7s' }], 'classic');
   summary.errors.push(...splashClassic.errors);
-  const regCmp = await buildComparison('grand-splash-default-vs-classic', 0.7, splashDefault.captures[0], splashClassic.captures[0], null);
+  const regCmp = await buildComparison('grand-splash-default-vs-classic', '0.7s', splashDefault.captures[0], splashClassic.captures[0], null);
   summary.defaultVsClassic = regCmp;
 
   console.log(JSON.stringify(summary, null, 2));
   if (summary.errors.length > 0) process.exitCode = 1;
 } finally {
   await browser?.close();
-  if (locked) release(lockPath);
+  if (locked) release(lockPath, 'foam-compare-check');
   vite.kill('SIGTERM');
 }

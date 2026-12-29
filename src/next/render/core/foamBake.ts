@@ -6,9 +6,13 @@ import foamBakeShader from './foamBake.wgsl?raw';
 
 export const FOAM_ATLAS_SIZE = 512;
 export const FOAM_ATLAS_MIPS = 10; // 512 -> 1
+export const FOAM_ATLAS_LAYERS = 3; // 0 = raft, 1 = SDF domes, 2 = macro lace
 const BINS = 4096;
+const EDDIES_SIZE = 256;
+const EDDIES_LAYERS = 8; // 4 octave sizes x 2 phases
 
 interface LayerParams {
+  readonly kind: 'raft' | 'dome' | 'lace';
   readonly grid: number;
   readonly salt: number;
   readonly solidOnly: number;
@@ -22,6 +26,7 @@ interface LayerParams {
   readonly roam: number;
   readonly cluster: number;
   readonly clusterFreq: number;
+  readonly tile: number;
   readonly relaxSteps: number;
   readonly separate: boolean;
 }
@@ -29,6 +34,7 @@ interface LayerParams {
 const LAYERS: readonly LayerParams[] = [
   // Layer 0 (raft): dense polydisperse small bubbles.
   {
+    kind: 'raft',
     grid: 96,
     salt: 1,
     solidOnly: 1,
@@ -42,26 +48,49 @@ const LAYERS: readonly LayerParams[] = [
     roam: 1.6,
     cluster: 0,
     clusterFreq: 8,
+    tile: 0.14,
     relaxSteps: 24,
     separate: false,
   },
-  // Layer 1 (dome): sparse larger bubbles, separated to avoid overlaps.
+  // Layer 1 (dome): sparse larger SDF domes (3.5-8.8 mm at tile=0.22 m), separated to avoid overlaps.
   {
-    grid: 40,
+    kind: 'dome',
+    grid: 28,
     salt: 2,
     solidOnly: 0,
-    rMin: 0.18,
-    rMax: 0.62,
-    rPow: 1.3,
-    keep: 0.65,
+    rMin: 0.22,
+    rMax: 0.56,
+    rPow: 1.25,
+    keep: 0.68,
     contact: 1.0,
     attract: 0.35,
     reach: 0.5,
     roam: 1.2,
-    cluster: 0.4,
-    clusterFreq: 8,
+    cluster: 0.45,
+    clusterFreq: 6,
+    tile: 0.22,
     relaxSteps: 48,
     separate: true,
+  },
+  // Layer 2 (lace): eddy-converged filaments + warped Voronoi holes + mound relief gradient.
+  {
+    kind: 'lace',
+    grid: 18,
+    salt: 3,
+    solidOnly: 0,
+    rMin: 0.25,
+    rMax: 0.58,
+    rPow: 1.4,
+    keep: 0.72,
+    contact: 0.92,
+    attract: 0.0,
+    reach: 0.0,
+    roam: 0.85,
+    cluster: 0.0,
+    clusterFreq: 6,
+    tile: 0.16,
+    relaxSteps: 16,
+    separate: false,
   },
 ];
 
@@ -88,16 +117,17 @@ function writeParams(device: GPUDevice, layer: LayerParams): GPUBuffer {
   f32[11] = layer.roam;
   f32[12] = layer.cluster;
   f32[13] = layer.clusterFreq;
-  f32[14] = 0;
+  f32[14] = layer.tile;
   f32[15] = 0;
   device.queue.writeBuffer(buffer, 0, data);
   return buffer;
 }
 
 /**
- * Tileable 512x512x2 rgba16float atlas (with full mip chain) baked once on the GPU when ?foam=bubbles is enabled.
- * Layer 0 holds dense small bubbles (raft); layer 1 holds sparse larger domes.
- * Channels: R = spherical-cap height, G/B = radial disc offset * 0.5 + 0.5, A = CDF-ranked pop order (0..1).
+ * Tileable 512x512x3 rgba16float atlas (with full mip chain) baked once on the GPU when ?foam=bubbles is enabled.
+ * Layer 0 (raft): R = spherical-cap height, G/B = radial disc offset * 0.5 + 0.5, A = CDF-ranked pop order (0..1).
+ * Layer 1 (dome): R/G = signed offset from centre (mm), B = signed rim distance (mm, > 0 inside), A = correlated luck.
+ * Layer 2 (lace): R = Gaussian rank G (low = thick web, high = hole), G/B = smooth mound gradient, A = G^2.
  */
 export class FoamBubbleAtlas {
   readonly texture: GPUTexture;
@@ -112,7 +142,7 @@ export class FoamBubbleAtlas {
     const texture = device.createTexture({
       label: 'foam bubble atlas',
       dimension: '2d',
-      size: [FOAM_ATLAS_SIZE, FOAM_ATLAS_SIZE, LAYERS.length],
+      size: [FOAM_ATLAS_SIZE, FOAM_ATLAS_SIZE, FOAM_ATLAS_LAYERS],
       format: 'rgba16float',
       mipLevelCount: FOAM_ATLAS_MIPS,
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING,
@@ -129,9 +159,14 @@ export class FoamBubbleAtlas {
       relax: makePipeline('relax'),
       separate: makePipeline('separate'),
       raster_raft: makePipeline('raster_raft'),
+      raster_dome: makePipeline('raster_dome'),
+      eddies: makePipeline('eddies'),
+      raster_lace: makePipeline('raster_lace'),
       histogram: makePipeline('histogram'),
       cumulate: makePipeline('cumulate'),
       finish_raft: makePipeline('finish_raft'),
+      rank_lace: makePipeline('rank_lace'),
+      finish_lace: makePipeline('finish_lace'),
       mip: makePipeline('mip'),
     };
     const group = (pipeline: GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
@@ -139,6 +174,12 @@ export class FoamBubbleAtlas {
         layout: pipeline.getBindGroupLayout(0),
         entries: entries.map(([binding, resource]) => ({ binding, resource })),
       });
+    const eddiesSampler = device.createSampler({
+      magFilter: 'linear',
+      minFilter: 'linear',
+      addressModeU: 'repeat',
+      addressModeV: 'repeat',
+    });
 
     const tempBuffers: GPUBuffer[] = [];
     const tempTextures: GPUTexture[] = [];
@@ -146,6 +187,17 @@ export class FoamBubbleAtlas {
       const b = device.createBuffer({ label, size, usage: GPUBufferUsage.STORAGE });
       tempBuffers.push(b);
       return b;
+    };
+    const rawTexture = (label: string) => {
+      const t = device.createTexture({
+        label,
+        dimension: '2d',
+        size: [FOAM_ATLAS_SIZE, FOAM_ATLAS_SIZE],
+        format: 'rgba32float',
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      });
+      tempTextures.push(t);
+      return t;
     };
 
     const encoder = device.createCommandEncoder({ label: 'foam bubble bake' });
@@ -199,51 +251,6 @@ export class FoamBubbleAtlas {
         discsA = discsB;
       }
 
-      const raw = device.createTexture({
-        label: `foam bake raw ${layerIndex}`,
-        dimension: '2d',
-        size: [FOAM_ATLAS_SIZE, FOAM_ATLAS_SIZE],
-        format: 'rgba32float',
-        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-      });
-      tempTextures.push(raw);
-      const rawView = raw.createView();
-
-      pass.setPipeline(pipelines.raster_raft);
-      pass.setBindGroup(
-        0,
-        group(pipelines.raster_raft, [
-          [0, { buffer: params }],
-          [1, { buffer: discsA }],
-          [4, rawView],
-        ]),
-      );
-      pass.dispatchWorkgroups(atlasGroups, atlasGroups);
-
-      const bins = storageBuffer(`foam bins ${layerIndex}`, BINS * 4);
-      const cdf = storageBuffer(`foam cdf ${layerIndex}`, (BINS + 1) * 4);
-
-      pass.setPipeline(pipelines.histogram);
-      pass.setBindGroup(
-        0,
-        group(pipelines.histogram, [
-          [0, { buffer: params }],
-          [3, rawView],
-          [5, { buffer: bins }],
-        ]),
-      );
-      pass.dispatchWorkgroups(atlasGroups, atlasGroups);
-
-      pass.setPipeline(pipelines.cumulate);
-      pass.setBindGroup(
-        0,
-        group(pipelines.cumulate, [
-          [5, { buffer: bins }],
-          [6, { buffer: cdf }],
-        ]),
-      );
-      pass.dispatchWorkgroups(1);
-
       const mip0View = texture.createView({
         dimension: '2d',
         baseArrayLayer: layerIndex,
@@ -251,17 +258,154 @@ export class FoamBubbleAtlas {
         baseMipLevel: 0,
         mipLevelCount: 1,
       });
-      pass.setPipeline(pipelines.finish_raft);
-      pass.setBindGroup(
-        0,
-        group(pipelines.finish_raft, [
-          [0, { buffer: params }],
-          [3, rawView],
-          [7, { buffer: cdf }],
-          [8, mip0View],
-        ]),
-      );
-      pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+
+      if (layer.kind === 'raft') {
+        const raw = rawTexture(`foam bake raw ${layerIndex}`);
+        const rawView = raw.createView();
+
+        pass.setPipeline(pipelines.raster_raft);
+        pass.setBindGroup(
+          0,
+          group(pipelines.raster_raft, [
+            [0, { buffer: params }],
+            [1, { buffer: discsA }],
+            [4, rawView],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+
+        const bins = storageBuffer(`foam bins ${layerIndex}`, BINS * 4);
+        const cdf = storageBuffer(`foam cdf ${layerIndex}`, (BINS + 1) * 4);
+
+        pass.setPipeline(pipelines.histogram);
+        pass.setBindGroup(
+          0,
+          group(pipelines.histogram, [
+            [0, { buffer: params }],
+            [3, rawView],
+            [5, { buffer: bins }],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+
+        pass.setPipeline(pipelines.cumulate);
+        pass.setBindGroup(
+          0,
+          group(pipelines.cumulate, [
+            [5, { buffer: bins }],
+            [6, { buffer: cdf }],
+          ]),
+        );
+        pass.dispatchWorkgroups(1);
+
+        pass.setPipeline(pipelines.finish_raft);
+        pass.setBindGroup(
+          0,
+          group(pipelines.finish_raft, [
+            [0, { buffer: params }],
+            [3, rawView],
+            [7, { buffer: cdf }],
+            [8, mip0View],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+      } else if (layer.kind === 'dome') {
+        pass.setPipeline(pipelines.raster_dome);
+        pass.setBindGroup(
+          0,
+          group(pipelines.raster_dome, [
+            [0, { buffer: params }],
+            [1, { buffer: discsA }],
+            [8, mip0View],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+      } else {
+        const eddiesTex = device.createTexture({
+          label: 'foam bake eddies',
+          dimension: '2d',
+          size: [EDDIES_SIZE, EDDIES_SIZE, EDDIES_LAYERS],
+          format: 'rgba16float',
+          usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+        });
+        tempTextures.push(eddiesTex);
+        const eddiesView = eddiesTex.createView({ dimension: '2d-array' });
+        const rawA = rawTexture('foam bake lace raw A');
+        const rawB = rawTexture('foam bake lace raw B');
+        const rawAView = rawA.createView();
+        const rawBView = rawB.createView();
+        const eddyGroups = Math.ceil(EDDIES_SIZE / 8);
+
+        pass.setPipeline(pipelines.eddies);
+        pass.setBindGroup(
+          0,
+          group(pipelines.eddies, [
+            [0, { buffer: params }],
+            [9, eddiesView],
+          ]),
+        );
+        pass.dispatchWorkgroups(eddyGroups, eddyGroups, EDDIES_LAYERS);
+
+        pass.setPipeline(pipelines.raster_lace);
+        pass.setBindGroup(
+          0,
+          group(pipelines.raster_lace, [
+            [0, { buffer: params }],
+            [1, { buffer: discsA }],
+            [4, rawAView],
+            [10, eddiesView],
+            [11, eddiesSampler],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+
+        const bins = storageBuffer(`foam bins ${layerIndex}`, BINS * 4);
+        const cdf = storageBuffer(`foam cdf ${layerIndex}`, (BINS + 1) * 4);
+
+        pass.setPipeline(pipelines.histogram);
+        pass.setBindGroup(
+          0,
+          group(pipelines.histogram, [
+            [0, { buffer: params }],
+            [3, rawAView],
+            [5, { buffer: bins }],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+
+        pass.setPipeline(pipelines.cumulate);
+        pass.setBindGroup(
+          0,
+          group(pipelines.cumulate, [
+            [5, { buffer: bins }],
+            [6, { buffer: cdf }],
+          ]),
+        );
+        pass.dispatchWorkgroups(1);
+
+        pass.setPipeline(pipelines.rank_lace);
+        pass.setBindGroup(
+          0,
+          group(pipelines.rank_lace, [
+            [0, { buffer: params }],
+            [3, rawAView],
+            [4, rawBView],
+            [7, { buffer: cdf }],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+
+        pass.setPipeline(pipelines.finish_lace);
+        pass.setBindGroup(
+          0,
+          group(pipelines.finish_lace, [
+            [0, { buffer: params }],
+            [3, rawBView],
+            [8, mip0View],
+          ]),
+        );
+        pass.dispatchWorkgroups(atlasGroups, atlasGroups);
+      }
 
       pass.setPipeline(pipelines.mip);
       for (let m = 1; m < FOAM_ATLAS_MIPS; m++) {

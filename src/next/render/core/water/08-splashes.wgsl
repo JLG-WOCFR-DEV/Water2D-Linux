@@ -676,6 +676,8 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
   // Mist spreads gently as it ages (3 to 8 mm radius), small enough to stay inside the glass.
   if (kind == CROWN_KIND) { let h = hash1(tag * 31u); size = 0.0009 + 0.0017 * h * h; }
   if (kind == 4.0) { size = (0.003 + 0.005 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(tag * 31u)); }
+  // Opt-in ?foam=bubbles: widen foam splats slightly so neighbors coalesce into a continuous density sheet carved by lace.
+  if (kind == 1.0 && F.nozzleFlange.z > 1.5) { size *= 1.45; }
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;

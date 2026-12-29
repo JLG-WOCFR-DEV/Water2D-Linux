@@ -20,7 +20,7 @@ import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
 import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
-import { FoamBubbleAtlas } from './foamBake';
+import { FOAM_ATLAS_LAYERS, FoamBubbleAtlas } from './foamBake';
 
 const OBSTACLE_MAT_CODE: Readonly<Record<ObstacleMaterialId, number>> = {
   sand: 0,
@@ -819,7 +819,7 @@ export class WaterRenderer {
     this.noFoamBubbles = device.createTexture({
       label: 'water no foam bubbles',
       dimension: '2d',
-      size: [1, 1, 2],
+      size: [1, 1, FOAM_ATLAS_LAYERS],
       format: 'rgba16float',
       usage: GPUTextureUsage.TEXTURE_BINDING,
     });

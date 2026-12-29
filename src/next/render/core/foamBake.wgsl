@@ -2,8 +2,9 @@
 //
 // Adapted from Swash by Zicore (src/render/foam/foamBake.wgsl), MIT, Copyright (c) 2026 Zicore,
 // via Overclock.js by Cookiebubba (engine/src/water/foam-bake-wgsl.js), MIT.
-// Produces tileable height, disc-offset and CDF-ranked pop-order textures for dense small bubbles
-// (layer 0, raft) and sparse larger bubbles (layer 1, dome), plus a full box-filtered mip chain.
+// Produces tileable height/offset/pop-order raft (layer 0), exact SDF hero domes (layer 1),
+// and advection-converged + Voronoi-hole macro lace with smooth mound gradient (layer 2),
+// plus a full box-filtered mip chain for each layer.
 
 struct FoamBakeParams {
   grid: u32,
@@ -20,7 +21,7 @@ struct FoamBakeParams {
   roam: f32,
   cluster: f32,
   clusterFreq: f32,
-  pad0: f32,
+  tile: f32,
   pad1: f32,
 }
 
@@ -33,8 +34,18 @@ struct FoamBakeParams {
 @group(0) @binding(6) var<storage, read_write> cdfOut: array<f32>;
 @group(0) @binding(7) var<storage, read> cdf: array<f32>;
 @group(0) @binding(8) var dst: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(9) var eddiesOut: texture_storage_2d_array<rgba16float, write>;
+@group(0) @binding(10) var eddiesIn: texture_2d_array<f32>;
+@group(0) @binding(11) var eddiesSampler: sampler;
 
 const FOAM_BINS: u32 = 4096u;
+const FOAM_EDDIES: u32 = 5u;
+const FOAM_SIZES: u32 = 4u;
+const FOAM_SPEED: f32 = 0.42;
+const FOAM_WELLING: f32 = 0.46;
+const FOAM_DRIFTED: f32 = 0.30;
+const FOAM_STEPS: u32 = 40u;
+const FOAM_HOLES_WEIGHT: f32 = 0.34;
 
 fn foamPcg(v: vec3u) -> vec3u {
   var x = v * 1664525u + 1013904223u;
@@ -167,9 +178,119 @@ fn raster_raft(@builtin(global_invocation_id) id: vec3u) {
   let h = max(cap, 0.0) * br / P.rMax;
   let uv = fract(bc / g);
   let patchy = foamNoise(uv * 26.0, 26u, 31u) + foamNoise(uv * 71.0, 71u, 37u) * 0.8;
-  // Small bubbles pop first (higher raw rank value popped later; smaller br lowers order so rank runs 0..1).
+  // Small bubbles pop first (smaller br lowers order so rank runs 0..1).
   let order = bw + patchy * 0.62 - (br - P.rMin) / max(P.rMax - P.rMin, 1e-4) * 0.45;
   textureStore(rawOut, vec2i(id.xy), vec4f(h, n, order * 0.26 + 0.37));
+}
+
+// Writes exact SDF hero domes: xy = offset from centre (mm), z = signed edge distance (mm, > 0 inside), w = correlated luck.
+@compute @workgroup_size(8, 8)
+fn raster_dome(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id.xy >= vec2u(P.size))) { return; }
+  let g = f32(P.grid);
+  let p = (vec2f(id.xy) + 0.5) / f32(P.size) * g;
+  let cell = vec2i(floor(p));
+  let mm = P.tile / g * 1000.0;
+  var best = -1e9;
+  var bd = vec2f(0.0);
+  var bc = vec2f(0.0);
+  var bw = 0.0;
+  for (var y = -3; y <= 3; y++) {
+    for (var x = -3; x <= 3; x++) {
+      let c = cell + vec2i(x, y);
+      let o = discsIn[foamIndex(c)];
+      if (o.z <= 0.0) { continue; }
+      let d = p - o.xy - foamShift(c);
+      let q = o.z - length(d);
+      if (q > best) { best = q; bd = d; bw = o.w; bc = o.xy; }
+    }
+  }
+  let luck = fract(foamNoise(fract(bc / g) * 17.0, 17u, 29u) * 1.7 + bw * 0.28);
+  textureStore(dst, vec2i(id.xy), vec4f(bd * mm, max(best, -1.0) * mm, luck));
+}
+
+// Multi-scale curl + potential eddy field: 4 octave sizes x 2 phases. xy = velocity, z = divergence.
+@compute @workgroup_size(8, 8)
+fn eddies(@builtin(global_invocation_id) id: vec3u) {
+  let dims = textureDimensions(eddiesOut);
+  if (any(id.xy >= dims) || id.z >= textureNumLayers(eddiesOut)) { return; }
+  let n = FOAM_EDDIES << (id.z >> 1u);
+  let d = f32(n) / f32(dims.x);
+  let p = (vec2f(id.xy) + 0.5) * d;
+  let x = vec2f(d, 0.0);
+  let z = vec2f(0.0, d);
+  let turn = 201u + id.z;
+  let well = 301u + id.z;
+  let round_ = vec2f(
+    foamNoise(p + z, n, turn) - foamNoise(p - z, n, turn),
+    foamNoise(p - x, n, turn) - foamNoise(p + x, n, turn),
+  ) / (2.0 * d);
+  let e = foamNoise(p + x, n, well);
+  let w = foamNoise(p - x, n, well);
+  let s = foamNoise(p + z, n, well);
+  let o = foamNoise(p - z, n, well);
+  let up = vec2f(e - w, s - o) / (2.0 * d);
+  let spreads = (e + w + s + o - 4.0 * foamNoise(p, n, well)) / (d * d);
+  textureStore(
+    eddiesOut,
+    vec2i(id.xy),
+    i32(id.z),
+    vec4f(sqrt(1.0 - FOAM_WELLING) * round_ + sqrt(FOAM_WELLING) * up, sqrt(FOAM_WELLING) * spreads, 0.0) / 1.34,
+  );
+}
+
+// 0 half-way between two holes, negative towards the middle of one (relaxed elongated Voronoi warped by turbulence).
+fn foamHoles(uv: vec2f) -> f32 {
+  let g = f32(P.grid);
+  var p = uv * g;
+  let f0 = max(1.0, round(g * 0.42));
+  let f1 = max(1.0, round(g * 0.95));
+  p += vec2f(foamNoise(uv * f0, u32(f0), 41u), foamNoise(uv * f0, u32(f0), 43u)) * 0.62;
+  p += vec2f(foamNoise(uv * f1, u32(f1), 47u), foamNoise(uv * f1, u32(f1), 53u)) * 0.34;
+  let cell = vec2i(floor(p));
+  var first = 9.0;
+  var second = 9.0;
+  for (var y = -3; y <= 3; y++) {
+    for (var x = -3; x <= 3; x++) {
+      let c = cell + vec2i(x, y);
+      let k = foamIndex(c);
+      let o = discsIn[k];
+      if (o.z <= 0.0) { continue; }
+      let shape = foamRand3(vec2u(k, 97u), 83u);
+      var d = p - o.xy - foamShift(c);
+      let a = shape.x * 3.14159265;
+      let e = vec2f(cos(a), sin(a));
+      d += e * dot(d, e) * (1.0 / (1.0 + 0.6 * shape.y) - 1.0);
+      let s = (length(d) - o.z) / (0.55 + 0.45 * o.z);
+      if (s < first) { second = first; first = s; } else if (s < second) { second = s; }
+    }
+  }
+  return first - second;
+}
+
+@compute @workgroup_size(8, 8)
+fn raster_lace(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id.xy >= vec2u(P.size))) { return; }
+  let uv = (vec2f(id.xy) + 0.5) / f32(P.size);
+  var p = uv;
+  let dt = FOAM_DRIFTED / f32(FOAM_STEPS);
+  var gathered = 0.0;
+  for (var k = 0u; k < FOAM_STEPS; k++) {
+    var way = vec2f(0.0);
+    for (var b = 0u; b < FOAM_SIZES; b++) {
+      let small = exp2(-f32(b));
+      let fast = pow(small, FOAM_SPEED);
+      let turn = 1.5 * f32(k) * dt * fast / small;
+      let v = cos(turn) * textureSampleLevel(eddiesIn, eddiesSampler, p, 2u * b, 0.0).xyz
+            + sin(turn) * textureSampleLevel(eddiesIn, eddiesSampler, p, 2u * b + 1u, 0.0).xyz;
+      way += fast * v.xy;
+      gathered -= fast / small * v.z * dt;
+    }
+    p -= way * dt / f32(FOAM_EDDIES);
+  }
+  // Low w = thick foam web/knot, high w = open water hole.
+  let thick = gathered / (5.0 + abs(gathered)) + FOAM_HOLES_WEIGHT * foamHoles(uv);
+  textureStore(rawOut, vec2i(id.xy), vec4f(0.0, 0.0, 0.0, clamp(0.4 - 0.4 * thick, 0.0001, 0.9999)));
 }
 
 @compute @workgroup_size(8, 8)
@@ -206,11 +327,61 @@ fn foamRank(v: f32) -> f32 {
   return mix(cdf[i], cdf[i + 1u], x - f32(i));
 }
 
+// Inverse normal distribution (Acklam-style rational fit).
+fn foamProbit(u: f32) -> f32 {
+  let p = clamp(u, 0.0005, 0.9995);
+  let q = min(p, 1.0 - p);
+  let t = sqrt(-2.0 * log(q));
+  let z = t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1.0 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t);
+  return select(z, -z, p < 0.5);
+}
+
 @compute @workgroup_size(8, 8)
 fn finish_raft(@builtin(global_invocation_id) id: vec3u) {
   if (any(id.xy >= vec2u(P.size))) { return; }
   let t = textureLoad(raw, vec2i(id.xy), 0);
   textureStore(dst, vec2i(id.xy), vec4f(t.x, t.yz * 0.5 + 0.5, foamRank(t.w)));
+}
+
+// Isotropic Gaussian rank (mean 0, deviation 1) for lace (Water2D waves travel in any direction).
+@compute @workgroup_size(8, 8)
+fn rank_lace(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id.xy >= vec2u(P.size))) { return; }
+  let w = textureLoad(raw, vec2i(id.xy), 0).w;
+  let G = foamProbit(foamRank(w));
+  textureStore(rawOut, vec2i(id.xy), vec4f(G, 0.0, 0.0, 0.0));
+}
+
+fn foamLaceAt(c: vec2i) -> f32 {
+  let n = vec2i(i32(P.size));
+  return textureLoad(raw, ((c % n) + n) % n, 0).x;
+}
+
+// dst = smoothed Gaussian rank G (R), dimensionless gradient per 32 texels (GB), G^2 (A).
+@compute @workgroup_size(8, 8)
+fn finish_lace(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id.xy >= vec2u(P.size))) { return; }
+  let c = vec2i(id.xy);
+  var mean = 0.0;
+  for (var j = -1; j <= 1; j++) {
+    for (var i = -1; i <= 1; i++) {
+      mean += foamLaceAt(c + vec2i(i, j)) * f32((2 - abs(i)) * (2 - abs(j))) / 16.0;
+    }
+  }
+  var g = vec2f(0.0);
+  let spread = 11.0;
+  let step = 4;
+  var norm = 0.0;
+  for (var j = -5; j <= 5; j++) {
+    for (var i = -5; i <= 5; i++) {
+      let d = vec2f(f32(i), f32(j)) * f32(step);
+      let w = exp(-0.5 * dot(d, d) / (spread * spread));
+      g += foamLaceAt(c + vec2i(i, j) * step) * d * w;
+      norm += 0.5 * dot(d, d) * w;
+    }
+  }
+  let grad = (g / max(norm, 1e-6)) * 32.0;
+  textureStore(dst, vec2i(id.xy), vec4f(mean, grad.x, grad.y, mean * mean));
 }
 
 @compute @workgroup_size(8, 8)
