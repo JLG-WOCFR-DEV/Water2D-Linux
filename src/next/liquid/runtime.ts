@@ -816,9 +816,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         fineSurface: this.graphicsSpec.fineSurface,
       };
       renderer.floorStyle = floorStyleOf(this.options.scene.id);
-      // Spray, foam and bubbles know the box tank only: in a round tank they would be drawn through the glass. In the bowl
-      // the ripples and the caustics too: they need a level floor under the water.
-      if (renderer.shape !== 'box') {
+      // Spray, foam and bubbles know the box and the upright round vessel, not the bowl, where they would be drawn through
+      // the glass; its ripples and caustics need a level floor under the water.
+      if (this.foamless(renderer)) {
         renderer.splashes = false;
         renderer.foamLayer = false;
         renderer.bubbleCloud = false;
@@ -2316,6 +2316,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   light(): LightSpec {
     return this.lightSpec;
   }
+  /** The bowl has no foam; a round vessel none before the raft of bubbles, nor over glowing water, whose sparks it hides. */
+  private foamless(renderer: WaterRenderer): boolean {
+    const { tankShape, glow } = this.options.scene.world;
+    return tankShape === 'sphere' || (tankShape === 'cylinder' && (renderer.foamStyle === 'classic' || !!glow));
+  }
+
   /** K7: the light of the water, and whether it shows whatever the room's light (`?glow=1`). */
   private glow: { readonly spec: GlowSpec; readonly always: boolean } | null = null;
   /** By day the eye does not see it: the water goes back to its ordinary look, its light kept by the solver. */
@@ -2428,7 +2434,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const { tankShape } = this.options.scene.world,
         bowl = tankShape === 'sphere';
       this.renderer.caustics = !bowl && next.caustics;
-      this.renderer.splashes = !tankShape && next.splashes;
+      this.renderer.splashes = !this.foamless(this.renderer) && next.splashes;
       this.renderer.ripples = !bowl && next.ripples;
       this.renderer.taa = next.taa;
       this.renderer.bloom = next.bloom;

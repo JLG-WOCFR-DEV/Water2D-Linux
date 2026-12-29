@@ -17,6 +17,8 @@
   `exp/overclock-foam` au-dessus de `feat/crique`, à juger : champ d'épaisseur porté par l'eau (`foamFieldStep`, `09-foam.wgsl`,
   motifs de `foamBake.wgsl`), par défaut ; `?foam=classic` pour l'ancienne. Œil dans le bac : profondeur de l'eau écrite en
   négatif, toute nouvelle lecture de `sceneDepth` passe par `waterMet`. Contrôle `scripts/foam-compare-check.mjs`.
+  Calée sur des photos : bande contre la vitre (`foamAtGlass`), cuve ronde comprise ; coupée dans le bocal et sur l'eau qui luit
+  (`foamless`, `runtime.ts`).
 - **Aspect de l'eau** (29 décembre, [journal](docs/refonte-2026-10/journal/aspect-2026-12.md)), même branche, à juger : menu « Aspect »
   (`liquid/waterStyle.ts`, `ui/AspectMenu.ts` ; `F.styleWater`, `F.styleFoam`, `F.styleDrops`, 1 = l'eau de l'expérience, dessin seul), « Course du soleil »
   (`ui/dayCycle.ts`), touches 1 à 5 pour les vues. Contrôle `scripts/aspect-check.mjs`.

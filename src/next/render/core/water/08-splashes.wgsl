@@ -464,6 +464,7 @@ fn foamGathering(p: vec3f, cover: f32) -> vec3f {
 fn freeSurfaceAir(p: vec3f, n: vec3f) -> bool {
   let outPt = p + n * 1.5 * F.volumeMin.w;
   if (any(outPt.xz < F.tankMin.xz) || any(outPt.xz > F.tankMax.xz) || outPt.y < F.tankMin.y) { return false; }
+  if (vessel() && !insideVessel(outPt)) { return false; }
   if (insideObstacle(outPt, 0.0) >= 0) { return false; }
   return density(outPt) < 0.45;
 }
@@ -557,6 +558,19 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   if (any(p < lo) || any(p > hi)) {
     if (kind == 4.0) { d.pos.w = 0.0; }
     else { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
+  }
+  if (vessel()) {
+    // The round glass; what is well past it belongs to the water that spilled over the rim, which carries no foam.
+    let off = p.xz - bowlCentre().xz;
+    let r = length(off);
+    let most = bowlRadius() - margin;
+    if (r > bowlRadius() + F.volumeMin.w || (r > most && kind == 4.0)) { d.pos.w = 0.0; }
+    else if (r > most) {
+      let out = off / r;
+      let outward = max(dot(v.xz, out), 0.0);
+      v -= vec3f(out.x, 0.0, out.y) * 1.2 * outward;
+      p = vec3f(bowlCentre().x + out.x * most, p.y, bowlCentre().z + out.y * most);
+    }
   }
   // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
   let decay = select(select(1.0, select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
@@ -810,7 +824,7 @@ fn spriteHidden(in: SpriteOut) -> bool {
 fn throughGlass(p: vec3f, firstWater: f32) -> bool {
   if (eyeInTank()) { return false; }
   let direction = normalize(p - F.eye.xyz);
-  let entry = boxHit(F.eye.xyz, direction, F.tankMin.xyz, F.tankMax.xyz).x;
+  let entry = tankSpan(F.eye.xyz, direction).x;
   let at = F.eye.xyz + direction * entry;
   return at.y < F.tankMax.y - 1e-3 && abs(firstWater - entry) < 2.0 * F.tankMin.w + 0.005;
 }

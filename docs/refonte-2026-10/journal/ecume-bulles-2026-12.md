@@ -36,8 +36,37 @@ Les réglages du menu Aspect agissent aussi sur elle : quantité, opacité, tail
 `foam-compare-check`, `aspect-check`, `cove-check`, `time-travel-check` ; l'eau n'est pas touchée. Dans `aspect-check`, le seuil de
 visibilité passe de 0,05 à 0,03 : le curseur des rides y était déjà à 0,052 avant (bruit mesuré : 0).
 
+## Comparé à de vraies images (29 décembre, second passage)
+
+Références regardées, aucune n'entre dans le dépôt :
+[bulles dans une mare](https://commons.wikimedia.org/wiki/File:Bubbles_at_tide_pools_2.jpg),
+[écume à Karekare](https://commons.wikimedia.org/wiki/File:Bubbles_in_sea_foam_on_Karekare_beach.jpg),
+[écume de plancton](https://commons.wikimedia.org/wiki/File:Plankton_creates_sea_foam_3.jpg) ; vidéos :
+[bord d'une nappe de mousse au ralenti](https://www.youtube.com/watch?v=iviJKYI4LMI),
+[rochers vus de haut](https://www.youtube.com/watch?v=cBZK44a9NFM),
+[ressac](https://www.youtube.com/watch?v=dynag8n3CSI),
+[vague déferlante dans un canal vitré](https://www.youtube.com/watch?v=sGCoqRLrlZE).
+
+| Ce que montrent les images | Avant | Maintenant |
+|---|---|---|
+| La mousse fine est d'un blanc uni | Traînées grises (relief, creux sombres) | Relief tenu entre 0,84 et 1,12, piqûres faibles |
+| Le bord d'une nappe est fait de bulles | Bord en brume | Le seuil suit la hauteur des petites bulles quand on les voit |
+| Bulles de toutes tailles, les grosses rares ; on voit l'eau au travers, la pièce s'y reflète, liseré blanc | Anneaux pâles d'une seule taille | Deux couches (la seconde à 0,36), rareté selon le rayon, reflet de la pièce ; une bulle est entière ou absente (`sampleDomeLayer` lit la mousse à son centre) |
+| De loin, un réseau autour de trous | Deux réseaux additionnés : des paquets | Une phase à la fois hors du relais, trous plus marqués (`FOAM_HOLES_WEIGHT` 0,62) |
+| Contre la vitre, une bande blanche à la ligne d'eau | Rien | `foamAtGlass` : 0,5 à 4 mm au-dessus, 1 à 10 mm au-dessous |
+| Sous le choc, un panache blanc dense | Points épars | Bouffées plus denses et grenues, 90 % d'opacité au plus (`plumes`, `10-cloud.wgsl`) |
+
+Cuve ronde : l'écume y était coupée, elle ne venait pas des flocons comme écrit d'abord ici. Paroi ronde ajoutée aux particules
+et au champ ; elle ne sert pour l'instant qu'au pilote `cuve-ronde`. « La mer qui s'allume » reste sans écume (`foamless`,
+`runtime.ts`) : elle y cachait les étincelles. Le bocal aussi.
+
+Coût, 1440 × 900, GPU libre, une passe, `grand-splash` à 2,2 s : 18,1 ms de près (17,6 avant), 10,5 en vue large (10,1 avant),
+13,4 contre la vitre (pas de mesure avant).
+
+Contrôles repassés : les quatre ci-dessus et `glowing-sea-check`.
+
 ## Reste
 
 - Verdict de l'utilisateur. M4 et Safari non mesurés.
-- À moins de 20 cm, les ouvertures de la mousse épaisse se lisent encore un peu comme des pastilles grises.
-- Contre une vitre et dans les bacs ronds, la mousse vient encore des flocons.
+- La mousse n'est pas aussi serrée que sur les photos de mousse vieillie : nos bulles se touchent peu.
+- Par la vitre, un déferlement réel est plus blanc et plus épais que le nôtre.

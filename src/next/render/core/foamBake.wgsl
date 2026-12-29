@@ -45,7 +45,7 @@ const FOAM_SPEED: f32 = 0.42;
 const FOAM_WELLING: f32 = 0.46;
 const FOAM_DRIFTED: f32 = 0.30;
 const FOAM_STEPS: u32 = 40u;
-const FOAM_HOLES_WEIGHT: f32 = 0.34;
+const FOAM_HOLES_WEIGHT: f32 = 0.62;
 
 fn foamPcg(v: vec3u) -> vec3u {
   var x = v * 1664525u + 1013904223u;

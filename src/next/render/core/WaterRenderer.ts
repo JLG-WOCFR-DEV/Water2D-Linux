@@ -2142,7 +2142,7 @@ export class WaterRenderer {
         this.splashes &&
         this.foamLayer &&
         this.foamStyle === 'bubbles' &&
-        this.shape === 'box' &&
+        this.shape !== 'sphere' &&
         surface !== null &&
         heightSurfaceSupported(gravity)
       ) {
@@ -2752,11 +2752,14 @@ export class WaterRenderer {
     // The cloud under the water, then the foam on it: over the jets, which hide them, under the spray and the beads.
     if (clouded) {
       sprites.setPipeline(this.pipelines.cloudShade);
-      sprites.setBindGroup(0, group(this.pipelines.cloudShade, [[50, jetTargets.cloud.createView()]]));
+      sprites.setBindGroup(0, group(this.pipelines.cloudShade, [
+          [0, { buffer: this.frame }],
+          [50, jetTargets.cloud.createView()],
+        ]));
       sprites.draw(3);
     }
     if (layered) {
-      const fieldActive = this.foamStyle === 'bubbles' && this.shape === 'box' && this.foamField !== null;
+      const fieldActive = this.foamStyle === 'bubbles' && this.shape !== 'sphere' && this.foamField !== null;
       const [foamFieldView, foamDriftView] = this.foamFieldViews(fieldActive);
       sprites.setPipeline(this.pipelines.foamShade);
       sprites.setBindGroup(
@@ -2764,6 +2767,8 @@ export class WaterRenderer {
         group(this.pipelines.foamShade, [
           [0, { buffer: this.frame }],
           [4, volume.texture.createView()],
+          [5, this.sampler],
+          [6, this.environment.texture.createView()],
           [11, this.clampSampler],
           [14, depth.createView()],
           [22, this.solidOrLiquids()],

@@ -10,13 +10,15 @@ const CLOUD_PUFF_MAX = 0.006; // m, cap on puff radius in large tanks
 const CLOUD_OPACITY = 0.85;   // per unit of summed density above the cloud onset floor
 const CLOUD_ONSET = 0.09;     // summed density floor: lone micro-bubbles stay invisible, dense plumes turn milky
 const CLOUD_MAX_ALPHA = 0.55; // keep heavy plumes translucent rather than solid white smoke
+// With the raft of bubbles, plumes as filmed through a glass flume: solid white under a breaking wave, milky as they thin.
+fn plumes() -> f32 { return select(0.0, 1.0, F.nozzleFlange.z > 1.5); }
 fn fineInCloud(radius: f32) -> bool { return F.nozzleFlange.w > 0.5 && radius < FINE_BUBBLE; }
 @vertex
 fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
   let i = diffuseLiveRead[live];
   let d = diffuseRead[i];
   if (d.pos.w <= 0.0 || diffuseKind(d) != 2.0 || !fineInCloud(bubbleRadius(diffuseTag(d)))) { return hidden(); }
-  let puff = min(CLOUD_PUFF * F.particle.w, CLOUD_PUFF_MAX);
+  let puff = min(CLOUD_PUFF * F.particle.w, CLOUD_PUFF_MAX) * (1.0 + 0.5 * plumes());
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.clip = billboard(d.pos.xyz, puff, out.uv);
@@ -53,15 +55,16 @@ fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
   let lit = bubbleAmbient(in.world, up);
   let litBoost = clamp(length(waterLightsSimple(in.world, up)), 0.0, 1.0);
   let nightFade = mix(1.0, mix(0.45, 0.95, litBoost), nightAmount());
-  let puffDensity = 0.08 * in.style.y * exp(-3.5 * r2) * (1.0 - r2) * submerge * nightFade;
+  let puffDensity = mix(0.08, 0.20, plumes()) * in.style.y * exp(-3.5 * r2) * (1.0 - r2) * submerge * nightFade
+    * mix(1.0, 2.0 * valueNoise(in.world * 520.0), 0.75 * plumes()); // grain of the bubbles: a lone puff is no disc
   return vec4f(lit * exp(-F.absorb.rgb * crossed) * puffDensity, puffDensity);
 }
 @fragment
 fn cloudShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let summed = textureLoad(bubbleCloud, vec2i(fragment.xy), 0);
-  let effective = max(summed.a - CLOUD_ONSET, 0.0);
+  let effective = max(summed.a - CLOUD_ONSET * (1.0 + 1.2 * plumes()), 0.0);
   if (effective < 1e-3) { discard; }
-  return vec4f(summed.rgb / summed.a, min(1.0 - exp(-CLOUD_OPACITY * effective), CLOUD_MAX_ALPHA));
+  return vec4f(summed.rgb / summed.a, min(1.0 - exp(-CLOUD_OPACITY * effective), mix(CLOUD_MAX_ALPHA, 0.9, plumes())));
 }
 
 @fragment
