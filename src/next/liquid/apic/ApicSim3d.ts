@@ -108,6 +108,20 @@ import {
   type ApicTier,
 } from './layout';
 import type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
+import {
+  GRAVITY_ENTRIES,
+  MATTER_ENTRIES,
+  SHAPE_ENTRIES,
+  UNIT_MG_ENTRIES,
+  WAVE_ENTRIES,
+  compileOrder,
+  materialVariants,
+  openingPipelines,
+  readsUnitFractions,
+  variantSuffix,
+  type SolverShape,
+  type VariantState,
+} from './pipelineVariants';
 import { PressureExport } from './pressureExport';
 import { invert3, visualForMaterial, type BakedBodies } from '../../render/core/bodies/visuals';
 export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
@@ -126,49 +140,9 @@ const MAX_CALM_QUANTA = 8192;
 const CALM_OFFSET_BYTES = 9 * 16;
 /** The box's walls in Params (lo, hi, wallVel), one record per quantum: a replay moves them as the first run did. */
 const BOX_BYTES = 3 * 16;
-const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
-const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
-const MATTER_ENTRIES = ['applyImpulses', 'applyBrush', 'g2p'];
-const POPULATION_ENTRIES = [
-  'reframeParticles',
-  'applyImpulses',
-  'applyBrush',
-  'p2g',
-  'binParticles',
-  'scatterIndices',
-  'applyShift',
-  'g2p',
-];
-const OPEN_ENTRIES = [
-  'p2g',
-  'p2gTiled',
-  'faces',
-  'cells',
-  'pressureSweep',
-  'project',
-  'densityShift',
-  'applyShift',
-  'g2p',
-  'extendPressure',
-  'diagnoseDivergence',
-  'integrateBodies',
-];
-function materialVariants(entry: string): { suffix: string; constants: Record<string, number> }[] {
-  const result = [];
-  for (const population of POPULATION_ENTRIES.includes(entry) ? [false, true] : [false])
-    for (const open of OPEN_ENTRIES.includes(entry) ? [false, true] : [false])
-      for (const density of entry === 'project' ? [false, true] : [false])
-        result.push({
-          suffix: (population ? '.population' : '') + (open ? '.open' : '') + (density ? '.materials' : ''),
-          constants: {
-            USE_POPULATION: Number(population),
-            USE_OPEN_TOP: Number(open),
-            USE_MATERIAL_DENSITY: Number(density),
-          },
-        });
-  return result;
-}
 const MAX_MOTION_SUBSTEPS = 16384;
+/** Kernels compiled at once behind the first images (compileRest). */
+const REST_BATCH = 4;
 const POSE_BYTES = 128;
 /**
  * Centre of mass relative to each shape's centroid (radius units, product axes): a bath duck is ballasted low so that
@@ -205,27 +179,6 @@ type BufferView = GPUBuffer | GPUBufferBinding;
 /** Red-black Gauss-Seidel sweeps before and after each coarse correction, and on the coarsest level. */
 const MG_SMOOTHING_SWEEPS = 2;
 const MG_COARSEST_SWEEPS = 8;
-const UNIT_MG_ENTRIES = [
-  'mg.smoothLevel',
-  'mg.residual',
-  'mg.cgInit',
-  'mg.cgInitMax',
-  'mg.cgApply',
-  'mg.cgApplyPQ',
-];
-const WAVE_ENTRIES = [
-  'p2g',
-  'p2gTiled',
-  'faces',
-  'classifySurface',
-  'densityMean',
-  'densityRhs',
-  'densityResidualRhs',
-  'applyShift',
-  'g2p',
-  'integrateBodies',
-  'fixedGhostFaces',
-];
 const FIXED_ENTRIES = [
   'massLevel',
   'p2g',
@@ -558,8 +511,14 @@ export class ApicSim3d {
   private readonly sceneHeldSlots = new Set<number>();
   private readonly liquidDensity: number;
   private bodySlots = 0;
+  /** Every kernel this scene could run; `pipelines` holds the ones compiled so far (pipelineVariants.ts). */
+  private readonly descriptors = new Map<string, GPUComputePipelineDescriptor>();
   private readonly pipelines = new Map<string, GPUComputePipeline>();
-  private groups = new Map<string, GPUBindGroup>();
+  /** What each group binds, made at its first use: its layout is the one of the pipeline kept. */
+  private readonly bindings = new Map<string, { readonly pipeline: string; readonly entries: GPUBindGroupEntry[] }>();
+  private readonly groups = new Map<string, GPUBindGroup>();
+  /** Pipelines a quantum asked for before they were compiled, each a picture held for a moment (scripts/opening-check.mjs). */
+  readonly lateCompiles: string[] = [];
   private gravityCells: Vec3;
   private hasGravityFields: boolean;
   private pendingImpulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[] = [];
@@ -1572,12 +1531,11 @@ export class ApicSim3d {
       code: particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader,
     });
     // A scene is immutable; one specialization per existing variant, no per-tick choice or extra dispatch.
-    // Every pipeline is requested before any is awaited, so that the browser compiles them side by side (A4: awaited one
-    // by one, they were most of the loading wait). Same descriptors, same names, same order in `this.pipelines`.
-    const pending = new Map<string, Promise<GPUComputePipeline>>();
+    // Here they are only described; the ones the scene opens with are then requested together, so that the browser
+    // compiles them side by side (A4: awaited one by one, they were most of the loading wait), and `compileRest` follows.
     const g2pConstants = new Map<string, Record<string, number>>();
     const request = (name: string, descriptor: GPUComputePipelineDescriptor) => {
-      pending.set(name, this.device.createComputePipelineAsync(descriptor));
+      this.descriptors.set(name, descriptor);
     };
     const computePipeline = (name: string, descriptor: GPUComputePipelineDescriptor) => {
       const constants = {
@@ -1610,11 +1568,6 @@ export class ApicSim3d {
         ...descriptor,
         compute: { ...descriptor.compute, constants: { ...constants, ...ghosts } },
       });
-    };
-    // A refusal leaves no request behind unobserved.
-    const refuse = async (detail: string): Promise<Result<void>> => {
-      await Promise.allSettled(pending.values());
-      return refusal('faulted', detail);
     };
     // The sources are checked while the pipelines compile: awaited here, they held back every request that follows.
     const sourceFaults = async (source: GPUShaderModule) =>
@@ -1741,7 +1694,7 @@ export class ApicSim3d {
           },
         });
       }
-    for (const name of [...pending.keys()]) {
+    for (const name of [...this.descriptors.keys()]) {
       const entryPoint = name.split('.')[0];
       for (const variant of materialVariants(entryPoint))
         if (variant.suffix) {
@@ -1760,7 +1713,7 @@ export class ApicSim3d {
           });
         }
     }
-    for (const name of [...pending.keys()]) {
+    for (const name of [...this.descriptors.keys()]) {
       const entryPoint = name.split('.')[0];
       if (!WAVE_ENTRIES.includes(entryPoint)) continue;
       computePipeline(name + '.wave', {
@@ -1785,7 +1738,7 @@ export class ApicSim3d {
     }
     // O2: every g2p variant gets a block-ordered twin when the device allows its ninth storage buffer (sortedIndex).
     if (this.sortedG2p)
-      for (const name of [...pending.keys()]) {
+      for (const name of [...this.descriptors.keys()]) {
         const constants = name.split('.')[0] === 'g2p' ? g2pConstants.get(name) : undefined;
         if (constants)
           request('g2pSorted' + name.slice(3), {
@@ -1869,15 +1822,20 @@ export class ApicSim3d {
           compute: { module: mgModule, entryPoint: kernel, constants: { UNIT_FINE_WEIGHTS: 1 } },
         });
     }
+    const opening = this.compileNow(openingPipelines(this.solverShape(), this.openingState()));
+    opening.catch(() => {}); // awaited below, after the sources
+    // A refusal leaves no request behind unobserved.
+    const refuse = async (detail: string): Promise<Result<void>> => {
+      await Promise.allSettled([opening]);
+      return refusal('faulted', detail);
+    };
     for (const fault of await Promise.all(faults)) if (fault) return refuse(fault);
     try {
       await parts;
     } catch (error) {
       return refuse(error instanceof Error ? error.message : String(error));
     }
-    const names = [...pending.keys()],
-      compiled = await Promise.all(names.map((name) => pending.get(name)!));
-    names.forEach((name, i) => this.pipelines.set(name, compiled[i]));
+    await opening;
     const b = this.buffers,
       P = this.params[0];
     const bind = (
@@ -1906,8 +1864,8 @@ export class ApicSim3d {
       for (const suffix of WAVE_ENTRIES.includes(entry)
         ? [...allSuffixes, ...allSuffixes.map((s) => s + '.wave')]
         : allSuffixes) {
-        const pipeline = this.pipelines.get(pipelineBase + suffix);
-        if (!pipeline && pipelineBase !== entry) continue; // twins exist per compiled variant
+        const pipeline = pipelineBase + suffix;
+        if (!this.descriptors.has(pipeline) && pipelineBase !== entry) continue; // twins exist per variant
         const resources = {
           ...slots,
           ...(GRAVITY_ENTRIES.includes(entry) ? { 33: this.motionBuffer } : {}),
@@ -1926,18 +1884,13 @@ export class ApicSim3d {
             : {}),
           ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}),
         };
-        this.groups.set(
-          key + suffix,
-          this.device.createBindGroup({
-            label: `apic ${key}${suffix}`,
-            layout: pipeline!.getBindGroupLayout(0),
-            entries: Object.entries(resources).map(([binding, resource]) => ({
-              binding: Number(binding),
-              resource:
-                resource instanceof GPUBuffer ? { buffer: resource } : (resource as GPUBindingResource),
-            })),
-          }),
-        );
+        this.bindings.set(key + suffix, {
+          pipeline,
+          entries: Object.entries(resources).map(([binding, resource]) => ({
+            binding: Number(binding),
+            resource: resource instanceof GPUBuffer ? { buffer: resource } : (resource as GPUBindingResource),
+          })),
+        });
       }
     };
     bind('reframeParticles', 'reframeParticles', { 0: P, 1: this.particles, 33: this.motionBuffer });
@@ -2421,20 +2374,113 @@ export class ApicSim3d {
       this.materials.codes,
       this.materials.overflow,
     );
-    this.groups.set(
-      'surfaceHeight',
-      this.device.createBindGroup({
-        label: 'apic surface height',
-        layout: this.pipelines.get('surfaceHeight')!.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: P } },
-          { binding: 7, resource: { buffer: b.cellType } },
-          { binding: 8, resource: { buffer: b.phi } },
-          { binding: 13, resource: this.surfaceTexture.createView() },
-        ],
+    this.bindings.set('surfaceHeight', {
+      pipeline: 'surfaceHeight',
+      entries: [
+        { binding: 0, resource: { buffer: P } },
+        { binding: 7, resource: { buffer: b.cellType } },
+        { binding: 8, resource: { buffer: b.phi } },
+        { binding: 13, resource: this.surfaceTexture.createView() },
+      ],
+    });
+    return success(undefined);
+  }
+
+  private solverShape(): SolverShape {
+    return {
+      tiled: (this.tier.transfer ?? 'scatter') === 'tiled',
+      sortedG2p: this.sortedG2p,
+      fixedBoxes: this.fixedUniform !== null,
+      spillTrace: this.spill?.traceShader != null,
+      pressureSolver: this.tier.pressureSolver ?? 'sor',
+      fusedCg: this.tier.fusedCg === true,
+      unitFineWeights: this.tier.unitFineWeights === true,
+      surfaceForces: this.tuning.bodyForces === 'surface',
+    };
+  }
+  private get shapedBodies(): boolean {
+    return (
+      this.shapes !== null &&
+      this.bodySpecs.some(
+        (body) => body && (body.visual ?? 0) >= 1 && (body.visual ?? 0) <= this.shapes!.count,
+      )
+    );
+  }
+  private variantState(motion: boolean, shaped: boolean, piston: boolean): VariantState {
+    return {
+      gravityFields: this.hasGravityFields,
+      motion,
+      bodies: this.bodySlots > 0,
+      shaped,
+      matter: this.matter.active,
+      salinity: this.matter.salinity,
+      population: this.materials.population,
+      openTop: this.materials.openTop,
+      physics: this.materials.physics,
+      piston,
+    };
+  }
+  /** The first quantum's state; the scene's piston and its taps are only set up once the solver is compiled. */
+  private openingState(): VariantState {
+    const state = this.variantState(
+        this.motion.active(this.ticks),
+        this.shapedBodies,
+        this.waveMakerClock.active || this.scene.waveMaker !== undefined,
+      ),
+      poured = this.scene.emitters.filter((e) => e.enabled && e.massKgPerSecond > 0).map((e) => e.fluidMaterialId);
+    return {
+      ...state,
+      population: state.population || (poured.length > 0 && !this.materials.recirculating),
+      physics: state.physics || poured.some((id) => (materialCode(id) ?? 0) >= 3 || id === 'eau-salee'),
+    };
+  }
+  /** Compiles the missing ones among these pipelines, side by side. */
+  private async compileNow(names: readonly string[]): Promise<void> {
+    await Promise.all(
+      names.map(async (name) => {
+        const descriptor = this.descriptors.get(name);
+        if (!descriptor || this.pipelines.has(name)) return;
+        const pipeline = await this.device.createComputePipelineAsync(descriptor);
+        // One asked for meanwhile by a quantum is kept: its groups are made from its own layout.
+        if (!this.pipelines.has(name)) this.pipelines.set(name, pipeline);
       }),
     );
-    return success(undefined);
+  }
+  /**
+   * The kernels the scene did not open with, once its first image is shown: a few at a time, so that pictures pass in
+   * between, and first the ones the visitor's next action calls for. A solver nobody asks this of compiles them on demand.
+   */
+  async compileRest(): Promise<void> {
+    const names = compileOrder([...this.descriptors.keys()], this.solverShape(), this.openingState());
+    for (let i = 0; i < names.length && !this.disposed; i += REST_BATCH)
+      try {
+        await this.compileNow(names.slice(i, i + REST_BATCH));
+      } catch (error) {
+        if (!this.disposed) throw error;
+      }
+  }
+  private pipelineOf(name: string): GPUComputePipeline {
+    const ready = this.pipelines.get(name);
+    if (ready) return ready;
+    const descriptor = this.descriptors.get(name);
+    if (!descriptor) throw new Error(`No solver kernel is named ${name}`);
+    const pipeline = this.device.createComputePipeline(descriptor);
+    this.pipelines.set(name, pipeline);
+    this.lateCompiles.push(name);
+    return pipeline;
+  }
+  private groupOf(key: string): GPUBindGroup {
+    const ready = this.groups.get(key);
+    if (ready) return ready;
+    const binding = this.bindings.get(key);
+    if (!binding) throw new Error(`No solver bindings are named ${key}`);
+    const group = this.device.createBindGroup({
+      label: `apic ${key}`,
+      layout: this.pipelineOf(binding.pipeline).getBindGroupLayout(0),
+      entries: binding.entries,
+    });
+    this.groups.set(key, group);
+    return group;
   }
 
   /** Queues a smooth velocity kick (SI). Consumed by the next encoded quantum; at most 16 per quantum. */
@@ -2530,8 +2576,8 @@ export class ApicSim3d {
     if (!this.fixedNear || this.fixedNearReady) return;
     const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }),
       d = this.layout.dims;
-    pass.setPipeline(this.pipelines.get('fixedNearInit')!);
-    pass.setBindGroup(0, this.groups.get('fixedNearInit')!);
+    pass.setPipeline(this.pipelineOf('fixedNearInit'));
+    pass.setBindGroup(0, this.groupOf('fixedNearInit'));
     pass.dispatchWorkgroups(
       Math.ceil((d[0] + 1) / 4),
       Math.ceil((d[1] + 1) / 4),
@@ -3082,11 +3128,7 @@ export class ApicSim3d {
     const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES),
       tiled = (this.tier.transfer ?? 'scatter') === 'tiled';
     const density = this.tuning.densityCorrection && this.tier.pressureSolver === 'mgpcg';
-    const shaped =
-      this.shapes !== null &&
-      this.bodySpecs.some(
-        (body) => body && (body.visual ?? 0) >= 1 && (body.visual ?? 0) <= this.shapes!.count,
-      );
+    const shaped = this.shapedBodies;
     const repeated = looping ? this.uploadRepeatedGesture(quanta, impulses) : null;
     if (impulses.length && !looping) {
       const data = new Float32Array(MAX_IMPULSES * 8);
@@ -3155,6 +3197,7 @@ export class ApicSim3d {
           encoder.copyBufferToBuffer(this.boxUpload!, q * BOX_BYTES, params, 16, 32); // lo, hi
           encoder.copyBufferToBuffer(this.boxUpload!, q * BOX_BYTES + 32, params, 128, 16); // wallVel
         }
+      const variant = this.variantState(motionActive, shaped, waving);
       const gesture = repeated?.[q];
       if (gesture?.impulses)
         encoder.copyBufferToBuffer(this.gestureUpload!, q * GESTURE_BYTES, this.impulseBuffer, 0, MAX_IMPULSES * 32);
@@ -3249,21 +3292,11 @@ export class ApicSim3d {
           if (pass !== shared.pass) pass.end();
         };
         const run = (entry: string, key: string, groups: number, groupsY = 1, pipelineBase = entry) => {
-          const suffix =
-            (GRAVITY_ENTRIES.includes(entry)
-              ? (this.hasGravityFields ? '.fields' : '') + (motionActive ? '.motion' : '')
-              : '') +
-            (shaped && SHAPE_ENTRIES.includes(entry) ? '.shapes' : '') +
-            (this.matter.active && MATTER_ENTRIES.includes(entry) ? '.matter' : '') +
-            (this.matter.salinity && !this.materials.physics && entry === 'faces' ? '.salinity' : '') +
-            (this.materials.population && POPULATION_ENTRIES.includes(entry) ? '.population' : '') +
-            (this.materials.openTop && OPEN_ENTRIES.includes(entry) ? '.open' : '') +
-            (this.materials.physics && entry === 'project' ? '.materials' : '') +
-            (waving && WAVE_ENTRIES.includes(entry) ? '.wave' : '');
+          const suffix = variantSuffix(entry, variant);
           dispatch(
             entry.startsWith('mg.') || key === 'spillTrace' ? key : entry,
-            this.pipelines.get(pipelineBase + suffix)!,
-            this.groups.get(key + suffix)!,
+            this.pipelineOf(pipelineBase + suffix),
+            this.groupOf(key + suffix),
             groups,
             groupsY,
           );
@@ -3413,8 +3446,8 @@ export class ApicSim3d {
           const d = this.layout.dims;
           dispatch(
             'fixedGhostFaces',
-            this.pipelines.get(ghosts)!,
-            this.groups.get(ghosts)!,
+            this.pipelineOf(ghosts),
+            this.groupOf(ghosts),
             Math.ceil((d[0] + 1) / 4),
             Math.ceil((d[1] + 1) / 4),
             Math.ceil((d[2] + 1) / 4),
@@ -3613,12 +3646,10 @@ export class ApicSim3d {
       partialGroups = Math.ceil(this.cells / 256),
       u = unknown;
     const pressureRun = run;
-    const unit =
-      this.tier.unitFineWeights === true &&
-      this.bodySlots === 0 &&
-      !this.materials.physics &&
-      !this.waveMakerClock.active &&
-      !this.fixedUniform;
+    const unit = readsUnitFractions(
+      this.solverShape(),
+      this.variantState(false, false, this.waveMakerClock.active),
+    );
     run = (entry, key, groups) => {
       const suffix = unit && UNIT_MG_ENTRIES.includes(entry) ? '.unit' : '';
       pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, groups);
@@ -4038,8 +4069,8 @@ export class ApicSim3d {
     try {
       const encoder = this.device.createCommandEncoder(),
         pass = encoder.beginComputePass({ label: 'read-only divergence diagnostic' });
-      pass.setPipeline(this.pipelines.get('diagnoseDivergence')!);
-      pass.setBindGroup(0, this.groups.get('diagnoseDivergence')!);
+      pass.setPipeline(this.pipelineOf('diagnoseDivergence'));
+      pass.setBindGroup(0, this.groupOf('diagnoseDivergence'));
       pass.dispatchWorkgroups(Math.ceil(this.cells / 64));
       pass.end();
       sources.forEach((source, i) => encoder.copyBufferToBuffer(source, 0, staging[i], 0, source.size));
@@ -4381,8 +4412,8 @@ export class ApicSim3d {
           : entry === 'classifySurface' && this.waveMakerClock.active
             ? '.wave'
             : '';
-      pass.setPipeline(this.pipelines.get(entry + suffix)!);
-      pass.setBindGroup(0, this.groups.get(key + suffix)!);
+      pass.setPipeline(this.pipelineOf(entry + suffix));
+      pass.setBindGroup(0, this.groupOf(key + suffix));
       pass.dispatchWorkgroups(groups, y);
     };
     const cells = Math.ceil(this.cells / 64);
