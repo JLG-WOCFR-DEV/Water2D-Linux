@@ -389,7 +389,11 @@ fn foamShadeBubbles(
   // The field's cells are millimetres wide and smooth: read through the lace's own eddies, a patch loses its round outline.
   var D = Dsmooth;
   if (onFieldSurface) {
-    let astray = (wA * laceTurnA.yz + wB * laceTurnB.yz) * 0.03 * grain;
+    // Wide eddies and a short way: any further and the field folds over itself, which cuts the foam into petals.
+    let wide = max(lodLaceTurn, 4.0);
+    let astray = 0.014 * grain * (
+      wA * textureSampleLevel(foamBubbles, tableSampler, (posTurnA + vec2f(0.19, 0.83)) / laceTile, 2, wide).yz
+      + wB * textureSampleLevel(foamBubbles, tableSampler, (posTurnB + vec2f(0.67, 0.37)) / laceTile, 2, wide).yz);
     let there = textureSampleLevel(foamFieldIn, clampSampler, clamp(fieldUv + astray / tankSize, vec2f(0.0), vec2f(1.0)), 0.0);
     let here = textureSampleLevel(foamFieldIn, clampSampler, fieldUv, 0.0);
     // A cell of rock beside it (height -1, no foam) pulls the height down first: such a place is not read.

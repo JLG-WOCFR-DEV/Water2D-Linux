@@ -22,6 +22,7 @@ Repris de Swash (Zicore) par Overclock.js (Cookiebubba), MIT tous les deux, ment
 | Rien à la naissance d'une vague | Le champ n'avait pas encore de matière | Les flocons portent l'écume jusqu'à ce que le champ la prenne |
 | Ancienne écume de près | L'œil dans le bac, la profondeur de l'eau n'était pas écrite | Écrite en négatif, lue par la mousse seule (`waterDepthOut`, `waterMet`, `taa.wgsl`) |
 | Plaque sans trous | Champ sans limite douce | Les sources s'éteignent entre 0,7 et 2,2 d'épaisseur |
+| Mousse éparse en pétales (« Grand splash ») | La déformation qui casse les contours ronds allait trop loin (30 mm par unité de pente) : le champ se repliait et se découpait | Tourbillons plus larges, 14 mm : plus de repli ; le filet sombre le long du rocher de la crique disparaît aussi |
 | Flocon en l'air qui trouait la nappe | Il la remplaçait | Il se pose dessus |
 
 Les réglages du menu Aspect agissent aussi sur elle : quantité, opacité, taille, durée, regroupement.
