@@ -3,9 +3,10 @@
 // - The waves neither push water into the rock nor pack it against it, lose none, and run up the gully above the sea.
 // - The high, spaced waves of the Forces menu each climb the rock and top up the pool.
 // - Rewinding across a stir gives the same particle bits, whatever the batches.
+// - Once the waves stop, the foam left gathers in islands and threads instead of paling evenly.
 // - Each debug view draws its own picture, and looking at one leaves the water's bits alone; left of the divider the
 //   picture is the plain water's.
-//   node scripts/cove-check.mjs --base=http://127.0.0.1:4534 [--tier=standard] [--shots=folder] [--only=waves,spaced,rewind,views]
+//   node scripts/cove-check.mjs --base=http://127.0.0.1:4534 [--tier=standard] [--shots=folder] [--only=waves,spaced,rewind,gather,views]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launchHeadless } from './headless-gpu.mjs';
@@ -16,7 +17,7 @@ const option = (name, fallback) =>
 const base = option('base', 'http://127.0.0.1:4186'),
   tier = option('tier', 'standard'),
   shots = option('shots', ''),
-  only = option('only', 'waves,spaced,rewind,views').split(',');
+  only = option('only', 'waves,spaced,rewind,gather,views').split(',');
 
 const lock = defaultLockPath();
 if (!acquire(lock, 'cove-check', { ttlMinutes: 10 }).ok) {
@@ -174,6 +175,60 @@ const cases = {
     expect(
       'a rewind gives the same bits, whatever the batches',
       seen.back && seen.first === seen.again,
+      seen,
+    );
+    await page.close();
+  },
+  async gather() {
+    const page = await open(),
+      seen = await page.evaluate(async () => {
+        const { runtime, renderer } = globalThis.__water2dDev,
+          { device } = runtime.sim;
+        const half = (bits) => {
+          const exponent = (bits >> 10) & 31,
+            part = (bits & 1023) / 1024;
+          return exponent ? 2 ** (exponent - 15) * (1 + part) : 2 ** -14 * part;
+        };
+        /** Share of the foam in the twentieth of the water that holds the most, and its mean thickness. */
+        const foam = async () => {
+          const { fields, current, dims } = renderer.foamField,
+            row = Math.ceil((dims[0] * 8) / 256) * 256,
+            read = device.createBuffer({
+              size: row * dims[1],
+              usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+            }),
+            encoder = device.createCommandEncoder();
+          encoder.copyTextureToBuffer({ texture: fields[current] }, { buffer: read, bytesPerRow: row }, dims);
+          device.queue.submit([encoder.finish()]);
+          await read.mapAsync(GPUMapMode.READ);
+          const words = new Uint16Array(read.getMappedRange()),
+            thick = [];
+          for (let y = 0; y < dims[1]; y++)
+            for (let x = 0; x < dims[0]; x++) {
+              const at = (y * row) / 2 + 4 * x;
+              if (!(words[at + 2] & 32768)) thick.push(half(words[at])); // the height is negative in the rock
+            }
+          read.destroy();
+          const total = thick.reduce((sum, d) => sum + d, 0),
+            most = thick.sort((a, b) => b - a).slice(0, thick.length / 20);
+          return {
+            mean: +(total / thick.length).toFixed(4),
+            share: +(most.reduce((sum, d) => sum + d, 0) / total).toFixed(3),
+          };
+        };
+        await run(8, 1);
+        runtime.setWaveMaker(null);
+        await run(5, 1);
+        const early = await foam();
+        await run(4, 1);
+        return { early, late: await foam() };
+      });
+    // Paling evenly, the twentieth held 0.11 then 0.11; gathered, 0.23 then 0.49 (29 December, Standard).
+    expect(
+      'after the waves the foam gathers in islands and threads, and goes on fading',
+      seen.late.share > 0.35 &&
+        seen.late.share > 1.4 * seen.early.share &&
+        seen.late.mean < 0.5 * seen.early.mean,
       seen,
     );
     await page.close();

@@ -45,6 +45,9 @@
   négatif, toute nouvelle lecture de `sceneDepth` passe par `waterMet`. Contrôle `scripts/foam-compare-check.mjs`.
   Calée sur des photos : bande contre la vitre (`foamAtGlass`), cuve ronde comprise ; coupée dans le bocal et sur l'eau qui luit
   (`foamless`, `runtime.ts`).
+- **Écume qui se rassemble** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-derive-2026-12.md)), branche `feat/ecume-derive`,
+  ni fusionné ni en ligne : en mer, l'écume laissée par la vague se déchire en îlots et en filets (`foamGather`, `LOOSE_LIFE`,
+  `RAFT_LIFE`, `09-foam.wgsl`). Tout changement garde la durée mesurée : `foam-kinds-check`, puis `cove-check --only=gather`.
 - **Trois mousses** (29 décembre, [journal](docs/refonte-2026-10/journal/mousses-2026-12.md)), fusionné, en ligne : robinet, mer, bain
   moussant (`foamKind`, `liquid/waterStyle.ts` ; menu Aspect), durées mesurées en laboratoire. Un flocon apporte l'écume, le champ
   seul s'efface ; toute perte lente dans un demi-flottant passe par `halfRound`. Contrôle `scripts/foam-kinds-check.mjs`.

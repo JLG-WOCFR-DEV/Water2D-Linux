@@ -143,6 +143,41 @@ fn bathBase(c: vec2i, h: f32, follow: f32) -> f32 {
   if (seen < 1.0) { return h; }
   return mix(sum / seen, h, follow);
 }
+// Foam left on quiet sea gathers (29 December). What floats bends the water around it, and slides down its neighbour's slope:
+// bubbles draw together (Vella & Mahadevan 2005, "The Cheerios effect", https://arxiv.org/abs/cond-mat/0411688). The eddies
+// then draw the patches out in threads. How fast is a visual choice.
+// Each cell trades foam with eight around it, the thinner giving to the thicker. Both sides of a trade read the same numbers,
+// so none is made nor lost, and the foam lasts as long as measured (scripts/foam-kinds-check.mjs).
+const GATHER_REACH = 0.012; // m
+const GATHER_RATE = 14.0;   // 1/s
+// Loose foam goes about twice as fast as a raft, so a sheet tears into holes and threads where it would have paled evenly (idea of
+// Intertidal by jeantimex, MIT, docs/whitewater.md 6.6, read 29 December; no code taken). Large patches do last longer at sea,
+// and single ones from 0.2 to 10.4 s (Callaghan et al. 2012, https://data-ww3.ifremer.fr/BIB/Callaghan_etal_JGR2012.pdf).
+// Shares of the measured time, set so that the whole still fades by it.
+const LOOSE_LIFE = 0.5;
+const RAFT_LIFE = 1.11;
+const GATHER_ROOM = vec2f(1.2, 2.4);   // D from which packed bubbles hold each other off
+const GATHER_QUIET = vec2f(0.08, 0.3); // m/s
+fn foamGather(c: vec2i, cell: f32) -> f32 {
+  let own = textureLoad(foamFieldIn, c, 0);
+  if (own.z < 0.0 || own.x <= 0.0) { return 0.0; }
+  let last = vec2i(textureDimensions(foamFieldIn)) - 1;
+  let far = max(1, i32(round(GATHER_REACH / cell)));
+  let near = max(1, i32(round(0.707 * GATHER_REACH / cell)));
+  var gain = 0.0;
+  for (var k = 0; k < 8; k++) {
+    let way = vec2i(vec2f(cos(0.7853982 * f32(k)), sin(0.7853982 * f32(k))) * 1.4);
+    let at = c + way * select(far, near, k % 2 == 1);
+    if (any(at < vec2i(0)) || any(at > last)) { continue; }
+    let other = textureLoad(foamFieldIn, at, 0);
+    if (other.z < 0.0 || other.x <= 0.0) { continue; }
+    let mean = 0.5 * (own.x + other.x) + 0.03;
+    let quiet = 1.0 - smoothstep(GATHER_QUIET.x, GATHER_QUIET.y, max(own.w, other.w));
+    let room = 1.0 - smoothstep(GATHER_ROOM.x, GATHER_ROOM.y, max(own.x, other.x));
+    gain += quiet * room * own.x * other.x * (own.x - other.x) / (mean * mean);
+  }
+  return 0.125 * GATHER_RATE * gain;
+}
 // Eulerian-advected 2D surface foam density + 2-phase Lagrangian material drift (?foam=bubbles).
 @compute @workgroup_size(8, 8)
 fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
@@ -230,7 +265,11 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let vF = fluidVelocity(p + vec3f(0.0, 0.0, hStep)).z;
   let vB = fluidVelocity(p - vec3f(0.0, 0.0, hStep)).z;
   let divXZ = clamp((vR - vL + vF - vB) / (2.0 * hStep), -4.0, 4.0);
-  D *= exp(-divXZ * dt * select(0.35, 0.0, bath) * F.styleFoam.y); // (mounds are not squeezed)
+  // Mounds are not squeezed; breaking water folds its foam under, quiet water sweeps all of it together.
+  let sea = foamOf(vec3f(0.0, 1.0, 0.0));
+  let quiet = sea * (1.0 - smoothstep(GATHER_QUIET.x, GATHER_QUIET.y, length(v3)));
+  D *= exp(-divXZ * dt * select(mix(0.35, 1.0, quiet), 0.0, bath) * F.styleFoam.y);
+  if (sea > 0.0) { D = max(D + dt * F.styleFoam.y * foamGather(vec2i(id.xy), cellSize.x), 0.0); }
 
   // Sources: breaking crests, churn against rock/walls, and smoothed live foam particle cover.
   let speed = length(v3);
@@ -262,7 +301,8 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
     fresh -= fresh * fresh * dt / tau;
   } else {
     // A raft lasts a little longer than its thin edges; the whole patch then fades as measured (scripts/foam-kinds-check.mjs).
-    let tauEff = tau * mix(foamOf(vec3f(1.02, 1.0, 1.0)), 1.1, smoothstep(0.12, 0.95, D));
+    let raft = select(mix(1.02, 1.1, smoothstep(0.12, 0.95, D)), mix(LOOSE_LIFE, RAFT_LIFE, smoothstep(0.08, 0.5, D)), sea > 0.0);
+    let tauEff = tau * raft;
     D *= exp(-dt / tauEff);
   }
   if (D < 0.002) { D = 0.0; }
