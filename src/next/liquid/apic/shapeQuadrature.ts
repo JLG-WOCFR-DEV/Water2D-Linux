@@ -13,9 +13,12 @@ const cross = (a: Point, b: Point) => [
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-const half = (h: number) =>
-  (h >> 15 ? -1 : 1) *
-  ((h >> 10) & 31 ? 2 ** (((h >> 10) & 31) - 15) * (1 + (h & 1023) / 1024) : (2 ** -14 * (h & 1023)) / 1024);
+/** Value of a half float's bits, by its exponent: the powers of two are not worked out again for each voxel. */
+const HALF_SCALES = Float64Array.from({ length: 32 }, (_, e) => 2 ** (Math.max(e, 1) - 15));
+const half = (h: number) => {
+  const e = (h >> 10) & 31;
+  return (h >> 15 ? -1 : 1) * HALF_SCALES[e] * ((e ? 1 : 0) + (h & 1023) / 1024);
+};
 
 function radicalInverse(index: number, base: number) {
   let value = 0,
@@ -79,13 +82,18 @@ export function shapeTractionQuadrature(baked: BakedBodies): Float32Array {
     for (let z = 0; z < n - 1; z++)
       for (let y = 0; y < n - 1; y++)
         for (let x = 0; x < n - 1; x++) {
+          // Nearly every cell is wholly inside or outside: seen before any array is made for it.
+          const at = x + n * (y + n * z);
+          let insideCorners = 0;
+          for (let c = 0; c < 8; c++)
+            if (field[at + (c & 1) + n * (((c >> 1) & 1) + n * (c >> 2))] < 0) insideCorners++;
+          if (insideCorners === 0 || insideCorners === 8) continue;
           const coords = Array.from({ length: 8 }, (_, c) => [
             x + (c & 1),
             y + ((c >> 1) & 1),
             z + ((c >> 2) & 1),
           ]);
           const values = coords.map((p) => field[p[0] + n * (p[1] + n * p[2])]);
-          if (values.every((v) => v >= 0) || values.every((v) => v < 0)) continue;
           const points = coords.map((p) => p.map((c) => -extent + (c + 0.5) * step));
           const edge = (a: number, b: number) =>
             points[a].map((v, axis) => v + ((points[b][axis] - v) * values[a]) / (values[a] - values[b]));

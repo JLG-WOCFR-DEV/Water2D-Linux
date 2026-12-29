@@ -269,12 +269,24 @@ export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
       box.half[0] - Math.hypot(p[0] - box.center[0], p[2] - box.center[2]),
       p[1] - box.center[1] - box.half[1],
     );
-  const d = box.center.map((v, i) => p[i] - v),
-    q = box.axes.map((a, i) => Math.abs(dot(a, d)) - box.half[i]);
-  return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0);
+  // No array here, nor Math.hypot: it is asked for every particle of the first water and every node of the cut cells.
+  const dx = p[0] - box.center[0],
+    dy = p[1] - box.center[1],
+    dz = p[2] - box.center[2],
+    [a, b, c] = box.axes,
+    x = Math.abs(dx * a[0] + dy * a[1] + dz * a[2]) - box.half[0],
+    y = Math.abs(dx * b[0] + dy * b[1] + dz * b[2]) - box.half[1],
+    z = Math.abs(dx * c[0] + dy * c[1] + dz * c[2]) - box.half[2],
+    ox = Math.max(x, 0),
+    oy = Math.max(y, 0),
+    oz = Math.max(z, 0);
+  return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(x, y, z), 0);
 }
-export const fixedDistance = (boxes: readonly FixedBox[], p: ArrayLike<number>) =>
-  boxes.reduce((d, b) => Math.min(d, boxDistance(b, p)), Infinity);
+export function fixedDistance(boxes: readonly FixedBox[], p: ArrayLike<number>): number {
+  let d = Infinity;
+  for (const box of boxes) d = Math.min(d, boxDistance(box, p));
+  return d;
+}
 
 /** Exact convex clipping + inclusion/exclusion (at most 2^boxes − 1 intersections, most of them empty and left at their first clip) for the initial free fluid volume.
  * This keeps the requested particle tier after removing submerged solid volume. It never runs without a collider.
@@ -483,9 +495,15 @@ export function fixedFractions(
     index = (x: number, y: number, z: number) => x - from[0] + m[0] * (y - from[1] + m[1] * (z - from[2]));
   const sdf = new Float32Array(m[0] * m[1] * m[2]),
     out = new Float32Array(n[0] * n[1] * n[2] * 4);
+  const node = [0, 0, 0];
   for (let z = from[2]; z < from[2] + m[2]; z++)
     for (let y = from[1]; y < from[1] + m[1]; y++)
-      for (let x = from[0]; x < from[0] + m[0]; x++) sdf[index(x, y, z)] = fixedDistance(boxes, [x, y, z]);
+      for (let x = from[0]; x < from[0] + m[0]; x++) {
+        node[0] = x;
+        node[1] = y;
+        node[2] = z;
+        sdf[index(x, y, z)] = fixedDistance(boxes, node);
+      }
   const cube = Array.from({ length: 8 }, (_, i) => [i & 1, (i >> 1) & 1, i >> 2]),
     tets = [
       [0, 1, 3, 7],
@@ -500,46 +518,55 @@ export function fixedFractions(
     [0, 4, 5, 1],
     [0, 1, 3, 2],
   ];
+  const values = new Float64Array(8);
+  /** Open share of a triangle or tetrahedron of the cell, by its corners. Most lie on one side: no array for those. */
+  const share = (corners: readonly number[]) => {
+    let solid = true,
+      open = true;
+    for (const k of corners) {
+      if (!(values[k] <= 0)) solid = false;
+      if (!(values[k] >= 0)) open = false;
+    }
+    if (solid || open) return solid ? 0 : 1;
+    return simplexOpenFraction(
+      corners.map((k) => cube[k]),
+      corners.map((k) => values[k]),
+    );
+  };
   for (let z = from[2]; z < from[2] + n[2]; z++)
     for (let y = from[1]; y < from[1] + n[1]; y++)
       for (let x = from[0]; x < from[0] + n[0]; x++) {
-        const i = x - from[0] + n[0] * (y - from[1] + n[1] * (z - from[2])),
-          values = cube.map((p) =>
-            x + p[0] < d[0] && y + p[1] < d[1] && z + p[2] < d[2]
-              ? sdf[index(x + p[0], y + p[1], z + p[2])]
-              : Infinity,
-          );
-        for (let a = 0; a < 3; a++) {
-          const ids = faceCorners[a];
-          if (ids.some((k) => !Number.isFinite(values[k]))) {
-            out[i * 4 + a] = 1;
+        const i = x - from[0] + n[0] * (y - from[1] + n[1] * (z - from[2]));
+        // Nearly every cell is wholly open or wholly solid: answered before any array is made for it.
+        if (x + 1 < d[0] && y + 1 < d[1] && z + 1 < d[2]) {
+          let open = 0,
+            solid = 0;
+          for (let c = 0; c < 8; c++) {
+            const v = sdf[index(x + (c & 1), y + ((c >> 1) & 1), z + (c >> 2))];
+            if (v > 0) open++;
+            else solid++;
+          }
+          if (open === 8 || solid === 8) {
+            out.fill(open === 8 ? 1 : 0, i * 4, i * 4 + 4);
             continue;
           }
-          out[i * 4 + a] =
-            [
-              [ids[0], ids[1], ids[2]],
-              [ids[0], ids[2], ids[3]],
-            ].reduce(
-              (s, t) =>
-                s +
-                simplexOpenFraction(
-                  t.map((k) => cube[k]),
-                  t.map((k) => values[k]),
-                ),
-              0,
-            ) / 2;
         }
-        out[i * 4 + 3] = values.some((v) => !Number.isFinite(v))
-          ? 1
-          : tets.reduce(
-              (s, t) =>
-                s +
-                simplexOpenFraction(
-                  t.map((k) => cube[k]),
-                  t.map((k) => values[k]),
-                ),
-              0,
-            ) / 6;
+        let whole = true;
+        for (let c = 0; c < 8; c++) {
+          const [p, q, r] = cube[c],
+            there = x + p < d[0] && y + q < d[1] && z + r < d[2];
+          values[c] = there ? sdf[index(x + p, y + q, z + r)] : Infinity;
+          whole &&= Number.isFinite(values[c]);
+        }
+        for (let a = 0; a < 3; a++) {
+          const [p, q, r, s] = faceCorners[a];
+          out[i * 4 + a] = [p, q, r, s].every((k) => Number.isFinite(values[k]))
+            ? (share([p, q, r]) + share([p, r, s])) / 2
+            : 1;
+        }
+        let volume = 0;
+        if (whole) for (const tet of tets) volume += share(tet);
+        out[i * 4 + 3] = whole ? volume / 6 : 1;
       }
   return out;
 }

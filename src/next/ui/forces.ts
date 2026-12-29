@@ -12,6 +12,7 @@ import {
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_BORE, NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
+import { COVE_ID, COVE_SPACED_WAVES } from '../content/scenes/coveScene';
 import { PLAGE_PULSES } from '../content/scenes/plageScene';
 
 /**
@@ -169,7 +170,15 @@ export const WAVE_RHYTHMS = [
  */
 export const SCENE_RHYTHMS = ['resonance', 'offbeat'] as const;
 export const OFFBEAT_HZ = 0.2;
-export type WaveRhythm = (typeof WAVE_RHYTHMS)[number]['id'] | (typeof SCENE_RHYTHMS)[number];
+/** La crique: the waves it opens with, or higher ones that leave the sea the time to run off the rock. */
+export const COVE_RHYTHMS = ['regular', 'spaced'] as const;
+export type WaveRhythm =
+  | (typeof WAVE_RHYTHMS)[number]['id']
+  | (typeof SCENE_RHYTHMS)[number]
+  | (typeof COVE_RHYTHMS)[number];
+/** What a scene that authors its piston offers; the first is the one it opens with. */
+export const sceneRhythms = (sceneId: string): readonly WaveRhythm[] =>
+  sceneId === COVE_ID ? COVE_RHYTHMS : SCENE_RHYTHMS;
 const rhythmMode = (rhythm: WaveRhythm) => WAVE_RHYTHMS.find((item) => item.id === rhythm)?.mode ?? 1;
 /**
  * Shaking amplitudes, metres (choices, within the 2 cm of the shake): each step doubles the one before, from 4 mm, the
@@ -213,6 +222,8 @@ export function waveMachinePiston(
   authored: WaveMakerSpec | null = null,
 ): WaveMakerSpec {
   const limits = LIQUID_LIMITS.waveMaker;
+  if (machine.rhythm === 'spaced') return { ...COVE_SPACED_WAVES };
+  if (machine.rhythm === 'regular' && authored) return { ...authored };
   // The scene's comparison keeps its stroke: its own rhythm, or the same stroke far off resonance.
   if (machine.rhythm === 'resonance' || machine.rhythm === 'offbeat') {
     const amplitudeMetres = authored?.amplitudeMetres ?? 0.002;
@@ -294,8 +305,8 @@ export function pulseLabel(
     ? mm
     : `${mm} · ${number(option.spec.durationSeconds)} s`;
 }
-/** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach). */
-const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage']);
+/** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach, or into the rock). */
+const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage', COVE_ID]);
 export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
 /** Nozzles sit on flat walls and pour into the tank: none on the beach, none on the round vessel (K4). */
 export const takesNozzles = (scene: SceneDoc4) =>
@@ -654,7 +665,7 @@ export function initialForces(scene: SceneDoc4, jets: readonly JetDescriptor[], 
   const directed = jets.filter((jet) => jet.active && jet.direction[1] > -0.99).slice(0, MAX_NOZZLES);
   return {
     gravity,
-    waves: authored.waveMaker ? { rhythm: 'resonance', height: 'medium' } : null,
+    waves: authored.waveMaker ? { rhythm: sceneRhythms(scene.id)[0], height: 'medium' } : null,
     jets: directed.map((jet, index) => ({
       key: index + 1,
       label: index + 1,

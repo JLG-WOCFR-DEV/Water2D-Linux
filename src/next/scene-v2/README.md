@@ -10,6 +10,8 @@ app or drive its forces. The product APIC backend (`src/next/liquid/`) reads `Sc
 `waveMaker?: { amplitudeMetres, frequencyHz }` starts the API 9 sinusoidal piston
 at tick zero in APIC `create()`. The codec calls `checkWaveMaker` (0–0.03 m,
 0.2–3 Hz), rejects null/extra properties, and preserves absence without defaults.
+Optional `pushSeconds` (0.2 s to half the period) shortens the inward stroke; the rest
+of the period draws the piston back.
 Amplitude is half the stroke; the wet face starts against the left wall.
 This is continuous forcing: no duration, held final stroke or single-shot control
 is implied. Up to four enabled scene emitters already start in document order

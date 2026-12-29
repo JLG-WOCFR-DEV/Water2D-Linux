@@ -1758,9 +1758,9 @@
       },
       "scene": "crique",
       "tools": [
+        "forces",
         "stir",
         "grab",
-        "waves",
         "ball",
         "time",
         "orbit"

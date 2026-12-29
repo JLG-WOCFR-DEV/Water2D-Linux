@@ -104,6 +104,24 @@ export class WaveMakerClock {
     const { spec, epochTick } = this.state,
       omega = 2 * Math.PI * spec.frequencyHz;
     const phase = omega * (tick - epochTick) * this.quantumSeconds;
+    if (spec.pushSeconds !== undefined) {
+      // Two half-cosines of unlike length, at rest where they meet: a brief push sends one wave, and the slow way back
+      // hardly pulls at the water, which has the time to run off the shore before the next.
+      const period = 1 / spec.frequencyHz,
+        seconds = ((((tick - epochTick) * this.quantumSeconds) % period) + period) % period,
+        pushing = seconds < spec.pushSeconds,
+        duration = pushing ? spec.pushSeconds : period - spec.pushSeconds,
+        u = (pushing ? seconds : seconds - spec.pushSeconds) / duration,
+        reach = spec.amplitudeMetres * (1 - Math.cos(Math.PI * u));
+      return {
+        ...spec,
+        positionMetres: pushing ? reach : 2 * spec.amplitudeMetres - reach,
+        velocityMPerSecond:
+          (((pushing ? 1 : -1) * spec.amplitudeMetres * Math.PI) / duration) * Math.sin(Math.PI * u),
+        phaseRadians: Math.PI * (pushing ? u : 1 + u),
+        thicknessMetres: WAVE_MAKER_THICKNESS_METRES,
+      };
+    }
     return {
       ...spec,
       positionMetres: spec.amplitudeMetres * (1 - Math.cos(phase)),

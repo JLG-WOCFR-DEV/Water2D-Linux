@@ -910,13 +910,23 @@ export class WaterRenderer {
     rock = false,
   ): Promise<WaterRenderer> {
     const module = device.createShaderModule({ label: 'water', code: waterShader(shape, rock) });
-    const info = await module.getCompilationInfo();
-    const errors = info.messages.filter((message) => message.type === 'error');
+    // Nothing below waits before every pipeline is requested, so that they compile beside the solver's (29 December: the
+    // last thirty were asked for once the solver's two hundred were done, 1.4 s more at each opening). The sources are
+    // checked on the way, and first of all: their message names the file and the line.
+    const sourceChecks: Promise<void>[] = [];
+    const checkSource = (source: GPUShaderModule, line: (m: GPUCompilationMessage) => string) =>
+      sourceChecks.push(
+        source.getCompilationInfo().then(({ messages }) => {
+          const errors = messages.filter((message) => message.type === 'error');
+          if (errors.length)
+            throw new Error(errors.map((m) => `${line(m)}:${m.linePos} ${m.message}`).join('\n'));
+        }),
+      );
     const where = (m: GPUCompilationMessage) => {
       const at = waterShaderLocation(m.lineNum);
       return at ? `${at.file}:${at.line}` : String(m.lineNum);
     };
-    if (errors.length) throw new Error(errors.map((m) => `${where(m)}:${m.linePos} ${m.message}`).join('\n'));
+    checkSource(module, where);
     const fullscreen = (target: GPUTextureFormat, entryPoint = 'compositeFs') =>
       device.createRenderPipelineAsync({
         label: `water composite ${target}`,
@@ -948,11 +958,7 @@ export class WaterRenderer {
         compute: { module, entryPoint },
       });
     const postModule = device.createShaderModule({ label: 'water post', code: postShader });
-    const postErrors = (await postModule.getCompilationInfo()).messages.filter(
-      (message) => message.type === 'error',
-    );
-    if (postErrors.length)
-      throw new Error(postErrors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    checkSource(postModule, (m) => `post.wgsl:${m.lineNum}`);
     const additive: GPUBlendState = {
       color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
@@ -1030,11 +1036,7 @@ export class WaterRenderer {
       });
     const jetFilterTargets: GPUColorTargetState[] = [{ format: 'r32float' }, { format: 'r16float' }];
     const taaModule = device.createShaderModule({ label: 'water taa', code: taaShader });
-    const taaErrors = (await taaModule.getCompilationInfo()).messages.filter(
-      (message) => message.type === 'error',
-    );
-    if (taaErrors.length)
-      throw new Error(taaErrors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    checkSource(taaModule, (m) => `taa.wgsl:${m.lineNum}`);
     const taaPipeline = device.createRenderPipelineAsync({
       label: 'water taa',
       layout: 'auto',
@@ -1089,61 +1091,23 @@ export class WaterRenderer {
       fragment: { module, entryPoint: 'cloudShadeFs', targets: [{ format: HDR_FORMAT, blend }] },
       primitive: { topology: 'triangle-list' },
     });
-    const [foamSplat, foamShade, cloudSplat, cloudShade, foamFieldStep] = await Promise.all([
+    const foamPipelines = Promise.all([
       foamSplatPipeline,
       foamShadePipeline,
       cloudSplatPipeline,
       cloudShadePipeline,
       compute('foamFieldStep'),
     ]);
-    const [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] =
-      await Promise.all([
-        compute('selectJetParticles'),
-        compute('listDeskFlights'),
-        jetRaster('jetDepthFs'),
-        jetRaster('jetThicknessFs'),
-        jetPass('jetFilterXFs', jetFilterTargets),
-        jetPass('jetFilterYFs', jetFilterTargets),
-        jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }]),
-      ]);
-    const [
-      splat,
-      anisoSplat,
-      blurX,
-      blurY,
-      blurZ,
-      coarseX,
-      coarseY,
-      resolve,
-      oil,
-      emit,
-      update,
-      wetness,
-      composite,
-      compositeOil,
-      droplets,
-      dropletList,
-      diffuse,
-      prefilter,
-      downsample,
-      upsample,
-      finish,
-      finishCapture,
-      tap,
-      taa,
-      rippleDrops,
-      rippleLevels,
-      rippleSources,
-      rippleStep,
-      rippleStore,
-      rippleGradients,
-      calmLevels,
-      calmBlocks,
-      caustics,
-      environment,
-      table,
-      shapes,
-    ] = await Promise.all([
+    const jetPipelines = Promise.all([
+      compute('selectJetParticles'),
+      compute('listDeskFlights'),
+      jetRaster('jetDepthFs'),
+      jetRaster('jetThicknessFs'),
+      jetPass('jetFilterXFs', jetFilterTargets),
+      jetPass('jetFilterYFs', jetFilterTargets),
+      jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }]),
+    ]);
+    const otherPipelines = Promise.all([
       compute('splat'),
       compute('anisoSplat'),
       compute('blurX'),
@@ -1181,6 +1145,49 @@ export class WaterRenderer {
       loadTable(device),
       loadBodyShapes(device),
     ]);
+    // The batches are awaited one after the other: a failure in a later one is not left unobserved meanwhile.
+    for (const batch of [foamPipelines, jetPipelines, otherPipelines]) batch.catch(() => {});
+    await Promise.all(sourceChecks);
+    const [foamSplat, foamShade, cloudSplat, cloudShade, foamFieldStep] = await foamPipelines,
+      [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await jetPipelines;
+    const [
+      splat,
+      anisoSplat,
+      blurX,
+      blurY,
+      blurZ,
+      coarseX,
+      coarseY,
+      resolve,
+      oil,
+      emit,
+      update,
+      wetness,
+      composite,
+      compositeOil,
+      droplets,
+      dropletList,
+      diffuse,
+      prefilter,
+      downsample,
+      upsample,
+      finish,
+      finishCapture,
+      tap,
+      taa,
+      rippleDrops,
+      rippleLevels,
+      rippleSources,
+      rippleStep,
+      rippleStore,
+      rippleGradients,
+      calmLevels,
+      calmBlocks,
+      caustics,
+      environment,
+      table,
+      shapes,
+    ] = await otherPipelines;
     return new WaterRenderer(
       device,
       {

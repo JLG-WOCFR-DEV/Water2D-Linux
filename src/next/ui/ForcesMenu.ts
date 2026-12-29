@@ -16,6 +16,7 @@ import {
   pulseCanReturn,
   pulseCanStart,
   pulseOptionsFor,
+  sceneRhythms,
   addJet,
   initialForces,
   sceneForces,
@@ -78,6 +79,8 @@ export const RHYTHM_COPY: Record<WaveRhythm, I18n> = {
   fast: c.rhythmFast,
   resonance: c.rhythmResonance,
   offbeat: c.rhythmOffbeat,
+  regular: c.rhythmRegular,
+  spaced: c.rhythmSpaced,
 };
 export const HEIGHT_COPY: Record<WaveHeight, I18n> = {
   gentle: c.heightGentle,
@@ -612,7 +615,7 @@ export function useForces({
     attractorActive,
     dragAttractor,
     recentre,
-    sceneWaves: authored.waveMaker !== null,
+    sceneWaves: authored.waveMaker ? sceneRhythms(scene.id) : null,
     overflowAvailable,
     overflowOpen: status?.overflowOpen ?? false,
     setOverflow,

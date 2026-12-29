@@ -248,6 +248,9 @@ export interface WaveMakerSpec {
   /** Half the piston stroke; the wet face travels from 0 to 2A metres inward from tank.min.x. */
   readonly amplitudeMetres: number;
   readonly frequencyHz: number;
+  /** Spaced waves: the inward stroke lasts this long, and the piston draws back over the rest of the period. Without it
+   * both take half the period (the sine). */
+  readonly pushSeconds?: number;
 }
 export interface WaveMakerPulseSpec {
   /** Full inward stroke from the left wall, followed by a stationary hold. */
@@ -686,9 +689,12 @@ export function checkWaveMaker(waveMaker: WaveMakerSpec | null): Result<WaveMake
   if (waveMaker === null) return success(null);
   return waveMaker &&
     within(waveMaker.amplitudeMetres, LIQUID_LIMITS.waveMaker.amplitudeMetres) &&
-    within(waveMaker.frequencyHz, LIQUID_LIMITS.waveMaker.frequencyHz)
+    within(waveMaker.frequencyHz, LIQUID_LIMITS.waveMaker.frequencyHz) &&
+    (waveMaker.pushSeconds === undefined ||
+      (within(waveMaker.pushSeconds, LIQUID_LIMITS.waveMaker.durationSeconds) &&
+        waveMaker.pushSeconds <= 0.5 / waveMaker.frequencyHz))
     ? success(waveMaker)
-    : refusal('invalid-input', 'Invalid piston amplitude or frequency');
+    : refusal('invalid-input', 'Invalid piston amplitude, frequency or push');
 }
 
 export function checkWaveMakerPulse(pulse: WaveMakerPulseSpec): Result<WaveMakerPulseSpec> {

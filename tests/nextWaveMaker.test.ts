@@ -124,3 +124,22 @@ it('admits the piston journal before mutation, refuses a stroke outside the tank
   });
   expect(clock.active).toBe(false);
 });
+it('sends spaced waves: a brief push, a slow way back, at rest where they meet, each wave alike', () => {
+  const clock = new WaveMakerClock(),
+    spec = { amplitudeMetres: 0.03, frequencyHz: 0.25, pushSeconds: 0.5 };
+  expect(checkWaveMaker(spec).ok).toBe(true);
+  for (const pushSeconds of [0.1, 2.1, NaN]) expect(checkWaveMaker({ ...spec, pushSeconds }).ok).toBe(false);
+  clock.set(spec, 0);
+  const at = (seconds: number) => clock.at(seconds * 120)!;
+  expect(at(0)).toMatchObject({ positionMetres: 0, velocityMPerSecond: 0 });
+  expect(at(0.5).positionMetres).toBeCloseTo(0.06, 12);
+  expect(at(0.5).velocityMPerSecond).toBeCloseTo(0, 12);
+  expect(at(2.25).positionMetres).toBeCloseTo(0.03, 12); // halfway back, over 3.5 s
+  expect(at(0.25).velocityMPerSecond).toBeCloseTo((0.06 * Math.PI) / 2 / 0.5, 12);
+  for (const t of [0.2, 0.5, 1.7, 3.9]) {
+    expect(at(t + 4).positionMetres).toBeCloseTo(at(t).positionMetres, 12);
+    // The velocity is the slope of the position.
+    const slope = (at(t + 1e-4).positionMetres - at(t - 1e-4).positionMetres) / 2e-4;
+    expect(at(t).velocityMPerSecond).toBeCloseTo(slope, 3);
+  }
+});

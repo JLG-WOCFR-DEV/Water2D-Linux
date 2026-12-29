@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // « La crique » and the debug views (GPU, headless, about a minute) on the live product:
 // - The waves neither push water into the rock nor pack it against it, lose none, and run up the gully above the sea.
+// - The high, spaced waves of the Forces menu each climb the rock and top up the pool.
 // - Rewinding across a stir gives the same particle bits, whatever the batches.
 // - Each debug view draws its own picture, and looking at one leaves the water's bits alone; left of the divider the
 //   picture is the plain water's.
-//   node scripts/cove-check.mjs --base=http://127.0.0.1:4534 [--tier=standard] [--shots=folder] [--only=waves,rewind,views]
+//   node scripts/cove-check.mjs --base=http://127.0.0.1:4534 [--tier=standard] [--shots=folder] [--only=waves,spaced,rewind,views]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launchHeadless } from './headless-gpu.mjs';
@@ -15,7 +16,7 @@ const option = (name, fallback) =>
 const base = option('base', 'http://127.0.0.1:4186'),
   tier = option('tier', 'standard'),
   shots = option('shots', ''),
-  only = option('only', 'waves,rewind,views').split(',');
+  only = option('only', 'waves,spaced,rewind,views').split(',');
 
 const lock = defaultLockPath();
 if (!acquire(lock, 'cove-check', { ttlMinutes: 10 }).ok) {
@@ -59,6 +60,8 @@ async function open() {
         inRock = 0,
         deepest = 0,
         above = 0,
+        shore = 0,
+        pool = 0,
         highest = 0;
       for (let i = 0; i < sim.count; i++) {
         const o = i * 20;
@@ -71,6 +74,10 @@ async function open() {
         const y = originMetres[1] + p[o + 1] * dx;
         highest = Math.max(highest, y);
         if (y > 0.2) above++;
+        const x = originMetres[0] + p[o] * dx,
+          z = originMetres[2] + p[o + 2] * dx;
+        if (x > 0.3 && y > 0.16) shore++;
+        if (((x - 0.41) / 0.085) ** 2 + ((z - 0.2) / 0.07) ** 2 < 1 && y > 0.125 && y < 0.2) pool++;
         const c = [p[o], p[o + 1], p[o + 2]].map(Math.floor);
         if (c.every((v, a) => v >= 0 && v < dims[a])) cells[c[0] + dims[0] * (c[1] + dims[1] * c[2])]++;
       }
@@ -83,6 +90,8 @@ async function open() {
         packed: cells.reduce((sum, n) => sum + (n > 16 ? n : 0), 0),
         fullest: cells.reduce((a, b) => Math.max(a, b), 0),
         above20cm: above,
+        shore,
+        pool,
         highestCm: +(highest * 100).toFixed(1),
       };
     };
@@ -107,11 +116,55 @@ const cases = {
     );
     await page.close();
   },
+  async spaced() {
+    const page = await open(),
+      seen = await page.evaluate(async () => {
+        const { runtime } = globalThis.__water2dDev,
+          { COVE_SPACED_WAVES } = await import('/src/next/content/scenes/coveScene.ts');
+        if (!runtime.setWaveMaker(COVE_SPACED_WAVES).ok) throw new Error('The piston refused the waves');
+        await run(3.75, 4);
+        const waves = [];
+        for (let wave = 0; wave < 3; wave++) {
+          const quarters = [];
+          for (let i = 0; i < 8; i++) {
+            await run(0.25, 4);
+            quarters.push(await look());
+          }
+          const of = (key) => quarters.map((q) => q[key]);
+          waves.push({
+            shore: [Math.min(...of('shore')), Math.max(...of('shore'))],
+            pool: [Math.min(...of('pool')), Math.max(...of('pool'))],
+            fullest: Math.max(...of('fullest')),
+            inRock: Math.max(...of('inRock')),
+            water: quarters[7].water,
+          });
+        }
+        return waves;
+      });
+    // Counts of particles, for the Standard's 65 k and the High's four times as many.
+    const scale = seen[0].water / 65000;
+    expect(
+      'spaced waves: each climbs the rock, runs off it and tops up the pool',
+      seen.every(
+        (w) =>
+          w.shore[1] > 1300 * scale &&
+          w.shore[0] < 0.4 * w.shore[1] &&
+          w.pool[1] > 1.3 * w.pool[0] &&
+          w.fullest <= 60 &&
+          w.inRock < w.water * 1e-3 &&
+          w.water === seen[0].water,
+      ),
+      seen,
+    );
+    await page.close();
+  },
   async rewind() {
     const page = await open();
     const seen = await page.evaluate(async () => {
-      const { runtime } = globalThis.__water2dDev;
+      const { runtime } = globalThis.__water2dDev,
+        { COVE_SPACED_WAVES } = await import('/src/next/content/scenes/coveScene.ts');
       await run(2, 2);
+      runtime.setWaveMaker(COVE_SPACED_WAVES); // recorded: the replay must send the same waves
       await run(1.2, 5);
       const first = await look(),
         back = runtime.rewind(1.5).ok;

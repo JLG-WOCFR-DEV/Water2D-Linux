@@ -12,6 +12,9 @@ export interface HdrImage {
   readonly rgb: Float32Array;
 }
 
+/** What an RGBE exponent multiplies its three bytes by: worked out once, not for each of two million texels. */
+const RGBE_SCALES = Float64Array.from({ length: 256 }, (_, e) => 2 ** (e - 136));
+
 /** Decodes a Radiance .hdr (32-bit_rle_rgbe, -Y H +X W), new-style RLE or flat scanlines. */
 export function decodeRgbe(bytes: Uint8Array): HdrImage {
   let offset = 0;
@@ -68,7 +71,7 @@ export function decodeRgbe(bytes: Uint8Array): HdrImage {
         rgb[o] = rgb[o + 1] = rgb[o + 2] = 0;
         continue;
       }
-      const f = 2 ** (e - 136);
+      const f = RGBE_SCALES[e];
       rgb[o] = scan[x * 4] * f;
       rgb[o + 1] = scan[x * 4 + 1] * f;
       rgb[o + 2] = scan[x * 4 + 2] * f;
@@ -144,10 +147,13 @@ export function evalIrradianceSh(sh: Float32Array, normal: readonly number[]): [
   return out;
 }
 
+// Shared by every call: two arrays made per value cost three seconds of each opening (29 December, 6 M values).
+const oneFloat = new Float32Array(1),
+  oneFloatBits = new Uint32Array(oneFloat.buffer);
 /** IEEE 754 binary16 bits of a float, round to nearest even; for rgba16float uploads. */
 export function toHalf(value: number): number {
-  const f32 = new Float32Array([value]),
-    bits = new Uint32Array(f32.buffer)[0];
+  oneFloat[0] = value;
+  const bits = oneFloatBits[0];
   const sign = (bits >>> 16) & 0x8000,
     exponent = (bits >>> 23) & 0xff,
     mantissa = bits & 0x7fffff;

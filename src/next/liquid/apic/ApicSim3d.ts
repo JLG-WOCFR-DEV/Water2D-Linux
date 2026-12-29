@@ -1616,10 +1616,13 @@ export class ApicSim3d {
       await Promise.allSettled(pending.values());
       return refusal('faulted', detail);
     };
-    const info = await module.getCompilationInfo();
-    const errors = info.messages.filter((message) => message.type === 'error');
-    if (errors.length)
-      return refusal('faulted', errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    // The sources are checked while the pipelines compile: awaited here, they held back every request that follows.
+    const sourceFaults = async (source: GPUShaderModule) =>
+      (await source.getCompilationInfo()).messages
+        .filter((message) => message.type === 'error')
+        .map((m) => `${m.lineNum}:${m.linePos} ${m.message}`)
+        .join('\n');
+    const faults = [sourceFaults(module)];
     if (this.fixedUniform)
       computePipeline('fixedNearInit', {
         label: 'fixed nearest box per face node',
@@ -1811,27 +1814,22 @@ export class ApicSim3d {
       layout: 'auto',
       compute: { module, entryPoint: 'weightPressure' },
     });
-    try {
-      await this.matter.compile(this.particles, this.materials.codes, this.particleMatter);
-      await this.materials.compile(
+    const parts = Promise.all([
+      this.matter.compile(this.particles, this.materials.codes, this.particleMatter),
+      this.materials.compile(
         this.particles,
         this.buffers.faceVel,
         this.faceWeight,
         this.buffers.cellType,
         this.particleMatter,
-      );
-    } catch (error) {
-      return refuse(error instanceof Error ? error.message : String(error));
-    }
+      ),
+    ]);
+    parts.catch(() => {}); // awaited below, after the source of the solver itself
     const mgModule = this.device.createShaderModule({
       label: 'apic pressure multigrid',
       code: multigridShader,
     });
-    const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(
-      (message) => message.type === 'error',
-    );
-    if (mgErrors.length)
-      return refuse(mgErrors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    faults.push(sourceFaults(mgModule));
     for (const entryPoint of [
       'smoothLevel',
       'residual',
@@ -1870,6 +1868,12 @@ export class ApicSim3d {
           layout: 'auto',
           compute: { module: mgModule, entryPoint: kernel, constants: { UNIT_FINE_WEIGHTS: 1 } },
         });
+    }
+    for (const fault of await Promise.all(faults)) if (fault) return refuse(fault);
+    try {
+      await parts;
+    } catch (error) {
+      return refuse(error instanceof Error ? error.message : String(error));
     }
     const names = [...pending.keys()],
       compiled = await Promise.all(names.map((name) => pending.get(name)!));
