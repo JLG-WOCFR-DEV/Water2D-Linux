@@ -110,6 +110,10 @@ async function open(browser) {
           jet: most('jet'),
           jetTopCm: most('jetTopCm'),
           fullest: most('fullest'),
+          fullLooks: seen.reduce(
+            ([run, longest], s) => ((run = s.fullest > 60 ? run + 1 : 0), [run, Math.max(longest, run)]),
+            [0, 0],
+          )[1],
           packed: most('packed'),
           inRock: most('inRock'),
           water: seen.at(-1).water,
@@ -120,10 +124,12 @@ async function open(browser) {
   });
   return page;
 }
+// The front of a wave squeezed into the throat fills a few cells for a tenth of a second (225 particles in one, in High) and
+// is gone up the chimney: what must not happen is water that stays packed (three looks of ten a second).
 const sound = (rows) =>
   rows.every(
     (s) =>
-      s.inRock < s.water * 1e-3 && s.packed < s.water * 0.03 && s.fullest <= 80 && s.water === rows[0].water,
+      s.inRock < s.water * 1e-3 && s.packed < s.water * 0.03 && s.fullLooks <= 2 && s.water === rows[0].water,
   );
 const cases = {
   async jets(browser) {

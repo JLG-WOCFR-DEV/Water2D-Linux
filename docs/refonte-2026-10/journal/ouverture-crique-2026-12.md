@@ -91,4 +91,4 @@ manque à l'appel, si la page signale une erreur ou si la préparation ne finit 
 
 ## Reste du lot 3
 
-Une seconde roche, si la première plaît.
+Une seconde roche : faite, [« Le souffleur »](souffleur-2026-12.md).

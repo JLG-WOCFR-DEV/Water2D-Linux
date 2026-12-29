@@ -29,6 +29,10 @@
   Suite (branche `feat/ouverture-variantes`) : seuls les programmes du solveur que la scène emploie sont prêts à l'ouverture, les autres
   suivent derrière les premières images. Tout nouveau programme ou variante entre dans `apic/pipelineVariants.ts` ; contrôle
   `scripts/opening-check.mjs`.
+- **Le souffleur** (29 décembre, [journal](docs/refonte-2026-10/journal/souffleur-2026-12.md)), branche `feat/seconde-roche`, ni fusionné ni
+  en ligne : 47ᵉ expérience (`souffleur`, `content/scenes/blowholeScene.ts`), seconde roche `world.rock`. Le jet tient au rythme du bac
+  (0,88 Hz). Dans une roche, une fente plus fine qu'une maille reste vide et reflète la fenêtre : arrondir. Contrôle
+  `scripts/blowhole-check.mjs`.
 - **Écume en radeau de bulles** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-bulles-2026-12.md)), fusionné sur
   `modernisation/2026-12`, en ligne : champ d'épaisseur porté par l'eau (`foamFieldStep`, `09-foam.wgsl`,
   motifs de `foamBake.wgsl`), par défaut ; `?foam=classic` pour l'ancienne. Œil dans le bac : profondeur de l'eau écrite en
