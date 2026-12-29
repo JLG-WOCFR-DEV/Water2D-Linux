@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Deterministic GPU A/B comparison for the bubble-raft foam (the default) against the foam before it (?foam=classic).
 // Spawns an ephemeral Vite dev server (so ?gpuProfile=1 and __water2dDev work) and tears it down cleanly.
-//   node scripts/foam-compare-check.mjs --out=/abs/dir
+// With --base it uses a server already running: Vite refuses a second one for the same folder.
+//   node scripts/foam-compare-check.mjs --out=/abs/dir [--base=http://127.0.0.1:4534]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -48,9 +49,10 @@ async function acquireWithWait(lockPath, mission, maxWaitMs = 300_000) {
   return false;
 }
 
-const port = await freePort();
-const base = `http://127.0.0.1:${port}`;
-const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+const given = option('base', ''),
+  port = given ? 0 : await freePort();
+const base = given || `http://127.0.0.1:${port}`;
+const vite = given ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 const lockPath = defaultLockPath();
@@ -364,5 +366,5 @@ try {
 } finally {
   await browser?.close();
   if (locked) release(lockPath, 'foam-compare-check');
-  vite.kill('SIGTERM');
+  vite?.kill('SIGTERM');
 }
