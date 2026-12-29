@@ -1,11 +1,11 @@
 /**
- * A4: progress of the longest loading stage, the compilation of the solver's and the renderer's pipelines (some 240
+ * A4: progress of the longest loading stage, the compilation of the solver's and the renderer's pipelines (some 100
  * `create*PipelineAsync` calls). The count of a scene is only known once it has loaded; the previous load of the same
  * scene and tier gives it (browser storage, a convenience that may be absent), else a measured default.
  */
 
-/** Pipelines compiled by the atelier, Le miel and Le canard on 10 November 2026 (journal/A4.md); others are close. */
-export const DEFAULT_PIPELINE_COUNT = 240;
+/** Pipelines compiled before the first image, 92 to 107 in five scenes on 29 December 2026; the solver's others follow it. */
+export const DEFAULT_PIPELINE_COUNT = 100;
 /** Share of the stage reached when the expected count is: the rest creeps towards 1 if a scene compiles more. */
 const EXPECTED_SHARE = 0.92;
 

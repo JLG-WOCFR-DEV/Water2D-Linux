@@ -26,6 +26,9 @@
   `feat/crique-suite`, fusionné, pas encore en ligne : tous les programmes du GPU sont demandés avant d'en attendre un
   (`compileTogether.ts`) ; pas de tableau créé par valeur ou par maille dans ce qui tourne à l'ouverture. Batteur à poussée brève
   (`WaveMakerSpec.pushSeconds`), menu Forces de la crique. Contrôle `scripts/cove-check.mjs`.
+  Suite (branche `feat/ouverture-variantes`) : seuls les programmes du solveur que la scène emploie sont prêts à l'ouverture, les autres
+  suivent derrière les premières images. Tout nouveau programme ou variante entre dans `apic/pipelineVariants.ts` ; contrôle
+  `scripts/opening-check.mjs`.
 - **Écume en radeau de bulles** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-bulles-2026-12.md)), fusionné sur
   `modernisation/2026-12`, en ligne : champ d'épaisseur porté par l'eau (`foamFieldStep`, `09-foam.wgsl`,
   motifs de `foamBake.wgsl`), par défaut ; `?foam=classic` pour l'ancienne. Œil dans le bac : profondeur de l'eau écrite en

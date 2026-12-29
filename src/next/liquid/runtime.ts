@@ -871,6 +871,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.cleanupVisibility = () => document.removeEventListener('visibilitychange', visibilityChanged);
       this.samplePace(this.last);
       this.frameHandle = requestAnimationFrame((now) => this.loop(now));
+      // The solver's other kernels, behind the first images (apic/pipelineVariants.ts).
+      created.value
+        .compileRest()
+        .catch((error) => this.fault(error instanceof Error ? error.message : String(error), 'gpu-error'));
     } catch (error) {
       compilation?.stop();
       this.fault(
