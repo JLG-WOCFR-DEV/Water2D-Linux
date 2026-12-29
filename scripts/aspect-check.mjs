@@ -51,7 +51,7 @@ async function picture() {
       }
     };
     const digest = async () => {
-      const words = new Uint32Array((await sim.snapshot()).particles.slice().buffer);
+      const words = new Uint32Array((await sim.snapshot()).particles);
       let hash = 0x811c9dc5;
       for (const word of words) hash = Math.imul(hash ^ word, 0x01000193);
       return hash >>> 0;
@@ -124,6 +124,7 @@ async function hands() {
   seen.set = await style(page);
   seen.moved = (await row()) - height;
   if (shots) await page.screenshot({ path: `${shots}/aspect-large.png` });
+  await page.getByRole('radio', { name: 'Bain moussant' }).click();
   await page.getByRole('button', { name: 'Transparence : revenir à 100 %' }).click();
   await page.waitForTimeout(200);
   seen.back = (await style(page)).clarity;
@@ -151,7 +152,7 @@ async function hands() {
   await page.waitForTimeout(800);
   await ready(page);
   await page.waitForTimeout(500);
-  seen.kept = (await style(page)).colour;
+  ({ colour: seen.kept, foamKind: seen.foam } = await style(page));
   await page.locator('.liquid-light-menu summary').click();
   seen.stillWalks = await walk.isChecked();
   await page.getByRole('radio', { name: 'Midi' }).click();
@@ -167,6 +168,7 @@ async function hands() {
       seen.key1 === 'water' &&
       seen.walked > 1 &&
       seen.kept === seen.set.colour &&
+      seen.foam === 'bath' &&
       seen.stillWalks &&
       seen.stopped,
     seen,

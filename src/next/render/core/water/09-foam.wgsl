@@ -19,6 +19,35 @@ const FOAM_NONE = 60000.0; // m, beyond any scene (and within half floats)
 const FOAM_OPACITY = 1.6; // per unit of summed coverage (visual choice: one fresh patch alone covers about three quarters)
 const FOAM_DRIFT_PERIOD = 1.8; // s, tuned for 0.6-1.0 m tanks (graceful curved ribbons without over-shearing)
 
+// ---------- Bath foam: mounds that last (29 December) ----------
+// A surfactant holds the films, so this foam does not go in seconds: it piles up, drains and coarsens. The field keeps for
+// it D, its thickness, and in G its youth 1 / (1 + age / T0), T0 = 60 s (foamDecaySeconds), from which all else follows:
+// - height: (1 + age / T0)^-0.115, measured (US 5,336,446, table I; waterStyle.ts bathFoamLeft): 12 % less after 5 min,
+//   21 % after 15, 27 % after 30;
+// - bubbles: gas goes from the small to the large, their radius grows as sqrt(1 + age / 140 s), twice as large after 7
+//   minutes (the foam's viscosity, as one over the radius, loses half in 6 to 10 minutes and 60 % in 10:
+//   https://arxiv.org/pdf/2310.05081);
+// - liquid: drained by gravity, from about 12 % to 1 %; the round bubbles of wet foam become polyhedra;
+// - whiteness: light changes direction every (3.0 + 0.28 / liquid) radii (Vera, Saint-Jalmes & Durian 2001): fine wet foam is
+//   opaque in a few millimetres, old dry foam lets one see into it.
+const BATH_LOSS = 0.115;
+const BATH_COARSEN = 140.0;  // s
+const BATH_RADIUS = 0.00045; // m, mean radius when beaten (visual choice: "fine" is all the sources say)
+const BATH_HEAP = 0.011;     // m of height per unit of D
+const BATH_FLAT = 0.35;      // D up to which it is a raft on the water
+const BATH_FULL = vec2f(2.6, 4.8); // D from which less and less is added: about five centimetres, what its yield stress holds up
+const BATH_STILL = vec2f(0.004, 0.02); // m/s of water under which the foam, which is stiff, does not follow; nor what stirs in calm water
+fn bathAge(youth: f32) -> f32 { return foamDecaySeconds() * (1.0 / clamp(youth, 0.004, 1.0) - 1.0); }
+fn bathGrowth(youth: f32) -> f32 { return sqrt(1.0 + bathAge(youth) * 60.0 / (BATH_COARSEN * foamDecaySeconds())); }
+fn foamDriftPeriod() -> f32 { return select(FOAM_DRIFT_PERIOD, 3.0, bathFoam()); }
+// A half float keeps ten bits: what foam loses in a frame is hardly more than its last one (far less for bath foam, which would
+// never age), and cutting the rest made it fade a sixth too fast. It is rounded up or down at random in the right proportion.
+fn halfRound(x: f32, u: f32) -> f32 {
+  if (x < 1e-4) { return 0.0; }
+  let last = exp2(floor(log2(x)) - 10.0);
+  return floor(x / last + u) * last;
+}
+
 fn foamGlare(r2: f32) -> f32 {
   return 0.55 * exp(-r2 / 0.605) / 1.9007 + 0.45 * exp(-r2 / 3.92) / 12.315;
 }
@@ -102,6 +131,18 @@ fn foamInside(back: mat2x2f, m: vec2f, round: f32) -> vec3f {
   let rho = sqrt(m2 + round * max(l2 - m2, 0.0));
   return vec3f(v * (rho / max(sqrt(l2), 1e-4)), rho);
 }
+// Height the mounds stand at: stiff, they ride over the ripples, and join up under a stream or beside a body.
+fn bathBase(c: vec2i, h: f32, follow: f32) -> f32 {
+  let last = vec2i(textureDimensions(foamFieldIn)) - 1;
+  var sum = 0.0;
+  var seen = 0.0;
+  for (var k = 0; k < 9; k++) {
+    let z = textureLoad(foamFieldIn, clamp(c + 2 * vec2i(k % 3 - 1, k / 3 - 1), vec2i(0), last), 0).z;
+    if (z >= F.tankMin.y && z > 0.0) { sum += z; seen += 1.0; }
+  }
+  if (seen < 1.0) { return h; }
+  return mix(sum / seen, h, follow);
+}
 // Eulerian-advected 2D surface foam density + 2-phase Lagrangian material drift (?foam=bubbles).
 @compute @workgroup_size(8, 8)
 fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
@@ -127,15 +168,24 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
 
+  let bath = bathFoam();
+  if (bath && density(p - vec3f(0.0, 2.5 * F.particle.w, 0.0)) < 0.5 && p.y - 2.5 * F.particle.w > F.tankMin.y) {
+    // A stream or a drop overhead is not the water the mounds stand on: they wait under it.
+    textureStore(foamFieldOut, vec2i(id.xy), vec4f(textureLoad(foamFieldIn, vec2i(id.xy), 0).xy, bathBase(vec2i(id.xy), h, 0.0), 0.0));
+    textureStore(foamDriftOut, vec2i(id.xy), textureLoad(foamDriftIn, vec2i(id.xy), 0));
+    return;
+  }
+
   // RK2 semi-Lagrangian backward advection along the solver's free-surface velocity.
   let v3 = fluidVelocity(p);
-  let v0 = v3.xz;
+  let grip = select(1.0, smoothstep(BATH_STILL.x, BATH_STILL.y, length(v3.xz)) * (1.0 - clamp(F.calmLevel.x, 0.0, 1.0)), bath);
+  let v0 = v3.xz * grip;
   let loXZ = F.tankMin.xz + 0.5 * cellSize;
   let hiXZ = F.tankMax.xz - 0.5 * cellSize;
   let midXZ = clamp(xz - 0.5 * dt * v0, loXZ, hiXZ);
   let hMidRaw = surfaceAt(midXZ);
   let hMid = select(h, hMidRaw, hMidRaw >= 0.0);
-  let vMid = fluidVelocity(vec3f(midXZ.x, hMid, midXZ.y)).xz;
+  let vMid = fluidVelocity(vec3f(midXZ.x, hMid, midXZ.y)).xz * grip;
   let prevXZ = clamp(xz - dt * vMid, loXZ, hiXZ);
   let prevUv = (prevXZ - F.tankMin.xz) / tankSize;
   var prevField = textureSampleLevel(foamFieldIn, clampSampler, prevUv, 0.0);
@@ -160,6 +210,20 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
     if (wSum > 0.0) { D = mix(D, acc / wSum, 0.14); }
   }
 
+  if (bath) {
+    // Its yield stress holds a slope up to a point; a steeper mound slumps.
+    let aside = 1.5 * cellSize / tankSize;
+    let e = textureSampleLevel(foamFieldIn, clampSampler, prevUv + vec2f(aside.x, 0.0), 0.0);
+    let w = textureSampleLevel(foamFieldIn, clampSampler, prevUv - vec2f(aside.x, 0.0), 0.0);
+    let s = textureSampleLevel(foamFieldIn, clampSampler, prevUv + vec2f(0.0, aside.y), 0.0);
+    let n = textureSampleLevel(foamFieldIn, clampSampler, prevUv - vec2f(0.0, aside.y), 0.0);
+    if (min(min(e.z, w.z), min(s.z, n.z)) >= 0.0) {
+      let slope = BATH_HEAP * length(vec2f(e.x - w.x, s.x - n.x)) / (3.0 * cellSize.x);
+      let peak = BATH_HEAP * abs(e.x + w.x + s.x + n.x - 4.0 * D) / (3.0 * cellSize.x);
+      D = mix(D, 0.25 * (e.x + w.x + s.x + n.x), min(12.0 * dt, 0.5) * smoothstep(0.5, 1.2, slope + peak));
+    }
+  }
+
   // Horizontal convergence/divergence compression of floating foam.
   let hStep = max(F.volumeMin.w, 1e-4);
   let vR = fluidVelocity(p + vec3f(hStep, 0.0, 0.0)).x;
@@ -167,14 +231,15 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let vF = fluidVelocity(p + vec3f(0.0, 0.0, hStep)).z;
   let vB = fluidVelocity(p - vec3f(0.0, 0.0, hStep)).z;
   let divXZ = clamp((vR - vL + vF - vB) / (2.0 * hStep), -4.0, 4.0);
-  D *= exp(-divXZ * dt * 0.35 * F.styleFoam.y);
+  D *= exp(-divXZ * dt * select(0.35, 0.0, bath) * F.styleFoam.y); // (mounds are not squeezed)
 
   // Sources: breaking crests, churn against rock/walls, and smoothed live foam particle cover.
   let speed = length(v3);
   let rho = clamp(density(p), 0.4, 0.8);
   let cChurn = churn(p, speed, rho);
   let cCrest = crestPotential(p, v3, rho);
-  let breakSrc = (3.0 * cChurn + 3.4 * cCrest) * F.styleWater.z * dt;
+  let born = foamOf(vec3f(0.6, 1.15, 1.1));
+  let breakSrc = born * (3.0 * cChurn + 3.4 * cCrest) * F.styleWater.z * dt;
   let rCov = 1.15 * coverCell();
   let c0 = foamCoverAt(xz);
   let cL = foamCoverAt(xz - vec2f(rCov, 0.0));
@@ -183,27 +248,40 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let cD = foamCoverAt(xz + vec2f(0.0, rCov));
   let smoothCover = 0.40 * c0 + 0.15 * (cL + cR + cU + cD);
   // Lone flecks feed it too, or the first foam of a wave would stay a scatter of round patches.
-  let particleSrc = max(smoothstep(0.02, 1.2, smoothCover), 0.5 * min(smoothCover, 1.0)) * 2.8 * dt;
+  let particleSrc = max(smoothstep(0.02, 1.2, smoothCover), 0.5 * min(smoothCover, 1.0)) * born * 2.8 * dt;
   // A raft drains as fast as it thickens: past a few bubbles deep little more stays, and its windows never quite close.
-  let added = (breakSrc + particleSrc) * (1.0 - smoothstep(0.7, 2.2, D));
-  D = min(D + added, 3.2);
-  let fresh = clamp(mix(prevFresh * exp(-0.45 * dt), 1.0, clamp(added * 3.5, 0.0, 1.0)), 0.0, 1.0);
+  let full = select(vec2f(0.7, 2.2), BATH_FULL, bath);
+  let added = (breakSrc + particleSrc) * (1.0 - smoothstep(full.x, full.y, D));
+  D = min(D + added, select(3.2, BATH_FULL.y, bath));
+  var fresh = clamp(mix(prevFresh * exp(-0.45 * dt), 1.0, clamp(added * 3.5, 0.0, 1.0)), 0.0, 1.0);
 
-  // Monahan-Zietlow / Swash raft drainage: thin foam drains faster, thick rafts persist longer.
   let tau = foamDecaySeconds();
-  let tauEff = tau * mix(0.55, 1.38, smoothstep(0.12, 0.95, D));
-  D *= exp(-dt / tauEff);
+  if (bath) {
+    fresh = mix(prevFresh, 1.0, clamp(added / max(D, 1e-4), 0.0, 1.0));
+    // Lone bubbles on soapy water last a minute or two, a mound far longer.
+    D *= 1.0 - dt / tau * (BATH_LOSS * fresh + 0.7 * (1.0 - smoothstep(0.1, BATH_FLAT, D)));
+    fresh -= fresh * fresh * dt / tau;
+  } else {
+    // A raft lasts a little longer than its thin edges; the whole patch then fades as measured (scripts/foam-kinds-check.mjs).
+    let tauEff = tau * mix(foamOf(vec3f(1.02, 1.0, 1.0)), 1.1, smoothstep(0.12, 0.95, D));
+    D *= exp(-dt / tauEff);
+  }
   if (D < 0.002) { D = 0.0; }
+  let luck = id.x + id.y * dims.x + 7919u * u32(F.diffuse.y);
+  D = halfRound(D, hash1(luck));
+  fresh = halfRound(fresh, hash1(luck + 104729u));
 
   // 2-phase Lagrangian material displacement with gentle elastic relaxation; resets cleanly at zero sin-weight.
-  let tPhase = F.viewFlags.w / FOAM_DRIFT_PERIOD;
-  let prevTPhase = max(F.viewFlags.w - dt, 0.0) / FOAM_DRIFT_PERIOD;
+  let tPhase = F.viewFlags.w / foamDriftPeriod();
+  let prevTPhase = max(F.viewFlags.w - dt, 0.0) / foamDriftPeriod();
   let resetA = floor(tPhase) > floor(prevTPhase);
   let resetB = floor(tPhase + 0.5) > floor(prevTPhase + 0.5);
-  let driftKeep = exp(-0.85 * dt);
+  let driftKeep = exp(-select(0.85, 0.02, bath) * dt);
   let offA = clamp(select(prevDrift.xy * driftKeep - dt * vMid, vec2f(0.0), resetA || D < 0.003), vec2f(-0.22), vec2f(0.22));
   let offB = clamp(select(prevDrift.zw * driftKeep - dt * vMid, vec2f(0.0), resetB || D < 0.003), vec2f(-0.22), vec2f(0.22));
-  textureStore(foamFieldOut, vec2i(id.xy), vec4f(D, fresh, h, min(speed, 4.0)));
+  var level = h;
+  if (bath) { level = bathBase(vec2i(id.xy), h, 0.3); }
+  textureStore(foamFieldOut, vec2i(id.xy), vec4f(D, fresh, level, min(speed, 4.0)));
   textureStore(foamDriftOut, vec2i(id.xy), vec4f(offA, offB));
 }
 // Lightweight density + lighting splat for the bubble raft (elevated splash crowns, underwater glow, fallback).
@@ -303,11 +381,11 @@ fn foamShadeBubbles(
   let pxMetres = max(seen * 2.0 * F.invProj[1][1] * F.viewport.w / slant, 1e-5);
   let laceTile = 0.16 * grain;
   let crumbTile = 0.055 * grain;
-  let raftTile = 0.19 * grain; // bubbles of 1 to 2.6 mm, as fresh water makes them
-  let domeTile = 0.20 * grain;
-  let veil = select(0.0, 0.36 * fresh * (1.0 - exp(-1.1 * Dsmooth)), onFieldSurface);
+  let raftTile = 0.19 * grain * foamOf(vec3f(1.3, 0.72, 0.5)); // tap: 1.3 to 3.4 mm across; sea: 0.7 to 1.9
+  let domeTile = 0.20 * grain * foamOf(vec3f(1.12, 0.85, 0.7));
+  let veil = select(0.0, foamOf(vec3f(0.24, 0.42, 0.3)) * fresh * (1.0 - exp(-1.1 * Dsmooth)), onFieldSurface);
 
-  let period = FOAM_DRIFT_PERIOD;
+  let period = select(FOAM_DRIFT_PERIOD, foamDriftPeriod(), onFieldSurface);
   let pA = fract(F.viewFlags.w / period);
   let pB = fract(F.viewFlags.w / period + 0.5);
   // Variance-preserving sin/cos weights (wA^2 + wB^2 == 1, zero at each phase reset).
@@ -413,7 +491,7 @@ fn foamShadeBubbles(
     D = max(D + (there.x - here.x) * smoothstep(-0.06, -0.03, there.z - here.z), 0.5 * D); // never bare: the cells along a rock hold none
   }
   // Thickness left by the lace: fresh foam is closed, it opens as it ages.
-  let lacing = mix(1.25, 0.7, fresh) * sqrt(F.styleFoam.y);
+  let lacing = select(mix(1.25, 0.7, fresh) * foamOf(vec3f(1.2, 0.95, 1.0)), 0.35, bathFoam()) * sqrt(F.styleFoam.y);
   let profile = foamProfile(D, lacing);
   let T = profile.x - profile.y * G;
   let pxMm = pxMetres * 1000.0 / grain;
@@ -424,15 +502,15 @@ fn foamShadeBubbles(
 
   // Raft (layer 0): small bubbles, alone on the water where the foam is thin. Where they can be seen, the edge of the
   // white foam follows them: it is made of bubbles, not of mist.
-  let raftRadius = 0.0010 * grain;
+  let raftRadius = 0.0010 * grain * foamOf(vec3f(1.3, 0.72, 0.5));
   let aa = pxBubScaled / raftRadius;
   let blur = smoothstep(0.45, 1.5, aa);
   let raftA = textureSampleLevel(foamBubbles, tableSampler, posBubbleA / raftTile, 0, lodRaft);
   let raftB = textureSampleLevel(foamBubbles, tableSampler, (posBubbleB + vec2f(0.13, 0.37)) / raftTile, 0, lodRaft);
   let bumps = (mix(raftA.x, raftB.x, wBmix) - 0.35) * (1.0 - blur);
   let Tb = T + 0.35 * bumps * (1.0 - smoothstep(0.7, 1.2, T));
-  let fine = smoothstep(mix(0.36, 0.25, blur), mix(0.70, 0.95, blur), Tb); // area taken by bubbles too small to see
-  let scattered = fine * foamScatter(mix(T + 0.25, T, blur));
+  let fine = smoothstep(mix(0.36, 0.25, blur), mix(0.70, 0.95, blur), Tb + foamOf(vec3f(-0.16, 0.08, 0.1))); // area taken by bubbles too small to see
+  let scattered = fine * foamScatter(0.25 + (mix(T + 0.25, T, blur) - 0.25) * foamOf(vec3f(0.5, 1.4, mix(0.2, 1.6, sqrt(fresh))))); // finer is whiter
   let closed = fine * smoothstep(0.4, 0.8, fine);
   let alive = smoothstep(0.0, 0.35, T) * mix(1.0, 0.4, smoothstep(0.55, 1.15, T));
   let partsA = foamRaft(raftA, stBubA, alive, sunFlat, closed, aa, blur);
@@ -460,7 +538,7 @@ fn foamShadeBubbles(
 
   // Large bubbles (layer 1). On photographs they crowd along the edge of the white foam and in what is left of it once
   // drained: one sees the water through them, the room mirrored in the film, a white rim where the foam climbs their foot.
-  let few = 0.80 * (1.0 - 0.45 * fresh);
+  let few = foamOf(vec3f(1.25, 0.6, 0.5)) * (1.0 - 0.45 * fresh);
   var best = FoamDomeSample(0.0, vec2f(0.0), 0.001, 0.0);
   let hazy = smoothstep(1.6, 3.0, pxMm);
   if (hazy < 1.0) {
@@ -577,7 +655,8 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     }
   }
   if (hasField) {
-    let edge = foamAtGlass(rayDir, depths, tankSize);
+    var edge = vec4f(0.0);
+    if (bathFoam()) { edge = bathMounds(rayDir, depths, tankSize); } else { edge = foamAtGlass(rayDir, depths, tankSize); }
     if (edge.a > 0.0) {
       let both = edge.a + (1.0 - edge.a) * over.a;
       over = vec4f((edge.rgb * edge.a + over.rgb * over.a * (1.0 - edge.a)) / both, both);
@@ -614,7 +693,7 @@ fn foamAtGlass(rayDir: vec3f, depths: vec2f, tankSize: vec2f) -> vec4f {
   let grain = F.styleFoam.x;
   let along = select(dot(at.xz, vec2f(-face.z, face.x)), atan2(face.z, face.x) * bowlRadius(), vessel());
   let drift = textureSampleLevel(foamDriftIn, clampSampler, uv, 0.0);
-  let pA = fract(F.viewFlags.w / FOAM_DRIFT_PERIOD);
+  let pA = fract(F.viewFlags.w / FOAM_DRIFT_PERIOD); // (bath foam has bathMounds)
   let share = smoothstep(0.2, 0.8, sin(pA * PI) * sin(pA * PI));
   let slide = vec2f(dot(drift.xy, vec2f(-face.z, face.x)), dot(drift.zw, vec2f(-face.z, face.x)));
   let px = entry.x * 2.0 * F.invProj[1][1] * F.viewport.w / max(-dot(rayDir, face), 0.2);
@@ -642,6 +721,145 @@ fn foamAtGlass(rayDir: vec3f, depths: vec2f, tankSize: vec2f) -> vec4f {
   let light = foamSurfaceLight(at, normalize(face + vec3f(0.0, 1.2, 0.0))) * wall;
   let cover = inside * smoothstep(0.02, 0.35, T) * mix(0.72 + 0.28 * smoothstep(0.55, 0.9, edge), 0.86, blur);
   return vec4f(light, 1.0 - pow(1.0 - min(0.94 * cover, 0.995), F.styleWater.w));
+}
+// ---- Bath foam seen as a volume: the ray walks over the field's thickness, raised in mounds, until it goes in.
+struct BathPoint { top: f32, base: f32, high: f32, youth: f32, lump: f32 }
+fn bathSlide(xz: vec2f, tankSize: vec2f) -> vec4f {
+  let uv = clamp((xz - F.tankMin.xz) / tankSize, vec2f(0.0), vec2f(1.0));
+  let drift = textureSampleLevel(foamDriftIn, clampSampler, uv, 0.0);
+  return vec4f(xz, xz) + 0.4 * drift; // they slip a little in the flow, or it would draw the mounds out into folds
+}
+fn bathShare() -> f32 { let s = sin(fract(F.viewFlags.w / foamDriftPeriod()) * PI); return smoothstep(0.2, 0.8, s * s); }
+fn bathAt(xz: vec2f, tankSize: vec2f, share: f32) -> BathPoint {
+  let uv = clamp((xz - F.tankMin.xz) / tankSize, vec2f(0.0), vec2f(1.0));
+  let field = textureSampleLevel(foamFieldIn, clampSampler, uv, 0.0);
+  if (field.x <= BATH_FLAT || field.z < F.tankMin.y) { return BathPoint(field.z, field.z, 0.0, 1.0, 0.0); }
+  let slide = bathSlide(xz, tankSize);
+  let room = min(1.0, min(tankSize.x, tankSize.y) / 0.35); // smaller tanks, smaller mounds
+  // In still water the two copies are one and the same: the mounds do not stir by themselves.
+  let big = mix(textureSampleLevel(foamBubbles, tableSampler, slide.zw / (0.36 * room), 4, 0.0).x, textureSampleLevel(foamBubbles, tableSampler, slide.xy / (0.36 * room), 4, 0.0).x, share);
+  let small = mix(textureSampleLevel(foamBubbles, tableSampler, slide.zw / (0.13 * room) + 0.37, 4, 0.0).x, textureSampleLevel(foamBubbles, tableSampler, slide.xy / (0.13 * room) + 0.37, 4, 0.0).x, share);
+  let thick = BATH_HEAP * room * F.styleWater.w * (field.x - BATH_FLAT);
+  let lump = 0.68 * big + 0.32 * small;
+  let high = thick * clamp(0.45 + 0.85 * lump, 0.15, 1.6);
+  return BathPoint(field.z + high, field.z, high, field.y, lump);
+}
+// Bubbles pressed on each other at a place of the foam's skin (m): distance to the wall and offset from the centre, over the
+// radius; luck, the bubble's own random number; blur (1: too small to be seen). Their size goes by steps of a half octave, patch by patch.
+struct BathCell { wall: f32, m: vec2f, luck: f32, blur: f32 }
+fn bathBubbles(q: vec2f, radius: f32, px: f32, uneven: f32) -> BathCell {
+  let step = floor(2.0 * log2(radius / BATH_RADIUS) + 0.5 + 0.8 * uneven);
+  let r = BATH_RADIUS * exp2(0.5 * step);
+  let tile = 64.0 * 1.7 * r * F.styleFoam.x;
+  let lod = clamp(log2(max(px * 512.0 / tile, 1.0)), 0.0, 9.0);
+  let s = textureSampleLevel(foamBubbles, tableSampler, q / tile + 0.37 * step, 3, lod);
+  return BathCell(s.x, s.yz, s.w, smoothstep(0.35, 1.1, px / (r * F.styleFoam.x)));
+}
+fn bathMounds(rayDir: vec3f, depths: vec2f, tankSize: vec2f) -> vec4f {
+  if (eyeInTank() && wet(F.eye.xyz)) { return vec4f(0.0); }
+  let span = tankSpan(F.eye.xyz, rayDir);
+  if (span.x >= span.y || span.y <= 0.0) { return vec4f(0.0); }
+  let start = max(span.x, 0.0);
+  let share = bathShare();
+  let voxel = F.volumeMin.w;
+  var t = start;
+  var p = F.eye.xyz + rayDir * t;
+  var here = bathAt(p.xz, tankSize, share);
+  // Against the glass: what stands there is cut by it. A little of it is under the water, which it weighs on.
+  let face = tankFace(p);
+  let atGlass = span.x > 0.0 && abs(face.y) < 0.5 && here.high > 0.0 && p.y < here.top && p.y > here.base - 0.1 * here.high - 0.6 * voxel && depths.x >= start;
+  var hit = atGlass;
+  if (!hit) {
+    let end = min(span.y, min(depths.x, depths.y) + 0.004);
+    if (p.y < here.top) { return vec4f(0.0); } // from under the waterline
+    var before = t;
+    let slant = length(rayDir.xz) + 0.6 * max(-rayDir.y, 0.0) + 0.15;
+    for (var k = 0; k < 56 && t < end; k++) {
+      before = t;
+      t += clamp(0.75 * (p.y - here.top) / slant, 0.0025, 0.05);
+      p = F.eye.xyz + rayDir * t;
+      here = bathAt(p.xz, tankSize, share);
+      if (p.y < here.top) { hit = here.high > 0.0; break; }
+    }
+    if (!hit) { return vec4f(0.0); }
+    for (var k = 0; k < 6; k++) {
+      let mid = 0.5 * (before + t);
+      let q = F.eye.xyz + rayDir * mid;
+      if (q.y < bathAt(q.xz, tankSize, share).top) { t = mid; } else { before = mid; }
+    }
+    if (t > end) { return vec4f(0.0); }
+    p = F.eye.xyz + rayDir * t;
+    here = bathAt(p.xz, tankSize, share);
+  }
+  let toEye = -rayDir;
+  let growth = bathGrowth(here.youth);
+  let radius = BATH_RADIUS * growth * F.styleFoam.x;
+  let e = 0.003;
+  let east = bathAt(p.xz + vec2f(e, 0.0), tankSize, share).top - bathAt(p.xz - vec2f(e, 0.0), tankSize, share).top;
+  let south = bathAt(p.xz + vec2f(0.0, e), tankSize, share).top - bathAt(p.xz - vec2f(0.0, e), tankSize, share).top;
+  let skin = normalize(vec3f(-east, 2.0 * e, -south));
+  let N = select(skin, face, atGlass);
+  // The bubbles lie along the skin: laid flat from above, and from the side where it is steep.
+  let slide = bathSlide(p.xz, tankSize);
+  let moved = mix(slide.zw, slide.xy, step(0.5, share)) - p.xz;
+  var q = p.xz + moved;
+  if (atGlass) {
+    let across = vec2f(-face.z, face.x);
+    q = vec2f(select(dot(p.xz, across), atan2(face.z, face.x) * bowlRadius(), vessel()) + dot(moved, across), p.y - here.base);
+  } else if (N.y < 0.6) { // a steep side is seen along the axis it faces, or its bubbles would be drawn out
+    q = select(vec2f(q.x, p.y - here.base), vec2f(q.y, p.y - here.base), abs(N.x) > abs(N.z));
+  }
+  let px = t * 2.0 * F.invProj[1][1] * F.viewport.w / max(dot(N, toEye), 0.35);
+  // Large bubbles here and there among the fine ones, more of them as it ages.
+  let uneven = 0.6 * (here.lump - 0.5);
+  var cells = bathBubbles(q, BATH_RADIUS * growth, px, uneven);
+  let odd = bathBubbles(q + 0.0137, 3.2 * BATH_RADIUS * growth, px, uneven);
+  let which = textureSampleLevel(foamBubbles, tableSampler, (q + 0.0137) / (64.0 * 1.7 * 3.2 * BATH_RADIUS * F.styleFoam.x), 2, 3.0).x;
+  if (which + 0.6 * (1.0 - here.youth) > 1.0 && odd.wall > 0.04 && length(odd.m) < 1.0 && odd.blur < 0.5) { cells = odd; }
+  let blur = cells.blur;
+  // Dry foam has thin walls, wet foam round bubbles in thick ones.
+  let liquid = 0.01 + 0.11 * here.youth;
+  let walls = mix(0.07, 0.34, smoothstep(0.02, 0.10, liquid));
+  let wall = 1.0 - smoothstep(0.35 * walls, walls + 0.06, cells.wall);
+  let refAxis = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(N.x) > 0.9);
+  let tAxis = normalize(refAxis - N * dot(refAxis, N));
+  let bAxis = cross(N, tAxis);
+  let flatness = select(1.0, 0.25, atGlass); // pressed flat on the pane
+  let nf = normalize(N + (tAxis * cells.m.x + bAxis * cells.m.y) * 0.8 * flatness * (1.0 - blur));
+  // Light wanders in the foam before it leaves: the mounds are shaded softly, their creases a little darker.
+  let l = select(normalize(F.sun.xyz), lightDirection(), F.sunLight.w > 0.5);
+  let soft = normalize(mix(N, vec3f(0.0, 1.0, 0.0), 0.35));
+  let wrap = clamp((dot(soft, l) + 0.7) / 1.7, 0.0, 1.0) / clamp((l.y + 0.7) / 1.7, 0.2, 1.0);
+  let crease = mix(0.80, 1.0, smoothstep(-0.05, 0.75, here.lump));
+  let lit = foamSurfaceLight(p, normalize(mix(N, vec3f(0.0, 1.0, 0.0), 0.5))) * mix(1.0, wrap, 0.45) * crease;
+  // How much comes back: thickness against the way light goes before it turns round.
+  let turn = min((3.0 + 0.28 / liquid) * radius, 0.05);
+  let deep = max(here.high, 0.0005);
+  let body = 1.0 - turn / (turn + 2.2 * deep);
+  // Wet: small white beads, each lit on its side. Dry: one sees into them, between bright edges.
+  let bead = 0.95 + 0.16 * dot(nf - N * dot(nf, N), l) - 0.10 * smoothstep(0.75, 1.0, 1.0 - cells.wall);
+  let dry = smoothstep(0.08, 0.025, liquid);
+  // The edges of the bubbles behind, seen through the films in front.
+  var behind = 0.0;
+  if (dry > 0.0 && blur < 1.0) {
+    let sink = toEye - N * dot(toEye, N);
+    let back = bathBubbles(q * 1.13 + 0.021 - vec2f(dot(sink, tAxis), dot(sink, bAxis)) * 2.0 * radius, BATH_RADIUS * growth, px, uneven);
+    behind = 0.55 * (1.0 - smoothstep(0.02, 0.16, back.wall));
+  }
+  let edges = max(wall, behind);
+  let shade = mix(mix(bead, mix(0.74, 1.08, edges), dry), 0.97, blur);
+  let facing = clamp(dot(nf, toEye), 0.05, 1.0);
+  let mirror = foamFilmFresnel(facing) * (1.0 - blur) * smoothstep(0.0003, 0.0012, radius);
+  let sheen = min(environmentRadiance(reflect(-toEye, nf)), vec3f(3.0));
+  let edgeOn = smoothstep(0.0, 0.0015, here.high);
+  let cover = clamp(max(body, 0.9 * edges * (1.0 - blur) * dry), 0.0, 0.995) * edgeOn;
+  let tint = mix(vec3f(1.0), foamIridescence(0.3 + fract(cells.wall * 0.7 + 3.1 * cells.m.x), facing), 0.35 * (1.0 - blur));
+  // On photographs a bath foam glitters: the window, or the sun, once in each bubble, bright in a few.
+  let half = normalize(l + toEye);
+  let at = vec2f(dot(half, tAxis), dot(half, bAxis)) / 0.8;
+  let spark = pow(fract(cells.luck * 37.7), 6.0) * smoothstep(0.34, 0.08, distance(cells.m, clamp(at, vec2f(-0.6), vec2f(0.6)))) * (1.0 - blur * blur);
+  let colour = lit * (shade + 2.6 * spark) + sheen * tint * mirror * 0.8;
+  return vec4f(colour, cover);
 }
 // The summed flecks at a pixel, as foam of their own.
 fn foamFlecks(summed: vec4f, seen: f32, rayDir: vec3f, tankSize: vec2f) -> vec4f {

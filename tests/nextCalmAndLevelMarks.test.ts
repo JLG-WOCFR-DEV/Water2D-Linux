@@ -12,7 +12,7 @@ import { params } from '../src/next/params';
 import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 import { levelMarksFor } from '../src/next/liquid/runtime';
 import { readFileSync } from 'node:fs';
-import { FOAM_DECAY_FRESH_SECONDS, FOAM_DECAY_SEA_SECONDS } from '../src/next/render/core/WaterRenderer';
+import { FOAM_SECONDS } from '../src/next/liquid/waterStyle';
 
 describe('O3: calm water drawn flat, foam that fades as water does', () => {
   const density = readFileSync('src/next/render/core/water/01-density.wgsl', 'utf8');
@@ -46,8 +46,8 @@ describe('O3: calm water drawn flat, foam that fades as water does', () => {
     expect(renderer).toContain('[64, { buffer: blocks }],');
   });
   it('draws foam lives from the measured exponential decay, fresh and sea water', () => {
-    expect(FOAM_DECAY_FRESH_SECONDS).toBe(2.5);
-    expect(FOAM_DECAY_SEA_SECONDS).toBe(3.9);
+    expect(FOAM_SECONDS.tap).toBe(2.54);
+    expect(FOAM_SECONDS.sea).toBe(3.85);
     expect(splashes).toContain('min(-tau * log(max(u, 1e-4)), 4.0 * tau)');
     expect(splashes).not.toContain('5.0 + 5.0 * hash1(seed + 4u)');
   });

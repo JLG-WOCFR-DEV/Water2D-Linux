@@ -12,14 +12,16 @@ const shadingWgsl = readFileSync(path.join(root, 'src/next/render/core/water/06-
 const rendererTs = readFileSync(path.join(root, 'src/next/render/core/WaterRenderer.ts'), 'utf8');
 
 describe('bubble-raft foam', () => {
-  it('declares all 3-layer GPU baker entry points and preserves MIT attribution', () => {
-    expect(FOAM_ATLAS_LAYERS).toBe(3);
+  it('declares all 5-layer GPU baker entry points and preserves MIT attribution', () => {
+    expect(FOAM_ATLAS_LAYERS).toBe(5);
     for (const entry of [
       'seed',
       'relax',
       'separate',
       'raster_raft',
       'raster_dome',
+      'raster_froth',
+      'raster_heap',
       'eddies',
       'raster_lace',
       'histogram',

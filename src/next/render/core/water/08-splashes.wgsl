@@ -125,7 +125,20 @@ const ENTRAINMENT_ONSET = 0.8; // m/s, impact speed below which a plunging jet d
 const MAX_BUBBLES_PER_ENTRY = 8u;
 // Entrained bubbles are millimetric, 0.35 to 2.2 mm in radius, most of them under 0.5 mm; a bubble's radius follows its
 // tag. MEAN_BUBBLE_VOLUME is kept fixed so impact entrainment counts stay calibrated.
-fn bubbleRadius(tag: u32) -> f32 { let h = hash1(tag * 31u); return 0.00035 * pow(2.2 / 0.35, h * h * h); }
+// With the raft of bubbles the water has its say (29 December). In tap water bubbles merge as they touch: few, 0.45 to
+// 2.6 mm. Salt (from 0.175 mol/L, Lessard & Zieminski 1971; the sea holds about 0.5) or a surfactant prevents it: more of
+// them for the same air, most under half a millimetre, 0.25 to 2 mm (Harb & Foroutan 2019; Harb & Foroutan 2022). Fine ones
+// rise about half as fast: the plume of the sea stays milky longer, and feeds its foam longer.
+fn foamOf(kinds: vec3f) -> f32 { return kinds[u32(clamp(F.styleDrops.z, 0.0, 2.0))]; } // tap, sea, bath
+fn bathFoam() -> bool { return F.styleDrops.z > 1.5 && F.nozzleFlange.z > 1.5; }
+fn bubbleRadius(tag: u32) -> f32 {
+  let h = hash1(tag * 31u);
+  if (F.nozzleFlange.z <= 1.5) { return 0.00035 * pow(2.2 / 0.35, h * h * h); }
+  let finest = foamOf(vec3f(0.00045, 0.00025, 0.00025));
+  return finest * pow(foamOf(vec3f(0.0026, 0.0020, 0.0016)) / finest, h * h * h);
+}
+// For the same air drawn under, their number goes as one over their mean volume, here against that of the single law above.
+fn bubbleCount() -> f32 { return select(1.0, foamOf(vec3f(0.57, 1.55, 2.6)), F.nozzleFlange.z > 1.5); }
 // R15: each particle carries its own random tag, drawn at birth from the particle of water that spawned it, in the
 // fraction of its kind (vel.w = kind + tag / 2). Its size, radius, lace and lifetimes follow the tag; they followed its
 // ring slot, which atomicAdd hands out in a different order on every run, so the same instant drew other bubbles.
@@ -151,7 +164,13 @@ const MIST_LIFE = 0.65; // s, at most
 // draws its life from that exponential law (the patch then fades as the measured foam does), at most four decay times.
 // Before, foam lasted 10 to 21 s, chosen to gather into sheets: four to eight times longer than water does.
 fn foamDecaySeconds() -> f32 { return select(2.5, F.calmLevel.y, F.calmLevel.y > 0.0); }
-fn foamLife(u: f32) -> f32 { let tau = foamDecaySeconds(); return min(-tau * log(max(u, 1e-4)), 4.0 * tau); }
+// With the raft of bubbles the field holds the foam and lets it fade (09-foam foamFieldStep): a fleck only brings it there.
+// As long as flecks lived, they fed it, and it lasted several times what is measured (29 December).
+fn foamLife(u: f32) -> f32 {
+  if (F.nozzleFlange.z > 1.5) { return 0.4 + 0.5 * u; }
+  let tau = foamDecaySeconds();
+  return min(-tau * log(max(u, 1e-4)), 4.0 * tau);
+}
 // Lot 2, eddies (the vorticity cue of production whitewater tools): water swirling hard just under the surface, behind a
 // body or a plunging jet, draws air down into fine bubbles. Curl of the blurred flow (1/s) over which it starts and is
 // full, and the rate per second per particle (visual choices).
@@ -305,7 +324,7 @@ fn emitCavity(p: vec3f, v: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
     if (height < 0.3 * radius || height > 5.0 * radius || far > 1.1 * radius || far < 1e-4) { continue; }
     let inward = -radial / far;
     let across = min(dot(v, inward), -dot(fluidVelocity(p - 2.0 * radial), inward));
-    let expected = CAVITY_RATE * 125.0 * pow(F.particle.w, 3.0) * smoothstep(CAVITY_SPEED.x, CAVITY_SPEED.y, across) * F.styleFoam.z * dt;
+    let expected = CAVITY_RATE * 125.0 * pow(F.particle.w, 3.0) * smoothstep(CAVITY_SPEED.x, CAVITY_SPEED.y, across) * F.styleFoam.z * bubbleCount() * dt;
     let count = min(u32(expected + hash1(seed + 130u)), MAX_BUBBLES_PER_ENTRY);
     if (count == 0u) { continue; }
     let first = atomicAdd(&diffuseCursor, count);
@@ -341,7 +360,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // Eddy bubbles: submerged, the surface within two voxels above, the flow around turning fast.
   if (rho > 0.85 && density(p + up * 2.0 * F.volumeMin.w) < 0.5) {
     let eddy = smoothstep(EDDY_CURL.x, EDDY_CURL.y, flowCurl(p));
-    if (eddy > 0.0 && hash1(seed + 7u) < EDDY_RATE * eddy * perCell * F.styleFoam.z * dt) {
+    if (eddy > 0.0 && hash1(seed + 7u) < EDDY_RATE * eddy * perCell * F.styleFoam.z * bubbleCount() * dt) {
       let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
       let jitter = vec3f(hash1(seed + 8u), hash1(seed + 9u), hash1(seed + 10u)) - 0.5;
       diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, 1.0 + 1.5 * hash1(seed + 11u)), vec4f(fluidVelocity(p), 2.0 + bornTag(seed + 17u)));
@@ -388,7 +407,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // second) and the square of its speed.
   if (rho >= 0.5 && dot(v, up) < 0.0 && density(p - v * dt) < 0.5) {
     let air = min(BUBBLE_AIR * max(relative * relative - ENTRAINMENT_ONSET * ENTRAINMENT_ONSET, 0.0), 1.0);
-    let count = min(u32(air * F.styleFoam.z * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed)), MAX_BUBBLES_PER_ENTRY);
+    let count = min(u32(air * F.styleFoam.z * bubbleCount() * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed)), MAX_BUBBLES_PER_ENTRY);
     let first = atomicAdd(&diffuseCursor, count);
     for (var k = 0u; k < count; k++) {
       let s = seed + 16u * (k + 1u);
@@ -408,7 +427,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   else if (rho < 0.45) { rate = SPRAY_RATE * energy; }
   else if (rho < 0.85) { rate = 0.4 * SPRAY_RATE * energy; kind = select(1.0, 0.0, dot(v, up) > 0.4); }
   else if (dot(v, up) < -0.35 && rho < 1.3) { rate = BUBBLE_RATE * energy; kind = 2.0; }
-  rate *= perArea * select(select(F.styleDrops.x, F.styleWater.z, kind == 1.0), F.styleFoam.z, kind == 2.0);
+  rate *= perArea * select(select(F.styleDrops.x, F.styleWater.z, kind == 1.0), F.styleFoam.z * bubbleCount(), kind == 2.0);
   if (hash1(seed) >= rate * dt) { return; }
   let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
   let jitter = vec3f(hash1(seed + 1u), hash1(seed + 2u), hash1(seed + 3u)) - 0.5;
@@ -573,7 +592,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
-  let decay = select(select(1.0, select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
+  let decay = select(select(1.0, select(select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 1.0, F.nozzleFlange.z > 1.5), 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && (kind == 0.0 || kind == CROWN_KIND)) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind + fract(d.vel.w));

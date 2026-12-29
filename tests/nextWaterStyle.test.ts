@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bathFoamLeft,
   DEFAULT_WATER_STYLE,
+  foamKindOf,
   isDefaultStyle,
   styledOptics,
   styledWater,
@@ -26,6 +28,25 @@ describe('water style', () => {
       expect(styledWater(DEFAULT_WATER_STYLE, { [key]: Number.NaN })).toEqual(DEFAULT_WATER_STYLE);
     }
     expect(styledWater(DEFAULT_WATER_STYLE, { colour: 'red' }).colour).toBeNull();
+  });
+  it('gives each water its foam: that of the experience until another is picked', () => {
+    expect(foamKindOf('grand-splash', 'clear')).toBe('tap');
+    expect(foamKindOf('crique', 'clear')).toBe('sea');
+    expect(foamKindOf('grand-splash', 'sea')).toBe('sea');
+    const bath = styledWater(DEFAULT_WATER_STYLE, { foamKind: 'bath' });
+    expect(bath.foamKind).toBe('bath');
+    expect(isDefaultStyle(bath)).toBe(false);
+    expect(styledWater(bath, { foamKind: 'beer' as 'bath' }).foamKind).toBe('bath');
+    expect(styledWater(bath, { foamKind: null })).toEqual(DEFAULT_WATER_STYLE);
+  });
+  it('keeps the bath foam as high as measured (US 5,336,446, table I, mean of six)', () => {
+    const measured: [number, number][] = [
+      [5, 79.2 / 88.7],
+      [15, 68.8 / 88.7],
+      [30, 64.5 / 88.7],
+    ];
+    for (const [minutes, share] of measured)
+      expect(Math.abs(bathFoamLeft(minutes * 60) / bathFoamLeft(60) - share)).toBeLessThan(0.02);
   });
   it('gives finite optics at every extreme, clearer water taking less light', () => {
     for (const colour of [null, '#000000', '#ff0000', '#ffffff'])

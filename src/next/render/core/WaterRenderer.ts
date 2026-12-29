@@ -18,7 +18,16 @@ import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
-import { DEFAULT_WATER_STYLE, styledOptics, type WaterStyle } from '../../liquid/waterStyle';
+import { REWIND_SECONDS } from '../../liquid/apic/rewind';
+import {
+  DEFAULT_WATER_STYLE,
+  FOAM_KINDS,
+  FOAM_SECONDS,
+  foamKindOf,
+  styledOptics,
+  type FoamKind,
+  type WaterStyle,
+} from '../../liquid/waterStyle';
 import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
 import { FOAM_ATLAS_LAYERS, FoamBubbleAtlas, foamFieldDims } from './foamBake';
@@ -113,12 +122,6 @@ export interface LevelMarksSpec {
   /** Where the ticks stand along the pane (tank frame, x), and on which side of them the numbers go. */
   readonly scales: readonly { readonly xMetres: number; readonly labelSide: 'left' | 'right' }[];
 }
-/**
- * O3: decay time of whitecap foam, fresh and salt water (Monahan & Zietlow 1969 via Wu 2000; water/08-splashes.wgsl
- * `foamLife`). The sea look is drawn as sea water.
- */
-export const FOAM_DECAY_FRESH_SECONDS = 2.5;
-export const FOAM_DECAY_SEA_SECONDS = 3.9;
 /** Submersible coloured LEDs and neon tubes inside the tank (water/00-bindings.wgsl). */
 export const MAX_WATER_LIGHTS = 6;
 const FRAME_FLOATS =
@@ -345,6 +348,8 @@ export class WaterRenderer {
   look: WaterLook = 'aquarium';
   /** What the visitor changed in the look of the water, its foam and its drops. */
   style: WaterStyle = DEFAULT_WATER_STYLE;
+  /** The experience drawn: sea water or not, for its foam. */
+  sceneId = '';
   sun: V3 = LOOK.sun;
   selectedSlot = -1;
   /** Display-referred sRGB accent resolved from the UI tokens; the selected object gets a rim of it in the image. */
@@ -608,6 +613,10 @@ export class WaterRenderer {
   private readonly noFoamDrift: GPUTexture;
   private foamBubbles: FoamBubbleAtlas | null = null;
   private foamFieldReset = false;
+  /** Simulated time of the state drawn (runtime.ts). */
+  simSeconds = 0;
+  /** Bath foam lasts longer than the rewind reaches: its field at each second passed, put back with the water. */
+  private foamKept: { readonly at: number; readonly textures: readonly [GPUTexture, GPUTexture] }[] = [];
   private foamField: {
     readonly key: string;
     readonly dims: readonly [number, number];
@@ -615,6 +624,9 @@ export class WaterRenderer {
     readonly drifts: readonly [GPUTexture, GPUTexture];
     current: 0 | 1;
   } | null = null;
+  private foamKind(): FoamKind {
+    return this.style.foamKind ?? foamKindOf(this.sceneId, this.look);
+  }
   private foamBubblesView(): GPUTextureView {
     if (this.foamStyle === 'bubbles') {
       this.foamBubbles ??= FoamBubbleAtlas.create(this.device);
@@ -1527,6 +1539,7 @@ export class WaterRenderer {
         style.bubbleRise,
         style.spray,
         style.dropSize,
+        FOAM_KINDS.indexOf(this.foamKind()),
       ],
       viewAt + 84,
     );
@@ -1541,7 +1554,7 @@ export class WaterRenderer {
     data.set(
       [
         this.calmLevel,
-        (this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS) * style.foamLife,
+        FOAM_SECONDS[this.foamKind()] * style.foamLife,
         this.anisotropicSurface ? Math.max(1, this.anisotropicMaxRatio) : 0,
         (this.wetGlass ? 1 : 0) +
           (this.airPockets ? 2 : 0) +
@@ -1679,7 +1692,11 @@ export class WaterRenderer {
         label,
         size: [...dims],
         format: 'rgba16float',
-        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+        usage:
+          GPUTextureUsage.STORAGE_BINDING |
+          GPUTextureUsage.TEXTURE_BINDING |
+          GPUTextureUsage.COPY_SRC | // kept for the rewind, read back by scripts/foam-kinds-check.mjs
+          GPUTextureUsage.COPY_DST,
       });
     this.foamField = {
       key,
@@ -1690,6 +1707,39 @@ export class WaterRenderer {
     };
     this.foamFieldReset = false;
     return this.foamField;
+  }
+  private dropFoamKept(from: number): void {
+    for (const { textures } of this.foamKept.splice(from)) textures.forEach((texture) => texture.destroy());
+  }
+  /** After a rewind the mounds are those of the time gone back to, within a second. */
+  private restoreFoam(encoder: GPUCommandEncoder, field: NonNullable<WaterRenderer['foamField']>): void {
+    this.dropFoamKept(this.foamKept.filter(({ at }) => at <= this.simSeconds).length);
+    const kept = this.foamKept.at(-1);
+    if (!kept || kept.textures[0].width !== field.dims[0] || kept.textures[0].height !== field.dims[1]) return;
+    const to = [field.fields[field.current], field.drifts[field.current]];
+    kept.textures.forEach((texture, i) =>
+      encoder.copyTextureToTexture({ texture }, { texture: to[i] }, [...field.dims]),
+    );
+  }
+  private keepFoam(encoder: GPUCommandEncoder): void {
+    const field = this.foamField,
+      last = this.foamKept.at(-1);
+    if (!field || this.foamKind() !== 'bath') return this.dropFoamKept(0);
+    if (last && this.simSeconds < last.at + 1) return;
+    const textures = ['kept foam field', 'kept foam drift'].map((label) =>
+      this.device.createTexture({
+        label,
+        size: [...field.dims],
+        format: 'rgba16float',
+        usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
+      }),
+    ) as [GPUTexture, GPUTexture];
+    [field.fields[field.current], field.drifts[field.current]].forEach((texture, i) =>
+      encoder.copyTextureToTexture({ texture }, { texture: textures[i] }, [...field.dims]),
+    );
+    this.foamKept.push({ at: this.simSeconds, textures });
+    if (this.foamKept.length > REWIND_SECONDS + 2)
+      this.foamKept.shift()!.textures.forEach((texture) => texture.destroy());
   }
 
   private ensureCausticMap(dims: readonly [number, number]): GPUTexture {
@@ -1841,6 +1891,7 @@ export class WaterRenderer {
       encoder.clearBuffer(this.wetMap);
       encoder.clearBuffer(this.foamCounts);
       this.clearTemporal = false;
+      if (this.foamField) this.restoreFoam(encoder, this.ensureFoamField(tank));
     }
     // R1: ripples follow simulated time like the splashes; off where the column heights do not describe the surface.
     const levels = this.copySurface(encoder, surface),
@@ -2291,6 +2342,7 @@ export class WaterRenderer {
       );
     }
     compute.end();
+    if (this.stepSeconds > 0) this.keepFoam(encoder);
     // R2: the floor's caustics from this frame's surface and ripples (a flat surface leaves r = 1 under the water).
     const causticPass = encoder.beginRenderPass({
       label: 'water caustics',
@@ -3456,6 +3508,7 @@ export class WaterRenderer {
     this.noFoamDrift.destroy();
     this.foamBubbles?.destroy();
     this.foamBubbles = null;
+    this.dropFoamKept(0);
     this.foamField?.fields.forEach((texture) => texture.destroy());
     this.foamField?.drifts.forEach((texture) => texture.destroy());
     this.foamField = null;

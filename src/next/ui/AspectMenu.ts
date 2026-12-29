@@ -1,7 +1,7 @@
 import { h } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { GraphicsSpec, WaterLookId } from '../liquid/api';
-import { isDefaultStyle, type WaterStyle } from '../liquid/waterStyle';
+import { isDefaultStyle, type FoamKind, type WaterStyle } from '../liquid/waterStyle';
 import { deferred } from './deferred';
 import { MenuCloseButton } from './menuClose';
 import { Icon } from './primitives';
@@ -10,8 +10,10 @@ import { say } from './state';
 export interface AspectMenuProps {
   readonly style: WaterStyle;
   readonly graphics: Pick<Required<GraphicsSpec>, 'waterLook' | 'splashes' | 'ripples'>;
-  /** A round tank: neither foam nor drops are drawn there, and in a bowl no ripples. */
+  /** A round bowl: neither foam nor drops nor ripples are drawn there. */
   readonly tankShape?: 'sphere' | 'cylinder';
+  /** The foam of the experience, when none is picked. */
+  readonly ownFoam: FoamKind;
   readonly disabled: boolean;
   readonly onLook: (look: WaterLookId) => void;
   readonly onStyle: (patch: Partial<WaterStyle>) => void;

@@ -1,6 +1,30 @@
 import type { Vec3 } from '../contracts/common';
 
 /**
+ * Three waters, three foams (29 December; sources in docs/refonte-2026-10/journal/mousses-2026-12.md).
+ * - tap: bubbles merge on touching, so they are few and large, and the foam is soon gone.
+ * - sea: salt keeps them from merging (from 0.175 mol/L; the sea holds 0.5): many fine ones, a whiter foam, half as long again.
+ * - bath: a surfactant holds the films. Nothing bursts by itself: the foam piles up, drains, and its bubbles grow.
+ */
+export type FoamKind = 'tap' | 'sea' | 'bath';
+export const FOAM_KINDS: readonly FoamKind[] = ['tap', 'sea', 'bath']; // the shaders' numbers (water/08-splashes.wgsl)
+/**
+ * tap, sea: decay time of the foam a breaking wave leaves (Monahan & Zietlow 1969, laboratory). bath: the clock of its
+ * ageing, not a decay time; the height left after t is (1 + t / 60 s)^-0.115, `bathFoamLeft`.
+ */
+export const FOAM_SECONDS: Readonly<Record<FoamKind, number>> = { tap: 2.54, sea: 3.85, bath: 60 };
+/**
+ * Height left of a bath foam after so many seconds. Fitted on patent US 5,336,446, table I, 4e-4 of active matter, mean of the
+ * six compositions measured throughout: 88.7, 79.2, 68.8 and 64.5 mm after 1, 5, 15 and 30 minutes.
+ */
+export const bathFoamLeft = (seconds: number): number => (1 + seconds / FOAM_SECONDS.bath) ** -0.115;
+/** Experiences set at sea; the others are filled at the tap. */
+const SEA_SCENES: ReadonlySet<string> = new Set(['crique', 'plage', 'ile', 'marees', 'mer-lumineuse']);
+/** The foam of an experience when the visitor has not picked one: that of the sea there, and in water given the sea's look. */
+export const foamKindOf = (sceneId: string, look: string): FoamKind =>
+  look === 'sea' || SEA_SCENES.has(sceneId) ? 'sea' : 'tap';
+
+/**
  * What the visitor changes in the look of the water, its foam, its bubbles and its drops (28 December, after the control
  * panel of Intertidal by jeantimex, MIT: the same ideas, written anew for this renderer). Drawing only: the solver never
  * reads it. 1 everywhere is the water of the experience, bit for bit.
@@ -8,6 +32,8 @@ import type { Vec3 } from '../contracts/common';
 export interface WaterStyle {
   /** Colour of the water in the mass, `#rrggbb`; null: that of the chosen look. */
   readonly colour: string | null;
+  /** Which water foams; null: that of the experience (`foamKindOf`). */
+  readonly foamKind: FoamKind | null;
   /** 0 cloudy, 1 as the look has it, 2 as clear as glass. */
   readonly clarity: number;
   readonly reflections: number;
@@ -22,10 +48,11 @@ export interface WaterStyle {
   readonly spray: number;
   readonly dropSize: number;
 }
-export type WaterStyleAmount = Exclude<keyof WaterStyle, 'colour'>;
+export type WaterStyleAmount = Exclude<keyof WaterStyle, 'colour' | 'foamKind'>;
 
 export const DEFAULT_WATER_STYLE: WaterStyle = {
   colour: null,
+  foamKind: null,
   clarity: 1,
   reflections: 1,
   ripples: 1,
@@ -62,6 +89,8 @@ export function styledWater(style: WaterStyle, patch: Partial<WaterStyle>): Wate
   const next: { -readonly [K in keyof WaterStyle]: WaterStyle[K] } = { ...style };
   if (patch.colour === null) next.colour = null;
   else if (patch.colour !== undefined && /^#[0-9a-f]{6}$/i.test(patch.colour)) next.colour = patch.colour;
+  if (patch.foamKind === null || (patch.foamKind && FOAM_KINDS.includes(patch.foamKind)))
+    next.foamKind = patch.foamKind;
   for (const key of AMOUNTS) {
     const value = patch[key],
       { min, max } = WATER_STYLE_LIMITS[key];
@@ -70,7 +99,7 @@ export function styledWater(style: WaterStyle, patch: Partial<WaterStyle>): Wate
   return next;
 }
 export const isDefaultStyle = (style: WaterStyle): boolean =>
-  style.colour === null && AMOUNTS.every((key) => style[key] === 1);
+  style.colour === null && style.foamKind === null && AMOUNTS.every((key) => style[key] === 1);
 
 const linear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;

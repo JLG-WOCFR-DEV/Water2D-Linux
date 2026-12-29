@@ -62,7 +62,7 @@ import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } fr
 import { PhysicsOverlay, ViewMenu, viewOfKey } from './ViewMenu';
 import { AspectMenu } from './AspectMenu';
 import { DAY_SECONDS, hourOf, sunAt } from './dayCycle';
-import { DEFAULT_WATER_STYLE, isDefaultStyle, styledWater, type WaterStyle } from '../liquid/waterStyle';
+import { DEFAULT_WATER_STYLE, foamKindOf, isDefaultStyle, styledWater, type WaterStyle } from '../liquid/waterStyle';
 import { ViewDivider } from './ViewDivider';
 import { BrushMenu, BrushRing } from './BrushMenu';
 import { TryCompare } from './TryCompare';
@@ -2710,6 +2710,7 @@ export function LiquidWorkshop({
           style: waterStyle,
           graphics,
           tankShape: scene.world.tankShape,
+          ownFoam: foamKindOf(scene.id, graphics.waterLook),
           disabled: !ready,
           onLook: (waterLook) => applyGraphicsSpec({ waterLook }),
           onStyle: (patch) => setWaterStyle((prev) => styledWater(prev, patch)),

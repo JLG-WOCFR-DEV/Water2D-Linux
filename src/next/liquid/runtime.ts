@@ -732,6 +732,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }
       renderer.obstacleMaterial = this.viewSpec.obstacleMaterial;
       renderer.style = this.style;
+      renderer.sceneId = this.options.scene.id;
       renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
@@ -1149,6 +1150,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const m = this.viewMatrices();
     renderer.simTick = sim.completedTicks;
     renderer.holdViews = this.smoothing;
+    renderer.simSeconds = this.simSeconds();
     renderer.stepSeconds = quanta * sim.quantumSeconds; // splashes follow simulated time: frozen in pause, slowed by the rate
     // O3: calm water drawn flat (01-density.wgsl `levelled`); an action brings the splatted surface back within 0.6 s.
     const columnsDescribeSurface =

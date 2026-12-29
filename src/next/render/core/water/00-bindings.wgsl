@@ -67,7 +67,7 @@ struct Frame {
   levelMarks: vec4f,             // O3 level marks on the front and back panes: step (m), major every n steps, scale count, shown (1/0)
   levelScales: array<vec4f, 2>,  // per scale: x of its ticks (tank frame, m), label side (+1 towards +x, -1 towards -x); two per vec4
   calmLevel: vec4f,              // O3: x = share of the surface drawn at the solver's column heights (0 live, 1 calm water),
-                                 // y = foam decay time (s): 2.5 fresh water, 3.9 sea water (08-splashes foamLife),
+                                 // y = foam decay time (s): 2.54 tap water, 3.85 sea water; bath foam: clock of its ageing, 60 (08-splashes foamLife),
                                  // z = R8 anisotropic surface max ratio (0 = off / isotropic baseline, e.g. 2.5 = Yu & Turk),
                                  // w = bench flags: 1 = R13 wet glass film on the side panes (13-wetness), 2 = R12 air pockets (08-splashes),
                                  // 4 = beach film, plus 8 x R13 meniscus slope a/w in thousandths (07-ripples meniscusNormal; 0 = off)
@@ -94,7 +94,7 @@ struct Frame {
   rock: vec4f,        // the scene's rock (16-rock): first node of its lattice (tank frame, m), node spacing (m)
   inspect: vec4f,     // the view that looks at the simulation (17-inspect, 0: none); where it starts across the picture (scene pixels)
   // What the visitor set (liquid/waterStyle.ts), 1 = as the experience has it: reflections, ripples, foam born, its opacity;
-  // size of its flecks, how it gathers, bubbles born, their rise; drops thrown, their size.
+  // size of its flecks, how it gathers, bubbles born, their rise; drops thrown, their size, then the kind of foam (0 tap, 1 sea, 2 bath).
   styleWater: vec4f,
   styleFoam: vec4f,
   styleDrops: vec4f,

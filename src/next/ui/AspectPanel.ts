@@ -2,8 +2,11 @@ import { Fragment, h } from 'preact';
 import type { WaterLookId } from '../liquid/api';
 import {
   DEFAULT_WATER_STYLE,
+  FOAM_SECONDS,
   WATER_STYLE_LIMITS,
+  bathFoamLeft,
   isDefaultStyle,
+  type FoamKind,
   type WaterStyleAmount,
 } from '../liquid/waterStyle';
 import type { AspectMenuProps } from './AspectMenu';
@@ -15,6 +18,33 @@ const LOOKS: readonly { readonly id: WaterLookId; readonly fr: string; readonly 
   { id: 'pool', fr: 'Piscine', en: 'Pool' },
   { id: 'sea', fr: 'Mer', en: 'Sea' },
 ];
+const FOAMS: readonly { readonly id: FoamKind; readonly fr: string; readonly en: string }[] = [
+  { id: 'tap', fr: 'Eau du robinet', en: 'Tap water' },
+  { id: 'sea', fr: 'Eau de mer', en: 'Sea water' },
+  { id: 'bath', fr: 'Bain moussant', en: 'Bubble bath' },
+];
+/** What the measured durations give with the lifetime set beside. */
+function foamStory(kind: FoamKind, life: number): string {
+  if (kind === 'bath') {
+    const lost = Math.round((1 - bathFoamLeft(1800 / life) / bathFoamLeft(60 / life)) * 100);
+    return say(
+      `Elle s’empile et reste : ${lost} % de hauteur perdue en une demi-heure. Ses bulles grossissent.`,
+      `It piles up and stays: ${lost}% of its height lost in half an hour. Its bubbles grow.`,
+    );
+  }
+  const seconds = FOAM_SECONDS[kind] * life,
+    fr = seconds.toFixed(1).replace('.', ','),
+    en = seconds.toFixed(1);
+  return kind === 'sea'
+    ? say(
+        `Le sel empêche les bulles de fusionner : fines et blanches, il en reste environ un tiers après ${fr} s.`,
+        `Salt keeps the bubbles from merging: fine and white, about a third is left after ${en} s.`,
+      )
+    : say(
+        `Les bulles fusionnent : grosses et rares, il en reste environ un tiers après ${fr} s.`,
+        `The bubbles merge: large and few, about a third is left after ${en} s.`,
+      );
+}
 const COLOURS: readonly { readonly hex: string; readonly fr: string; readonly en: string }[] = [
   { hex: '#2aa7b8', fr: 'Lagon', en: 'Lagoon' },
   { hex: '#1f5fbf', fr: 'Grand large', en: 'Open sea' },
@@ -54,6 +84,7 @@ export default function AspectPanel({
   style,
   graphics,
   tankShape,
+  ownFoam,
   disabled,
   onLook,
   onStyle,
@@ -100,7 +131,8 @@ export default function AspectPanel({
     );
   };
   const title = (fr: string, en: string) => h('div', { class: 'liquid-view-section-title' }, say(fr, en)),
-    noAir = tankShape !== undefined || !graphics.splashes;
+    noAir = tankShape === 'sphere' || !graphics.splashes,
+    foam = style.foamKind ?? ownFoam;
   return h(
     Fragment,
     null,
@@ -168,16 +200,35 @@ export default function AspectPanel({
       h(
         'p',
         { class: 'ui-help' },
-        tankShape
+        tankShape === 'sphere'
           ? say(
-              'Pas d’écume ni de gouttes dessinées dans un bac rond.',
-              'No foam or drops are drawn in a round tank.',
+              'Pas d’écume ni de gouttes dessinées dans un bocal.',
+              'No foam or drops are drawn in a bowl.',
             )
           : say(
               '« Mousse & bulles » est coupé dans le panneau de performance.',
               '“Foam & bubbles” is off in the performance panel.',
             ),
       ),
+    h(
+      'div',
+      { class: 'liquid-perf-pills', role: 'radiogroup', 'aria-label': say('Sorte de mousse', 'Kind of foam') },
+      FOAMS.map(({ id, fr, en }) =>
+        h(
+          'button',
+          {
+            key: id,
+            type: 'button',
+            role: 'radio',
+            'aria-checked': foam === id,
+            disabled: disabled || noAir,
+            onClick: () => onStyle({ foamKind: id === ownFoam ? null : id }),
+          },
+          say(fr, en),
+        ),
+      ),
+    ),
+    !noAir && h('p', { class: 'ui-help' }, foamStory(foam, style.foamLife)),
     FOAM.map((amount) => slider(amount, noAir)),
     title('Bulles et gouttes', 'Bubbles and drops'),
     AIR.map((amount) => slider(amount, noAir)),

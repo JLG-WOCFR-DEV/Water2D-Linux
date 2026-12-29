@@ -55,7 +55,7 @@ fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
   let lit = bubbleAmbient(in.world, up);
   let litBoost = clamp(length(waterLightsSimple(in.world, up)), 0.0, 1.0);
   let nightFade = mix(1.0, mix(0.45, 0.95, litBoost), nightAmount());
-  let puffDensity = mix(0.08, 0.20, plumes()) * in.style.y * exp(-3.5 * r2) * (1.0 - r2) * submerge * nightFade
+  let puffDensity = mix(0.08, foamOf(vec3f(0.15, 0.21, 0.21)), plumes()) * in.style.y * exp(-3.5 * r2) * (1.0 - r2) * submerge * nightFade
     * mix(1.0, 2.0 * valueNoise(in.world * 520.0), 0.75 * plumes()); // grain of the bubbles: a lone puff is no disc
   return vec4f(lit * exp(-F.absorb.rgb * crossed) * puffDensity, puffDensity);
 }

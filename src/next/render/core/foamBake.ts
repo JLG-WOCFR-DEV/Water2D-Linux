@@ -7,7 +7,7 @@ import foamBakeShader from './foamBake.wgsl?raw';
 
 export const FOAM_ATLAS_SIZE = 512;
 export const FOAM_ATLAS_MIPS = 10; // 512 -> 1
-export const FOAM_ATLAS_LAYERS = 3; // 0 = raft, 1 = SDF domes, 2 = macro lace
+export const FOAM_ATLAS_LAYERS = 5; // 0 = raft, 1 = SDF domes, 2 = macro lace, 3 = pressed bubbles, 4 = mounds (bath foam)
 export const FOAM_FIELD_MAX_SIDE = 256;
 
 /** Isotropic square-texel dimensions for the advected surface foam field (at least 16 texels per side). */
@@ -25,7 +25,7 @@ const EDDIES_SIZE = 256;
 const EDDIES_LAYERS = 8; // 4 octave sizes x 2 phases
 
 interface LayerParams {
-  readonly kind: 'raft' | 'dome' | 'lace';
+  readonly kind: 'raft' | 'dome' | 'lace' | 'froth' | 'heap';
   readonly grid: number;
   readonly salt: number;
   readonly solidOnly: number;
@@ -105,6 +105,46 @@ const LAYERS: readonly LayerParams[] = [
     relaxSteps: 16,
     separate: false,
   },
+  // Layer 3 (froth): bubbles of unequal size pressed against each other, no gap between them.
+  {
+    kind: 'froth',
+    grid: 64,
+    salt: 4,
+    solidOnly: 0,
+    rMin: 0.2,
+    rMax: 1.25,
+    rPow: 2.6,
+    keep: 0.96,
+    contact: 0.85,
+    attract: 0.1,
+    reach: 0.4,
+    roam: 1.4,
+    cluster: 0,
+    clusterFreq: 8,
+    tile: 0.035,
+    relaxSteps: 24,
+    separate: false,
+  },
+  // Layer 4 (heap): the mounds that foam piles up in.
+  {
+    kind: 'heap',
+    grid: 9,
+    salt: 5,
+    solidOnly: 0,
+    rMin: 0.35,
+    rMax: 0.72,
+    rPow: 1.2,
+    keep: 0.95,
+    contact: 0.8,
+    attract: 0,
+    reach: 0,
+    roam: 0.8,
+    cluster: 0,
+    clusterFreq: 3,
+    tile: 0.36,
+    relaxSteps: 16,
+    separate: false,
+  },
 ];
 
 function writeParams(device: GPUDevice, layer: LayerParams): GPUBuffer {
@@ -137,10 +177,12 @@ function writeParams(device: GPUDevice, layer: LayerParams): GPUBuffer {
 }
 
 /**
- * Tileable 512x512x3 rgba16float atlas (with full mip chain) baked once on the GPU when ?foam=bubbles is enabled.
+ * Tileable 512x512x5 rgba16float atlas (with full mip chain) baked once on the GPU when ?foam=bubbles is enabled.
  * Layer 0 (raft): R = spherical-cap height, G/B = radial disc offset * 0.5 + 0.5, A = CDF-ranked pop order (0..1).
  * Layer 1 (dome): R/G = signed offset from centre (mm), B = signed rim distance (mm, > 0 inside), A = correlated luck.
  * Layer 2 (lace): R = Gaussian rank G (low = thick web, high = hole), G/B = smooth mound gradient, A = G^2.
+ * Layer 3 (froth): R = distance to the wall / radius, G/B = offset / radius, A = the bubble's own random number.
+ * Layer 4 (heap): R = height of the mounds (0..1), G/B = its gradient per tile.
  */
 export class FoamBubbleAtlas {
   readonly texture: GPUTexture;
@@ -173,6 +215,8 @@ export class FoamBubbleAtlas {
       separate: makePipeline('separate'),
       raster_raft: makePipeline('raster_raft'),
       raster_dome: makePipeline('raster_dome'),
+      raster_froth: makePipeline('raster_froth'),
+      raster_heap: makePipeline('raster_heap'),
       eddies: makePipeline('eddies'),
       raster_lace: makePipeline('raster_lace'),
       histogram: makePipeline('histogram'),
@@ -322,11 +366,12 @@ export class FoamBubbleAtlas {
           ]),
         );
         pass.dispatchWorkgroups(atlasGroups, atlasGroups);
-      } else if (layer.kind === 'dome') {
-        pass.setPipeline(pipelines.raster_dome);
+      } else if (layer.kind !== 'lace') {
+        const raster = pipelines[`raster_${layer.kind}`];
+        pass.setPipeline(raster);
         pass.setBindGroup(
           0,
-          group(pipelines.raster_dome, [
+          group(raster, [
             [0, { buffer: params }],
             [1, { buffer: discsA }],
             [8, mip0View],

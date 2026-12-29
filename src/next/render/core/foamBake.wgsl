@@ -209,6 +209,66 @@ fn raster_dome(@builtin(global_invocation_id) id: vec3u) {
   textureStore(dst, vec2i(id.xy), vec4f(bd * mm, max(best, -1.0) * mm, luck));
 }
 
+// Bubbles pressed together (bath foam): the cells of a power diagram, not discs. x = distance to the wall over the bubble's
+// radius (0 on a wall), yz = offset from its centre over its radius, w = its own random number.
+@compute @workgroup_size(8, 8)
+fn raster_froth(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id.xy >= vec2u(P.size))) { return; }
+  let p = (vec2f(id.xy) + 0.5) / f32(P.size) * f32(P.grid);
+  let cell = vec2i(floor(p));
+  var best = 1e9;
+  var at = vec2f(0.0);
+  var me = vec4f(0.0, 0.0, 1.0, 0.0);
+  for (var y = -3; y <= 3; y++) {
+    for (var x = -3; x <= 3; x++) {
+      let c = cell + vec2i(x, y);
+      let o = discsIn[foamIndex(c)];
+      if (o.z <= 0.0) { continue; }
+      let ctr = o.xy + foamShift(c);
+      let power = dot(p - ctr, p - ctr) - o.z * o.z;
+      if (power < best) { best = power; at = ctr; me = o; }
+    }
+  }
+  var wall = 1e9;
+  for (var y = -3; y <= 3; y++) {
+    for (var x = -3; x <= 3; x++) {
+      let c = cell + vec2i(x, y);
+      let o = discsIn[foamIndex(c)];
+      let ctr = o.xy + foamShift(c);
+      let apart = distance(ctr, at);
+      if (o.z <= 0.0 || apart < 1e-4) { continue; }
+      wall = min(wall, (dot(p - ctr, p - ctr) - o.z * o.z - best) / (2.0 * apart));
+    }
+  }
+  textureStore(dst, vec2i(id.xy), vec4f(max(wall, 0.0) / me.z, clamp((p - at) / me.z, vec2f(-2.0), vec2f(2.0)), me.w));
+}
+
+// Mounds of bath foam: rounded lumps with creases between them. x = height (0 to 1), yz = its gradient per tile.
+fn heapLumps(p: vec2f) -> f32 {
+  let cell = vec2i(floor(p));
+  var sum = 0.0;
+  for (var y = -3; y <= 3; y++) {
+    for (var x = -3; x <= 3; x++) {
+      let c = cell + vec2i(x, y);
+      let o = discsIn[foamIndex(c)];
+      if (o.z <= 0.0) { continue; }
+      let d = p - o.xy - foamShift(c);
+      let r = 1.5 * o.z;
+      sum += exp(9.0 * (r - dot(d, d) / r)); // soft maximum of paraboloids: the creases stay, a little rounded
+    }
+  }
+  return log(max(sum, 1e-6)) / 9.0;
+}
+@compute @workgroup_size(8, 8)
+fn raster_heap(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id.xy >= vec2u(P.size))) { return; }
+  let g = f32(P.grid);
+  let p = (vec2f(id.xy) + 0.5) / f32(P.size) * g;
+  let e = 0.02;
+  let slope = vec2f(heapLumps(p + vec2f(e, 0.0)) - heapLumps(p - vec2f(e, 0.0)), heapLumps(p + vec2f(0.0, e)) - heapLumps(p - vec2f(0.0, e))) / (2.0 * e);
+  textureStore(dst, vec2i(id.xy), vec4f(clamp(heapLumps(p), -0.5, 1.5), slope * g, 0.0));
+}
+
 // Multi-scale curl + potential eddy field: 4 octave sizes x 2 phases. xy = velocity, z = divergence.
 @compute @workgroup_size(8, 8)
 fn eddies(@builtin(global_invocation_id) id: vec3u) {
