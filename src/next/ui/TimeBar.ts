@@ -10,6 +10,7 @@ import {
 import type { Moment } from '../liquid/moments';
 import {
   formatSimTime,
+  markRoom,
   momentTarget,
   rateAccessibleName,
   rateLabel,
@@ -85,7 +86,9 @@ export function TimeBar({
   const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
   const [preview, setPreview] = useState<number | null>(null);
   const scrub = useRef<Scrub | null>(null),
-    pointerScrub = useRef(false);
+    pointerScrub = useRef(false),
+    strip = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(markRoom(0));
   const controls = timeControls(capabilities, display, display.ready);
   const text = (key: keyof typeof timeCopy) => timeCopy[key][locale];
 
@@ -114,6 +117,15 @@ export function TimeBar({
       pointerScrub.current = false;
     };
   }, [runtime, locale]);
+  useEffect(() => {
+    const element = strip.current;
+    if (!element) return;
+    const measure = () => setRoom(markRoom(element.clientWidth)),
+      sizes = new ResizeObserver(measure);
+    sizes.observe(element);
+    measure();
+    return () => sizes.disconnect();
+  }, [controls.rewindVisible]);
 
   const refused = () => notify(text('refusedHint'));
   const pause = () => {
@@ -287,28 +299,30 @@ export function TimeBar({
         h('label', { class: 'ui-sr-only', for: `${hintId}-range` }, text('rewind')),
         h(
           'div',
-          { class: 'time-bar-marks', role: 'group', 'aria-label': text('marks') },
-          timeMarks(display.moments, display.simSeconds, controls.available).map(({ moment, place }) => {
-            const { label, icon } = MARKS[moment.kind],
-              name = text('markBack')
-                .replace('{kind}', text(label))
-                .replace('{time}', formatSimTime(display.simSeconds - moment.seconds, locale));
-            return h(
-              'button',
-              {
-                key: `${moment.kind}-${moment.seconds.toFixed(2)}`,
-                type: 'button',
-                class: 'time-bar-mark',
-                'data-kind': moment.kind,
-                style: `--place:${place.toFixed(4)}`,
-                disabled: !controls.scrubEnabled,
-                title: name,
-                'aria-label': name,
-                onClick: () => goBack(moment),
-              },
-              h(Icon, { name: icon }),
-            );
-          }),
+          { class: 'time-bar-marks', ref: strip, role: 'group', 'aria-label': text('marks') },
+          timeMarks(display.moments, display.simSeconds, controls.available, room).map(
+            ({ moment, place }) => {
+              const { label, icon } = MARKS[moment.kind],
+                name = text('markBack')
+                  .replace('{kind}', text(label))
+                  .replace('{time}', formatSimTime(display.simSeconds - moment.seconds, locale));
+              return h(
+                'button',
+                {
+                  key: `${moment.kind}-${moment.seconds.toFixed(2)}`,
+                  type: 'button',
+                  class: 'time-bar-mark',
+                  'data-kind': moment.kind,
+                  style: `--place:${place.toFixed(4)}`,
+                  disabled: !controls.scrubEnabled,
+                  title: name,
+                  'aria-label': name,
+                  onClick: () => goBack(moment),
+                },
+                h(Icon, { name: icon }),
+              );
+            },
+          ),
         ),
         h('input', {
           id: `${hintId}-range`,

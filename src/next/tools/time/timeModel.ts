@@ -50,16 +50,22 @@ const MARK_LEAD_SECONDS = 0.15;
 export function momentTarget(moment: Moment, now: number, available: number, quantum: number): number {
   return rewindTarget(available, moment.seconds - MARK_LEAD_SECONDS - now, quantum);
 }
-/** Room a mark takes, as a share of the bar. */
-const MARK_ROOM = 0.235;
+/** Side of a mark, in pixels: `.time-bar-mark` in timeBar.css. */
+const MARK_PIXELS = 24;
+/** Room a mark takes, as a share of what it runs over on a strip this wide: the strip less the mark itself. More than 1: only one fits. */
+export function markRoom(stripPixels: number): number {
+  return stripPixels > 2 * MARK_PIXELS ? MARK_PIXELS / (stripPixels - MARK_PIXELS) : 2;
+}
 /**
  * Where the marks stand on the bar, 0 (the oldest instant) to 1 (now), newest first. An object let go and its impact are
- * a fraction of a second apart: the older one is moved back just enough for both to be seen and touched.
+ * a fraction of a second apart: the older one is moved back just enough for both to be seen and touched. The oldest are
+ * left out when the strip is full.
  */
 export function timeMarks(
   moments: readonly Moment[],
   now: number,
   available: number,
+  room: number,
 ): { readonly moment: Moment; readonly place: number }[] {
   const out: { moment: Moment; place: number }[] = [];
   if (available <= 0) return out;
@@ -68,9 +74,9 @@ export function timeMarks(
     const ago = now - moment.seconds;
     if (ago < 0 || ago > available) continue;
     const place = Math.min(limit, 1 - ago / available);
-    if (place < 0) break;
-    out.push({ moment, place });
-    limit = place - MARK_ROOM;
+    if (place < -1e-6) break;
+    out.push({ moment, place: Math.max(0, place) });
+    limit = place - room;
   }
   return out;
 }

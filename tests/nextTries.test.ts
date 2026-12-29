@@ -15,7 +15,7 @@ import {
   OutsideWatch,
   OverflowWatch,
 } from '../src/next/liquid/moments';
-import { momentTarget, timeMarks } from '../src/next/tools/time/timeModel';
+import { markRoom, momentTarget, timeMarks } from '../src/next/tools/time/timeModel';
 import { TryFilm } from '../src/next/tools/time/tryFilm';
 
 const brush = (x: number) => heldBrush('swirl', 0.05, { surface: [x, 0.18, 0], centre: null, depth: 0.18 });
@@ -140,12 +140,27 @@ describe('lot 7: the marks of the time bar', () => {
       ],
       12,
       10,
+      markRoom(124),
     );
     expect(marks.map(({ moment }) => moment.kind)).toEqual(['impact', 'release']);
     expect(marks[0].place).toBeCloseTo(0.62);
     expect(marks[0].place - marks[1].place).toBeGreaterThan(0.2);
     expect(momentTarget({ kind: 'impact', seconds: 8.2 }, 12, 10, 1 / 60)).toBeCloseTo(3.95);
     expect(momentTarget({ kind: 'impact', seconds: 2 }, 12, 10, 1 / 60)).toBeCloseTo(10);
+  });
+  it('keeps the marks a full width apart however narrow the bar, and leaves out the oldest', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ kind: 'impact', seconds: 9 + i * 0.3 }) as const);
+    for (const [strip, held] of [
+      [96, 4],
+      [150, 6],
+      [400, 9],
+    ]) {
+      const places = timeMarks(many, 11.4, 10, markRoom(strip)).map(({ place }) => place * (strip - 24));
+      expect(places).toHaveLength(held);
+      expect(places.at(-1)).toBeGreaterThanOrEqual(0);
+      for (let i = 1; i < places.length; i++) expect(places[i - 1] - places[i]).toBeGreaterThan(23.99);
+    }
+    expect(timeMarks(many, 11.4, 10, markRoom(0))).toHaveLength(1);
   });
 });
 

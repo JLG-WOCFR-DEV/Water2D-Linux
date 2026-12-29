@@ -52,7 +52,7 @@
   fusionné, pas encore en ligne : en mer, l'écume laissée par la vague se déchire en îlots et en filets (`foamGather`, `LOOSE_LIFE`,
   `RAFT_LIFE`, `09-foam.wgsl`). Tout changement garde la durée mesurée : `foam-kinds-check`, puis `cove-check --only=gather`.
 - **Ralenti fluide** (29 décembre, [journal](docs/refonte-2026-10/journal/ralenti-2026-12.md)), branche `feat/ralenti-fluide`,
-  ni fusionné ni en ligne : entre deux pas du solveur, l'image montre un instant intermédiaire (`liquid/shownTime.ts`,
+  fusionné, pas encore en ligne : entre deux pas du solveur, l'image montre un instant intermédiaire (`liquid/shownTime.ts`,
   `shownState.wgsl`). Le dessin lit une particule par `particleAt`, jamais par `particles[…]` ; `stepSeconds` pour l'écume et les embruns,
   `elapsedSeconds` pour le temps de l'image. Grosses bulles seulement dans l'eau calmée (`DOME_REST`). Contrôle
   `scripts/slow-motion-check.mjs`.
@@ -81,7 +81,7 @@
   Flaque : la vague ne passe jamais 0,8 case par pas (`wave`, `spill/spread.ts`), sinon damier en Haute et Ultra.
   Robinets : un robinet dessiné sur chaque filet qui tombe droit, sa bouche où l'eau naît (`liquid/taps.ts`) ; tout nouveau
   versement vertical en reçoit un sans rien déclarer. Contrôle `scripts/tap-check.mjs`.
-  Lot 7, première partie, en ligne : repères de la barre de temps (`liquid/moments.ts`), geste répété
+  Lot 7, première partie, en ligne : repères de la barre de temps (`liquid/moments.ts`, écartés d'après la largeur réelle de la barre, `markRoom`), geste répété
   (`apic/gestureLoop.ts`, journalisé), essai précédent rejoué dans un coin (`ui/TryCompare.ts`). Contrôle
   `scripts/tries-check.mjs`. K8, « La vanne » (43ᵉ, roue à aubes en place, en ligne) : une boîte fixe qui coulisse de cran en cran sur les plans
   de la grille (`world.valves`, deux au plus, `apic/valve.ts`, journalisées) ; une fente d'une seule maille ne coule pas. Contrôle
