@@ -13,6 +13,9 @@
   d'accueil est un document HTML complet (`scripts/artifact/landing.html`). Avant de remplacer une page en ligne, le serveur
   demande de la relire (`read_file`).
   Treize minutes plus tard, version `1798575559-fc2a`, révision `b9918e2f` : les gouttes sur les vitres en plus, mêmes contrôles.
+- **Coût du dessin** (lot 4, 29 décembre, [journal](docs/refonte-2026-10/journal/dessin-2026-12.md)), branche `perf/dessin`,
+  fusionné, pas encore en ligne : 4 à 10 % de moins sur l'image finale par l'ombre du bac (`boxPlaneOcclusion`), aucune part ne domine, piste fermée.
+  Banc `scripts/composite-parts.mjs` (coût de chaque part, avant et après sur la même eau, à 0,1 ms près).
 - **Gouttes sur les vitres** (29 décembre, [journal](docs/refonte-2026-10/journal/gouttes-vitres-2026-12.md)), branche
   `feat/gouttes-vitres`, fusionné, en ligne : les perles laissées par l'eau se rassemblent, coulent et la rejoignent
   (`18-glass-drops.wgsl`, `aimDrops` puis `gatherDrops`, dans le tampon `wetMap`). Dessin seul : le solveur n'a jamais perdu cette eau.
