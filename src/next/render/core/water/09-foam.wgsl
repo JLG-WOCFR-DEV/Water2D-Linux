@@ -19,7 +19,7 @@ fn foamSplatFs(in: SpriteOut) -> FoamOut {
 // Opacity of the foam layer at a pixel for a thing `seen` metres from the eye: the foam hides it only from behind.
 fn foamCover(pixel: vec2i, seen: f32) -> f32 {
   if (seen <= textureLoad(foamNearest, pixel, 0).x) { return 0.0; }
-  return 1.0 - exp(-FOAM_OPACITY * textureLoad(foamLayer, pixel, 0).a);
+  return 1.0 - exp(-FOAM_OPACITY * F.styleWater.w * textureLoad(foamLayer, pixel, 0).a);
 }
 @fragment
 fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
@@ -27,6 +27,6 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   if (summed.a < 1e-3) { discard; }
   // Thin foam lets a subtle aqua tint from the water beneath bleed through; piled-up foam turns crisp creamy white.
   let tint = mix(vec3f(0.84, 0.94, 0.98), vec3f(1.0), smoothstep(0.15, 0.9, summed.a));
-  return vec4f((summed.rgb / summed.a) * tint, 1.0 - exp(-FOAM_OPACITY * summed.a));
+  return vec4f((summed.rgb / summed.a) * tint, 1.0 - exp(-FOAM_OPACITY * F.styleWater.w * summed.a));
 }
 

@@ -193,9 +193,16 @@
   background: var(--swatch, #00e5ff);
   box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
 }
+/* A colour stays itself, chosen or under the pointer. */
+.liquid-menu-options .liquid-light-swatches button.liquid-light-swatch:enabled {
+  background: var(--swatch, #00e5ff);
+}
 .liquid-menu-options .liquid-light-swatch.is-selected {
   border-color: var(--ui-text);
   transform: scale(1.12);
+}
+.liquid-menu-options .liquid-light-swatch.is-selected::after {
+  content: none;
 }
 .liquid-water-lights-actions {
   display: flex;
@@ -693,6 +700,17 @@
     transition: none;
   }
 }
+/* With « Aspect » the workshop has ten tools: on a laptop they stand closer, so that the bar keeps to one row. */
+@media (min-width: 521px) and (max-width: 1400px) {
+  .liquid-workshop-toolbar > button,
+  .liquid-workshop-toolbar > .liquid-menu > .liquid-menu-trigger {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .liquid-workshop-toolbar .time-bar-rewind input {
+    width: 96px;
+  }
+}
 /* A3: on a phone the bar's tools keep a short name under their icon (icons alone did not say what they do); the time
    bar and the share and restart buttons stay icons, their place and symbol being familiar. */
 @media (max-width: 520px) {
@@ -700,8 +718,8 @@
   .liquid-workshop-toolbar > .liquid-menu:not(.liquid-share-menu) > .liquid-menu-trigger {
     flex-direction: column;
     gap: 1px;
-    padding: 2px 6px;
-    min-width: 52px;
+    padding: 2px 1px;
+    min-width: 45px; /* seven tools in one row at 360 px */
   }
   .liquid-workshop-toolbar > button:not(.liquid-restart) .ui-tool-label,
   .liquid-workshop-toolbar > .liquid-menu:not(.liquid-share-menu) > .liquid-menu-trigger .ui-tool-label {
@@ -812,6 +830,37 @@
   padding: 10px;
   gap: 6px;
   color: var(--ui-text);
+}
+/* « Aspect »: the colours in one row with the picker, a changed amount that a click puts back. */
+.liquid-aspect-panel {
+  width: 300px;
+}
+.liquid-aspect-colours {
+  align-items: center;
+  padding: 4px;
+}
+.liquid-aspect-picker {
+  width: 40px;
+  height: 28px;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.liquid-menu-options button.liquid-aspect-back {
+  display: inline;
+  width: auto;
+  min-height: 24px;
+  margin: -4px -6px -4px 0; /* the row keeps its height and the number its place */
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--ui-accent);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted;
 }
 .liquid-view-section-title {
   font-size: 11px;
@@ -1545,6 +1594,12 @@
   align-items: center;
   width: 100%;
   min-height: 40px;
+}
+.liquid-view-modes kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.8;
 }
 .liquid-view-bare kbd {
   margin-left: auto;

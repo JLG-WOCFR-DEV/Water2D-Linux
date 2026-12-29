@@ -204,6 +204,11 @@ export const liquidWorkshopCopy = {
   },
   lightPresets: { fr: 'Moments de la journée', en: 'Times of day' },
   lightCustom: { fr: 'Soleil réglé à la main', en: 'Sun set by hand' },
+  lightDayCycle: { fr: 'Course du soleil', en: 'Moving sun' },
+  lightDayCycleHint: {
+    fr: 'Le soleil se lève, traverse le ciel et se couche, en boucle.',
+    en: 'The sun rises, crosses the sky and sets, over and over.',
+  },
   lightDirection: { fr: 'Direction', en: 'Direction' },
   lightHeight: { fr: 'Hauteur', en: 'Height' },
   lightIntensity: { fr: 'Intensité', en: 'Strength' },

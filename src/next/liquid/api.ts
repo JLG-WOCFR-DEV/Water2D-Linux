@@ -5,6 +5,7 @@ import type { GridField, GridView, ObjectiveReading, ObjectiveSpec } from './obj
 import type { LiquidPace } from './pace';
 import type { LiquidFaultCode } from './gpu';
 import type { Moment } from './moments';
+import type { WaterStyle } from './waterStyle';
 import type { SolverStructure, SolverTuning, SolverTuningPatch } from './apic/tuning';
 export type { LiquidPace } from './pace';
 export type { LiquidFaultCode } from './gpu';
@@ -542,6 +543,9 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   /** Live graphics & render-scale settings. */
   graphics?(): Required<GraphicsSpec>;
   setGraphics?(spec: GraphicsSpec): void;
+  /** Look of the water, its foam and its drops; a change of any of them. The solver never reads it. */
+  setWaterStyle?(patch: Partial<WaterStyle>): void;
+  waterStyle?(): WaterStyle;
   /** Live performance & particle telemetry for the top-left HUD. */
   stats?(): RuntimeStats;
   /** O3 expert mode: the solver's live and creation-time settings, with the experience's own for a reset. */

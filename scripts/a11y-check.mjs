@@ -28,6 +28,7 @@ const screens = [
   { name: 'calme', url: '/#/play/calme', hint: true },
   { name: 'forces-ouvert', url: '/#/atelier', hint: true, open: '.liquid-forces-menu' },
   { name: 'vue-ouvert', url: '/#/play/vagues', hint: true, open: '.liquid-view-menu' },
+  { name: 'aspect-ouvert', url: '/#/play/vagues', hint: true, open: '.liquid-aspect-menu' },
   { name: 'fluides-ouvert', url: '/#/atelier', hint: true, open: '.liquid-fluids-menu' },
   { name: 'tiroir', url: '/#/play/eureka', hint: true, drawer: true },
   { name: 'sombre', url: '/?theme=dark#/play/fontaines-croisees', hint: true, open: '.liquid-forces-menu' },

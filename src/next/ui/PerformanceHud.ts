@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { GraphicsSpec, LiquidRuntimeHandle, LiquidTier, RuntimeStats, WaterLookId } from '../liquid/api';
+import type { GraphicsSpec, LiquidRuntimeHandle, LiquidTier, RuntimeStats } from '../liquid/api';
 import { Switch } from './primitives';
 import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
@@ -37,13 +37,6 @@ const SCALE_OPTIONS: readonly { readonly id: 'auto' | number; readonly label: st
   { id: 0.65, label: '65 %' },
   { id: 0.8, label: '80 %' },
   { id: 1, label: '100 %' },
-];
-
-const LOOK_OPTIONS: readonly { readonly id: WaterLookId; readonly fr: string; readonly en: string }[] = [
-  { id: 'clear', fr: 'Claire', en: 'Clear' },
-  { id: 'aquarium', fr: 'Aquarium', en: 'Aquarium' },
-  { id: 'pool', fr: 'Piscine', en: 'Pool' },
-  { id: 'sea', fr: 'Mer', en: 'Sea' },
 ];
 
 function formatParticles(n: number): string {
@@ -301,29 +294,6 @@ export function PerformanceHud({
             disabled: !ready,
             onChange: (checked) => onGraphicsChange({ bloom: checked }),
           }),
-        ),
-        h('div', { class: 'liquid-view-section-title' }, say('Aspect de l’eau', 'Water look')),
-        h(
-          'div',
-          {
-            class: 'liquid-perf-pills',
-            role: 'radiogroup',
-            'aria-label': say('Aspect de l’eau', 'Water look'),
-          },
-          LOOK_OPTIONS.map((l) =>
-            h(
-              'button',
-              {
-                key: l.id,
-                type: 'button',
-                role: 'radio',
-                'aria-checked': graphics.waterLook === l.id,
-                disabled: !ready,
-                onClick: () => onGraphicsChange({ waterLook: l.id }),
-              },
-              say(l.fr, l.en),
-            ),
-          ),
         ),
         h('div', { class: 'liquid-view-section-title' }, say('Simulation', 'Simulation')),
         h(

@@ -143,6 +143,12 @@ const INSPECT_VIEWS: readonly {
   },
 ];
 
+/** What the keys 1 to 5 show: the water, then the debug views in their order. */
+export const VIEW_KEYS: readonly PhysicsVizMode[] = ['water', ...INSPECT_VIEWS.map(({ id }) => id)];
+/** By the place of the key: on a French keyboard the digits need Shift. */
+export const viewOfKey = (code: string): PhysicsVizMode | null =>
+  VIEW_KEYS[Number(/^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1] ?? 0) - 1] ?? null;
+
 export interface ViewMenuProps {
   readonly view: Required<ViewSpec>;
   readonly box?: Required<BoxBoundsSpec>;
@@ -528,12 +534,14 @@ export function ViewMenu({
               key: mode.id,
               type: 'button',
               'aria-pressed': view.viz === mode.id,
+              'aria-keyshortcuts': String(VIEW_KEYS.indexOf(mode.id) + 1),
               disabled,
               // The same button takes the plain water back.
               onClick: () => onChange({ ...view, viz: view.viz === mode.id ? 'water' : mode.id }),
             },
             h('span', { 'aria-hidden': true }, view.viz === mode.id ? '✓' : ''),
             say(mode.fr, mode.en),
+            h('kbd', { 'aria-hidden': true }, String(VIEW_KEYS.indexOf(mode.id) + 1)),
           ),
         ),
       ),

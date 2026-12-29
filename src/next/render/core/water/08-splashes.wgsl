@@ -246,7 +246,7 @@ fn emitCrown(p: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
     let azimuth = atan2(dot(outward, cross(up, side)), dot(outward, side)) / 6.2832 + 0.5;
     let finger = hash1(u32(azimuth * CROWN_FINGERS) * 53u + i * 7919u);
     let area = 0.125 * F.particle.w * F.particle.w; // of surface per particle: eight a cell, two layers deep in this band
-    let expected = CROWN_DROPS * area * smoothstep(CROWN_SPEED.x, CROWN_SPEED.y, plunge) * entered / radius * 2.5 * finger * finger;
+    let expected = CROWN_DROPS * area * smoothstep(CROWN_SPEED.x, CROWN_SPEED.y, plunge) * entered / radius * 2.5 * finger * finger * F.styleDrops.x;
     let count = min(u32(expected + hash1(seed + 60u)), MAX_CROWN_PER_PARTICLE);
     if (count == 0u) { continue; }
     let first = atomicAdd(&diffuseCursor, count);
@@ -264,6 +264,32 @@ fn emitCrown(p: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
     }
   }
 }
+// Two behaviours of Intertidal's whitewater (jeantimex, MIT, emit.wgsl; written anew, 29 December).
+// Thin water thrown up tears into drops: a sheet or a tongue, still rising and fast. The particle
+// spray above asks for a motion of its own against the flow, which a sheet does not have, so sheets stayed smooth. Rising
+// water only: a stream from a tap or a spout falls whole.
+const TEAR_SPEED = vec2f(0.55, 1.3); // m/s at which it starts and is full: a splash about 2 and 9 cm high
+const TEAR_FILL = 0.4;              // density (1 in the bulk) under which the water is a sheet, a tongue or its edge
+const TEAR_RATE = 12.0;             // drops per second per particle at full strength (visual choice)
+fn emitTorn(p: vec3f, v: vec3f, speed: f32, rho: f32, up: vec3f, seed: u32, perCell: f32, dt: f32) {
+  if (speed < TEAR_SPEED.x || rho > TEAR_FILL || dot(v, up) < 0.3 * speed) { return; }
+  if (hash1(seed + 200u) >= TEAR_RATE * smoothstep(TEAR_SPEED.x, TEAR_SPEED.y, speed) * perCell * F.styleDrops.x * dt) { return; }
+  let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
+  let scatter = 2.0 * vec3f(hash1(seed + 201u), hash1(seed + 202u), hash1(seed + 203u)) - 1.0;
+  let velocity = v * (1.0 + 0.25 * hash1(seed + 204u)) + scatter * 0.2 * speed;
+  diffuse[slot] = Diffuse(vec4f(p + scatter * 0.3 * F.particle.w, 1.2), vec4f(velocity, CROWN_KIND + bornTag(seed + 205u)));
+}
+// Foam born in a hard crash is beaten under: it starts below the surface as a bubble, mostly just under, a few deep (the
+// cube of a random number), and comes back up as foam. How deep the crash drives it follows its strength; where there is no
+// water that deep the foam stays on top.
+const BEATEN_DEPTH = 0.05;          // m, at most (visual choice)
+fn beatenUnder(p: vec3f, strength: f32, up: vec3f, seed: u32) -> vec4f {
+  let depth = BEATEN_DEPTH * strength * pow(hash1(seed + 210u), 3.0);
+  if (depth < 0.5 * F.particle.w || hash1(seed + 211u) >= F.styleFoam.z) { return vec4f(p, 0.0); }
+  let below = p - up * depth;
+  if (below.y < F.tankMin.y + 0.004 || density(below) < 0.9) { return vec4f(p, 0.0); } // (no water inside a solid either)
+  return vec4f(below, 1.0);
+}
 // The cavity a body opens behind it slams shut: the water rushes in from every side and tears the air it held into
 // bubbles, a cloud left between the body and the surface. Water closing on the axis above a body, on both sides of it at
 // once (a current or a wave past a body comes from one side only), emits them. Rate per second per litre of it.
@@ -279,7 +305,7 @@ fn emitCavity(p: vec3f, v: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
     if (height < 0.3 * radius || height > 5.0 * radius || far > 1.1 * radius || far < 1e-4) { continue; }
     let inward = -radial / far;
     let across = min(dot(v, inward), -dot(fluidVelocity(p - 2.0 * radial), inward));
-    let expected = CAVITY_RATE * 125.0 * pow(F.particle.w, 3.0) * smoothstep(CAVITY_SPEED.x, CAVITY_SPEED.y, across) * dt;
+    let expected = CAVITY_RATE * 125.0 * pow(F.particle.w, 3.0) * smoothstep(CAVITY_SPEED.x, CAVITY_SPEED.y, across) * F.styleFoam.z * dt;
     let count = min(u32(expected + hash1(seed + 130u)), MAX_BUBBLES_PER_ENTRY);
     if (count == 0u) { continue; }
     let first = atomicAdd(&diffuseCursor, count);
@@ -311,10 +337,11 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let perCell = clamp(pow(F.particle.w / REFERENCE_DX, 2.0), 0.05, 1.0);
   emitCrown(p, rho, up, seed, dt);
   emitCavity(p, v, rho, up, seed, dt);
+  emitTorn(p, v, speed, rho, up, seed, perCell, dt);
   // Eddy bubbles: submerged, the surface within two voxels above, the flow around turning fast.
   if (rho > 0.85 && density(p + up * 2.0 * F.volumeMin.w) < 0.5) {
     let eddy = smoothstep(EDDY_CURL.x, EDDY_CURL.y, flowCurl(p));
-    if (eddy > 0.0 && hash1(seed + 7u) < EDDY_RATE * eddy * perCell * dt) {
+    if (eddy > 0.0 && hash1(seed + 7u) < EDDY_RATE * eddy * perCell * F.styleFoam.z * dt) {
       let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
       let jitter = vec3f(hash1(seed + 8u), hash1(seed + 9u), hash1(seed + 10u)) - 0.5;
       diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, 1.0 + 1.5 * hash1(seed + 11u)), vec4f(fluidVelocity(p), 2.0 + bornTag(seed + 17u)));
@@ -327,7 +354,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // keeps none; one particle in POCKET_SAMPLING tests a frame.
   if (airPocketsOn() && rho > 0.5 && speed > POCKET_SPEED && hash1(seed + 30u) * POCKET_SAMPLING < 1.0) {
     let pocket = closedPocket(p);
-    if (pocket.w > 0.0 && hash1(seed + 31u) < POCKET_RATE * POCKET_SAMPLING * perCell * dt) {
+    if (pocket.w > 0.0 && hash1(seed + 31u) < POCKET_RATE * POCKET_SAMPLING * perCell * F.styleFoam.z * dt) {
       let count = 1u + u32(3.0 * hash1(seed + 32u));
       let first = atomicAdd(&diffuseCursor, count);
       let flow = fluidVelocity(pocket.xyz);
@@ -341,17 +368,19 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // Mist: a drop flying fast through the air.
   if (rho < 0.3) {
     let tear = smoothstep(MIST_SPEED.x, MIST_SPEED.y, speed);
-    if (tear > 0.0 && hash1(seed + 12u) < MIST_RATE * tear * perCell * dt) {
+    if (tear > 0.0 && hash1(seed + 12u) < MIST_RATE * tear * perCell * F.styleDrops.x * dt) {
       let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
       let jitter = vec3f(hash1(seed + 13u), hash1(seed + 14u), hash1(seed + 15u)) - 0.5;
       diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, MIST_LIFE * (0.6 + 0.4 * hash1(seed + 16u))), vec4f(v * 0.3, 4.0 + bornTag(seed + 18u)));
     }
   }
   let churned = churn(p, speed, rho);
-  if (churned > 0.0 && hash1(seed + 20u) < CHURN_RATE * churnScale() * churnScale() * churned * perCell * dt) {
+  if (churned > 0.0 && hash1(seed + 20u) < CHURN_RATE * churnScale() * churnScale() * churned * perCell * F.styleWater.z * dt) {
     let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
     let jitter = vec3f(hash1(seed + 21u), hash1(seed + 22u), hash1(seed + 23u)) - 0.5;
-    diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, foamLife(hash1(seed + 24u))), vec4f(v, 1.0 + bornTag(seed + 25u)));
+    let spot = beatenUnder(p, churned, up, seed);
+    let life = select(foamLife(hash1(seed + 24u)), 1.0 + 2.0 * hash1(seed + 24u), spot.w > 0.5);
+    diffuse[slot] = Diffuse(vec4f(spot.xyz + jitter * F.particle.w, life), vec4f(v, 1.0 + spot.w + bornTag(seed + 25u)));
   }
   if (energy <= 0.0 && crest <= 0.0) { return; }
   // Impact: a particle that crossed the surface downward this frame drags air under, as a jet plunging into a pool or a
@@ -359,7 +388,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // second) and the square of its speed.
   if (rho >= 0.5 && dot(v, up) < 0.0 && density(p - v * dt) < 0.5) {
     let air = min(BUBBLE_AIR * max(relative * relative - ENTRAINMENT_ONSET * ENTRAINMENT_ONSET, 0.0), 1.0);
-    let count = min(u32(air * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed)), MAX_BUBBLES_PER_ENTRY);
+    let count = min(u32(air * F.styleFoam.z * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed)), MAX_BUBBLES_PER_ENTRY);
     let first = atomicAdd(&diffuseCursor, count);
     for (var k = 0u; k < count; k++) {
       let s = seed + 16u * (k + 1u);
@@ -379,7 +408,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   else if (rho < 0.45) { rate = SPRAY_RATE * energy; }
   else if (rho < 0.85) { rate = 0.4 * SPRAY_RATE * energy; kind = select(1.0, 0.0, dot(v, up) > 0.4); }
   else if (dot(v, up) < -0.35 && rho < 1.3) { rate = BUBBLE_RATE * energy; kind = 2.0; }
-  rate *= perArea;
+  rate *= perArea * select(select(F.styleDrops.x, F.styleWater.z, kind == 1.0), F.styleFoam.z, kind == 2.0);
   if (hash1(seed) >= rate * dt) { return; }
   let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
   let jitter = vec3f(hash1(seed + 1u), hash1(seed + 2u), hash1(seed + 3u)) - 0.5;
@@ -428,7 +457,7 @@ fn foamGathering(p: vec3f, cover: f32) -> vec3f {
   let slope = vec2f(foamCoverAt(p.xz + vec2f(h, 0.0)) - foamCoverAt(p.xz - vec2f(h, 0.0)), foamCoverAt(p.xz + vec2f(0.0, h)) - foamCoverAt(p.xz - vec2f(0.0, h)));
   let steep = length(slope);
   if (steep < 1e-3) { return vec3f(0.0); }
-  let pull = FOAM_DRAW * min(steep, 1.0) * (1.0 - 2.0 * smoothstep(1.2, 3.0, cover));
+  let pull = FOAM_DRAW * F.styleFoam.y * min(steep, 1.0) * (1.0 - 2.0 * smoothstep(1.2, 3.0, cover));
   return vec3f(slope.x, 0.0, slope.y) / steep * pull;
 }
 // True only on an open water-air interface inside the tank (never underwater against a glass pane or fixed obstacle).
@@ -505,7 +534,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     // Each bubble rises at the speed of its radius; from about a millimetre up its path zigzags (a millimetre or two at
     // about 7 Hz), its remaining life, spent at 0.6 per second, serving as its clock.
     let radius = bubbleRadius(tag);
-    let rise = bubbleRise(radius, length(gravityAt(p)));
+    let rise = F.styleFoam.w * bubbleRise(radius, length(gravityAt(p)));
     let side = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
     let phase = d.pos.w * 73.0 + 6.283 * hash1(tag * 7u);
     let wobble = (side * sin(phase) + cross(up, side) * 0.5 * cos(phase)) * 0.3 * rise * smoothstep(0.0008, 0.002, radius);
@@ -614,7 +643,7 @@ fn dropCapsule(drop: Drop, exposure: f32, maxStretch: f32, roundRadius: f32) -> 
 fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let drop = detachedDrop(i);
   if (drop.fade <= 0.0) { return hidden(); }
-  return dropletSprite(drop, v, 0.0, 0.3 * F.particle.w);
+  return dropletSprite(drop, v, 0.0, 0.3 * F.particle.w * F.styleDrops.y);
 }
 // R19: the lone drops listed by selectJetParticles (11-jets), the streams' particles left out.
 @vertex
@@ -625,12 +654,12 @@ fn dropletListVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32)
   let parts = clamp(ceil(pow(whole / DROP_RADIUS, 3.0)), 1.0, f32(DROP_PARTS));
   let part = v / 6u;
   if (part >= u32(parts)) { return hidden(); }
-  if (parts < 2.0) { return dropletSprite(drop, v, 1.0, whole); }
+  if (parts < 2.0) { return dropletSprite(drop, v, 1.0, whole * F.styleDrops.y); }
   let s = u32(p.velocity.w) * 9176u + part * 131u;
   let direction = normalize(vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5 + vec3f(1e-4));
   let inside = all(drop.centre.xz > F.tankMin.xz) && all(drop.centre.xz < F.tankMax.xz);
   drop.centre += direction * DROP_SPREAD * F.particle.w * pow(hash1(s + 4u), 1.0 / 3.0) * (1.0 - 0.6 * drop.crowd);
-  let radius = whole * pow(parts, -1.0 / 3.0) * (0.55 + 0.75 * hash1(s + 5u));
+  let radius = whole * pow(parts, -1.0 / 3.0) * (0.55 + 0.75 * hash1(s + 5u)) * F.styleDrops.y;
   if (inside) { drop.centre = vec3f(clamp(drop.centre.xz, F.tankMin.xz + radius, F.tankMax.xz - radius), drop.centre.y).xzy; }
   return dropletSprite(drop, v % 6u, 1.0, radius);
 }
@@ -675,6 +704,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
   var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(tag * 31u));
   // Mist spreads gently as it ages (3 to 8 mm radius), small enough to stay inside the glass.
   if (kind == CROWN_KIND) { let h = hash1(tag * 31u); size = 0.0009 + 0.0017 * h * h; }
+  if (kind == 1.0) { size *= F.styleFoam.x; } else if (kind == 0.0 || kind == CROWN_KIND) { size *= F.styleDrops.y; }
   if (kind == 4.0) { size = (0.003 + 0.005 * (1.0 - clamp(d.pos.w / MIST_LIFE, 0.0, 1.0))) * (0.7 + 0.6 * hash1(tag * 31u)); }
   var out: SpriteOut;
   out.uv = spriteCorner(v);

@@ -13,6 +13,9 @@
   l'image). Vues Argile, Particules, Maillage, Mouillage et barre de comparaison (`17-inspect.wgsl`, `ui/ViewDivider.ts`,
   `ViewSpec.split`). Pipelines en `layout: 'auto'` : une liaison atteinte même par du code mort doit être dans le groupe de chaque passe,
   sinon la scène reste sur « chargement » sans erreur. Contrôle `scripts/cove-check.mjs`.
+- **Aspect de l'eau** (29 décembre, [journal](docs/refonte-2026-10/journal/aspect-2026-12.md)), même branche, à juger : menu « Aspect »
+  (`liquid/waterStyle.ts`, `ui/AspectMenu.ts` ; `F.styleWater`, `F.styleFoam`, `F.styleDrops`, 1 = l'eau de l'expérience, dessin seul), « Course du soleil »
+  (`ui/dayCycle.ts`), touches 1 à 5 pour les vues. Contrôle `scripts/aspect-check.mjs`.
 - **Point du 25 décembre** — [ordre des travaux, lots 1 à 7](ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux),
   [journal](docs/refonte-2026-10/journal/roadmap-2026-12-25.md). Lot 1 en ligne :
   plaque du batteur, flaques rondes (`spill/spread.ts` et `spillSpread.wgsl` vont ensemble, contrôle

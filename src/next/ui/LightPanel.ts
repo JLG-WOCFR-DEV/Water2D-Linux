@@ -66,6 +66,8 @@ export default function LightPanel({
   lampTank,
   disabled,
   apply,
+  dayCycle = false,
+  onDayCycle,
 }: LightPanelProps) {
   const id = useId();
   const [swatchIndex, setSwatchIndex] = useState(0);
@@ -233,6 +235,18 @@ export default function LightPanel({
         ),
       ),
     ),
+    onDayCycle &&
+      h(
+        'label',
+        { class: 'liquid-light-toggle', title: text(c.lightDayCycleHint) },
+        h('span', null, text(c.lightDayCycle)),
+        h('input', {
+          type: 'checkbox',
+          checked: dayCycle,
+          disabled,
+          onChange: (event: Event) => onDayCycle((event.currentTarget as HTMLInputElement).checked),
+        }),
+      ),
     ambiance === 'night' &&
       h(
         'label',

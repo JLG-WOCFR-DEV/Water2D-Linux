@@ -130,7 +130,7 @@ const menu = (index) => [
       if (menus[index]) menus[index].open = true;
     }, index),
 ];
-const menus = [0, 1, 2, 3, 4, 5].map(menu);
+const menus = [0, 1, 2, 3, 4, 5, 6].map(menu);
 try {
   await Promise.all(
     ['light', 'dark'].map(async (theme) => {

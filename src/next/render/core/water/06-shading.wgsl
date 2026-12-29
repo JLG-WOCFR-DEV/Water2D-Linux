@@ -1167,7 +1167,7 @@ fn tankRay(ray: TankRay) -> vec3f {
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
       let fresnel = interfaceFresnel(dot(-direction, facing), n1, n2);
-      if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
+      if (!inWater) { colour += throughput * (fresnel * F.styleWater.x * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
       else { let mirror = reflect(direction, facing); colour += partialReflection(p + mirror * nudge, mirror, throughput, fresnel, true); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
@@ -1333,7 +1333,7 @@ fn oilTankRay(ray: TankRay) -> vec3f {
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
       let fresnel = interfaceFresnel(dot(-direction, facing), n1, n2);
-      if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
+      if (!inWater) { colour += throughput * (fresnel * F.styleWater.x * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
       else { let mirror = reflect(direction, facing); colour += partialReflection(p + mirror * nudge, mirror, throughput, fresnel, true); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
