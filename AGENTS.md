@@ -12,8 +12,9 @@
   sur la GTX 1070 (`artifact-check --parallel 3`, moins de dix minutes) ; empreintes des fichiers en ligne vérifiées ensuite. La page
   d'accueil est un document HTML complet (`scripts/artifact/landing.html`). Avant de remplacer une page en ligne, le serveur
   demande de la relire (`read_file`).
+  Treize minutes plus tard, version `1798575559-fc2a`, révision `b9918e2f` : les gouttes sur les vitres en plus, mêmes contrôles.
 - **Gouttes sur les vitres** (29 décembre, [journal](docs/refonte-2026-10/journal/gouttes-vitres-2026-12.md)), branche
-  `feat/gouttes-vitres`, ni fusionné ni en ligne : les perles laissées par l'eau se rassemblent, coulent et la rejoignent
+  `feat/gouttes-vitres`, fusionné, en ligne : les perles laissées par l'eau se rassemblent, coulent et la rejoignent
   (`18-glass-drops.wgsl`, `aimDrops` puis `gatherDrops`, dans le tampon `wetMap`). Dessin seul : le solveur n'a jamais perdu cette eau.
   Contrôle `scripts/glass-drops-check.mjs`.
 - **Défauts trouvés avec les vues** (29 décembre, [journal](docs/refonte-2026-10/journal/defauts-46-2026-12.md)), branche
