@@ -3,6 +3,7 @@ import { useId, useState } from 'preact/hooks';
 import { LIQUID_LIMITS, MAX_WATER_LIGHTS, lampLightSpec, type LightSpec, type WaterLightKind, type WaterLightSpec } from '../liquid/api';
 import { liquidWorkshopCopy as c } from './copy';
 import { say } from './state';
+import { ATMOSPHERES } from './atmosphere';
 import {
   LIGHT_PRESETS,
   PRESET_COPY,
@@ -10,6 +11,7 @@ import {
   WATER_LIGHT_SWATCHES,
   aquariumNightLightSpec,
   nightPoolLightSpec,
+  presetLight,
   presetOf,
   text,
   type LightMenuProps,
@@ -68,6 +70,8 @@ export default function LightPanel({
   apply,
   dayCycle = false,
   onDayCycle,
+  atmosphere = null,
+  onAtmosphere,
 }: LightPanelProps) {
   const id = useId();
   const [swatchIndex, setSwatchIndex] = useState(0);
@@ -205,6 +209,32 @@ export default function LightPanel({
   return h(
     Fragment,
     null,
+    onAtmosphere &&
+      h(
+        'div',
+        { class: 'liquid-atmospheres' },
+        h('p', { class: 'liquid-water-lights-title' }, text(c.atmosphere)),
+        h(
+          'div',
+          { class: 'liquid-light-presets', role: 'radiogroup', 'aria-label': text(c.atmosphere) },
+          [null, ...ATMOSPHERES].map((item) =>
+            h(
+              'button',
+              {
+                key: item?.id ?? 'none',
+                type: 'button',
+                role: 'radio',
+                'aria-checked': atmosphere === (item?.id ?? null),
+                title: text(item?.hint ?? c.atmosphereNoneHint),
+                disabled,
+                onClick: () => onAtmosphere(item?.id ?? null),
+              },
+              text(item?.name ?? c.atmosphereNone),
+            ),
+          ),
+        ),
+        h('p', { class: 'liquid-water-lights-title' }, text(c.light)),
+      ),
     h(
       'div',
       { class: 'liquid-light-presets', role: 'radiogroup', 'aria-label': text(c.lightPresets) },
@@ -217,19 +247,7 @@ export default function LightPanel({
             role: 'radio',
             'aria-checked': preset.id === current,
             disabled,
-            onClick: () => {
-              // Night in a desk aquarium comes with its lamps, day puts them out; lamps chosen by hand stay as they are.
-              const own = waterLights.some((item) => !item.id.startsWith('aquarium-'));
-              if (aquarium && tankBounds && !own && preset.id === 'night')
-                return void apply(aquariumNightLightSpec(tankBounds));
-              apply({
-                ...light,
-                waterLights: own ? waterLights : [],
-                sun: { ...preset.sun },
-                ambiance: preset.ambiance,
-                roomLamp: preset.roomLamp,
-              });
-            },
+            onClick: () => apply(presetLight(preset, light, aquarium && tankBounds ? tankBounds : null)),
           },
           text(PRESET_COPY[preset.id]),
         ),

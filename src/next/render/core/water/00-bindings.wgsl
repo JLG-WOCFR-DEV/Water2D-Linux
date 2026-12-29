@@ -98,6 +98,11 @@ struct Frame {
   styleWater: vec4f,
   styleFoam: vec4f,
   styleDrops: vec4f,
+  // The sun through the tank onto the table (19-table-light): the part of the table reckoned (tank frame, corner xz and size,
+  // m; 0: off), then the shares of the caustic map that hold the floor and the table.
+  tableSun: vec4f,
+  sunMap: vec4f,
+  sunRays: vec4f, // where the lattice of rays aims but for its outer ring (corner, a cell's sides), moved within a cell at each picture
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

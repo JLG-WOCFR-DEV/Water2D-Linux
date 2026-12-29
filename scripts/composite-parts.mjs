@@ -413,7 +413,7 @@ try {
     const passes = Object.entries(rows.whole).sort((a, b) => b[1] - a[1]);
     console.log(
       `  passes: ${passes
-        .slice(0, 7)
+        .slice(0, 9)
         .map(([label, ms]) => `${label.slice(7)} ${ms.toFixed(2)}`)
         .join(
           ", ",

@@ -16,6 +16,7 @@ import { MenuCloseButton } from './menuClose';
 import { say } from './state';
 import { deferred } from './deferred';
 import type { LightPanelProps } from './LightPanel';
+import type { AtmosphereId } from './atmosphere';
 
 export const text = (copy: I18n) => say(copy.fr, copy.en);
 export type Sun = LightSpec['sun'];
@@ -246,6 +247,25 @@ export function aquariumNightLightSpec(water: { readonly min: Vec3; readonly max
   };
 }
 
+/** A preset over the light as it is. Night in a desk aquarium comes with its lamps, day puts them out; lamps chosen by hand
+ * stay. `aquarium`: the water's box in one, else null. */
+export function presetLight(
+  preset: (typeof LIGHT_PRESETS)[number],
+  light: LightSpec,
+  aquarium: { readonly min: Vec3; readonly max: Vec3 } | null,
+): LightSpec {
+  const lamps = light.waterLights ?? [],
+    own = lamps.some((item) => !item.id.startsWith('aquarium-'));
+  if (aquarium && !own && preset.id === 'night') return aquariumNightLightSpec(aquarium);
+  return {
+    ...light,
+    waterLights: own ? lamps : [],
+    sun: { ...preset.sun },
+    ambiance: preset.ambiance,
+    roomLamp: preset.roomLamp,
+  };
+}
+
 /** The light a scene opens with: its lamps in the night pool, the low sun a desk aquarium's glass and puddles shine in. */
 export function openingLight(scene: Pick<SceneDoc4, 'id' | 'tank' | 'world' | 'colliders'>): LightSpec {
   if (scene.id === 'piscine-nuit') return nightPoolLightSpec(scene.tank.bounds);
@@ -305,6 +325,9 @@ export interface LightMenuProps {
   /** The sun walks across the sky by itself; the visitor's hand on it stops it. */
   readonly dayCycle?: boolean;
   readonly onDayCycle?: (on: boolean) => void;
+  /** Lot 5: light, rain and sounds chosen together; null: the experience as it opens. */
+  readonly atmosphere?: AtmosphereId | null;
+  readonly onAtmosphere?: (id: AtmosphereId | null) => void;
 }
 
 const LightPanel = deferred<LightPanelProps>(() => import('./LightPanel').then((module) => module.default));

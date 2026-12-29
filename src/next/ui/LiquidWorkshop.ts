@@ -58,10 +58,11 @@ import {
   type WorkshopPreset,
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
-import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
+import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight, presetLight } from './LightMenu';
 import { PhysicsOverlay, ViewMenu, viewOfKey } from './ViewMenu';
 import { AspectMenu } from './AspectMenu';
 import { DAY_SECONDS, hourOf, sunAt } from './dayCycle';
+import { atmosphereOf, type AtmosphereId } from './atmosphere';
 import { DEFAULT_WATER_STYLE, foamKindOf, isDefaultStyle, styledWater, type WaterStyle } from '../liquid/waterStyle';
 import { ViewDivider } from './ViewDivider';
 import { BrushMenu, BrushRing } from './BrushMenu';
@@ -657,6 +658,9 @@ export function LiquidWorkshop({
   const [dayCycle, setDayCycle] = useState(false);
   const dayCycleRef = useRef(dayCycle);
   dayCycleRef.current = dayCycle;
+  const [atmosphere, setAtmosphere] = useState<AtmosphereId | null>(null);
+  const atmosphereRef = useRef(atmosphere);
+  atmosphereRef.current = atmosphere;
   const [pourRateLps, setPourRateLps] = useState(POUR_RATE_LITRES_PER_SECOND);
   const [pourDoseMl, setPourDoseMl] = useState(200);
   const [tapFraction, setTapFraction] = useState(0.5);
@@ -841,6 +845,7 @@ export function LiquidWorkshop({
       setView((prev) => ({ ...prev, obstacleMaterial: 'sand', rain: 'off' }));
       setWaterStyle(DEFAULT_WATER_STYLE);
       setDayCycle(false);
+      setAtmosphere(null);
     }
     if (fresh || composed.current?.runtime !== instance) return;
     if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
@@ -858,6 +863,7 @@ export function LiquidWorkshop({
       ...(rain !== 'off' ? { rain } : {}),
       ...(isDefaultStyle(waterStyleRef.current) ? {} : { waterStyle: waterStyleRef.current }),
       ...(dayCycleRef.current ? { dayCycle: true } : {}),
+      ...(atmosphereRef.current ? { atmosphere: atmosphereRef.current } : {}),
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
     };
   };
@@ -1348,12 +1354,15 @@ export function LiquidWorkshop({
       amount: INK_DROP.amount,
     });
   };
+  // Silenced by hand, the sound stays off when an atmosphere is chosen.
+  const silenced = useRef(false);
   const toggleSound = async () => {
     const instance = runtimeRef.current;
     if (!instance) return;
     if (soundOn) {
       await sound.current?.disable();
       setSoundOn(false);
+      silenced.current = true;
       return;
     }
     sound.current ??= new BubbleSound();
@@ -1375,6 +1384,32 @@ export function LiquidWorkshop({
       stopImmersion();
     };
   }, [runtime, soundOn]);
+  // What is heard round the tank stops with the page out of sight, as the water does.
+  useEffect(() => {
+    if (!soundOn) return;
+    const heard = () => void sound.current?.setRoom(document.hidden ? [] : (atmosphereOf(atmosphere)?.beds ?? []));
+    heard();
+    document.addEventListener('visibilitychange', heard);
+    return () => document.removeEventListener('visibilitychange', heard);
+  }, [atmosphere, soundOn]);
+  const canRain = scene.world.tankShape !== 'sphere';
+  /** Lot 5: the light, the rain and the sounds together; null puts back those the experience opens with. */
+  const chooseAtmosphere = (id: AtmosphereId | null) => {
+    const chosen = atmosphereOf(id),
+      aquarium = scene.world.glassColliderIds?.length ? litWaterBounds(scene) : null;
+    setDayCycle(false);
+    // Water that glows is only seen in the dark: there an atmosphere is what is heard, and the rain.
+    if (!chosen) applyLightSpec(openingLight(scene));
+    else if (!scene.world.glow)
+      applyLightSpec(
+        presetLight(LIGHT_PRESETS.find(({ id }) => id === chosen.light)!, lightRef.current, aquarium),
+      );
+    const rain = (canRain && chosen?.rain) || 'off';
+    if (viewRef.current.rain !== rain) applyViewSpec({ ...viewRef.current, rain });
+    setAtmosphere(id);
+    if (chosen && !soundOn && !silenced.current && (status?.capabilities ?? []).includes('audio-events'))
+      void toggleSound();
+  };
   const toggleDive = () => {
     const next = !underwater;
     runtimeRef.current?.setUnderwater(next);
@@ -1522,6 +1557,7 @@ export function LiquidWorkshop({
     }
     if (back.waterStyle) setWaterStyle(back.waterStyle);
     if (back.dayCycle) setDayCycle(true);
+    if (back.atmosphere) setAtmosphere(back.atmosphere);
     const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
@@ -2670,6 +2706,8 @@ export function LiquidWorkshop({
             disabled: !ready,
             dayCycle,
             onDayCycle: setDayCycle,
+            atmosphere,
+            onAtmosphere: chooseAtmosphere,
             apply: (next) => {
               // A hand on the sun stops its walk; a lamp or the milk does not.
               const moved = (['azimuthDeg', 'elevationDeg', 'colorTemperatureK', 'intensity'] as const).some(
@@ -2720,7 +2758,7 @@ export function LiquidWorkshop({
           box,
           canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
           canStyleObstacles: runtime?.hasOpaqueObstacles ?? false,
-          canRain: scene.world.tankShape !== 'sphere',
+          canRain,
           canResizeBox: runtime?.canResizeBox ?? false,
           // K4: over a round rim the water has nowhere to go yet; K5 gives it the table.
           canOpenTop:
