@@ -38,6 +38,7 @@ import {
   Shrink,
   Repeat,
   MoveVertical,
+  Palette,
 } from 'lucide';
 
 const icons = {
@@ -78,6 +79,7 @@ const icons = {
   attract: Shrink,
   repeat: Repeat,
   updown: MoveVertical,
+  aspect: Palette,
 };
 export type IconId = keyof typeof icons;
 export function Icon({ name }: { name: IconId }) {

@@ -8,6 +8,7 @@ import {
   type BodyPlacement,
 } from '../src/next/ui/composition';
 import { defaultNozzle, NO_FORCES, type ForcesState } from '../src/next/ui/forces';
+import { DEFAULT_WATER_STYLE, styledWater } from '../src/next/liquid/waterStyle';
 import type { SceneDoc4 } from '../src/next/scene-v2/types';
 
 const sphere = (radiusMetres: number, density: number, pbrMaterialId?: string) => ({
@@ -98,5 +99,8 @@ describe('U4: what the visitor made of an experience', () => {
     expect(isUntouched({ ...none, light: { ...light, milk: 2 } })).toBe(false);
     expect(isUntouched({ ...none, obstacleMaterial: 'slate' })).toBe(false);
     expect(isUntouched({ ...none, obstacleMaterial: null })).toBe(true);
+    expect(isUntouched({ ...none, waterStyle: DEFAULT_WATER_STYLE, dayCycle: false })).toBe(true);
+    expect(isUntouched({ ...none, waterStyle: styledWater(DEFAULT_WATER_STYLE, { foam: 2 }) })).toBe(false);
+    expect(isUntouched({ ...none, dayCycle: true })).toBe(false);
   });
 });

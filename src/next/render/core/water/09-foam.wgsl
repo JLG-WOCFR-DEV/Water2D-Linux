@@ -3,14 +3,14 @@
 // summed into one buffer, and the composite turns the summed coverage into opacity, 1 - exp(-k c). Overlapping patches
 // then merge with no seam, thin foam stays lace and piled-up foam goes solid white.
 //
-// Opt-in ?foam=bubbles mode (F.nozzleFlange.z > 1.5): Eulerian-advected 2D surface foam field, 2-phase Lagrangian
+// The default (F.nozzleFlange.z > 1.5; ?foam=classic for the foam before it): Eulerian-advected 2D surface foam field, 2-phase Lagrangian
 // material drift with flow-strain compensation, GPU-baked polydisperse bubble raft, exact SDF hero domes,
 // advection-converged macro lace with mound relief shading, and per-bubble optics,
 // adapted from Swash by Zicore (src/render/foam/foam.wgsl), MIT, Copyright (c) 2026 Zicore,
 // via Overclock.js by Cookiebubba (engine/src/water/foam-wgsl.js), MIT.
 @group(0) @binding(48) var foamLayer: texture_2d<f32>; // summed foam light (rgb) and coverage (a)
 @group(0) @binding(49) var foamNearest: texture_2d<f32>; // distance from the eye to the nearest foam (m), FOAM_NONE where none
-@group(0) @binding(81) var foamBubbles: texture_2d_array<f32>; // opt-in ?foam=bubbles atlas (0 raft, 1 SDF domes, 2 lace + gradient)
+@group(0) @binding(81) var foamBubbles: texture_2d_array<f32>; // bubble atlas (0 raft, 1 SDF domes, 2 lace + gradient)
 @group(0) @binding(82) var foamFieldIn: texture_2d<f32>; // R = density D, G = freshness 0..1, B = water height y (m) or -1, A = speed
 @group(0) @binding(83) var foamFieldOut: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(84) var foamDriftIn: texture_2d<f32>; // RG = phase A displacement (m), BA = phase B displacement (m)
@@ -36,18 +36,33 @@ fn foamIridescence(thick: f32, c: f32) -> vec3f {
   let fade = exp(-0.5 * (phase * 0.08) * (phase * 0.08));
   return 1.0 - 0.75 * cos(phase) * fade;
 }
-// Optics of one bubble: x = sunlit film crescent, y = open dark cavity, z = lee shade.
-fn foamBubbleOptics(edge: f32, side: f32, solid: f32, aa: f32) -> vec3f {
+// Thickness of the foam where the lace rank is G (mean 0, deviation 1): mean - spread * G. More foam also varies more,
+// so even a rich raft keeps thin windows between its mounds, and they widen as it drains (Swash foam_profile).
+fn foamProfile(D: f32, lacing: f32) -> vec2f {
+  let d = max(D, 1e-4);
+  let amount = d / (1.0 + 0.22 * d);
+  return vec2f(1.25 * amount - 0.12 + 0.3 * log(d / (d + 0.15)), 0.28 + 0.32 * amount * lacing);
+}
+// Share of light a layer of fine bubbles sends back after many scatterings, tau / (1 + tau) (two-flux law).
+fn foamScatter(T: f32) -> f32 {
+  let tau = 3.2 * max(T - 0.25, 0.0);
+  return min(1.0, 1.2 * tau / (1.0 + tau));
+}
+// Optics of one small bubble: x = sunlit film, y = open window, z = shade. In closed foam (solid 1) the window opens
+// into a dark cavity; on thin foam the water shows through it. blur 1: smaller than a pixel, its mean response.
+fn foamBubbleOptics(edge: f32, side: f32, solid: f32, aa: f32, blur: f32) -> vec3f {
   let moon = edge * edge + 0.5 * edge * side - 0.5775;
   let k = 0.07 + min(aa, 0.4);
   let film0 = 0.03 + 0.97 * smoothstep(0.03 - k, 0.03 + k, moon);
   let shade0 = smoothstep(0.85, 0.97, edge) * (1.0 - smoothstep(-0.4, 0.3, side)) * 0.5;
   let toward = smoothstep(-0.5, 0.5, side);
   let wall = smoothstep(0.45, 0.80, edge) * (1.0 - smoothstep(0.85, 1.0, edge));
-  let film1 = wall * (1.0 - toward) * 0.45;
-  let shade1 = wall * toward * 0.45;
   let core = 1.0 - smoothstep(0.30, 0.95, edge);
-  return vec3f(mix(film0, film1, solid), mix(1.0 - film0 - shade0, core, solid), mix(shade0, shade1, solid));
+  let sharp = vec3f(
+    mix(film0, wall * (1.0 - toward) * 0.45, solid),
+    mix(1.0 - film0 - shade0, core, solid),
+    mix(shade0, wall * toward * 0.45, solid));
+  return mix(sharp, mix(vec3f(0.42, 0.50, 0.08), vec3f(0.08, 0.36, 0.08), solid), blur);
 }
 // Shared surface foam irradiance (diffuse SH, night tint, sun directional, submersible LEDs, glowing plankton).
 fn foamSurfaceLight(worldP: vec3f, normal: vec3f) -> vec3f {
@@ -77,7 +92,7 @@ fn foamStrain(jac: mat2x2f) -> FoamStrain {
   let root = sqrt(max(sum * sum - 4.0 * det * det, 0.0));
   let bigRaw = sqrt(max(0.5 * (sum + root), 1e-4));
   let smallRaw = sqrt(max(0.5 * (sum - root), 0.0));
-  let big = clamp(bigRaw, 0.6, 3.5);
+  let big = clamp(bigRaw, 0.6, 8.0);
   let ratio = clamp(bigRaw / max(smallRaw, 0.05 * bigRaw), 1.0, 4.5);
   let k = select(-1.0, 1.0, det >= 0.0) / max(abs(det), 0.05 * bigRaw * bigRaw) * bigRaw;
   let back = mat2x2f(vec2f(jac[1].y, -jac[0].y) * k, vec2f(-jac[1].x, jac[0].x) * k);
@@ -150,14 +165,14 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let vF = fluidVelocity(p + vec3f(0.0, 0.0, hStep)).z;
   let vB = fluidVelocity(p - vec3f(0.0, 0.0, hStep)).z;
   let divXZ = clamp((vR - vL + vF - vB) / (2.0 * hStep), -4.0, 4.0);
-  D *= exp(-divXZ * dt * 0.35);
+  D *= exp(-divXZ * dt * 0.35 * F.styleFoam.y);
 
   // Sources: breaking crests, churn against rock/walls, and smoothed live foam particle cover.
   let speed = length(v3);
   let rho = clamp(density(p), 0.4, 0.8);
   let cChurn = churn(p, speed, rho);
   let cCrest = crestPotential(p, v3, rho);
-  let breakSrc = (3.0 * cChurn + 3.4 * cCrest) * dt;
+  let breakSrc = (3.0 * cChurn + 3.4 * cCrest) * F.styleWater.z * dt;
   let rCov = 1.15 * coverCell();
   let c0 = foamCoverAt(xz);
   let cL = foamCoverAt(xz - vec2f(rCov, 0.0));
@@ -165,8 +180,10 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let cU = foamCoverAt(xz - vec2f(0.0, rCov));
   let cD = foamCoverAt(xz + vec2f(0.0, rCov));
   let smoothCover = 0.40 * c0 + 0.15 * (cL + cR + cU + cD);
-  let particleSrc = smoothstep(0.02, 1.2, smoothCover) * 2.8 * dt;
-  let added = breakSrc + particleSrc * (1.0 - smoothstep(1.3, 2.6, D));
+  // Lone flecks feed it too, or the first foam of a wave would stay a scatter of round patches.
+  let particleSrc = max(smoothstep(0.02, 1.2, smoothCover), 0.5 * min(smoothCover, 1.0)) * 2.8 * dt;
+  // A raft drains as fast as it thickens: past a few bubbles deep little more stays, and its windows never quite close.
+  let added = (breakSrc + particleSrc) * (1.0 - smoothstep(0.7, 2.2, D));
   D = min(D + added, 3.2);
   let fresh = clamp(mix(prevFresh * exp(-0.45 * dt), 1.0, clamp(added * 3.5, 0.0, 1.0)), 0.0, 1.0);
 
@@ -187,7 +204,7 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   textureStore(foamFieldOut, vec2i(id.xy), vec4f(D, fresh, h, min(speed, 4.0)));
   textureStore(foamDriftOut, vec2i(id.xy), vec4f(offA, offB));
 }
-// Lightweight density + lighting splat for opt-in ?foam=bubbles (elevated splash crowns, underwater glow, fallback).
+// Lightweight density + lighting splat for the bubble raft (elevated splash crowns, underwater glow, fallback).
 fn foamDensityPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
   let fragRho = density(in.world);
   let glued = smoothstep(0.18, 0.44, fragRho) * (1.0 - smoothstep(0.92, 1.12, fragRho));
@@ -228,29 +245,17 @@ fn foamSplatFs(in: SpriteOut) -> FoamOut {
 // Opacity of the foam layer at a pixel for a thing `seen` metres from the eye: the foam hides it only from behind.
 fn foamCover(pixel: vec2i, seen: f32) -> f32 {
   if (seen <= textureLoad(foamNearest, pixel, 0).x) { return 0.0; }
-  return 1.0 - exp(-FOAM_OPACITY * textureLoad(foamLayer, pixel, 0).a);
+  return 1.0 - exp(-FOAM_OPACITY * F.styleWater.w * textureLoad(foamLayer, pixel, 0).a);
 }
-struct FoamPhaseSample {
-  mask: f32,
-  capH: f32,
-  m: vec2f,
-  alive: f32,
-  rank: f32,
-}
-fn sampleBubbleLayer(
-  uv: vec2f,
-  layerIndex: i32,
-  lod: f32,
-  threshold: f32,
-  edgeMin: f32,
-  edgeMax: f32,
-  solidMix: f32,
-) -> FoamPhaseSample {
-  let s = textureSampleLevel(foamBubbles, tableSampler, uv, layerIndex, lod);
-  let alive = smoothstep(-0.04, 0.04, threshold - s.w);
-  let mask = alive * mix(smoothstep(edgeMin, edgeMax, s.x), 1.0, solidMix);
-  let m = clamp(s.yz * 2.0 - 1.0, vec2f(-1.0), vec2f(1.0));
-  return FoamPhaseSample(mask, s.x, m, alive, s.w);
+// One phase of the raft of small bubbles: the light it catches, its open windows and its shade, all times its presence.
+fn foamRaft(uv: vec2f, lod: f32, st: FoamStrain, alive: f32, sun: vec2f, solid: f32, aa: f32, blur: f32) -> vec3f {
+  let s = textureSampleLevel(foamBubbles, tableSampler, uv, 0, lod);
+  let r2 = st.ratio * st.ratio;
+  let round = (max(1.0, r2 / 1.7) - 1.0) / max(r2 - 1.0, 1e-3);
+  let inside = foamInside(st.back, clamp(s.yz * 2.0 - 1.0, vec2f(-1.0), vec2f(1.0)), round);
+  let there = mix(smoothstep(-0.05, 0.05, alive - s.w) * smoothstep(0.0, 0.05 + 0.1 * aa, s.x), alive * 0.85, blur);
+  let side = dot(inside.xy / max(length(inside.xy), 1e-4), sun);
+  return there * foamBubbleOptics(clamp(inside.z, 0.0, 1.0), side, solid, aa, blur);
 }
 struct FoamDomeSample {
   inside: f32,
@@ -276,17 +281,20 @@ fn foamShadeBubbles(
   toEye: vec3f,
   seen: f32,
   baseLight: vec3f,
-  D: f32,
+  Dsmooth: f32,
   fresh: f32,
   onFieldSurface: bool,
   fieldUv: vec2f,
   tankSize: vec2f,
 ) -> vec4f {
-  let pxMetres = max(seen * 2.0 * F.invProj[1][1] * F.viewport.w, 1e-5);
-  let laceTile = 0.16;
-  let crumbTile = 0.055;
-  let raftTile = 0.14;
-  let domeTile = 0.22;
+  let grain = F.styleFoam.x; // size chosen in the Aspect menu
+  let slant = sqrt(max(dot(N, toEye), 0.12));
+  let pxMetres = max(seen * 2.0 * F.invProj[1][1] * F.viewport.w / slant, 1e-5);
+  let laceTile = 0.16 * grain;
+  let crumbTile = 0.055 * grain;
+  let raftTile = 0.19 * grain; // bubbles of 1 to 2.6 mm, as fresh water makes them
+  let domeTile = 0.20 * grain;
+  let veil = select(0.0, 0.20 * fresh * (1.0 - exp(-1.1 * Dsmooth)), onFieldSurface);
 
   let period = FOAM_DRIFT_PERIOD;
   let pA = fract(F.viewFlags.w / period);
@@ -316,8 +324,8 @@ fn foamShadeBubbles(
     let driftL = textureSampleLevel(foamDriftIn, clampSampler, clamp(fieldUv - vec2f(texelUv.x, 0.0), vec2f(0.0), vec2f(1.0)), 0.0);
     let driftF = textureSampleLevel(foamDriftIn, clampSampler, clamp(fieldUv + vec2f(0.0, texelUv.y), vec2f(0.0), vec2f(1.0)), 0.0);
     let driftB = textureSampleLevel(foamDriftIn, clampSampler, clamp(fieldUv - vec2f(0.0, texelUv.y), vec2f(0.0), vec2f(1.0)), 0.0);
-    let dDriftDx = clamp((driftR - driftL) / max(2.0 * cellM.x, 1e-5), vec4f(-2.5), vec4f(2.5));
-    let dDriftDz = clamp((driftF - driftB) / max(2.0 * cellM.y, 1e-5), vec4f(-2.5), vec4f(2.5));
+    let dDriftDx = clamp((driftR - driftL) / max(2.0 * cellM.x, 1e-5), vec4f(-6.0), vec4f(6.0));
+    let dDriftDz = clamp((driftF - driftB) / max(2.0 * cellM.y, 1e-5), vec4f(-6.0), vec4f(6.0));
     stA = foamStrain(mat2x2f(vec2f(1.0, 0.0) + dDriftDx.xy, vec2f(0.0, 1.0) + dDriftDz.xy));
     stB = foamStrain(mat2x2f(vec2f(1.0, 0.0) + dDriftDx.zw, vec2f(0.0, 1.0) + dDriftDz.zw));
     stBubA = foamStrain(mat2x2f(vec2f(1.0, 0.0) + dDriftDx.xy * 0.35, vec2f(0.0, 1.0) + dDriftDz.xy * 0.35));
@@ -368,116 +376,109 @@ fn foamShadeBubbles(
   let gCrumbTurn = wA * crumbTurnA.x + wB * crumbTurnB.x;
   let laceGradTurn = (wA * laceTurnA.yz + wB * laceTurnB.yz) * 0.94 + (wA * crumbTurnA.yz + wB * crumbTurnB.yz) * 0.18;
 
-  let turning = select(0.0, 0.50 * smoothstep(1.7, 3.2, strainRatio), onFieldSurface);
+  // Where the flow has crushed the pattern several times over, its holes would show as thin lines: only the copy that
+  // moves less is left there.
+  let crushed = smoothstep(2.0, 4.0, mix(stA.big, stB.big, wBmix));
+  let turning = select(0.0, max(0.50 * smoothstep(1.7, 3.2, strainRatio), crushed), onFieldSurface);
   let sh = normalize(vec2f(1.0 - turning, turning));
   let gCoarse = sh.x * gCoarseFlow + sh.y * gCoarseTurn;
   let gCrumb = sh.x * gCrumbFlow + sh.y * gCrumbTurn;
   let G = 0.94 * gCoarse + 0.34 * gCrumb;
   let laceGrad = sh.x * laceGradFlow + sh.y * laceGradTurn;
 
-  // Freshness-aware Swash lace-carved thickness: opens clean holes in aging ribbons while fresh crests stay solid.
-  let baseT = 1.0 - exp(-select(1.05, 1.15, onFieldSurface) * D);
-  let spread = select(
-    mix(0.56, 0.30, smoothstep(0.55, 0.98, baseT)),
-    mix(0.62, 0.34, fresh) * mix(1.0, 0.55, smoothstep(0.55, 0.96, baseT)),
-    onFieldSurface,
-  );
-  let tRaw = baseT - spread * G;
-  if (tRaw <= 0.004) { return vec4f(0.0); }
-  let holeFade = smoothstep(0.004, select(0.075, 0.08, onFieldSurface), tRaw);
-  let T = clamp(tRaw, 0.0, 1.0);
-  let solid = smoothstep(0.60, 0.94, T);
-
-  // Layer 0 (raft): dense small bubbles at low-strain coords pulled circular inside sheared ribbons via foamInside.
-  let raftThresh = clamp(T * 1.18 - 0.04, 0.0, 1.0);
-  let raftA = sampleBubbleLayer(posBubbleA / raftTile, 0, lodRaft, raftThresh, 0.0, 0.08, 0.55 * solid);
-  let raftB = sampleBubbleLayer((posBubbleB + vec2f(0.13, 0.37)) / raftTile, 0, lodRaft, raftThresh, 0.0, 0.08, 0.55 * solid);
-  let raftMask = mix(raftA.mask, raftB.mask, wBmix);
-  let raftAlive = mix(raftA.alive, raftB.alive, wBmix);
-  let raftH = mix(raftA.capH, raftB.capH, wBmix);
-  let r2A = stBubA.ratio * stBubA.ratio;
-  let r2B = stBubB.ratio * stBubB.ratio;
-  let roundA = (max(1.0, r2A / 1.7) - 1.0) / max(r2A - 1.0, 1e-3);
-  let roundB = (max(1.0, r2B / 1.7) - 1.0) / max(r2B - 1.0, 1e-3);
-  let inA = foamInside(stBubA.back, raftA.m, roundA);
-  let inB = foamInside(stBubB.back, raftB.m, roundB);
-  let raftM = mix(raftA.m, raftB.m, wBmix);
-  let raftWorldXZ = mix(inA.xy, inB.xy, wBmix);
-  let raftEdge = select(clamp(length(raftM), 0.0, 1.0), clamp(mix(inA.z, inB.z, wBmix), 0.0, 1.0), onFieldSurface);
-
-  // Layer 1 (SDF domes): larger round glassy hero bubbles perched along aging lace shoulders.
-  let exposed = smoothstep(-1.1, 0.85, gCoarse);
-  let ageBoost = select(1.0, (1.0 - 0.30 * fresh) * mix(1.0, 0.65, smoothstep(2.4, 4.0, strainRatio)), onFieldSurface);
-  let domeChance = mix(0.18, 0.68, exposed) * smoothstep(0.05, 0.30, T) * (1.0 - 0.45 * solid) * ageBoost;
-  let pxMm = pxMetres * 1000.0;
-  let hazy = smoothstep(2.2, 6.5, pxMm);
-  let domeA = sampleDomeLayer((posBubbleA + vec2f(0.31, 0.57)) / domeTile, stBubA.back, domeChance, wA, pxMm, hazy);
-  let domeB = sampleDomeLayer((posBubbleB + vec2f(0.73, 0.19)) / domeTile, stBubB.back, domeChance, wB, pxMm, hazy);
-  let pickB = domeB.inside > domeA.inside;
-  let domeInside = select(domeA.inside, domeB.inside, pickB);
-  let domeM = select(domeA.m, domeB.m, pickB);
-  let domeRadiusM = select(domeA.radiusM, domeB.radiusM, pickB);
-  let domeSeed = select(domeA.seed, domeB.seed, pickB);
-
-  let refAxis = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(N.x) > 0.9);
-  let tAxis = normalize(cross(N, refAxis));
-  let bAxis = cross(N, tAxis);
-  let raftProj = vec3f(raftWorldXZ.x, 0.0, raftWorldXZ.y) - N * dot(vec3f(raftWorldXZ.x, 0.0, raftWorldXZ.y), N);
-  let raftRadDir = select(tAxis * raftM.x + bAxis * raftM.y, raftProj, onFieldSurface);
-  let domeProj = vec3f(domeM.x, 0.0, domeM.y) - N * dot(vec3f(domeM.x, 0.0, domeM.y), N);
-  let domeRadDir = select(tAxis * domeM.x + bAxis * domeM.y, domeProj, onFieldSurface);
-  let r2Dome = min(dot(domeM, domeM), 0.96);
-  let domeN = normalize(N * sqrt(1.0 - r2Dome) + domeRadDir * 0.92);
-  let facing = clamp(dot(domeN, toEye), 0.0, 1.0);
-  let domeEdge = clamp(sqrt(max(1.0 - facing * facing, 0.0)) / 0.95, 0.0, 1.0);
-
-  let radDir = mix(raftRadDir, domeRadDir, domeInside);
-  let radLen = length(radDir);
-  let nf = normalize(mix(N + raftRadDir * 0.78 * smoothstep(0.0, 0.15, raftH), domeN, domeInside));
-  let edge = mix(raftEdge, domeEdge, domeInside);
+  // The field's cells are millimetres wide and smooth: read through the lace's own eddies, a patch loses its round outline.
+  var D = Dsmooth;
+  if (onFieldSurface) {
+    let astray = (wA * laceTurnA.yz + wB * laceTurnB.yz) * 0.03 * grain;
+    let there = textureSampleLevel(foamFieldIn, clampSampler, clamp(fieldUv + astray / tankSize, vec2f(0.0), vec2f(1.0)), 0.0);
+    let here = textureSampleLevel(foamFieldIn, clampSampler, fieldUv, 0.0);
+    // A cell of rock beside it (height -1, no foam) pulls the height down first: such a place is not read.
+    D = max(D + (there.x - here.x) * smoothstep(-0.06, -0.03, there.z - here.z), 0.5 * D); // never bare: the cells along a rock hold none
+  }
+  // Thickness left by the lace: fresh foam is closed, it opens as it ages.
+  let lacing = mix(1.25, 0.7, fresh) * sqrt(F.styleFoam.y);
+  let profile = foamProfile(D, lacing);
+  let T = profile.x - profile.y * G;
+  if (T <= 0.01) { return foamLaid(vec3f(0.0), 0.0, veil, baseLight); }
+  let fine = smoothstep(0.25, 0.95, T); // area taken by bubbles too small to see
+  let scattered = fine * foamScatter(T);
+  let closed = fine * smoothstep(0.4, 0.8, fine);
 
   let sunOn = F.sunLight.w > 0.5;
   let l = select(normalize(F.sun.xyz), lightDirection(), sunOn);
-  let side = select(0.0, dot(radDir / max(radLen, 1e-5), l), radLen > 1e-4);
-  let bubbleRadius = mix(0.0012, max(domeRadiusM, 0.0022), domeInside);
-  let parts = foamBubbleOptics(edge, side, solid, pxMetres / max(bubbleRadius, 1e-4));
+  let sunFlat = l.xz / max(length(l.xz), 1e-3) * min(length(l.xz) * 2.0, 1.0);
 
-  // Transparency of carved holes & thin open bubble windows (lets blue water show cleanly through).
-  let openWindow = parts.y * (1.0 - solid);
-  let raftCover = raftAlive * mix(smoothstep(0.0, 0.08, raftH), 1.0, 0.55 * solid);
-  let bubbleCover = max(raftCover, domeInside);
-  let laceCoverBase = max(bubbleCover, raftMask) * (1.0 - 0.88 * openWindow);
-  let laceCover = mix(laceCoverBase, 1.0, 0.62 * solid);
-  let domeHollow = 1.0 - 0.42 * domeInside * (1.0 - smoothstep(0.52, 0.88, domeEdge)) * (1.0 - parts.x);
-  let alpha = clamp(1.0 - exp(-FOAM_OPACITY * D * (0.18 + 1.35 * laceCover)), 0.0, 1.0)
-    * smoothstep(0.02, 0.14, laceCover) * holeFade * domeHollow;
+  // Raft (layer 0): small bubbles, first alone on the water, then the openings of the closed foam.
+  let raftRadius = 0.0010 * grain;
+  let aa = pxBubScaled / raftRadius;
+  let blur = smoothstep(0.45, 1.5, aa);
+  let alive = smoothstep(0.0, 0.5, T) * mix(1.0, 0.55, smoothstep(0.55, 1.15, T));
+  let partsA = foamRaft(posBubbleA / raftTile, lodRaft, stBubA, alive, sunFlat, closed, aa, blur);
+  let partsB = foamRaft((posBubbleB + vec2f(0.13, 0.37)) / raftTile, lodRaft, stBubB, alive, sunFlat, closed, aa, blur);
+  let parts = mix(partsA, partsB, wBmix);
 
-  // 3D mound relief shading from macro lace gradient + crevice AO + crisp bubble cavity/crescent contrast.
-  let nMacro = normalize(N + (tAxis * laceGrad.x + bAxis * laceGrad.y) * (0.34 * smoothstep(0.08, 0.65, T) * (1.0 - 0.35 * domeInside)));
-  let nlWater = max(dot(N, l), 0.0);
-  let nlMacroRaw = dot(nMacro, l);
-  let nlMacro = 0.5 * (nlMacroRaw + sqrt(nlMacroRaw * nlMacroRaw + 0.025));
-  let reliefShade = clamp(1.0 + 0.90 * (nlMacro - nlWater), 0.50, 1.50);
-  let creviceAO = 1.0 - 0.28 * smoothstep(-0.8, 1.8, G) * smoothstep(0.25, 0.90, T);
-  let pitDark = 1.0 - 0.46 * parts.y * solid;
-  let leeDark = 1.0 - 0.28 * parts.z;
-  let crescentLift = 1.0 + 0.36 * parts.x;
-  let tint = mix(vec3f(0.88, 0.96, 0.99), vec3f(1.04), smoothstep(0.18, 0.78, T));
-  let col = baseLight * tint * reliefShade * creviceAO * crescentLift * pitDark * leeDark;
+  // Relief of the mounds. Light wanders far inside foam before it leaves, so the shading is soft and never clay-like.
+  let refAxis = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(N.x) > 0.9);
+  let tAxis = normalize(refAxis - N * dot(refAxis, N));
+  let acrossAxis = vec3f(0.0, 0.0, 1.0) - N * N.z;
+  let t = max(T - 0.3, 0.0);
+  let q = 0.25 + t * (0.6 + t);
+  let steep = t * (0.5 + 0.6 * t) / (q * q); // slope of the height t^2 / q
+  let tilt = min(2.4 * steep * profile.y, 0.9);
+  let nMacro = normalize(N + (tAxis * laceGrad.x + acrossAxis * laceGrad.y) * tilt);
+  let wrapFlat = max(dot(N, l) + 0.5, 0.15);
+  let relief = clamp(max(dot(nMacro, l) + 0.5, 0.0) / wrapFlat, 0.62, 1.22);
+  let hollow = 1.0 - 0.10 * smoothstep(-0.2, 1.8, G) * closed;
+  let grainy = 1.0 - 0.05 * gCrumb * closed;
 
-  // Glassy dome sky rim sheen (concentrated near the rim so interiors read hollow), thin-film iridescence and pinpoint sun glints.
-  let sunCol = select(baseLight * 1.4, F.sunLight.rgb, sunOn);
-  let h = normalize(l + toEye);
-  let mu = max(dot(N, toEye), 0.15);
-  let rf = foamFilmFresnel(dot(l, h));
-  let gloss = bubbleRadius / pxMetres;
-  let viewDot = max(dot(nf, toEye), 0.05);
-  let irid = mix(vec3f(1.0), foamIridescence(mix(0.45, 1.35, domeSeed), viewDot), 0.50 * domeInside);
-  let rimFresnel = pow(1.0 - clamp(viewDot, 0.0, 1.0), 3.0);
-  let domeSheen = baseLight * ((0.18 * foamFilmFresnel(viewDot) + 0.55 * rimFresnel) * domeInside) * irid;
-  let glint = sunCol * min(rf * foamSpot(nf, h, N, gloss, mu) * irid, vec3f(4.2)) * (0.30 + 0.70 * domeInside) * bubbleCover;
+  // Fine foam and small bubbles, premultiplied. A pit of closed foam is dark but hides the water all the same.
+  let lit = max(scattered * (1.0 - parts.x - parts.z) - 0.42 * parts.y * closed * scattered, 0.0) + 0.85 * parts.x * mix(0.75, 1.0, scattered);
+  let openWindow = parts.y * (1.0 - closed);
+  var cover = scattered * (1.0 - 0.75 * openWindow);
+  cover += (1.0 - cover) * (0.8 * parts.x + 0.35 * parts.z);
+  var light = baseLight * mix(vec3f(0.93, 0.985, 1.0), vec3f(1.0), scattered) * (min(lit, cover) * relief * hollow * grainy);
 
-  return vec4f(col + domeSheen + glint, alpha);
+  // Large bubbles (layer 1): a clear film, a thin bright rim towards the light, a sharp image of the sun, nothing else.
+  let pxMm = pxMetres * 1000.0 / grain;
+  let hazy = smoothstep(1.6, 4.0, pxMm);
+  let chance = 0.42 * smoothstep(0.08, 0.35, T) * (1.0 - 0.55 * closed) * (1.0 - 0.35 * fresh) * smoothstep(-1.6, 0.6, gCoarse);
+  let domeA = sampleDomeLayer((posBubbleA + vec2f(0.31, 0.57)) / domeTile, stBubA.back, chance, wA, pxMm, hazy);
+  let domeB = sampleDomeLayer((posBubbleB + vec2f(0.73, 0.19)) / domeTile, stBubB.back, chance, wB, pxMm, hazy);
+  let pickB = domeB.inside > domeA.inside;
+  let dome = select(domeA.inside, domeB.inside, pickB);
+  if (dome > 0.003) {
+    let m = select(domeA.m, domeB.m, pickB);
+    let radius = grain * select(domeA.radiusM, domeB.radiusM, pickB);
+    let seed = select(domeA.seed, domeB.seed, pickB);
+    let edge = min(length(m), 1.0);
+    let out = tAxis * m.x + acrossAxis * m.y;
+    // A bubble afloat stands about 0.6 of its radius out of the water.
+    let nf = normalize(N * sqrt(max(1.245 - edge * edge, 0.05)) + out);
+    let facing = clamp(dot(nf, toEye), 0.05, 1.0);
+    let side = dot(m / max(edge, 1e-4), sunFlat);
+    let rimAa = clamp(pxMetres / radius, 0.03, 0.5);
+    let rim = smoothstep(0.90 - 1.6 * rimAa, 0.99 - 0.4 * rimAa, edge) / (1.0 + 2.0 * rimAa);
+    let film = 0.035 + rim * (0.28 + 0.52 * smoothstep(-0.2, 0.9, side)) + 0.12 * smoothstep(0.55, 0.95, edge) * smoothstep(0.0, 0.8, -side);
+    let through = mix(0.22, 0.62, closed); // what the foam beside it still hides under the dome
+    let colour = mix(vec3f(1.0), foamIridescence(mix(0.45, 1.35, seed), facing), 0.35);
+    let sheen = foamFilmFresnel(facing) * diffuseLight(reflect(-toEye, nf));
+    light = mix(light, light * through * (1.0 - film) + baseLight * film * colour + sheen * colour * 0.8, dome);
+    cover = mix(cover, cover * through * (1.0 - film) + film, dome);
+    if (sunOn) {
+      let h = normalize(l + toEye);
+      let spot = foamFilmFresnel(dot(l, h)) * foamSpot(nf, h, N, radius / pxMetres, max(dot(N, toEye), 0.15));
+      light += F.sunLight.rgb * min(spot, 5.0) * dome;
+    }
+  }
+  return foamLaid(light, cover, veil, baseLight);
+}
+// Foam over the milky water of its drowned bubbles, both premultiplied, as the colour and opacity the blend wants.
+fn foamLaid(light: vec3f, cover: f32, veil: f32, baseLight: vec3f) -> vec4f {
+  let all = clamp(cover + (1.0 - cover) * veil, 0.0, 1.0);
+  let sum = light + (1.0 - cover) * veil * baseLight * vec3f(0.42, 0.68, 0.74);
+  let alpha = max(all, 0.02 * step(1e-3, max(sum.r, max(sum.g, sum.b))));
+  if (alpha < 1e-3) { return vec4f(0.0); }
+  return vec4f(sum / alpha, 1.0 - pow(1.0 - min(alpha, 0.995), F.styleWater.w));
 }
 @fragment
 fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
@@ -487,7 +488,7 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     if (summed.a < 1e-3) { discard; }
     // Thin foam lets a subtle aqua tint from the water beneath bleed through; piled-up foam turns crisp creamy white.
     let tint = mix(vec3f(0.84, 0.94, 0.98), vec3f(1.0), smoothstep(0.15, 0.9, summed.a));
-    return vec4f((summed.rgb / summed.a) * tint, 1.0 - exp(-FOAM_OPACITY * summed.a));
+    return vec4f((summed.rgb / summed.a) * tint, 1.0 - exp(-FOAM_OPACITY * F.styleWater.w * summed.a));
   }
 
   let hasSprite = summed.a >= 1e-3;
@@ -503,7 +504,7 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   var fieldVal = vec4f(0.0);
   var surfP = vec3f(0.0);
   var surfN = vec3f(0.0, 1.0, 0.0);
-  let depths = textureLoad(sceneDepth, pixel, 0).xy;
+  let depths = abs(textureLoad(sceneDepth, pixel, 0).xy); // from inside the tank the water is noted below zero
   if (hasField && depths.y < 1e5 && depths.y <= depths.x + 1e-4) {
     surfP = F.eye.xyz + rayDir * depths.y;
     let jet = textureLoad(jetDepth, pixel, 0).x;
@@ -524,28 +525,31 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     }
   }
 
-  let useSprite = !onFieldSurface || (hasSprite && seenSprite < depths.y - 1.2 * F.volumeMin.w);
-  if (useSprite) {
-    if (!hasSprite) { discard; }
-    let baseLight = summed.rgb / summed.a;
-    let D = summed.a;
-    if (seenSprite >= FOAM_NONE * 0.5) {
-      let fallbackTint = mix(vec3f(0.84, 0.94, 0.98), vec3f(1.0), smoothstep(0.15, 0.9, D));
-      return vec4f(baseLight * fallbackTint, 1.0 - exp(-FOAM_OPACITY * D));
+  // Foam in the air (or where the field does not reach) comes from the flecks, foam on the water from the field.
+  let aloft = hasSprite && (!onFieldSurface || seenSprite < depths.y - 1.2 * F.volumeMin.w);
+  var over = vec4f(0.0);
+  if (aloft) { over = foamFlecks(summed, seenSprite, rayDir, tankSize); }
+  var under = vec4f(0.0);
+  if (onFieldSurface) {
+    // Foam just born is still in its flecks only: they carry it until the field has gathered.
+    let born = select(0.0, 0.55 * summed.a * (1.0 - smoothstep(0.05, 0.45, fieldVal.x)), hasSprite && !aloft);
+    let D = fieldVal.x + born;
+    if (D >= 0.004) {
+      let light = foamSurfaceLight(surfP, surfN);
+      under = foamShadeBubbles(surfP, surfN, toEye, depths.y, light, D, fieldVal.y * fieldVal.x / D, true, fieldUv, tankSize);
     }
-    let worldP = F.eye.xyz + rayDir * seenSprite;
-    let N = waterNormal(worldP);
-    if (dot(N, toEye) < 0.0) {
-      return vec4f(baseLight, 1.0 - exp(-FOAM_OPACITY * D));
-    }
-    let outCol = foamShadeBubbles(worldP, N, toEye, seenSprite, baseLight, D, 0.5, false, vec2f(0.0), tankSize);
-    if (outCol.a <= 0.001) { discard; }
-    return outCol;
   }
-
-  if (fieldVal.x < 0.004) { discard; }
-  let fieldLight = foamSurfaceLight(surfP, surfN);
-  let outCol = foamShadeBubbles(surfP, surfN, toEye, depths.y, fieldLight, fieldVal.x, fieldVal.y, true, fieldUv, tankSize);
-  if (outCol.a <= 0.001) { discard; }
-  return outCol;
+  let alpha = over.a + (1.0 - over.a) * under.a;
+  if (alpha <= 0.001) { discard; }
+  return vec4f((over.rgb * over.a + under.rgb * under.a * (1.0 - over.a)) / alpha, alpha);
+}
+// The summed flecks at a pixel, as foam of their own.
+fn foamFlecks(summed: vec4f, seen: f32, rayDir: vec3f, tankSize: vec2f) -> vec4f {
+  let light = summed.rgb / summed.a;
+  let plain = 1.0 - exp(-FOAM_OPACITY * F.styleWater.w * summed.a);
+  if (seen >= FOAM_NONE * 0.5) { return vec4f(light * mix(vec3f(0.84, 0.94, 0.98), vec3f(1.0), smoothstep(0.15, 0.9, summed.a)), plain); }
+  let at = F.eye.xyz + rayDir * seen;
+  let N = waterNormal(at);
+  if (dot(N, rayDir) > 0.0) { return vec4f(light, plain); } // seen from under the water
+  return foamShadeBubbles(at, N, -rayDir, seen, light, summed.a, 0.5, false, vec2f(0.0), tankSize);
 }

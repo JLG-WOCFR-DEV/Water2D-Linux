@@ -2,6 +2,7 @@ import type { LightSpec, ObstacleMaterialId, RainMode } from '../liquid/api';
 import type { GestureTape } from '../liquid/apic/gestureLoop';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { LiquidRuntime } from '../liquid/runtime';
+import { isDefaultStyle, type WaterStyle } from '../liquid/waterStyle';
 import type { ForcesState, JetRate, Nozzle } from './forces';
 import type { SharedObject } from './share';
 
@@ -41,6 +42,9 @@ export interface Composition {
   readonly valves: readonly number[] | null;
   readonly obstacleMaterial?: ObstacleMaterialId | null;
   readonly rain?: RainMode | null;
+  /** Look of the water, when any of it was changed, and the sun left to walk by itself. */
+  readonly waterStyle?: WaterStyle | null;
+  readonly dayCycle?: boolean;
   readonly objects: readonly SharedObject[];
   readonly edits: readonly BodyEdit[];
   readonly removed: readonly string[];
@@ -135,6 +139,8 @@ export const isUntouched = (composition: Composition): boolean =>
   composition.valves === null &&
   !composition.obstacleMaterial &&
   !composition.rain &&
+  (!composition.waterStyle || isDefaultStyle(composition.waterStyle)) &&
+  !composition.dayCycle &&
   !composition.objects.length &&
   !composition.edits.length &&
   !composition.removed.length;

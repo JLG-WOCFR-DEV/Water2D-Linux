@@ -260,7 +260,7 @@ fn rippleSlope(p: vec3f, outward: vec3f) -> vec2f {
   let uv = (p.xz - R.domain.xy) / (R.grid.xy * R.domain.z);
   let here = textureSampleLevel(rippleIn, clampSampler, uv, 0.0);
   if (here.b < 0.5 || abs(p.y - here.a / here.b) > 1.5 * R.surface.z) { return vec2f(0.0); }
-  return weight * textureSampleLevel(rippleSlopes, clampSampler, uv, 0.0).xy;
+  return F.styleWater.y * weight * textureSampleLevel(rippleSlopes, clampSampler, uv, 0.0).xy;
 }
 // Once per frame after the wave steps: each texel's ripple slope (centred differences) and the slope of the solver's
 // level over a cell on each side, so that the composite reads two texels per surface hit instead of nine.

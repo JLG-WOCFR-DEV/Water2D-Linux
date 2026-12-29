@@ -93,6 +93,11 @@ struct Frame {
   glassGrid: vec4f,   // outerLo.y (m), cellMetres (m), nuZ, nuX (nv lives in F.deskCells.w; 0 = off)
   rock: vec4f,        // the scene's rock (16-rock): first node of its lattice (tank frame, m), node spacing (m)
   inspect: vec4f,     // the view that looks at the simulation (17-inspect, 0: none); where it starts across the picture (scene pixels)
+  // What the visitor set (liquid/waterStyle.ts), 1 = as the experience has it: reflections, ripples, foam born, its opacity;
+  // size of its flecks, how it gathers, bubbles born, their rise; drops thrown, their size.
+  styleWater: vec4f,
+  styleFoam: vec4f,
+  styleDrops: vec4f,
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

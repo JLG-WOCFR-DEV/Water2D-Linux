@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic GPU A/B comparison for opt-in bubble-raft foam (?foam=bubbles vs classic R5 foam).
+// Deterministic GPU A/B comparison for the bubble-raft foam (the default) against the foam before it (?foam=classic).
 // Spawns an ephemeral Vite dev server (so ?gpuProfile=1 and __water2dDev work) and tears it down cleanly.
 //   node scripts/foam-compare-check.mjs --out=/abs/dir
 import { spawn } from 'node:child_process';
@@ -269,7 +269,7 @@ try {
     { t: 2.2, tag: '2.2s' },
     { t: 2.2, tag: '2.2s-macro', camera: { target: [0.0, 0.19, 0.0], distance: 0.34, yaw: 0.45, pitch: 0.92 } },
   ];
-  const splashDefault = await runCase('grand-splash', splashShots, '');
+  const splashDefault = await runCase('grand-splash', splashShots, 'classic');
   const splashBubbles = await runCase('grand-splash', splashShots, 'bubbles');
   summary.errors.push(...splashDefault.errors, ...splashBubbles.errors);
   for (let i = 0; i < splashShots.length; i++) {
@@ -307,7 +307,7 @@ try {
     { t: 4.0, tag: '4s' },
     { t: 4.0, tag: '4s-macro', camera: { target: [0.16, 0.14, -0.02], distance: 0.38, yaw: -0.25, pitch: 0.85 } },
   ];
-  const criqueDefault = await runCase('crique', criqueShots, '');
+  const criqueDefault = await runCase('crique', criqueShots, 'classic');
   const criqueBubbles = await runCase('crique', criqueShots, 'bubbles');
   summary.errors.push(...criqueDefault.errors, ...criqueBubbles.errors);
   for (let i = 0; i < criqueShots.length; i++) {
@@ -340,7 +340,7 @@ try {
   }
 
   // 3. Calme (no foam -> must match ~0)
-  const calmeDefault = await runCase('calme', [{ t: 0.5, tag: '0.5s' }], '');
+  const calmeDefault = await runCase('calme', [{ t: 0.5, tag: '0.5s' }], 'classic');
   const calmeBubbles = await runCase('calme', [{ t: 0.5, tag: '0.5s' }], 'bubbles');
   summary.errors.push(...calmeDefault.errors, ...calmeBubbles.errors);
   const calmeCmp = await buildComparison('calme', '0.5s', calmeDefault.captures[0], calmeBubbles.captures[0], null);
@@ -353,11 +353,11 @@ try {
     ...calmeCmp,
   });
 
-  // 4. Default omitted vs explicit ?foam=classic sanity check
-  const splashClassic = await runCase('grand-splash', [{ t: 0.7, tag: '0.7s' }], 'classic');
+  // 4. No switch at all must give the bubble foam
+  const splashClassic = await runCase('grand-splash', [{ t: 0.7, tag: '0.7s' }], '');
   summary.errors.push(...splashClassic.errors);
-  const regCmp = await buildComparison('grand-splash-default-vs-classic', '0.7s', splashDefault.captures[0], splashClassic.captures[0], null);
-  summary.defaultVsClassic = regCmp;
+  const regCmp = await buildComparison('grand-splash-default-vs-bubbles', '0.7s', splashBubbles.captures[0], splashClassic.captures[0], null);
+  summary.defaultVsBubbles = regCmp;
 
   console.log(JSON.stringify(summary, null, 2));
   if (summary.errors.length > 0) process.exitCode = 1;

@@ -11,7 +11,7 @@ const foamWgsl = readFileSync(path.join(root, 'src/next/render/core/water/09-foa
 const shadingWgsl = readFileSync(path.join(root, 'src/next/render/core/water/06-shading.wgsl'), 'utf8');
 const rendererTs = readFileSync(path.join(root, 'src/next/render/core/WaterRenderer.ts'), 'utf8');
 
-describe('opt-in bubble-raft foam (?foam=bubbles)', () => {
+describe('bubble-raft foam', () => {
   it('declares all 3-layer GPU baker entry points and preserves MIT attribution', () => {
     expect(FOAM_ATLAS_LAYERS).toBe(3);
     for (const entry of [
@@ -52,15 +52,15 @@ describe('opt-in bubble-raft foam (?foam=bubbles)', () => {
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
     const body = foamWgsl.slice(start, end);
-    expect(body).toContain('sampleBubbleLayer(');
+    expect(body).toContain('foamRaft(');
     expect(body).toContain('sampleDomeLayer(');
     expect(foamWgsl).toContain('textureSampleLevel(');
     expect(foamWgsl).not.toMatch(/textureSample\s*\(/);
     expect(foamWgsl).not.toMatch(/textureSampleGrad\s*\(/);
   });
 
-  it('keeps classic foam as default and isolates bindings 81..85 to 09-foam.wgsl', () => {
-    expect(rendererTs).toMatch(/foamStyle:\s*'classic'\s*\|\s*'bubbles'\s*=\s*'classic'/);
+  it('draws the bubble raft by default and isolates bindings 81..85 to 09-foam.wgsl', () => {
+    expect(rendererTs).toMatch(/foamStyle:\s*'classic'\s*\|\s*'bubbles'\s*=\s*'bubbles'/);
     for (const binding of [81, 82, 83, 84, 85]) {
       expect(WATER_SHADER.match(new RegExp(`@binding\\(${binding}\\)`, 'g'))).toHaveLength(1);
       expect(foamWgsl).toContain(`@binding(${binding})`);

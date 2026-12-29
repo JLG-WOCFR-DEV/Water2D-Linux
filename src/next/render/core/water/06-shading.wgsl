@@ -1167,7 +1167,7 @@ fn tankRay(ray: TankRay) -> vec3f {
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
       let fresnel = interfaceFresnel(dot(-direction, facing), n1, n2);
-      if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
+      if (!inWater) { colour += throughput * (fresnel * F.styleWater.x * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
       else { let mirror = reflect(direction, facing); colour += partialReflection(p + mirror * nudge, mirror, throughput, fresnel, true); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
@@ -1333,7 +1333,7 @@ fn oilTankRay(ray: TankRay) -> vec3f {
       let refracted = refract(direction, facing, n1 / n2);
       if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
       let fresnel = interfaceFresnel(dot(-direction, facing), n1, n2);
-      if (!inWater) { colour += throughput * (fresnel * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
+      if (!inWater) { colour += throughput * (fresnel * F.styleWater.x * surfaceReflection(p, direction, facing) + surfaceSpecular(p, -direction, facing)); }
       else { let mirror = reflect(direction, facing); colour += partialReflection(p + mirror * nudge, mirror, throughput, fresnel, true); }
       throughput *= 1.0 - fresnel;
       direction = normalize(refracted);
@@ -1622,6 +1622,13 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
 struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: vec2f }
 var<private> firstWater: f32 = 1e6;
 fn meetWater(p: vec3f) { firstWater = min(firstWater, distance(F.eye.xyz, p)); }
+// From inside the tank nothing hides behind the water, so none is given; the bubble raft alone, which paints its foam on the
+// surface, needs it there too, and gets it below zero.
+fn waterDepthOut() -> f32 {
+  if (!eyeInTank()) { return firstWater; }
+  return select(1e6, -firstWater, F.nozzleFlange.z > 1.5 && firstWater > 1e-3 && firstWater < 1e5);
+}
+fn waterMet(depths: vec2f) -> vec2f { return vec2f(depths.x, select(depths.y, 1e6, depths.y < 0.0)); }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
   var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), min(solidHit(eye, direction), lampHit(eye, direction))), 1e6);
@@ -1643,7 +1650,7 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); } // sprites hide behind the tap
   plainSide = fragment.x < F.inspect.y;
   let colour = compositeColour(fragment);
-  return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
+  return CompositeOut(colour, vec2f(depthOut, waterDepthOut()));
 }
 fn cameraDirection(pixel: vec2f) -> vec3f {
   let ndc = vec2f(pixel.x * F.viewport.z * 2.0 - 1.0, 1.0 - pixel.y * F.viewport.w * 2.0);
@@ -1856,7 +1863,7 @@ fn oilCompositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); }
   plainSide = fragment.x < F.inspect.y;
   let colour = oilCompositeColour(fragment);
-  return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
+  return CompositeOut(colour, vec2f(depthOut, waterDepthOut()));
 }
 // Diving (P6): everything is seen through water, nothing is hidden by it.
 fn eyeInTank() -> bool {

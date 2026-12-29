@@ -59,7 +59,10 @@ import {
 } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, litWaterBounds, openingLight } from './LightMenu';
-import { PhysicsOverlay, ViewMenu } from './ViewMenu';
+import { PhysicsOverlay, ViewMenu, viewOfKey } from './ViewMenu';
+import { AspectMenu } from './AspectMenu';
+import { DAY_SECONDS, hourOf, sunAt } from './dayCycle';
+import { DEFAULT_WATER_STYLE, isDefaultStyle, styledWater, type WaterStyle } from '../liquid/waterStyle';
 import { ViewDivider } from './ViewDivider';
 import { BrushMenu, BrushRing } from './BrushMenu';
 import { TryCompare } from './TryCompare';
@@ -645,6 +648,15 @@ export function LiquidWorkshop({
   const graphicsRef = useRef(graphics);
   graphicsRef.current = graphics;
   const waterLookEdited = useRef(false);
+  const [waterStyle, setWaterStyle] = useState<WaterStyle>(DEFAULT_WATER_STYLE);
+  const waterStyleRef = useRef(waterStyle);
+  waterStyleRef.current = waterStyle;
+  useEffect(() => {
+    runtime?.setWaterStyle?.(waterStyle);
+  }, [runtime, waterStyle]);
+  const [dayCycle, setDayCycle] = useState(false);
+  const dayCycleRef = useRef(dayCycle);
+  dayCycleRef.current = dayCycle;
   const [pourRateLps, setPourRateLps] = useState(POUR_RATE_LITRES_PER_SECOND);
   const [pourDoseMl, setPourDoseMl] = useState(200);
   const [tapFraction, setTapFraction] = useState(0.5);
@@ -667,6 +679,8 @@ export function LiquidWorkshop({
     setView(next);
     runtime?.setView?.(next);
   };
+  const applyViewRef = useRef(applyViewSpec);
+  applyViewRef.current = applyViewSpec;
   const applyBoxSpec = (next: Required<BoxBoundsSpec>) => {
     runtime?.setBox?.(next);
     // A closed box stops where its water fills it: the sliders show where the walls really go.
@@ -825,6 +839,8 @@ export function LiquidWorkshop({
       kept.current = null;
       bare.current = false;
       setView((prev) => ({ ...prev, obstacleMaterial: 'sand', rain: 'off' }));
+      setWaterStyle(DEFAULT_WATER_STYLE);
+      setDayCycle(false);
     }
     if (fresh || composed.current?.runtime !== instance) return;
     if (kept.current && performance.now() - composed.current.at < SETTLING_MS) return;
@@ -840,6 +856,8 @@ export function LiquidWorkshop({
       valves: gates?.some((stop, i) => stop !== from.world.valves?.[i]?.startStop) ? gates : null,
       ...(mat !== 'sand' ? { obstacleMaterial: mat } : {}),
       ...(rain !== 'off' ? { rain } : {}),
+      ...(isDefaultStyle(waterStyleRef.current) ? {} : { waterStyle: waterStyleRef.current }),
+      ...(dayCycleRef.current ? { dayCycle: true } : {}),
       ...bodyChanges(sceneBodies(from), instance.bodyPlacements()),
     };
   };
@@ -1222,6 +1240,29 @@ export function LiquidWorkshop({
     const initial = openingLight(scene);
     if (runtimeRef.current?.setLight(initial).ok) setLight(initial);
   }, [status?.phase, runtime, scene.id]);
+  // The sun that walks by itself: the picture follows at 30 a second, the menu's sliders twice a second.
+  useEffect(() => {
+    if (!dayCycle || !runtime || status?.phase !== 'ready') return;
+    let hour = hourOf(lightRef.current.sun),
+      last = performance.now(),
+      drawn = 0,
+      told = 0,
+      frame = 0;
+    const walk = (now: number) => {
+      frame = requestAnimationFrame(walk);
+      if (!runtime.time().paused) hour += Math.min(now - last, 100) / 1000 / DAY_SECONDS;
+      last = now;
+      if (runtime.time().paused || now - drawn < 33) return;
+      drawn = now;
+      const next = { ...lightRef.current, sun: sunAt(hour), ambiance: 'day' as const };
+      runtime.setLight(next);
+      if (now - told < 500) return;
+      told = now;
+      setLight(next);
+    };
+    frame = requestAnimationFrame(walk);
+    return () => cancelAnimationFrame(frame);
+  }, [dayCycle, runtime, status?.phase]);
   /** The visitor's tap as set, its mouth where the water leaves (`tapOutlet`). null without a tap. */
   const tapPour = (
     instance: LiquidRuntime,
@@ -1479,6 +1520,8 @@ export function LiquidWorkshop({
         ...(back.rain ? { rain: back.rain } : {}),
       });
     }
+    if (back.waterStyle) setWaterStyle(back.waterStyle);
+    if (back.dayCycle) setDayCycle(true);
     const refused = sharedBodyRequests(back.objects).filter((request) => !runtime.addBody(request).ok).length;
     if (back.edits.length || back.removed.length) pendingEdits.current = back;
     notify(text(refused ? liquidWorkshopCopy.compositionPartial : liquidWorkshopCopy.compositionKept), {
@@ -1769,6 +1812,21 @@ export function LiquidWorkshop({
               altGraph: event.getModifierState('AltGraph'),
             });
       const instance = runtimeRef.current;
+      const shown = viewOfKey(event.code);
+      if (
+        shown &&
+        !shortcut &&
+        !event.repeat &&
+        !event.defaultPrevented &&
+        !(event.metaKey || event.ctrlKey || event.altKey || event.getModifierState('AltGraph')) &&
+        !contexts.some((node) => focusInField(node) || node.closest('dialog[open]')) &&
+        instance?.status().phase === 'ready'
+      ) {
+        event.preventDefault();
+        // The same key takes the plain water back.
+        applyViewRef.current({ ...viewRef.current, viz: viewRef.current.viz === shown ? 'water' : shown });
+        return;
+      }
       if (
         !shortcut ||
         !instance ||
@@ -2610,7 +2668,16 @@ export function LiquidWorkshop({
                 ? undefined
                 : scene.tank.bounds,
             disabled: !ready,
-            apply: applyLightSpec,
+            dayCycle,
+            onDayCycle: setDayCycle,
+            apply: (next) => {
+              // A hand on the sun stops its walk; a lamp or the milk does not.
+              const moved = (['azimuthDeg', 'elevationDeg', 'colorTemperatureK', 'intensity'] as const).some(
+                (key) => next.sun[key] !== light.sun[key],
+              );
+              if (dayCycle && (moved || next.ambiance !== light.ambiance)) setDayCycle(false);
+              return applyLightSpec(next);
+            },
           }),
         scene.world.tankShape !== 'sphere' &&
           !nozzle &&
@@ -2639,6 +2706,14 @@ export function LiquidWorkshop({
             onTogglePhaseViz: () =>
               applyViewSpec({ ...view, viz: view.viz === 'phases' ? 'water' : 'phases' }),
           }),
+        h(AspectMenu, {
+          style: waterStyle,
+          graphics,
+          tankShape: scene.world.tankShape,
+          disabled: !ready,
+          onLook: (waterLook) => applyGraphicsSpec({ waterLook }),
+          onStyle: (patch) => setWaterStyle((prev) => styledWater(prev, patch)),
+        }),
         h(ViewMenu, {
           view,
           box,

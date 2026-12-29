@@ -10,14 +10,14 @@ décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visite
 | Branche | Contenu |
 | --- | --- |
 | `feat/immersion` | Sons étouffés sous l'eau, gouttes sur l'objectif à la sortie, sable qui reste humide ([journal](docs/refonte-2026-10/journal/immersion-2026-12.md)) |
-| `feat/crique` | La crique, 46ᵉ expérience ; quatre vues de débogage et la barre de comparaison ; écume née du choc ; batteur dessiné juste et plus rapide près des obstacles ([journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md)) |
+| `feat/crique` | La crique, 46ᵉ expérience ; quatre vues de débogage et la barre de comparaison ; écume née du choc ; batteur dessiné juste et plus rapide près des obstacles ([journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md)) ; menu Aspect, course du soleil, touches 1 à 5 ([journal](docs/refonte-2026-10/journal/aspect-2026-12.md)) |
 
 **Ensuite, dans cet ordre**
 
 | Lot | Contenu | Terminé quand |
 | --- | --- | --- |
 | **1 · Chercher les défauts avec les vues** | Passer les 46 expériences en vue Argile et Particules, relever l'eau mal dessinée ou entassée, corriger. Une erreur du GPU au chargement s'affiche au lieu de « chargement » sans fin | Une planche des 46 scènes ; plus de maille au-delà de cinq fois le repos en Standard ; panne simulée affichée |
-| **2 · Eau blanche** | L'écume d'un choc dur descend en bulles puis remonte ; l'eau mince et rapide jette de grosses gouttes ; écume qui dérive et se rassemble | Planche avant/après sur la crique, le grand splash et le moulin ; scènes calmes inchangées ; 0,3 ms de plus au maximum |
+| **2 · Eau blanche** (en partie) | Fait le 29 décembre : l'écume d'un choc dur descend en bulles puis remonte ; l'eau mince et rapide jette des gouttes. Reste : écume qui dérive et se rassemble sur mer calme | Planche avant/après sur la crique, le grand splash et le moulin ; scènes calmes inchangées ; 0,3 ms de plus au maximum |
 | **3 · La crique, suite** | Vagues espacées et plus hautes, au choix dans le menu ; ouverture plus rapide (la roche calculée hors du fil principal) ; une seconde roche si la première plaît | La vague passe la ravine et remplit la vasque à chaque série ; ouverture sous 5 s, pipelines en cache |
 | **4 · Coût du dessin** | L'image finale prend 5 à 10 ms selon la scène, plus que le calcul de l'eau dans la plupart. Mesurer par morceau (roche, réflexions, ombres) avant de toucher | Gain mesuré d'au moins 15 % à image égale, sinon piste fermée |
 | **5 · Lumière et décor** | Ambiances complètes (heure, lumière, pièce, son ensemble), caustiques projetées dans la pièce | Une ambiance se choisit en un geste ; pas de 17ᵉ texture dans l'image finale |

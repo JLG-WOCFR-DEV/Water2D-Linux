@@ -1,4 +1,4 @@
-// GPU start-up baker for opt-in bubble-raft foam (?foam=bubbles).
+// GPU start-up baker for the bubble-raft foam.
 //
 // Adapted from Swash by Zicore (src/render/foam/foamBake.ts), MIT, Copyright (c) 2026 Zicore,
 // via Overclock.js by Cookiebubba (engine/src/water/foam-bake.js), MIT.

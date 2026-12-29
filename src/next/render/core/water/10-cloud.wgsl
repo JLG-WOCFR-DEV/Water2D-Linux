@@ -40,7 +40,7 @@ fn bubbleAmbient(world: vec3f, up: vec3f) -> vec3f {
 fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0 || spriteHidden(in) || density(in.world) < 0.48) { discard; }
-  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let depths = waterMet(textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy);
   let seen = distance(in.world, F.eye.xyz);
   let underwaterEye = eyeInTank() && wet(F.eye.xyz);
   // Clip underwater bubble puffs to the water silhouette so they never float in empty air above the surface.
@@ -76,7 +76,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc. Bubbles live in the water
   // and are seen through it; the rest hides behind water nearer than it (spriteHidden).
   if (spriteHidden(in)) { discard; }
-  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let depths = waterMet(textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy);
   let seen = distance(in.world, F.eye.xyz);
   let kind = in.style.x;
   let toEye = normalize(F.eye.xyz - in.world);

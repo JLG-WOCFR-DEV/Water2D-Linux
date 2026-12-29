@@ -18,6 +18,7 @@ import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
+import { DEFAULT_WATER_STYLE, styledOptics, type WaterStyle } from '../../liquid/waterStyle';
 import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
 import { FOAM_ATLAS_LAYERS, FoamBubbleAtlas, foamFieldDims } from './foamBake';
@@ -135,7 +136,8 @@ const FRAME_FLOATS =
   28 + // the light in the water, and its lamp
   8 + // A5: water on the four outer vertical glass faces
   4 + // the scene's rock
-  4; // the views of the simulation and their divider
+  4 + // the views of the simulation and their divider
+  12; // what the visitor set in the look of the water (waterStyle.ts)
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 // Lot 2: 131 k ring slots (4 MB); drawn through the compacted live list, so only live ones cost.
 const DIFFUSE_CAPACITY = 131_072;
@@ -298,8 +300,8 @@ export class WaterRenderer {
   screenJets = true;
   /** R5 comparison switch: false draws the foam patch by patch, each blended over the last (`?foam=0`). */
   foamLayer = true;
-  /** Opt-in Overclock.js / Swash GPU-baked bubble-raft foam (`?foam=bubbles`); 'classic' stays bit-identical. */
-  foamStyle: 'classic' | 'bubbles' = 'classic';
+  /** Foam as a raft of bubbles carried by a field, after Swash by way of Overclock.js; 'classic': the foam before it (`?foam=classic`). */
+  foamStyle: 'classic' | 'bubbles' = 'bubbles';
   /** R5 comparison switch: false draws each fine bubble as a speck instead of one milky cloud (`?cloud=0`). */
   bubbleCloud = true;
   /** R4 development view of the jet surface: 0 shaded, 1 normal, 2 thickness. */
@@ -341,6 +343,8 @@ export class WaterRenderer {
     texture: GPUTexture;
   } | null = null;
   look: WaterLook = 'aquarium';
+  /** What the visitor changed in the look of the water, its foam and its drops. */
+  style: WaterStyle = DEFAULT_WATER_STYLE;
   sun: V3 = LOOK.sun;
   selectedSlot = -1;
   /** Display-referred sRGB accent resolved from the UI tokens; the selected object gets a rim of it in the image. */
@@ -1306,7 +1310,8 @@ export class WaterRenderer {
     jitter: readonly [number, number] | null,
   ): void {
     const data = new Float32Array(FRAME_FLOATS),
-      look = this.glow ?? WATER_LOOKS[this.look],
+      style = this.style,
+      look = styledOptics(this.glow ?? WATER_LOOKS[this.look], style),
       // Suspended matter takes light out of a ray as well: a scattered ray is lost for the eye.
       haze = (this.lightVolume && this.light?.scatteringPerMetre) || [0, 0, 0],
       sun = Math.hypot(...this.sun);
@@ -1510,6 +1515,21 @@ export class WaterRenderer {
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
     const divider = this.vizMode === 'water' ? 0 : Math.round(this.vizSplit * width);
     data.set([this.inspecting(), divider], viewAt + 80);
+    data.set(
+      [
+        style.reflections,
+        style.ripples,
+        style.foam,
+        style.foamOpacity,
+        style.foamSize,
+        style.foamGathering,
+        style.bubbles,
+        style.bubbleRise,
+        style.spray,
+        style.dropSize,
+      ],
+      viewAt + 84,
+    );
     // Lot 1: solver pressure volume, cells per axis; w = 1 when bound (its origin and cell size are F.particle's).
     data.set(this.pressure ? [...this.pressure.dims, 1] : [1, 1, 1, 0], viewAt + 4);
     const marks = this.levelMarks,
@@ -1521,7 +1541,7 @@ export class WaterRenderer {
     data.set(
       [
         this.calmLevel,
-        this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS,
+        (this.look === 'sea' ? FOAM_DECAY_SEA_SECONDS : FOAM_DECAY_FRESH_SECONDS) * style.foamLife,
         this.anisotropicSurface ? Math.max(1, this.anisotropicMaxRatio) : 0,
         (this.wetGlass ? 1 : 0) +
           (this.airPockets ? 2 : 0) +
@@ -1646,7 +1666,7 @@ export class WaterRenderer {
     return this.ripple;
   }
 
-  /** Opt-in ?foam=bubbles advected surface foam field and 2-phase Lagrangian drift ping-pong textures. */
+  /** The bubble raft's advected surface foam field and 2-phase Lagrangian drift ping-pong textures. */
   private ensureFoamField(tank: Aabb): NonNullable<WaterRenderer['foamField']> {
     const dims = foamFieldDims(tank),
       key = JSON.stringify([tank.min, tank.max, dims]),

@@ -112,6 +112,7 @@ import {
 } from './moments';
 import { ContemplativeDrift } from './contemplative';
 import { rainAreaFor, rainDropsForInterval } from './rain';
+import { DEFAULT_WATER_STYLE, styledWater, type WaterStyle } from './waterStyle';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { GLOW_DECAY_SECONDS, GLOW_RANGES, SOFT_GLOW } from './apic/GlowField';
@@ -386,6 +387,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     rain: 'off',
   };
   private lastRainSeconds = 0;
+  private style: WaterStyle = DEFAULT_WATER_STYLE;
   private drift: ContemplativeDrift | null = null;
   private graphicsSpec: Required<GraphicsSpec> = {
     caustics: true,
@@ -729,6 +731,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         });
       }
       renderer.obstacleMaterial = this.viewSpec.obstacleMaterial;
+      renderer.style = this.style;
       renderer.glassMap = shown.map;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
@@ -741,7 +744,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('occlusion') === '0') renderer.spriteOcclusion = false; // comparison switch
       if (new URLSearchParams(location.search).get('jets') === '0') renderer.screenJets = false; // R4 comparison switch
       if (new URLSearchParams(location.search).get('foam') === '0') renderer.foamLayer = false; // R5 comparison switch
-      if (new URLSearchParams(location.search).get('foam') === 'bubbles') renderer.foamStyle = 'bubbles'; // Overclock.js / Swash opt-in
+      if (new URLSearchParams(location.search).get('foam') === 'classic') renderer.foamStyle = 'classic'; // the foam before 29 December
       if (new URLSearchParams(location.search).get('cloud') === '0') renderer.bubbleCloud = false; // R5 comparison switch
       if (import.meta.env.DEV)
         (globalThis as Record<string, unknown>).__water2dDev = { renderer, runtime: this }; // development: scripts/ripple-check.mjs
@@ -2358,6 +2361,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.renderer.obstacleMaterial = obstacleMaterial;
       this.renderer.levelMarks = levelMarks ? levelMarksFor(this.options.scene) : null;
     }
+    this.invalidatePausedFrame();
+  }
+  waterStyle(): WaterStyle {
+    return this.style;
+  }
+  setWaterStyle(patch: Partial<WaterStyle>): void {
+    this.style = styledWater(this.style, patch);
+    if (this.renderer) this.renderer.style = this.style;
     this.invalidatePausedFrame();
   }
   private showViz(renderer: WaterRenderer): void {

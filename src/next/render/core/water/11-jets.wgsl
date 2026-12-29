@@ -149,7 +149,7 @@ fn jetFragment(in: JetOut) -> vec4f {
   let half = sqrt(1.0 - r2) * in.centre.w;
   let offset = (in.axis.xy * in.uv.x + vec2f(-in.axis.y, in.axis.x) * in.uv.y) * in.centre.w;
   let p = in.centre.xyz + vec3f(offset, half);
-  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let depths = waterMet(textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy);
   let seen = length(p);
   if (seen > depths.x || (F.jetCounts.z < 0.5 && seen > depths.y + 0.25 * F.volumeMin.w)) { discard; }
   return vec4f(p, half);
@@ -279,7 +279,7 @@ fn jetShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let back = normalize((F.invView * vec4f(nView.xy, -nView.z, 0.0)).xyz);
   let leaving = refract(entering, -back, WATER_IOR);
   let bent = select(entering, leaving, dot(leaving, leaving) > 0.0);
-  let depths = textureLoad(sceneDepth, pixel, 0).xy;
+  let depths = waterMet(textureLoad(sceneDepth, pixel, 0).xy);
   let seen = length(p);
   let background = min(depths.x, depths.y);
   var behind = environmentRadiance(bent);
@@ -321,7 +321,7 @@ const DROP_RIM_DARK = 0.5;    // how much of the light through the outer rim is 
 // What a ray leaving the drop at `origin` along `direction` meets: the composite where it lands (what the camera saw
 // there: right for the near scene, about right for the far one), the panorama when it leaves the screen.
 fn behindDrop(origin: vec3f, direction: vec3f, pixel: vec2i, seen: f32) -> vec3f {
-  let depths = textureLoad(sceneDepth, pixel, 0).xy;
+  let depths = waterMet(textureLoad(sceneDepth, pixel, 0).xy);
   let background = min(depths.x, depths.y);
   if (background < 1e5) {
     let landing = F.proj * (F.view * vec4f(origin + direction * max(background - seen, 0.0), 1.0));

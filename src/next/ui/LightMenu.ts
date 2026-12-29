@@ -302,12 +302,15 @@ export interface LightMenuProps {
   readonly disabled: boolean;
   /** Applies a full LightSpec (sun + day/night ambiance + underwater neons/LEDs); false when refused. */
   readonly apply: (light: LightSpec) => boolean;
+  /** The sun walks across the sky by itself; the visitor's hand on it stops it. */
+  readonly dayCycle?: boolean;
+  readonly onDayCycle?: (on: boolean) => void;
 }
 
 const LightPanel = deferred<LightPanelProps>(() => import('./LightPanel').then((module) => module.default));
 
 /** « Lumière »: day/night room presets, underwater neons & coloured LEDs, and live sun sliders. */
-export function LightMenu({ light, tankBounds, aquarium, lampTank, disabled, apply }: LightMenuProps) {
+export function LightMenu(props: LightMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null),
     [opened, setOpened] = useState(false);
   // The presets and sliders stay open while one plays with the water; « Fermer » closes the menu.
@@ -329,7 +332,7 @@ export function LightMenu({ light, tankBounds, aquarium, lampTank, disabled, app
     h(
       'div',
       { class: 'liquid-menu-options liquid-light-panel', role: 'group', 'aria-label': text(c.light) },
-      h(LightPanel, { light, tankBounds, aquarium, lampTank, disabled, apply, active: !disabled || opened }),
+      h(LightPanel, { ...props, active: !props.disabled || opened }),
       h(MenuCloseButton, null),
     ),
   );

@@ -26,8 +26,9 @@ struct Taa {
 // The point a pixel shows: the water when it comes first, so that its surface and the foam on it reproject with it.
 fn shownDepth(pixel: vec2i) -> vec2f {
   let d = textureLoad(sceneDepth, pixel, 0).xy;
-  let isWater = select(0.0, 1.0, d.y < d.x && d.y < 1e5);
-  return vec2f(min(d.x, d.y), isWater);
+  let water = select(d.y, 1e6, d.y < 0.0); // below zero: noted from inside the tank, for the foam alone
+  let isWater = select(0.0, 1.0, water < d.x && water < 1e5);
+  return vec2f(min(d.x, water), isWater);
 }
 
 struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
