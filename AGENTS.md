@@ -11,6 +11,11 @@
   version `1798556410-ec75`, révision `e6718f2c`. Les 46 expériences ont été ouvertes et rechargées avant publication
   sur la GTX 1070 (`artifact-check`, un quart d'heure et plus). 76 fichiers du paquet et la photo déjà en place. La page d'accueil est
   désormais un document HTML complet (`scripts/artifact/landing.html`) : l'outil de publication n'ajoute plus d'en-tête.
+- **Défauts trouvés avec les vues** (29 décembre, [journal](docs/refonte-2026-10/journal/defauts-46-2026-12.md)), branche
+  `fix/defauts-46`, ni fusionné ni en ligne : l'eau ne s'entasse plus contre les boîtes fixes (`onUprightFace`,
+  `fixedObstacles.wgsl` ; `seatedOnGrid`, qui avance une face jusqu'au plan de la grille, vitre avant et crans de vanne compris).
+  Balayage des 46 scènes `scripts/views-sweep.mjs` (`--tier=high` après tout changement du solveur). Un chargement muet 30 s le dit
+  (`STALL_SECONDS`, `ui/Loading.ts`) ; contrôle `scripts/startup-fault-check.mjs`.
 - **La crique et les vues de débogage** (27 décembre, [journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md),
   [ordre des travaux](ROADMAP.md#point-du-27-décembre-2026--ordre-des-travaux)) : fusionné sur
   `modernisation/2026-12`, en ligne. 46ᵉ expérience, `world.rock` (`liquid/rock.ts`, `apic/rockField.ts`, un seul champ de distance pour l'eau et

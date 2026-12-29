@@ -329,6 +329,13 @@ fn fixedGhostP2g(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+// Whether the a-face at `node` is the face of an upright box, or lies less than half a cell behind it. Nothing crosses it, and
+// that is known: left out of the mean below, as it was until 29 December, the face one cell off spoke for the wall, and where
+// the water left a wall the particles beside it read the opposite and were held against it (275 in a cell of « La vanne »).
+fn onUprightFace(node: vec3i, a: i32, near: vec2f) -> bool {
+  let box=F.items[u32(near.x)]; if(box.extent.w>0.5 || near.y<-0.5) { return false; }
+  return abs(fixedBoxNormal(box,vec3f(node)+0.5-0.5*axisUnit(a))[a])>0.999;
+}
 struct FixedGridSample { velocity: vec3f, oldVelocity: vec3f, valid: u32 }
 // Trilinear sampling of the projected and transferred fields at a reflected MAC position. Using the same
 // current validity mask for both preserves the FLIP increment, including newly pressure-supported faces.
@@ -345,9 +352,10 @@ fn fixedGridSample(point: vec3f) -> FixedGridSample {
         lo[a]=0;hi[a]=i32(P.dims[a]); node=clamp(node,lo,hi);
       }
       if(!insideFace(node)) { continue; }
-      if(fixedNodeNear(node,a).y<0.0) { continue; }
-      let v=faceVel[faceIndex(node)]; if((u32(v.w)&(1u<<u32(a)))==0u) { continue; }
       let weight=select(1.0-f,f,offset==vec3i(1)); let w=weight.x*weight.y*weight.z;
+      let near=fixedNodeNear(node,a);
+      if(near.y<0.0) { if(onUprightFace(node,a,near)) { total+=w; } continue; } // the wall's own speed: none
+      let v=faceVel[faceIndex(node)]; if((u32(v.w)&(1u<<u32(a)))==0u) { continue; }
       value+=w*v[a];old+=w*faceVelOld[faceIndex(node)][a];total+=w;
     }
     if(total>1e-6) {result.velocity[a]=value/total;result.oldVelocity[a]=old/total;result.valid|=1u<<u32(a);}

@@ -1261,7 +1261,11 @@ fn crowdDirection(index: u32) -> vec3f {
 // Elsewhere the steps stay as they are, free to slide along the wall: turned away at the foot of a pane too, the water
 // spilt from the table aquarium stayed packed there far longer. Two boxes side by side are one direction,
 // and a box counts only where the particle stands before one of its faces, not off its edge.
-fn awayFromCorner(x: vec3f, direction: vec3f) -> vec3f {
+// Five times the rest density and more is another matter: on an edge of two walls a particle in four steps into both, always
+// the same one, and stays (29 December, High quality: 232 in one cell beside the panes of « Jets de Torricelli »). There the
+// step leaves every wall.
+const PACKED_CROWD = 3.0; // rest densities beyond twice the rest density
+fn awayFromCorner(x: vec3f, direction: vec3f, crowd: f32) -> vec3f {
   if (F.items[0].extent.w > 0.5) { return direction; } // round glass has no such corner
   var way = direction;
   var basis = array<vec3f, 3>();
@@ -1282,7 +1286,7 @@ fn awayFromCorner(x: vec3f, direction: vec3f) -> vec3f {
     walls++;
     way -= 2.0 * min(dot(way, normal), 0.0) * normal;
   }
-  return select(direction, way, walls == 3u);
+  return select(direction, way, walls == 3u || crowd > PACKED_CROWD);
 }
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
@@ -1340,7 +1344,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
         }
       } else {
         let crowd = count - 2.0;
-        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * awayFromCorner(p.pos.xyz, crowdDirection(id.x)); }
+        if (crowd > 0.0) { delta += min(0.05 * crowd, CROWD_STEP) * awayFromCorner(p.pos.xyz, crowdDirection(id.x), crowd); }
       }
     }
   } else {

@@ -62,6 +62,15 @@ it('shows the fault view when the pipelines stage fails', () => {
   expect(loadingView(source.status(), null, null, true)).toEqual({ kind: 'fault' });
 });
 
+it('tells a scene that never opened from one that stopped', () => {
+  const fault = { phase: 'fault', errorCode: 'gpu-error' } as LiquidStatus;
+  expect(loadingView(fault, { stage: 'pipelines', fraction: 0.4 }, null, true)).toEqual({
+    kind: 'fault',
+    starting: true,
+  });
+  expect(loadingView(fault, { stage: 'ready', fraction: 1 }, null, true)).toEqual({ kind: 'fault' });
+});
+
 it('shows GPU-unavailable before loading and hides after ready', () => {
   const queue = manualSchedule(),
     source = createLiquidRuntimeFake({ schedule: queue.schedule });
@@ -72,19 +81,14 @@ it('shows GPU-unavailable before loading and hides after ready', () => {
 
 import { describe as describeFault, it as itFault, expect as expectFault } from 'vitest';
 describeFault('P15 typed GPU faults', () => {
-  itFault(
-    'tells a browser without WebGPU from a card that refuses, and sends a lost device to retry',
-    () => {
-      const fault = (errorCode: string) => ({ phase: 'fault', errorCode }) as never;
-      for (const code of [
-        'adapter-unavailable',
-        'device-request-failed',
-        'context-unavailable',
-      ])
-        expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'gpu-refused' });
-      expectFault(loadingView(fault('webgpu-unavailable'), null, null, true)).toEqual({ kind: 'gpu-unavailable' });
-      for (const code of ['device-lost', 'gpu-error', 'initialization-failed'])
-        expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'fault' });
-    },
-  );
+  itFault('tells a browser without WebGPU from a card that refuses, and sends a lost device to retry', () => {
+    const fault = (errorCode: string) => ({ phase: 'fault', errorCode }) as never;
+    for (const code of ['adapter-unavailable', 'device-request-failed', 'context-unavailable'])
+      expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'gpu-refused' });
+    expectFault(loadingView(fault('webgpu-unavailable'), null, null, true)).toEqual({
+      kind: 'gpu-unavailable',
+    });
+    for (const code of ['device-lost', 'gpu-error', 'initialization-failed'])
+      expectFault(loadingView(fault(code), null, null, true)).toEqual({ kind: 'fault' });
+  });
 });

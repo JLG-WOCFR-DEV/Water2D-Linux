@@ -3,6 +3,7 @@ import {
   FIXED_BOX_BYTES,
   encodeFixedBoxes,
   fixedFractions,
+  seatedOnGrid,
   type FixedBox,
   type FixedRegion,
 } from './fixedObstacles';
@@ -125,7 +126,10 @@ export function valveStops(
     bytesPerRow = Math.ceil((region.size[0] * 16) / 256) * 256,
     stride = FIXED_CUTS_OFFSET + bytesPerRow * region.size[1] * region.size[2],
     data = new ArrayBuffer(stride * openings.length),
-    all = openings.map((cells) => boxesAtStop(boxes, gate, cells));
+    // Each stop is a whole cell of the scene's own grid, a hair less than the solver's: seated again where it stands.
+    all = openings.map((cells) =>
+      boxesAtStop(boxes, gate, cells).map((box, i) => (i === gate ? seatedOnGrid(box, layout) : box)),
+    );
   all.forEach((at, stop) => {
     new Uint8Array(data, stop * stride, FIXED_BOX_BYTES).set(new Uint8Array(encodeFixedBoxes(at)));
     const cuts = fixedFractions(at, layout, region),
