@@ -83,6 +83,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   ecluse: { yaw: 0.2, pitch: 0.3, distance: 0.8, target: [0, 0.1, 0] },
   // La crique: from above the sea, looking into the gully and the pool.
   crique: { yaw: -0.35, pitch: 0.62, distance: 1.25 },
+  // Le souffleur: from the front, where the pane cuts the cave open.
+  souffleur: { yaw: -0.3, pitch: 0.3, distance: 1.2 },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
   piscine: {
     yaw: 0.6,
