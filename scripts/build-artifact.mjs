@@ -7,8 +7,8 @@
 // The artifact only serves standard web media types: the baked environment (.hdr), the bodies (.sdf) and the tap
 // (.glb) are renamed *.wasm, and the one script that names each is patched (the loaders read raw bytes, gzip
 // included, whatever the type). The landing's hero.jpg stays as published in the artifact.
-// Publishing is done with Claude's Artifact tool: index.html as the page, app/** as its files, the previous version's
-// hashed app/assets that no longer exist removed.
+// Publishing is done with the artifact server's publish_files: index.html (a whole document, nothing is added around it)
+// and app/**, the previous version's hashed app/assets that no longer exist listed in `remove`, hero.jpg left alone.
 //   node scripts/build-artifact.mjs [--date "10 décembre 2026"]
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';

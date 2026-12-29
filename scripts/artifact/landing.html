@@ -1,9 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Water APIC 3D</title>
+<meta name="claude:search" content="A 3D water simulation played in the browser with WebGPU: a glass tank of water on a table to stir, pour into, drop objects in or tilt. The page is a gallery of {{COUNT}} experiences in French, with thumbnails, search and filters (waves, floating objects, fountains, sea foam, bubble bath, honey, ink, gravity). Also called a fluid simulation, water toy or physics sandbox.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]{display:none!important}
 /* VOICE everyday, a lab you can play in
    IDEA the aquarium itself: water, glass, oak table, LED light at night
    PICTURE the night LED pool, full bleed, title in its dark top-left sky
@@ -53,6 +60,8 @@ h2{font-size:26px;letter-spacing:-.01em;margin:0 0 14px;font-weight:800}
 .empty{color:var(--mute)}
 footer{color:var(--mute);font-size:14px;border-top:1px solid var(--edge)}
 </style>
+</head>
+<body>
 <header class="band hero"><div>
 <h1>Water — APIC 3D</h1>
 <p>Une simulation d’eau en 3D. Jouez avec la physique et la gravité !</p>
@@ -97,3 +106,5 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--edge)}
   reset.addEventListener('click', () => { chips.forEach((c) => c.setAttribute('aria-pressed', 'false')); q.value = ''; apply(); });
 }
 </script>
+</body>
+</html>

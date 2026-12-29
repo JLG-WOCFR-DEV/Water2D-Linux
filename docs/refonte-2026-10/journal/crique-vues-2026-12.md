@@ -1,6 +1,6 @@
 # La crique et les vues de débogage · 27 décembre 2026
 
-Branche `feat/crique`, au-dessus de `feat/immersion`. À juger en local, pas en ligne. Demande de l'utilisateur d'après
+Branche `feat/crique`, au-dessus de `feat/immersion`. En ligne le 29 décembre. Demande de l'utilisateur d'après
 [Intertidal](https://github.com/jeantimex/Intertidal) (jeantimex, MIT) : le code a été lu, pas lancé, et rien n'en est copié.
 
 ## Ce qu'Intertidal nous apprend

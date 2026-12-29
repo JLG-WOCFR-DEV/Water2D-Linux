@@ -7,26 +7,27 @@
 
 ## Current execution
 
-- **Publication du 26 décembre** — [Water APIC 3D](https://claude.ai/artifact/MbwiNnzyJWQfYBciQturLo),
-  version `1798283602-fc9a`, révision `bbe1ed76`. Les 45 expériences ont été ouvertes et rechargées avant publication
-  sur la GTX 1070. Contrôle du manifeste distant après publication, 74 fichiers du paquet et la photo déjà en place.
+- **Publication du 29 décembre** — [Water APIC 3D](https://claude.ai/artifact/MbwiNnzyJWQfYBciQturLo),
+  version `1798556410-ec75`, révision `e6718f2c`. Les 46 expériences ont été ouvertes et rechargées avant publication
+  sur la GTX 1070 (`artifact-check`, un quart d'heure et plus). 76 fichiers du paquet et la photo déjà en place. La page d'accueil est
+  désormais un document HTML complet (`scripts/artifact/landing.html`) : l'outil de publication n'ajoute plus d'en-tête.
 - **La crique et les vues de débogage** (27 décembre, [journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md),
   [ordre des travaux](ROADMAP.md#point-du-27-décembre-2026--ordre-des-travaux)) : fusionné sur
-  `modernisation/2026-12`, pas en ligne. 46ᵉ expérience, `world.rock` (`liquid/rock.ts`, `apic/rockField.ts`, un seul champ de distance pour l'eau et
+  `modernisation/2026-12`, en ligne. 46ᵉ expérience, `world.rock` (`liquid/rock.ts`, `apic/rockField.ts`, un seul champ de distance pour l'eau et
   l'image). Vues Argile, Particules, Maillage, Mouillage et barre de comparaison (`17-inspect.wgsl`, `ui/ViewDivider.ts`,
   `ViewSpec.split`). Pipelines en `layout: 'auto'` : une liaison atteinte même par du code mort doit être dans le groupe de chaque passe,
   sinon la scène reste sur « chargement » sans erreur. Contrôle `scripts/cove-check.mjs`.
 - **Écume en radeau de bulles** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-bulles-2026-12.md)), fusionné sur
-  `modernisation/2026-12`, pas en ligne : champ d'épaisseur porté par l'eau (`foamFieldStep`, `09-foam.wgsl`,
+  `modernisation/2026-12`, en ligne : champ d'épaisseur porté par l'eau (`foamFieldStep`, `09-foam.wgsl`,
   motifs de `foamBake.wgsl`), par défaut ; `?foam=classic` pour l'ancienne. Œil dans le bac : profondeur de l'eau écrite en
   négatif, toute nouvelle lecture de `sceneDepth` passe par `waterMet`. Contrôle `scripts/foam-compare-check.mjs`.
   Calée sur des photos : bande contre la vitre (`foamAtGlass`), cuve ronde comprise ; coupée dans le bocal et sur l'eau qui luit
   (`foamless`, `runtime.ts`).
-- **Trois mousses** (29 décembre, [journal](docs/refonte-2026-10/journal/mousses-2026-12.md)), fusionné, pas en ligne : robinet, mer, bain
+- **Trois mousses** (29 décembre, [journal](docs/refonte-2026-10/journal/mousses-2026-12.md)), fusionné, en ligne : robinet, mer, bain
   moussant (`foamKind`, `liquid/waterStyle.ts` ; menu Aspect), durées mesurées en laboratoire. Un flocon apporte l'écume, le champ
   seul s'efface ; toute perte lente dans un demi-flottant passe par `halfRound`. Contrôle `scripts/foam-kinds-check.mjs`.
   L'œil dans l'eau voit la mousse par-dessous (`fromBelow`, `foamShadeFs`).
-- **Aspect de l'eau** (29 décembre, [journal](docs/refonte-2026-10/journal/aspect-2026-12.md)), fusionné, pas en ligne : menu « Aspect »
+- **Aspect de l'eau** (29 décembre, [journal](docs/refonte-2026-10/journal/aspect-2026-12.md)), fusionné, en ligne : menu « Aspect »
   (`liquid/waterStyle.ts`, `ui/AspectMenu.ts` ; `F.styleWater`, `F.styleFoam`, `F.styleDrops`, 1 = l'eau de l'expérience, dessin seul), « Course du soleil »
   (`ui/dayCycle.ts`), touches 1 à 5 pour les vues. Contrôle `scripts/aspect-check.mjs`.
 - **Point du 25 décembre** — [ordre des travaux, lots 1 à 7](ROADMAP.md#point-du-25-décembre-2026--ordre-des-travaux),
