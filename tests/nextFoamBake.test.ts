@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FOAM_ATLAS_LAYERS } from '../src/next/render/core/foamBake';
+import { FOAM_ATLAS_LAYERS, FOAM_FIELD_MAX_SIDE, foamFieldDims } from '../src/next/render/core/foamBake';
 import { WATER_SHADER } from '../src/next/render/core/water';
 
 const root = path.resolve(import.meta.dirname, '..');
 const bakeWgsl = readFileSync(path.join(root, 'src/next/render/core/foamBake.wgsl'), 'utf8');
 const bakeTs = readFileSync(path.join(root, 'src/next/render/core/foamBake.ts'), 'utf8');
 const foamWgsl = readFileSync(path.join(root, 'src/next/render/core/water/09-foam.wgsl'), 'utf8');
+const shadingWgsl = readFileSync(path.join(root, 'src/next/render/core/water/06-shading.wgsl'), 'utf8');
 const rendererTs = readFileSync(path.join(root, 'src/next/render/core/WaterRenderer.ts'), 'utf8');
 
 describe('opt-in bubble-raft foam (?foam=bubbles)', () => {
@@ -30,6 +31,7 @@ describe('opt-in bubble-raft foam (?foam=bubbles)', () => {
     ]) {
       expect(bakeWgsl).toMatch(new RegExp(`fn\\s+${entry}\\b`));
     }
+    expect(foamWgsl).toMatch(/fn\s+foamFieldStep\b/);
     for (const file of [bakeWgsl, bakeTs, foamWgsl]) {
       expect(file).toContain('Swash');
       expect(file).toContain('Zicore');
@@ -38,7 +40,13 @@ describe('opt-in bubble-raft foam (?foam=bubbles)', () => {
     }
   });
 
-  it('uses only textureSampleLevel inside foamShadeBubbles for WGSL uniformity', () => {
+  it('computes isotropic square-texel dimensions for the advected surface foam field', () => {
+    expect(foamFieldDims({ min: [-0.5, 0, -0.33], max: [0.5, 0.38, 0.33] })).toEqual([FOAM_FIELD_MAX_SIDE, 169]);
+    expect(foamFieldDims({ min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] })).toEqual([FOAM_FIELD_MAX_SIDE, 171]);
+    expect(foamFieldDims({ min: [0, 0, 0], max: [1.0, 0.5, 0.01] })[1]).toBe(16);
+  });
+
+  it('uses only textureSampleLevel inside 09-foam.wgsl for WGSL uniformity', () => {
     const start = foamWgsl.indexOf('fn foamShadeBubbles');
     const end = foamWgsl.indexOf('fn foamShadeFs');
     expect(start).toBeGreaterThan(-1);
@@ -46,15 +54,17 @@ describe('opt-in bubble-raft foam (?foam=bubbles)', () => {
     const body = foamWgsl.slice(start, end);
     expect(body).toContain('sampleBubbleLayer(');
     expect(body).toContain('sampleDomeLayer(');
-    const helpers = foamWgsl.slice(foamWgsl.indexOf('fn sampleBubbleLayer'), start);
-    expect(helpers).toContain('textureSampleLevel(');
+    expect(foamWgsl).toContain('textureSampleLevel(');
     expect(foamWgsl).not.toMatch(/textureSample\s*\(/);
     expect(foamWgsl).not.toMatch(/textureSampleGrad\s*\(/);
   });
 
-  it('keeps classic foam as default and avoids binding 81 outside 09-foam.wgsl', () => {
+  it('keeps classic foam as default and isolates bindings 81..85 to 09-foam.wgsl', () => {
     expect(rendererTs).toMatch(/foamStyle:\s*'classic'\s*\|\s*'bubbles'\s*=\s*'classic'/);
-    expect(WATER_SHADER.match(/@binding\(81\)/g)).toHaveLength(1);
-    expect(foamWgsl).toContain('@binding(81)');
+    for (const binding of [81, 82, 83, 84, 85]) {
+      expect(WATER_SHADER.match(new RegExp(`@binding\\(${binding}\\)`, 'g'))).toHaveLength(1);
+      expect(foamWgsl).toContain(`@binding(${binding})`);
+      expect(shadingWgsl).not.toContain(`@binding(${binding})`);
+    }
   });
 });

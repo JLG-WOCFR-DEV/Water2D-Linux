@@ -2,11 +2,24 @@
 //
 // Adapted from Swash by Zicore (src/render/foam/foamBake.ts), MIT, Copyright (c) 2026 Zicore,
 // via Overclock.js by Cookiebubba (engine/src/water/foam-bake.js), MIT.
+import type { Aabb } from '../../contracts/common';
 import foamBakeShader from './foamBake.wgsl?raw';
 
 export const FOAM_ATLAS_SIZE = 512;
 export const FOAM_ATLAS_MIPS = 10; // 512 -> 1
 export const FOAM_ATLAS_LAYERS = 3; // 0 = raft, 1 = SDF domes, 2 = macro lace
+export const FOAM_FIELD_MAX_SIDE = 256;
+
+/** Isotropic square-texel dimensions for the advected surface foam field (at least 16 texels per side). */
+export function foamFieldDims(tank: Aabb, maxSide = FOAM_FIELD_MAX_SIDE): [number, number] {
+  const width = Math.max(tank.max[0] - tank.min[0], 1e-4);
+  const depth = Math.max(tank.max[2] - tank.min[2], 1e-4);
+  const longest = Math.max(width, depth);
+  return [
+    Math.max(16, Math.round((width / longest) * maxSide)),
+    Math.max(16, Math.round((depth / longest) * maxSide)),
+  ];
+}
 const BINS = 4096;
 const EDDIES_SIZE = 256;
 const EDDIES_LAYERS = 8; // 4 octave sizes x 2 phases

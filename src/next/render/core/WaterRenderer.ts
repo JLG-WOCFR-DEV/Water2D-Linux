@@ -20,7 +20,7 @@ import type { DeskWaterView } from './deskWater';
 import type { GlassMap } from '../../liquid/shownGlass';
 import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
-import { FOAM_ATLAS_LAYERS, FoamBubbleAtlas } from './foamBake';
+import { FOAM_ATLAS_LAYERS, FoamBubbleAtlas, foamFieldDims } from './foamBake';
 
 const OBSTACLE_MAT_CODE: Readonly<Record<ObstacleMaterialId, number>> = {
   sand: 0,
@@ -600,13 +600,32 @@ export class WaterRenderer {
   }
   private readonly noDye: GPUTexture;
   private readonly noFoamBubbles: GPUTexture;
+  private readonly noFoamField: GPUTexture;
+  private readonly noFoamDrift: GPUTexture;
   private foamBubbles: FoamBubbleAtlas | null = null;
+  private foamFieldReset = false;
+  private foamField: {
+    readonly key: string;
+    readonly dims: readonly [number, number];
+    readonly fields: readonly [GPUTexture, GPUTexture];
+    readonly drifts: readonly [GPUTexture, GPUTexture];
+    current: 0 | 1;
+  } | null = null;
   private foamBubblesView(): GPUTextureView {
     if (this.foamStyle === 'bubbles') {
       this.foamBubbles ??= FoamBubbleAtlas.create(this.device);
       return this.foamBubbles.view;
     }
     return this.noFoamBubbles.createView({ dimension: '2d-array' });
+  }
+  private foamFieldViews(active: boolean): [GPUTextureView, GPUTextureView] {
+    if (active && this.foamField) {
+      return [
+        this.foamField.fields[this.foamField.current].createView(),
+        this.foamField.drifts[this.foamField.current].createView(),
+      ];
+    }
+    return [this.noFoamField.createView(), this.noFoamDrift.createView()];
   }
   /** P7 audio events: bubbles popping at the surface, read back a frame or two later. */
   private readonly pops: GPUBuffer;
@@ -646,6 +665,7 @@ export class WaterRenderer {
       diffuse: GPURenderPipeline;
       foamSplat: GPURenderPipeline;
       foamShade: GPURenderPipeline;
+      foamFieldStep: GPUComputePipeline;
       cloudSplat: GPURenderPipeline;
       cloudShade: GPURenderPipeline;
       selectJets: GPUComputePipeline;
@@ -820,6 +840,18 @@ export class WaterRenderer {
       label: 'water no foam bubbles',
       dimension: '2d',
       size: [1, 1, FOAM_ATLAS_LAYERS],
+      format: 'rgba16float',
+      usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    this.noFoamField = device.createTexture({
+      label: 'water no foam field',
+      size: [1, 1],
+      format: 'rgba16float',
+      usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
+    this.noFoamDrift = device.createTexture({
+      label: 'water no foam drift',
+      size: [1, 1],
       format: 'rgba16float',
       usage: GPUTextureUsage.TEXTURE_BINDING,
     });
@@ -1041,11 +1073,12 @@ export class WaterRenderer {
       fragment: { module, entryPoint: 'cloudShadeFs', targets: [{ format: HDR_FORMAT, blend }] },
       primitive: { topology: 'triangle-list' },
     });
-    const [foamSplat, foamShade, cloudSplat, cloudShade] = await Promise.all([
+    const [foamSplat, foamShade, cloudSplat, cloudShade, foamFieldStep] = await Promise.all([
       foamSplatPipeline,
       foamShadePipeline,
       cloudSplatPipeline,
       cloudShadePipeline,
+      compute('foamFieldStep'),
     ]);
     const [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] =
       await Promise.all([
@@ -1155,6 +1188,7 @@ export class WaterRenderer {
         diffuse,
         foamSplat,
         foamShade,
+        foamFieldStep,
         cloudSplat,
         cloudShade,
         selectJets,
@@ -1563,6 +1597,7 @@ export class WaterRenderer {
     if (this.taaState) this.taaState.valid = false;
     this.clearTemporal = true;
     this.rippleReset = true;
+    this.foamFieldReset = true;
     this.pendingDrops = [];
   }
 
@@ -1609,6 +1644,32 @@ export class WaterRenderer {
     this.device.queue.writeBuffer(this.rippleBodies, 0, new Float32Array(64));
     this.rippleReset = false;
     return this.ripple;
+  }
+
+  /** Opt-in ?foam=bubbles advected surface foam field and 2-phase Lagrangian drift ping-pong textures. */
+  private ensureFoamField(tank: Aabb): NonNullable<WaterRenderer['foamField']> {
+    const dims = foamFieldDims(tank),
+      key = JSON.stringify([tank.min, tank.max, dims]),
+      current = this.foamField;
+    if (current && current.key === key && !this.foamFieldReset) return current;
+    current?.fields.forEach((texture) => texture.destroy());
+    current?.drifts.forEach((texture) => texture.destroy());
+    const makeTex = (label: string) =>
+      this.device.createTexture({
+        label,
+        size: [...dims],
+        format: 'rgba16float',
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      });
+    this.foamField = {
+      key,
+      dims,
+      fields: [makeTex('foam field A'), makeTex('foam field B')],
+      drifts: [makeTex('foam drift A'), makeTex('foam drift B')],
+      current: 0,
+    };
+    this.foamFieldReset = false;
+    return this.foamField;
   }
 
   private ensureCausticMap(dims: readonly [number, number]): GPUTexture {
@@ -1724,13 +1785,14 @@ export class WaterRenderer {
       readonly causticMap: GPUTexture;
       readonly jetParticles: GPUBuffer;
       readonly dropParticles: GPUBuffer | null;
+      readonly tank: Aabb;
     },
     particles: ParticleBufferView,
     bodies: BodyBufferView | null,
     surface: SurfaceHeightView | null,
     gravity: V3,
   ): void {
-    const { volume, ripple, causticMap, jetParticles, dropParticles } = built;
+    const { volume, ripple, causticMap, jetParticles, dropParticles, tank } = built;
     this.builtVolume = volume;
     this.keepForHeld(encoder, bodies);
     encoder.clearBuffer(volume.accumulator);
@@ -2055,6 +2117,37 @@ export class WaterRenderer {
           ]),
         );
         compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
+      }
+      if (
+        this.splashes &&
+        this.foamLayer &&
+        this.foamStyle === 'bubbles' &&
+        this.shape === 'box' &&
+        surface !== null &&
+        heightSurfaceSupported(gravity)
+      ) {
+        const ff = this.ensureFoamField(tank);
+        const from = ff.current;
+        const to: 0 | 1 = from === 0 ? 1 : 0;
+        ff.current = to;
+        compute.setPipeline(this.pipelines.foamFieldStep);
+        compute.setBindGroup(
+          0,
+          group(this.pipelines.foamFieldStep, [
+            [0, { buffer: this.frame }],
+            [4, volume.texture.createView()],
+            [11, this.clampSampler],
+            [22, this.solidOrLiquids()],
+            [31, { buffer: levels.buffer }],
+            [33, { buffer: this.rippleUniform }],
+            [80, { buffer: this.foamCounted }],
+            [82, ff.fields[from].createView()],
+            [83, ff.fields[to].createView()],
+            [84, ff.drifts[from].createView()],
+            [85, ff.drifts[to].createView()],
+          ]),
+        );
+        compute.dispatchWorkgroups(Math.ceil(ff.dims[0] / 8), Math.ceil(ff.dims[1] / 8));
       }
       if (this.rock || this.beach || (bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
         // Lot 3: the objects' wet maps, at simulated time like the splashes; R13: the panes' film after them.
@@ -2401,7 +2494,7 @@ export class WaterRenderer {
       this.buildWater(
         encoder,
         group,
-        { volume, ripple, causticMap, jetParticles, dropParticles },
+        { volume, ripple, causticMap, jetParticles, dropParticles, tank },
         particles,
         bodies,
         surface,
@@ -2643,6 +2736,8 @@ export class WaterRenderer {
       sprites.draw(3);
     }
     if (layered) {
+      const fieldActive = this.foamStyle === 'bubbles' && this.shape === 'box' && this.foamField !== null;
+      const [foamFieldView, foamDriftView] = this.foamFieldViews(fieldActive);
       sprites.setPipeline(this.pipelines.foamShade);
       sprites.setBindGroup(
         0,
@@ -2650,10 +2745,16 @@ export class WaterRenderer {
           [0, { buffer: this.frame }],
           [4, volume.texture.createView()],
           [11, this.clampSampler],
+          [14, depth.createView()],
+          [22, this.solidOrLiquids()],
           [36, this.tableSampler],
+          [45, jetTargets.depth.createView()],
           [48, foamView],
           [49, foamNearest],
+          [70, glowView],
           [81, this.foamBubblesView()],
+          [82, foamFieldView],
+          [84, foamDriftView],
         ]),
       );
       sprites.draw(3);
@@ -3326,8 +3427,13 @@ export class WaterRenderer {
     this.emptyPoses.destroy();
     this.noDye.destroy();
     this.noFoamBubbles.destroy();
+    this.noFoamField.destroy();
+    this.noFoamDrift.destroy();
     this.foamBubbles?.destroy();
     this.foamBubbles = null;
+    this.foamField?.fields.forEach((texture) => texture.destroy());
+    this.foamField?.drifts.forEach((texture) => texture.destroy());
+    this.foamField = null;
     this.inspectZ?.destroy();
     this.rock?.texture.destroy();
     this.pops.destroy();
