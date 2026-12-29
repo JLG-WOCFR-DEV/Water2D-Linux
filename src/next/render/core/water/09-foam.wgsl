@@ -160,8 +160,8 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
     let most = bowlRadius() - cellSize.x;
     xz = bowlCentre().xz + off * min(1.0, most / max(length(off), 1e-6));
   }
-  let h = surfaceAt(xz);
-  let p = vec3f(xz.x, max(h, F.tankMin.y), xz.y);
+  var h = surfaceAt(xz);
+  var p = vec3f(xz.x, max(h, F.tankMin.y), xz.y);
   if (h < 0.0 || insideObstacle(p + vec3f(0.0, 0.5 * F.volumeMin.w, 0.0), 0.0) >= 0) {
     textureStore(foamFieldOut, vec2i(id.xy), vec4f(0.0, 0.0, -1.0, 0.0));
     textureStore(foamDriftOut, vec2i(id.xy), vec4f(0.0));
@@ -170,10 +170,9 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
 
   let bath = bathFoam();
   if (bath && density(p - vec3f(0.0, 2.5 * F.particle.w, 0.0)) < 0.5 && p.y - 2.5 * F.particle.w > F.tankMin.y) {
-    // A stream or a drop overhead is not the water the mounds stand on: they wait under it.
-    textureStore(foamFieldOut, vec2i(id.xy), vec4f(textureLoad(foamFieldIn, vec2i(id.xy), 0).xy, bathBase(vec2i(id.xy), h, 0.0), 0.0));
-    textureStore(foamDriftOut, vec2i(id.xy), textureLoad(foamDriftIn, vec2i(id.xy), 0));
-    return;
+    // A stream or a drop overhead is not the water the mounds stand on: that is where they stood, and still carries them.
+    h = bathBase(vec2i(id.xy), h, 0.0);
+    p.y = h;
   }
 
   // RK2 semi-Lagrangian backward advection along the solver's free-surface velocity.
@@ -614,6 +613,7 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let tankSize = max(F.tankMax.xz - F.tankMin.xz, vec2f(1e-4));
 
   var onFieldSurface = false;
+  var fromBelow = false; // the eye in the water, under the foam
   var fieldUv = vec2f(0.0);
   var fieldVal = vec4f(0.0);
   var surfP = vec3f(0.0);
@@ -633,25 +633,28 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
       fieldVal = textureSampleLevel(foamFieldIn, clampSampler, fieldUv, 0.0);
       if (fieldVal.z >= 0.0 && abs(surfP.y - fieldVal.z) < 2.8 * F.volumeMin.w) {
         surfN = waterNormal(surfP);
-        if (surfN.y > 0.12 && dot(surfN, toEye) > 0.0 && freeSurfaceAir(surfP, surfN)) {
-          onFieldSurface = true;
+        if (surfN.y > 0.12 && freeSurfaceAir(surfP, surfN)) {
+          onFieldSurface = dot(surfN, toEye) > 0.0;
+          fromBelow = !onFieldSurface && eyeInTank() && wet(F.eye.xyz);
         }
       }
     }
   }
 
   // Foam in the air (or where the field does not reach) comes from the flecks, foam on the water from the field.
-  let aloft = hasSprite && (!onFieldSurface || seenSprite < depths.y - 1.2 * F.volumeMin.w);
+  let aloft = hasSprite && (!(onFieldSurface || fromBelow) || seenSprite < depths.y - 1.2 * F.volumeMin.w);
   var over = vec4f(0.0);
   if (aloft) { over = foamFlecks(summed, seenSprite, rayDir, tankSize); }
   var under = vec4f(0.0);
-  if (onFieldSurface) {
+  if (onFieldSurface || fromBelow) {
     // Foam just born is still in its flecks only: they carry it until the field has gathered.
     let born = select(0.0, 0.55 * summed.a * (1.0 - smoothstep(0.05, 0.45, fieldVal.x)), hasSprite && !aloft);
     let D = fieldVal.x + born;
     if (D >= 0.004) {
-      let light = foamSurfaceLight(surfP, surfN);
-      under = foamShadeBubbles(surfP, surfN, toEye, depths.y, light, D, fieldVal.y * fieldVal.x / D, true, fieldUv, tankSize);
+      var light = foamSurfaceLight(surfP, surfN);
+      // From under the water: what light comes through its thickness, then through the water down to the eye.
+      if (fromBelow) { light *= (0.30 + 0.55 / (1.0 + 0.8 * D)) * exp(-F.absorb.rgb * depths.y); }
+      under = foamShadeBubbles(surfP, select(surfN, -surfN, fromBelow), toEye, depths.y, light, D, fieldVal.y * fieldVal.x / D, true, fieldUv, tankSize);
     }
   }
   if (hasField) {

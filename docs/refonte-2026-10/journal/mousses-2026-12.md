@@ -41,9 +41,12 @@ très lente ni l'eau calmée. Son champ est gardé chaque seconde pour le retour
 
 ## Limites
 
-- Mousse vue de sous l'eau ou à travers l'eau : pas de monts, comme avant.
+- L'œil dans l'eau voit la mousse collée sous la surface, dans les trois sortes : bulles et voile, éclairés à travers son
+  épaisseur (`fromBelow`, `foamShadeFs`). Pas de monts de ce côté : ils sont au-dessus. À travers une vitre, l'œil dehors sous le
+  niveau de l'eau, le dessous de la mousse n'est pas dessiné.
 - Le produit ne change pas l'eau elle-même : ni tension de surface, ni vagues amorties.
-- Une marche peut se voir dans les monts sous un jet qui passe au-dessus.
+- Sous un jet, les monts continuent d'avancer avec l'eau qui les porte (avant, ils y restaient figés, d'où une marche droite). Il
+  reste un sillon courbe devant le canard.
 - GTX 1070, 1440 × 900 : 11 ms en robinet ou en mer, 13 à 16 ms en bain moussant, vue large ; 20 à 24 de près. Ni M4, ni Safari.
 
 ## Sources

@@ -1160,7 +1160,7 @@ fn tankRay(ray: TankRay) -> vec3f {
       // R13: the meniscus is seen from the air only. From under the water (or through a side pane below the waterline)
       // its 45 degree tilt at the glass flipped total internal reflection over a whole wedge and sparkled along the line.
       if (!inWater) { outward = meniscusNormal(p, outward); }
-      if (!inWater) { meetWater(p); }
+      meetWater(p);
       let facing = select(outward, -outward, inWater);
       let n1 = select(1.0, WATER_IOR, inWater);
       let n2 = select(WATER_IOR, 1.0, inWater);
@@ -1325,7 +1325,7 @@ fn oilTankRay(ray: TankRay) -> vec3f {
         direction = normalize(bent); origin = p + direction * (0.1 * nudge); continue;
       }
       let outward = rippledNormal(p, waterNormal(p));
-      if (!inWater) { meetWater(p); }
+      meetWater(p);
       let facing = select(outward, -outward, inWater);
       let ior = phaseIor(p - outward * nudge);
       let n1 = select(1.0, ior, inWater);
@@ -1621,12 +1621,15 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
 // 1e6 for none. Spray, drops and foam hide behind the water in front of them, as the composite has drawn it.
 struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: vec2f }
 var<private> firstWater: f32 = 1e6;
-fn meetWater(p: vec3f) { firstWater = min(firstWater, distance(F.eye.xyz, p)); }
+fn meetWater(p: vec3f) {
+  let d = distance(F.eye.xyz, p);
+  if (d > 1e-3) { firstWater = min(firstWater, d); } // an eye in the water meets the surface it looks up at, not itself
+}
 // From inside the tank nothing hides behind the water, so none is given; the bubble raft alone, which paints its foam on the
 // surface, needs it there too, and gets it below zero.
 fn waterDepthOut() -> f32 {
   if (!eyeInTank()) { return firstWater; }
-  return select(1e6, -firstWater, F.nozzleFlange.z > 1.5 && firstWater > 1e-3 && firstWater < 1e5);
+  return select(1e6, -firstWater, F.nozzleFlange.z > 1.5 && firstWater < 1e5);
 }
 fn waterMet(depths: vec2f) -> vec2f { return vec2f(depths.x, select(depths.y, 1e6, depths.y < 0.0)); }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
