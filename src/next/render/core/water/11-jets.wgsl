@@ -64,11 +64,10 @@ fn streamShare(p: vec3f) -> vec2f {
 const STREAM_RHO = 0.62;
 const STREAM_MIN_SPEED = 0.3; // m/s: a tap's stream leaves at about 0.45
 fn streamParticle(i: u32) -> Drop {
-  let stride = u32(F.tapFlags.w);
-  var drop = Drop(shownAt(F.particle.xyz + particles[i * stride].xyz * F.particle.w), vec3f(0.0), 0.0, 1.0);
+  var drop = Drop(shownAt(particleAt(i)), vec3f(0.0), 0.0, 1.0);
   let rho = density(drop.centre);
   if (rho >= STREAM_RHO || any(drop.centre < F.tankMin.xyz)) { return drop; }
-  drop.velocity = particles[i * stride + 1u].xyz * F.particle.w;
+  drop.velocity = particleVelocity(i);
   if (dot(drop.velocity, drop.velocity) < STREAM_MIN_SPEED * STREAM_MIN_SPEED) { return drop; }
   drop.fade = smoothstep(STREAM_RHO, STREAM_RHO - 0.08, rho);
   return drop;

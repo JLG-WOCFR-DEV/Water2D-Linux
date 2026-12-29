@@ -95,7 +95,7 @@ fn buildOilColumns(@builtin(global_invocation_id) id: vec3u) {
 fn oilColumn(p: vec3f) -> vec2f {
   return textureSampleLevel(oilColumns, clampSampler, (p.xz - F.dyeOrigin.xz) / (F.dyeOrigin.w * F.materialDims.xz), 0.0).rg;
 }
-fn oilAt(p: vec3f) -> bool { return materialsAt(p).r > 0.5; }
+fn oilAt(p: vec3f) -> bool { return materialsAt(solverLater(p)).r > 0.5; }
 fn phaseIor(p: vec3f) -> f32 { return select(WATER_IOR, OIL_IOR, oilAt(p)); }
 // Three safeguarded secants of the column surface. Reject dry columns and crossings at the free surface.
 fn oilCrossing(origin: vec3f, direction: vec3f, limit: f32) -> f32 {

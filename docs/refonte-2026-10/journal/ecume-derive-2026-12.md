@@ -41,5 +41,4 @@ pour le même dossier. Non mesuré : M4, Safari.
 
 ## Intertidal, mises à jour du 28 et du 29 décembre
 
-Lu, pas lancé. Encore à prendre, si l'utilisateur le veut : avancer l'eau dessinée selon sa vitesse entre deux pas (ralenti fluide,
-écrans à 120 Hz) ; les grosses bulles seulement dans l'eau au repos depuis environ 3 s.
+Lu, pas lancé. Deux idées prises ensuite, voir [Ralenti fluide et bulles au repos](ralenti-2026-12.md).

@@ -58,7 +58,8 @@ struct Frame {
   // M1: per object slot i, the look of its material (liquid/solidLooks.ts): [2i] roughness, metallic, transmission,
   // pattern (SOLID_PATTERNS index); [2i + 1] IOR, porosity. Zeros read as a plain plastic.
   bodyLooks: array<vec4f, 16>,
-  tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
+  tapFlags: vec4f,    // x = 1 when the tap is drawn; y: how long before the solver's state the picture is (s), z: how long ago
+                      // spray and foam last moved (s), both 0 but in slow motion (liquid/shownTime.ts); w = particle stride in vec4 units
   sh: array<vec4f, 9>,
   roomMood: vec4f,               // x: nightAmount [0..1], y: roomLamp [0..1], z: waterLightCount, w: windowGlow [0..1]
   waterLights: array<vec4f, 18>, // up to 6 submersible LEDs/neons x 3 vec4f (pos+kind, axis+size, colour+intensity)
@@ -161,6 +162,16 @@ fn glassMapped(p: vec3f, before: f32, after: f32) -> vec3f {
   let beyond = outer - (outer - r) * (outer - inner - after) / (outer - inner - before);
   let mapped = select(select(select(beyond, wall, r < inner + before), r, r <= inner), r, r >= outer) * select(vec2f(1.0), vec2f(-1.0), p.xz < vec2f(0.0));
   return vec3f(mapped.x, p.y, mapped.y);
+}
+// The picture may be of an instant before the solver's last state: its particles are moved back along their velocity, those
+// inside the tank kept in it.
+fn particleVelocity(i: u32) -> vec3f { return particles[i * u32(F.tapFlags.w) + 1u].xyz * F.particle.w; }
+fn particleAt(i: u32) -> vec3f {
+  let now = F.particle.xyz + particles[i * u32(F.tapFlags.w)].xyz * F.particle.w;
+  if (F.tapFlags.y <= 0.0) { return now; }
+  let then = now - particleVelocity(i) * F.tapFlags.y;
+  if (any(now < F.tankMin.xyz) || any(now > F.tankMax.xyz)) { return then; }
+  return vec3f(clamp(then.x, F.tankMin.x, F.tankMax.x), max(then.y, F.tankMin.y), clamp(then.z, F.tankMin.z, F.tankMax.z));
 }
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 // Body-frame point (radius units) of world point p for body i.

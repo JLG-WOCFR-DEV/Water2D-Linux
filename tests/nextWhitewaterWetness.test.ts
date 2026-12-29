@@ -15,7 +15,7 @@ it('draws only the live whitewater slots of a 131 k ring, foam and the rest in t
   expect(renderer).toContain('encoder.clearBuffer(this.diffuseDraw, 24, 4);');
   expect(WATER_SHADER).toContain('if (kind == 1.0) { diffuseLive[atomicAdd(&diffuseDraw[1], 1u)] = id.x; }');
   expect(WATER_SHADER).toContain('else { diffuseLiveOther[atomicAdd(&diffuseDraw[6], 1u)] = id.x; }');
-  expect(WATER_SHADER).toContain('let i = diffuseLiveRead[live];');
+  expect(WATER_SHADER).toContain('let d = diffuseShown(diffuseLiveRead[live]);');
 });
 
 it('does not move the whitewater ring when splashes are off (Lot 2)', () => {

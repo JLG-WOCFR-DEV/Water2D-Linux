@@ -2,8 +2,8 @@
 @compute @workgroup_size(64)
 fn splat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
-  let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
-  let velocity = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
+  let world = particleAt(id.x);
+  let velocity = particleVelocity(id.x);
   if (vessel()) {
     // A round wall mirrors on a circle, on every side. Further out than what it mirrors, the image counts for a little
     // more, so that the water beyond the glass is as dense as before it.
@@ -221,7 +221,7 @@ fn splatAnisoEllipsoid(q: vec3f, basis: mat3x3f, invSigma: vec3f) {
 fn anisoSplat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
   let maxRatio = max(F.calmLevel.z, 1.0);
-  let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
+  let world = particleAt(id.x);
   let q0 = (world - F.volumeMin.xyz) / F.volumeMin.w;
   let c0 = vec3i(floor(q0));
   let d = vec3i(dims());

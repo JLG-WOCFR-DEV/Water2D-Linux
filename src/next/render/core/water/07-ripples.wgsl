@@ -13,6 +13,7 @@ struct Ripple {
   surfaceDims: vec4f, // columns x, z, impact dent (mm per m/s), impact onset (m/s)
   look: vec4f,        // slope gain of the shading (visual choice), share of an object's motion followed this frame,
                       // the least distance (m) it must move this frame to push water aside, kinematic viscosity (m²/s)
+  pace: vec4f,        // x: share of a usual picture's time this one covers, 1 but in slow motion (liquid/shownTime.ts)
 }
 @group(0) @binding(27) var rippleIn: texture_2d<f32>;
 @group(0) @binding(28) var rippleOut: texture_storage_2d<rgba16float, write>;
@@ -125,7 +126,8 @@ fn rippleSources(@builtin(global_invocation_id) id: vec3u) {
   // Ripples fade within a few frames where the solver's surface is steep (breaking, sloshing): its own detail rules.
   let e = R.surface.z;
   let steepness = length(vec2f(surfaceAt(xz + vec2f(e, 0.0)) - surfaceAt(xz - vec2f(e, 0.0)), surfaceAt(xz + vec2f(0.0, e)) - surfaceAt(xz - vec2f(0.0, e)))) / (2.0 * e);
-  let calm = mix(0.6, 1.0, 1.0 - smoothstep(0.25, 0.5, steepness));
+  var calm = mix(0.6, 1.0, 1.0 - smoothstep(0.25, 0.5, steepness));
+  if (R.pace.x != 1.0) { calm = pow(calm, R.pace.x); }
   var free = level >= 0.0 && insideObstacle(vec3f(xz.x, level, xz.y), 0.0) < 0;
   var pushed = 0.0;
   for (var i = 0u; i < u32(F.tankMax.w); i++) {

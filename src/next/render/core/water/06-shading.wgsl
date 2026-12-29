@@ -940,7 +940,7 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
     let gDir = select(vec3f(0.0, -1.0, 0.0), gVec / max(gMag, 1e-4), gMag > 1e-3);
     var rho = 998.2;
     if (F.materialDims.w > 0.5) {
-      let m = materialsAt(p); // r = oil (920), g = honey (1496), b = salt (1024.9)
+      let m = materialsAt(solverLater(p)); // r = oil (920), g = honey (1496), b = salt (1024.9)
       let oil = clamp(m.r, 0.0, 1.0);
       let honey = clamp(m.g, 0.0, 1.0);
       let salt = clamp(m.b, 0.0, 1.0);
@@ -1001,7 +1001,7 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
     var col = vec3f(0.10, 0.44, 0.84);
     var alpha = 0.42;
     if (F.materialDims.w > 0.5) {
-      let m = materialsAt(p); // r = oil, g = honey, b = salt
+      let m = materialsAt(solverLater(p)); // r = oil, g = honey, b = salt
       let oil = clamp(m.r, 0.0, 1.0);
       let honey = clamp(m.g, 0.0, 1.0);
       let salt = clamp(m.b, 0.0, 1.0);
@@ -1010,7 +1010,7 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
       alpha = clamp(0.40 + 0.50 * (oil + honey + salt), 0.40, 0.92);
     }
     if (F.dyeDims.w > 0.5) {
-      let d = dyeAt(p);
+      let d = dyeAt(solverLater(p));
       let dyeSum = clamp(d.r + d.g + d.b, 0.0, 1.0);
       if (dyeSum > 0.02) {
         let dyeCol = (vec3f(0.04, 0.78, 0.95) * d.r + vec3f(0.95, 0.14, 0.62) * d.g + vec3f(0.98, 0.84, 0.08) * d.b) / max(d.r + d.g + d.b, 1e-4);
@@ -1542,6 +1542,11 @@ fn curvedJetGlow(j: u32, p: vec3f) -> f32 {
 const INK_CYAN = vec3f(28.0, 4.0, 1.0);
 const INK_MAGENTA = vec3f(3.5, 28.0, 5.0);
 const INK_YELLOW = vec3f(0.8, 3.0, 28.0);
+// Where the water seen at p is in the solver's grid, a little later (particleAt); only for passes that have the volume.
+fn solverLater(p: vec3f) -> vec3f {
+  if (F.tapFlags.y <= 0.0) { return p; }
+  return p + fluidVelocity(p) * F.tapFlags.y;
+}
 fn dyeAt(p: vec3f) -> vec4f {
   let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.dyeDims.xyz);
   return textureSampleLevel(dye, clampSampler, uvw, 0.0);
@@ -1598,11 +1603,11 @@ fn opticalDepth(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   for (var i = 0u; i < count; i++) {
     let p = origin + direction * (f32(i) + 0.5) * ds;
     if (F.dyeDims.w > 0.5) {
-      let c = dyeAt(p);
+      let c = dyeAt(solverLater(p));
       depth += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * ds;
     }
     if (F.materialDims.w > 0.5) {
-      let m = materialsAt(p);
+      let m = materialsAt(solverLater(p));
       depth += (OIL_ABSORB * m.r + HONEY_ABSORB * m.g) * ds;
     }
   }

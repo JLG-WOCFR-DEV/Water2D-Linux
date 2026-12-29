@@ -48,6 +48,11 @@
 - **Écume qui se rassemble** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-derive-2026-12.md)), branche `feat/ecume-derive`,
   fusionné, pas encore en ligne : en mer, l'écume laissée par la vague se déchire en îlots et en filets (`foamGather`, `LOOSE_LIFE`,
   `RAFT_LIFE`, `09-foam.wgsl`). Tout changement garde la durée mesurée : `foam-kinds-check`, puis `cove-check --only=gather`.
+- **Ralenti fluide** (29 décembre, [journal](docs/refonte-2026-10/journal/ralenti-2026-12.md)), branche `feat/ralenti-fluide`,
+  ni fusionné ni en ligne : entre deux pas du solveur, l'image montre un instant intermédiaire (`liquid/shownTime.ts`,
+  `shownState.wgsl`). Le dessin lit une particule par `particleAt`, jamais par `particles[…]` ; `stepSeconds` pour l'écume et les embruns,
+  `elapsedSeconds` pour le temps de l'image. Grosses bulles seulement dans l'eau calmée (`DOME_REST`). Contrôle
+  `scripts/slow-motion-check.mjs`.
 - **Trois mousses** (29 décembre, [journal](docs/refonte-2026-10/journal/mousses-2026-12.md)), fusionné, en ligne : robinet, mer, bain
   moussant (`foamKind`, `liquid/waterStyle.ts` ; menu Aspect), durées mesurées en laboratoire. Un flocon apporte l'écume, le champ
   seul s'efface ; toute perte lente dans un demi-flottant passe par `halfRound`. Contrôle `scripts/foam-kinds-check.mjs`.

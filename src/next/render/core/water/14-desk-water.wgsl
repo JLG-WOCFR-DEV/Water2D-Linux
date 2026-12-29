@@ -227,7 +227,7 @@ fn listDeskFlights(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.deskCells.z)) { return; }
   let drop = deskFlights[id.x];
   if (drop.units == 0u) { return; }
-  let crowd = f32((drop.units >> 16u) & 255u) / 255.0; let centre = shownAt(drop.centre);
+  let crowd = f32((drop.units >> 16u) & 255u) / 255.0; let centre = shownAt(drop.centre - drop.velocity * F.tapFlags.y);
   let sheet = smoothstep(SHEET_CROWD.x, SHEET_CROWD.y, crowd) * (1.0 - smoothstep(SHEET_SECONDS.x, SHEET_SECONDS.y, drop.age));
   if (sheet < 1.0) { dropParticlesOut[atomicAdd(&jetDraw[13], 1u)] = JetParticle(vec4f(centre, 1.0 - sheet), vec4f(drop.velocity, packedDrop(id.x, 0.0))); }
   if (sheet <= 0.0) { return; }

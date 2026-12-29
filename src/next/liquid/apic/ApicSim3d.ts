@@ -2547,9 +2547,9 @@ export class ApicSim3d {
     return success(undefined);
   }
   /** A gate: the stop it was sent to, and where it is drawn, in stops. */
-  valveNow(gate = 0): { readonly target: number; readonly shown: number } | null {
+  valveNow(gate = 0, ticks = this.ticks): { readonly target: number; readonly shown: number } | null {
     const clock = this.valves[gate]?.clock;
-    return clock ? { target: clock.target, shown: clock.shown(this.ticks) } : null;
+    return clock ? { target: clock.target, shown: clock.shown(ticks) } : null;
   }
   /** Puts a gate where the solver's clock has it: its box, the cells it cuts, then the nearest box of every face. */
   private placeValve(encoder: GPUCommandEncoder, gate: number, stop: number): void {
@@ -2654,8 +2654,9 @@ export class ApicSim3d {
     this.leaveBand();
     return this.waveMakerClock.pulse(spec, this.ticks);
   }
-  waveMaker() {
-    return this.waveMakerClock.at(this.ticks);
+  /** `ticks` may fall between two states, for a picture of slow motion; so may those of the tank and the gates. */
+  waveMaker(ticks = this.ticks) {
+    return this.waveMakerClock.at(ticks);
   }
   /** Opens the tank's rim (water going over it leaves and is counted) or closes it again; journaled for the rewind. */
   setOverflow(open: boolean): Result<void> {
@@ -2707,8 +2708,8 @@ export class ApicSim3d {
     if (result.ok) this.pendingDeltaOmega += omega - old;
     return result;
   }
-  tankMotion(): TankMotion {
-    return this.motion.at(this.ticks);
+  tankMotion(ticks = this.ticks): TankMotion {
+    return this.motion.at(ticks);
   }
   get tankMotionActive(): boolean {
     return this.motion.omega !== 0 || this.motion.active(this.ticks);

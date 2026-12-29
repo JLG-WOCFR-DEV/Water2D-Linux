@@ -144,6 +144,7 @@ import { drawnTaps, visitorMouth } from './taps';
 import { isVerticalPour } from './apic/materials';
 import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
+import { ShownTime } from './shownTime';
 import { readTrial, tabStorage, trialKey, writeTrial } from './qualityTrial';
 import {
   FRAME_BUDGET_MS,
@@ -992,6 +993,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private readonly smooth = new SmoothView();
   /** Quanta of the last ordinary picture (steadyQuanta). */
   private lastQuanta = 0;
+  /** The instant the picture shows, between two states of the water in slow motion. */
+  private readonly shownTime = new ShownTime();
+  private gliding = false;
+  /** `?glide=0` draws the solver's states only, for comparison. */
+  private readonly glideAllowed = new URLSearchParams(globalThis.location?.search ?? '').get('glide') !== '0';
   private clock: SubmissionClock | null = null;
   /** Quanta handed to the solver in pieces and not in a picture yet. */
   private heldQuanta = 0;
@@ -1057,6 +1063,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (quanta) this.encodeWithOpening(encoder, quanta);
     this.drawFrame(encoder, quanta + this.heldQuanta);
     this.heldQuanta = 0;
+  }
+
+  /** The solver's clock at the instant of the picture. */
+  private get shownTicks(): number {
+    const sim = this.sim!;
+    return sim.completedTicks - (this.renderer?.behindSeconds ?? 0) / sim.quantumSeconds;
   }
 
   /** The camera's matrices, and since when it has not moved. */
@@ -1155,7 +1167,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.simTick = sim.completedTicks;
     renderer.holdViews = this.smoothing;
     renderer.simSeconds = this.simSeconds();
-    renderer.stepSeconds = quanta * sim.quantumSeconds; // splashes follow simulated time: frozen in pause, slowed by the rate
+    // Splashes follow simulated time: frozen in pause, slowed by the rate.
+    const still = this.timeControl.paused && !this.benchDriven,
+      shown = this.shownTime.picture(quanta, sim.quantumSeconds, this.gliding ? this.debt : null, still);
+    renderer.stepSeconds = shown.step;
+    renderer.elapsedSeconds = shown.elapsed;
+    renderer.behindSeconds = shown.behind;
+    renderer.behindShare = this.gliding || shown.behind > 0 ? shown.behind / sim.quantumSeconds : null;
+    renderer.aheadSeconds = shown.ahead;
     // O3: calm water drawn flat (01-density.wgsl `levelled`); an action brings the splatted surface back within 0.6 s.
     const columnsDescribeSurface =
       heightSurfaceSupported(this.renderGravity) &&
@@ -1178,7 +1197,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.streams = this.streams(); // R19: where detached particles join into one stream surface
     renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
-    renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
+    renderer.waveMaker = sim.waveMaker(this.shownTicks); // P10: the piston plate follows the solver's prescribed motion
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
     if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
@@ -1273,7 +1292,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const { width, height } = this.size,
       m = this.viewMatrices(),
       frameView = context.getCurrentTexture().createView();
-    renderer.stepSeconds = 0;
+    renderer.stepSeconds = renderer.elapsedSeconds = 0;
     renderer.renderScale = this.renderScale;
     renderer.render(
       encoder,
@@ -1592,6 +1611,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.smoothAllowed) this.smooth.sample(elapsed * 1000, this.timeControl.rate / (60 * quantum));
     }
     const smoothing = this.smoothing && !quanta;
+    if (!this.timeControl.paused)
+      this.gliding =
+        this.glideAllowed &&
+        !(this.smoothing && this.smooth.cuts) &&
+        this.shownTime.glides((this.smoothedFrameMs / 1000) * (this.timeControl.rate / quantum));
     if (!this.timeControl.paused && !smoothing) {
       const fromDebt = steadyQuanta(this.debt / quantum, this.lastQuanta);
       this.lastQuanta = fromDebt;
@@ -1810,7 +1834,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return this.shownObstacles.map((box) => {
       const gate = valves.findIndex(({ colliderId }) => colliderId === box.id),
         valve = valves[gate],
-        now = valve && this.sim?.valveNow(gate);
+        now = valve && this.sim?.valveNow(gate, this.shownTicks);
       if (!now) return box;
       const [x, y, z] = box.centreMetres;
       return { ...box, gate: true, centreMetres: [x, y + openingAt(valve.openingsMetres, now.shown), z] as const };
@@ -2684,7 +2708,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       });
       sim.finishPieces();
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
-      renderer.stepSeconds = 0; // a capture never advances the splashes
+      renderer.stepSeconds = renderer.elapsedSeconds = 0; // a capture never advances the splashes
       renderer.gravityFields = sim.gravityFields();
       renderer.fieldWorld = this.options.scene.world.bounds;
       renderer.tankMotion = this.tankMotion();
@@ -2696,7 +2720,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.jets = this.litJets();
       renderer.streams = this.streams();
       renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
-      renderer.waveMaker = sim.waveMaker();
+      renderer.waveMaker = sim.waveMaker(this.shownTicks);
       renderer.render(
         encoder,
         texture.createView(),
@@ -2916,7 +2940,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return result;
   }
   tankMotion() {
-    return this.sim?.tankMotion() ?? { offsetMetres: [0, 0, 0] as Vec3, angleRadians: 0 };
+    return this.sim?.tankMotion(this.shownTicks) ?? { offsetMetres: [0, 0, 0] as Vec3, angleRadians: 0 };
   }
 
   /** Gesture for a pointer starting at this CSS pixel: an object is grabbed, the tank is stirred, elsewhere turns the view. */
@@ -3293,6 +3317,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // framing no longer follows the layout: the camera is the bench's.
       this.renderer.resetTemporal();
       this.renderer.restartFrameCount();
+      this.shownTime.restart();
+      this.gliding = false;
       this.cameraMoved = true;
     }
     this.benchDriven = true;
@@ -3467,6 +3493,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0;
     this.heldQuanta = 0; // the batch in pieces belongs to the time left behind
+    this.shownTime.restart();
     this.pendingSteps = 0;
     this.last = performance.now();
     this.surfaceSnapshot = null;

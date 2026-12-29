@@ -30,6 +30,7 @@ import {
 } from '../../liquid/waterStyle';
 import { INSPECT_MODES, type InspectMode, type ObstacleMaterialId, type PhysicsVizMode } from '../../liquid/api';
 import { heightSurfaceSupported } from './surfaceMetrics';
+import { ShownState } from './shownState';
 import { FOAM_ATLAS_LAYERS, FoamBubbleAtlas, foamFieldDims } from './foamBake';
 
 const OBSTACLE_MAT_CODE: Readonly<Record<ObstacleMaterialId, number>> = {
@@ -320,6 +321,14 @@ export class WaterRenderer {
   private frameIndex = 0;
   /** Simulated seconds advanced since the previous frame (quanta x quantum); 0 freezes splashes, e.g. while paused. */
   stepSeconds = 0;
+  /** Simulated seconds since the previous picture: `stepSeconds`, but in slow motion, drawn between two states of the water. */
+  elapsedSeconds = 0;
+  /** Slow motion (liquid/shownTime.ts): how long before the solver's state the picture is, and how long ago the splashes moved. */
+  behindSeconds = 0;
+  aheadSeconds = 0;
+  /** `behindSeconds` as a share of a quantum; null outside slow motion. */
+  behindShare: number | null = null;
+  private readonly shownState: ShownState;
   /** R15: simulation quantum reached by this frame; seeds the splash randomness so a given simulated instant draws the
    * same spray whatever the frame rate (it followed the frame count: 650 to 726 bubbles at the same instant). */
   simTick = 0;
@@ -746,6 +755,7 @@ export class WaterRenderer {
       size: JET_PATH_FLOATS * 4,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
+    this.shownState = new ShownState(device);
     this.emptyBodies = device.createBuffer({
       label: 'water no bodies',
       size: 8 * 80,
@@ -902,7 +912,7 @@ export class WaterRenderer {
     });
     this.rippleUniform = device.createBuffer({
       label: 'ripple parameters',
-      size: 6 * 16,
+      size: 7 * 16,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
   }
@@ -1485,7 +1495,10 @@ export class WaterRenderer {
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length;
-    data.set([this.currentTapMesh() ? 1 : 0, 0, 0, particles.strideBytes / 16], tapAt);
+    data.set(
+      [this.currentTapMesh() ? 1 : 0, this.behindSeconds, this.aheadSeconds, particles.strideBytes / 16],
+      tapAt,
+    );
     data.set(this.environment.sh, tapAt + 4);
     const waterLightCount = Math.min(this.waterLights.length, MAX_WATER_LIGHTS);
     const moodAt = tapAt + 40;
@@ -1539,7 +1552,7 @@ export class WaterRenderer {
               : this.vizMode === 'phases'
                 ? 5
                 : 0;
-    this.vizClockSeconds += Math.max(0, Math.min(this.stepSeconds, 0.05));
+    this.vizClockSeconds += Math.max(0, Math.min(this.elapsedSeconds, 0.05));
     const viewAt = moodAt + 4 + MAX_WATER_LIGHTS * 12;
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
     const divider = this.vizMode === 'water' ? 0 : Math.round(this.vizSplit * width);
@@ -1842,7 +1855,7 @@ export class WaterRenderer {
         buffer: this.device.createBuffer({
           label: 'ripple water levels',
           size: bytesPerRow * dims[1],
-          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
         }),
       };
     }
@@ -1852,6 +1865,9 @@ export class WaterRenderer {
         { buffer: this.rippleSurface!.buffer, bytesPerRow },
         [...dims],
       );
+    // Also before the first picture between two states: it needs the one before.
+    if (surface && this.behindShare !== null)
+      this.shownState.levels(encoder, this.rippleSurface!.buffer, this.simTick);
     return this.rippleSurface!;
   }
 
@@ -1919,7 +1935,7 @@ export class WaterRenderer {
       heightSurfaceSupported(gravity) &&
       !this.gravityFields.some((f) => f.enabled && f.affectFluid && f.maxAccelerationMPerSecond2 > 0);
     const substeps = ripplesOn
-      ? rippleSubsteps(this.stepSeconds, ripple.grid.texelMetres)
+      ? rippleSubsteps(this.elapsedSeconds, ripple.grid.texelMetres)
       : { count: 0, dtSeconds: 0 };
     this.device.queue.writeBuffer(
       this.rippleUniform,
@@ -1944,9 +1960,13 @@ export class WaterRenderer {
         RIPPLE.impactMmPerMPerSecond,
         RIPPLE.impactOnsetMPerSecond,
         RIPPLE.slopeGain,
-        1 - Math.exp(-this.stepSeconds / RIPPLE.bodyFollowSeconds),
-        RIPPLE.bodyOnsetMPerSecond * this.stepSeconds,
+        1 - Math.exp(-this.elapsedSeconds / RIPPLE.bodyFollowSeconds),
+        RIPPLE.bodyOnsetMPerSecond * this.elapsedSeconds,
         RIPPLE.viscosityM2PerSecond,
+        this.behindSeconds > 0 ? 60 * this.elapsedSeconds : 1,
+        0,
+        0,
+        0,
       ]),
     );
     if (this.stepSeconds > 0) {
@@ -2315,15 +2335,17 @@ export class WaterRenderer {
         ],
         1,
       );
-      run(
-        this.pipelines.rippleDrops,
-        [
-          [29, { buffer: ripple.kick }],
-          [30, { buffer: this.rippleDrops }],
-          [33, { buffer: this.rippleUniform }],
-        ],
-        RIPPLE.dropCapacity,
-      );
+      // Listed when the splashes move, once.
+      if (this.stepSeconds > 0)
+        run(
+          this.pipelines.rippleDrops,
+          [
+            [29, { buffer: ripple.kick }],
+            [30, { buffer: this.rippleDrops }],
+            [33, { buffer: this.rippleUniform }],
+          ],
+          RIPPLE.dropCapacity,
+        );
       const swap = () => {
         const from = ripple.current;
         ripple.current = from === 0 ? 1 : 0;
@@ -2583,6 +2605,8 @@ export class WaterRenderer {
     );
     if (this.glowLampOffset !== null && this.glowField)
       encoder.copyBufferToBuffer(this.glowField.lamp, 0, this.frame, this.glowLampOffset, 48);
+    if (this.behindShare !== null) this.shownState.instant(this.behindSeconds, this.behindShare);
+    if (this.behindSeconds > 0) bodies = this.shownState.objects(encoder, bodies);
     const glowView = (this.glow && this.glowField?.view) || this.noDye.createView();
     const depth = this.ensureDepth(sceneWidth, sceneHeight);
     const group = (
@@ -2951,7 +2975,7 @@ export class WaterRenderer {
       data.set([...eye, weight], 32);
       data.set([1 / width, 1 / height, width, height], 36);
       data.set([sceneWidth, sceneHeight, ...jitter!], 40);
-      data.set([...volume.min, this.stepSeconds], 44);
+      data.set([...volume.min, this.elapsedSeconds], 44);
       data.set(
         [
           volume.dims[0] * volume.voxel,
@@ -3541,6 +3565,7 @@ export class WaterRenderer {
     this.jetPaths.destroy();
     this.streamPaths.destroy();
     this.emptyBodies.destroy();
+    this.shownState.dispose();
     this.emptyPoses.destroy();
     this.noDye.destroy();
     this.noFoamBubbles.destroy();

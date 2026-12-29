@@ -182,10 +182,9 @@ struct BeadOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @locati
 fn noBead() -> BeadOut { var out: BeadOut; out.clip = vec4f(2.0, 2.0, 2.0, 1.0); return out; }
 @vertex
 fn beadVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> BeadOut {
-  let stride = u32(F.tapFlags.w);
-  let centre = shownAt(F.particle.xyz + particles[i * stride].xyz * F.particle.w);
+  let centre = shownAt(particleAt(i));
   if (any(centre < F.tankMin.xyz - 0.5)) { return noBead(); }
-  let speed = length(particles[i * stride + 1u].xyz) * F.particle.w;
+  let speed = length(particleVelocity(i));
   var out: BeadOut;
   out.uv = spriteCorner(v);
   out.clip = billboard(centre, 0.2 * F.particle.w, out.uv);
@@ -198,7 +197,7 @@ fn beadVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Bea
 }
 @vertex
 fn sparkVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> BeadOut {
-  let d = diffuseRead[diffuseLiveRead[live]];
+  let d = diffuseShown(diffuseLiveRead[live]);
   if (d.pos.w <= 0.0) { return noBead(); }
   let kind = diffuseKind(d);
   var out: BeadOut;

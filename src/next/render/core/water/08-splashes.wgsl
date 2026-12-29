@@ -339,8 +339,8 @@ fn emitCavity(p: vec3f, v: vec3f, rho: f32, up: vec3f, seed: u32, dt: f32) {
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
   if (id.x >= u32(F.absorb.w) || dt <= 0.0) { return; }
-  let p = shownAt(F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w);
-  let v = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
+  let p = shownAt(particleAt(id.x));
+  let v = particleVelocity(id.x);
   rippleImpact(p, v, dt); // R1, also with the splashes off
   if (F.diffuse.w < 0.5) { return; }
   let speed = length(v);
@@ -645,12 +645,12 @@ const DROP_MAX_STRETCH = 3.0; // half-length of the straight part, in drop radii
 // particle the traced surface already shows.
 struct Drop { centre: vec3f, velocity: vec3f, fade: f32, crowd: f32 }
 fn detachedDrop(i: u32) -> Drop {
-  var drop = Drop(shownAt(F.particle.xyz + particles[i * u32(F.tapFlags.w)].xyz * F.particle.w), vec3f(0.0), 0.0, 0.0);
+  var drop = Drop(shownAt(particleAt(i)), vec3f(0.0), 0.0, 0.0);
   let rho = density(drop.centre);
   if (rho >= 0.45 || any(drop.centre < F.tankMin.xyz)) { return drop; }
   // Only water that has left: well outside the surface, or breaking away from the local flow. A still particle of the
   // top layer against a wall (where the blurred density dips) is surface, not a drop.
-  drop.velocity = particles[i * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
+  drop.velocity = particleVelocity(i);
   let relative = length(drop.velocity - fluidVelocity(drop.centre));
   if (rho >= 0.15 && relative < BREAKING_SPEED) { return drop; }
   // Fades in as it leaves the surface, so that a jet runs on from the traced water instead of starting as a bundle of rods;
@@ -726,10 +726,15 @@ fn dropletSprite(drop: Drop, v: u32, lens: f32, roundRadius: f32) -> SpriteOut {
   out.foam = vec2f(radius, pixels); out.stretch = lens;
   return out;
 }
+// Spray, foam and bubbles go on along their way until they move again (F.tapFlags.z).
+fn diffuseShown(i: u32) -> Diffuse {
+  var d = diffuseRead[i];
+  d.pos = vec4f(d.pos.xyz + d.vel.xyz * F.tapFlags.z, d.pos.w);
+  return d;
+}
 @vertex
 fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
-  let i = diffuseLiveRead[live]; // the ring slot
-  let d = diffuseRead[i];
+  let d = diffuseShown(diffuseLiveRead[live]); // the ring slot
   if (d.pos.w <= 0.0) { return hidden(); }
   let kind = diffuseKind(d);
   let tag = diffuseTag(d); // size, radius and lace follow the particle, not its slot

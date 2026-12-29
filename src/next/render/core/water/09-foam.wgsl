@@ -375,6 +375,7 @@ fn foamRaft(s: vec4f, st: FoamStrain, alive: f32, sun: vec2f, solid: f32, aa: f3
   let side = dot(inside.xy / max(length(inside.xy), 1e-4), sun);
   return there * foamBubbleOptics(clamp(inside.z, 0.0, 1.0), side, solid, aa, blur);
 }
+const DOME_REST = vec2f(0.25, 0.7); // freshness of foam at rest, and of foam still beaten
 struct FoamDomeSample {
   inside: f32,
   m: vec2f,
@@ -577,15 +578,20 @@ fn foamShadeBubbles(
 
   // Large bubbles (layer 1). On photographs they crowd along the edge of the white foam and in what is left of it once
   // drained: one sees the water through them, the room mirrored in the film, a white rim where the foam climbs their foot.
-  let few = foamOf(vec3f(1.25, 0.6, 0.5)) * (1.0 - 0.45 * fresh);
+  // They need rest: where water still churns there is only fine froth, and they grow in the three seconds after (idea of
+  // Intertidal by jeantimex, MIT, docs/whitewater.md 6.5, read 29 December; no code taken). The freshness tells it: full at
+  // once where foam is born, it goes in about two seconds.
+  let rest = 1.0 - foamOf(vec3f(0.55, 1.0, 0.0)) * smoothstep(DOME_REST.x, DOME_REST.y, fresh);
+  let few = foamOf(vec3f(1.25, 0.75, 0.5)) * (1.0 - 0.45 * fresh) * rest;
+  let grown = 0.91 * mix(0.6, 1.0, rest);
   var best = FoamDomeSample(0.0, vec2f(0.0), 0.001, 0.0);
   let hazy = smoothstep(1.6, 3.0, pxMm);
   if (hazy < 1.0) {
     let laceUvA = posA / laceTile;
     let laceUvB = (posB + vec2f(0.41, 0.23)) / laceTile;
     best = largerDome(
-      sampleDomeLayer((posBubbleA + vec2f(0.31, 0.57)) / domeTile, stBubA.back, laceUvA, profile, few, wA, 0.91, pxMm, hazy),
-      sampleDomeLayer((posBubbleB + vec2f(0.73, 0.19)) / domeTile, stBubB.back, laceUvB, profile, few, wB, 0.91, pxMm, hazy));
+      sampleDomeLayer((posBubbleA + vec2f(0.31, 0.57)) / domeTile, stBubA.back, laceUvA, profile, few, wA, grown, pxMm, hazy),
+      sampleDomeLayer((posBubbleB + vec2f(0.73, 0.19)) / domeTile, stBubB.back, laceUvB, profile, few, wB, grown, pxMm, hazy));
     // Many more small ones between them, as everywhere in real foam.
     let fineHazy = smoothstep(0.5, 1.0, pxMm);
     if (best.inside < 0.5 && fineHazy < 1.0) {
@@ -669,7 +675,7 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
       && all(surfP.xz < F.tankMax.xz - 0.002)
       && (!vessel() || distance(surfP.xz, bowlCentre().xz) < bowlRadius() - 0.002)
     ) {
-      fieldUv = clamp((surfP.xz - F.tankMin.xz) / tankSize, vec2f(0.0), vec2f(1.0));
+      fieldUv = clamp((foamCarried(surfP).xz - F.tankMin.xz) / tankSize, vec2f(0.0), vec2f(1.0));
       fieldVal = textureSampleLevel(foamFieldIn, clampSampler, fieldUv, 0.0);
       if (fieldVal.z >= 0.0 && abs(surfP.y - fieldVal.z) < 2.8 * F.volumeMin.w) {
         surfN = waterNormal(surfP);
@@ -694,7 +700,7 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
       var light = foamSurfaceLight(surfP, surfN);
       // From under the water: what light comes through its thickness, then through the water down to the eye.
       if (fromBelow) { light *= (0.30 + 0.55 / (1.0 + 0.8 * D)) * exp(-F.absorb.rgb * depths.y); }
-      under = foamShadeBubbles(surfP, select(surfN, -surfN, fromBelow), toEye, depths.y, light, D, fieldVal.y * fieldVal.x / D, true, fieldUv, tankSize);
+      under = foamShadeBubbles(foamCarried(surfP), select(surfN, -surfN, fromBelow), toEye, depths.y, light, D, fieldVal.y * fieldVal.x / D, true, fieldUv, tankSize);
     }
   }
   if (hasField) {
@@ -709,6 +715,12 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   if (alpha <= 0.001) { discard; }
   return vec4f((over.rgb * over.a + under.rgb * under.a * (1.0 - over.a)) / alpha, alpha);
 }
+// Where the foam seen at p was when the field last moved (F.tapFlags.z): it goes with the water meanwhile.
+fn foamCarried(p: vec3f) -> vec3f {
+  if (F.tapFlags.z <= 0.0) { return p; }
+  let flow = fluidVelocity(p);
+  return p - vec3f(flow.x, 0.0, flow.z) * F.tapFlags.z;
+}
 // The foam cut by the glass: seen from the side, a raft is a white band along the waterline, a little above it and more
 // below, its bubbles flattened on the pane. The eye outside the tank, looking in through an upright wall.
 fn foamAtGlass(rayDir: vec3f, depths: vec2f, tankSize: vec2f) -> vec4f {
@@ -721,7 +733,8 @@ fn foamAtGlass(rayDir: vec3f, depths: vec2f, tankSize: vec2f) -> vec4f {
   if (abs(face.y) > 0.5) { return vec4f(0.0); }
   let voxel = F.volumeMin.w;
   let p = at - face * 0.004;
-  let uv = clamp((p.xz - F.tankMin.xz) / tankSize, vec2f(0.0), vec2f(1.0));
+  let carried = foamCarried(p);
+  let uv = clamp((carried.xz - F.tankMin.xz) / tankSize, vec2f(0.0), vec2f(1.0));
   let field = textureSampleLevel(foamFieldIn, clampSampler, uv, 0.0);
   if (field.x < 0.02 || field.z < 0.0 || abs(at.y - field.z) > 0.016 + 1.5 * voxel) { return vec4f(0.0); }
   // The waterline as drawn, from the volume itself.
@@ -734,7 +747,7 @@ fn foamAtGlass(rayDir: vec3f, depths: vec2f, tankSize: vec2f) -> vec4f {
   }
   let line = 0.5 * (lo + hi);
   let grain = F.styleFoam.x;
-  let along = select(dot(at.xz, vec2f(-face.z, face.x)), atan2(face.z, face.x) * bowlRadius(), vessel());
+  let along = select(dot(at.xz + carried.xz - p.xz, vec2f(-face.z, face.x)), atan2(face.z, face.x) * bowlRadius(), vessel());
   let drift = textureSampleLevel(foamDriftIn, clampSampler, uv, 0.0);
   let pA = fract(F.viewFlags.w / FOAM_DRIFT_PERIOD); // (bath foam has bathMounds)
   let share = smoothstep(0.2, 0.8, sin(pA * PI) * sin(pA * PI));
