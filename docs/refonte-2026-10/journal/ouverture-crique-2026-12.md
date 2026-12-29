@@ -1,7 +1,7 @@
 # Ouverture plus rapide et vagues espacées de la crique · 29 décembre 2026
 
 Branche `feat/crique-suite`, lot 3 du [point du 27 décembre](../../../ROADMAP.md#point-du-27-décembre-2026--ordre-des-travaux).
-Ni fusionné, ni en ligne.
+Fusionné sur `modernisation/2026-12` le 29 décembre, pas encore en ligne.
 
 ## L'ouverture, dans toutes les scènes
 

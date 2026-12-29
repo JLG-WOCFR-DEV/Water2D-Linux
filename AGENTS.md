@@ -18,7 +18,7 @@
   `ViewSpec.split`). Pipelines en `layout: 'auto'` : une liaison atteinte même par du code mort doit être dans le groupe de chaque passe,
   sinon la scène reste sur « chargement » sans erreur. Contrôle `scripts/cove-check.mjs`.
 - **Ouverture et vagues de la crique** (29 décembre, [journal](docs/refonte-2026-10/journal/ouverture-crique-2026-12.md)), branche
-  `feat/crique-suite`, ni fusionné ni en ligne : tous les programmes du GPU sont demandés avant d'en attendre un
+  `feat/crique-suite`, fusionné, pas encore en ligne : tous les programmes du GPU sont demandés avant d'en attendre un
   (`compileTogether.ts`) ; pas de tableau créé par valeur ou par maille dans ce qui tourne à l'ouverture. Batteur à poussée brève
   (`WaveMakerSpec.pushSeconds`), menu Forces de la crique. Contrôle `scripts/cove-check.mjs`.
 - **Écume en radeau de bulles** (29 décembre, [journal](docs/refonte-2026-10/journal/ecume-bulles-2026-12.md)), fusionné sur
