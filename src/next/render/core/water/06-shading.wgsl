@@ -577,27 +577,22 @@ fn throughBody(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BodyRay
   return BodyRay(at, d, reflected + transmittance * glossyRadiance(d, alpha) * 0.45, vec3f(0.0));
 }
 fn lightDirection() -> vec3f { return toTankDir(normalize(F.sun.xyz)); } // tank frame
-// Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
+// Closed-form cosine-weighted solid angle of the tank, a box standing on the table, seen from a point of the table: soft
+// contact shadow. Lambert's sum over the edges of the faces in sight (one or two sides): an upright edge gives nothing,
+// and the other two give their side's share under the top less its share over it. Shaken a few millimetres off the table,
+// the tank keeps the shadow of one that touches it: only the line at its foot differs.
+fn sideShare(near: f32, height: f32, from0: f32, to1: f32) -> f32 {
+  let square = near * near + height * height; let away = sqrt(square);
+  return near / away * atan2((to1 - from0) * away, square + from0 * to1);
+}
 fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
-  var corners: array<vec3f, 8>;
-  var directions: array<vec3f, 8>;
-  for (var i = 0u; i < 8u; i++) {
-    corners[i] = vec3f(select(lo.x, hi.x, (i & 1u) != 0u), select(lo.y, hi.y, (i & 2u) != 0u), select(lo.z, hi.z, (i & 4u) != 0u));
-    directions[i] = normalize(corners[i] - receiver);
-  }
-  let faces = array<vec4u, 6>(vec4u(0,4,6,2), vec4u(1,3,7,5), vec4u(0,1,5,4), vec4u(2,6,7,3), vec4u(0,2,3,1), vec4u(4,5,7,6));
-  let normals = array<vec3f, 6>(vec3f(-1,0,0),vec3f(1,0,0),vec3f(0,-1,0),vec3f(0,1,0),vec3f(0,0,-1),vec3f(0,0,1));
-  var integral = 0.0;
-  for (var face = 0u; face < 6u; face++) {
-    if (dot(receiver - corners[faces[face][0]], normals[face]) <= 0.0) { continue; }
-    for (var edge = 0u; edge < 4u; edge++) {
-      let a = directions[faces[face][edge]];
-      let b = directions[faces[face][(edge + 1u) % 4u]];
-      let area = cross(a, b); let sine = length(area);
-      if (sine > 1e-7) { integral += atan2(sine, dot(a, b)) * area.y / sine; }
-    }
-  }
-  return clamp(-integral / 6.283185307179586, 0.0, 1.0);
+  let a = lo - receiver; let b = hi - receiver;
+  let near = max(max(a.xz, -b.xz), vec2f(0.0)); // to the side in sight along x, along z; 0: none
+  if (all(near <= vec2f(0.0))) { return 1.0; } // under the tank
+  var sum = 0.0;
+  if (near.x > 0.0) { sum += sideShare(near.x, a.y, a.z, b.z) - sideShare(near.x, b.y, a.z, b.z); }
+  if (near.y > 0.0) { sum += sideShare(near.y, a.y, a.x, b.x) - sideShare(near.y, b.y, a.x, b.x); }
+  return clamp(sum / (2.0 * PI), 0.0, 1.0);
 }
 const TABLE_TILE = 1.5; // m, the scanned wood's physical size (environment/assets/SOURCE.json)
 struct TableSample { albedo: vec3f, normal: vec3f, roughness: f32 }
