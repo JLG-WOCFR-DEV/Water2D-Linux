@@ -14,6 +14,7 @@
   demande de la relire (`read_file`).
   Treize minutes plus tard, version `1798575559-fc2a`, révision `b9918e2f` : les gouttes sur les vitres en plus, mêmes contrôles.
   Puis version `1798583034-6805`, révision `10e3a8a6` : ambiances, soleil sur la table, écume qui se rassemble, mêmes contrôles.
+  Puis version `1798583608-483a`, révision `422935d8` : ralenti fluide, grosses bulles au repos, repères de temps écartés, mêmes contrôles.
 - **Ambiances et soleil sur la table** (lot 5, 29 décembre, [journal](docs/refonte-2026-10/journal/ambiances-2026-12.md)), branche
   `feat/ambiances`, fusionné, accepté et en ligne le 29 décembre : menu Lumière, une ambiance règle soleil, pièce,
   pluie et sons ensemble (`ui/atmosphere.ts`, `ui/roomSound.ts`, synthèse seule). Ombre et caustiques du bac sur la table par 124 000 rayons
@@ -58,7 +59,7 @@
   fusionné, en ligne : en mer, l'écume laissée par la vague se déchire en îlots et en filets (`foamGather`, `LOOSE_LIFE`,
   `RAFT_LIFE`, `09-foam.wgsl`). Tout changement garde la durée mesurée : `foam-kinds-check`, puis `cove-check --only=gather`.
 - **Ralenti fluide** (29 décembre, [journal](docs/refonte-2026-10/journal/ralenti-2026-12.md)), branche `feat/ralenti-fluide`,
-  fusionné, pas encore en ligne : entre deux pas du solveur, l'image montre un instant intermédiaire (`liquid/shownTime.ts`,
+  fusionné, en ligne : entre deux pas du solveur, l'image montre un instant intermédiaire (`liquid/shownTime.ts`,
   `shownState.wgsl`). Le dessin lit une particule par `particleAt`, jamais par `particles[…]` ; `stepSeconds` pour l'écume et les embruns,
   `elapsedSeconds` pour le temps de l'image. Grosses bulles seulement dans l'eau calmée (`DOME_REST`). Contrôle
   `scripts/slow-motion-check.mjs`.
