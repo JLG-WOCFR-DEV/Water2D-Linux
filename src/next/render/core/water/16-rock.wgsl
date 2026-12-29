@@ -35,7 +35,7 @@ fn insideRock(p: vec3f, margin: f32) -> bool {
 // The film the water leaves on the stone: a lattice over the tank, kept in wetMap, 1 where water touches the rock now, then
 // drying. Only the cells the surface crosses, and their neighbours, are ever read.
 const ROCK_FILM = vec3u(96u, 36u, 64u);
-const ROCK_FILM_BASE = BEACH_BASE + BEACH_U * BEACH_V;
+const ROCK_FILM_BASE = DROP_BASE + 8u * DROP_CELLS;
 const ROCK_DRY_SECONDS = 14.0; // s, e-folding time (visual choice)
 const ROCK_WETS = 0.1; // density: a trickle too thin for the drawn surface wets the stone all the same
 fn updateRockFilm(index: u32) {

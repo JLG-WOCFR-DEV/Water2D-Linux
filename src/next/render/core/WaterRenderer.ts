@@ -149,6 +149,8 @@ const WET_OBJECT_TEXELS = 8 * 32 * 16; // 13-wetness.wgsl: 8 objects x WET_LON x
 const WET_PANE_END = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
 const WET_BEACH_END = WET_PANE_END + 256 * 8; // 13-wetness.wgsl: BEACH_U x BEACH_V
 const WET_ROCK_END = WET_BEACH_END + 96 * 36 * 64; // 16-rock.wgsl: ROCK_FILM
+const PANE_DROPS = [256, 160] as const; // 18-glass-drops.wgsl: DROP_U x DROP_V, on each of four panes
+const PANE_DROP_FLOATS = 4 * PANE_DROPS[0] * PANE_DROPS[1] * 2 * 4; // two states of four floats; before the rock's film
 const MARGIN_VOXELS = 2;
 /** K5: the drawn water of a round vessel goes on over the rim and past the glass, as far as the solver's (apic/layout.ts). */
 const VESSEL_AIR_METRES = 0.06;
@@ -372,7 +374,7 @@ export class WaterRenderer {
   airPockets = true;
   /** R13: slope a/w of the dynamic meniscus against the side panes (07-ripples.wgsl); 1 since 16 December (water on clean glass), 0 = off. */
   meniscus = 1;
-  /** R13: beads and running drops left on the side panes after the water falls (13-wetness.wgsl); on since 16 December, false = baseline. */
+  /** R13: beads left on the side panes after the water falls, which gather and run back (18-glass-drops.wgsl); on since 16 December, false = baseline. */
   wetGlass = true;
   /** A strip on the inclined face of the beach, after the four pane maps. */
   beach = false;
@@ -673,6 +675,8 @@ export class WaterRenderer {
       emit: GPUComputePipeline;
       update: GPUComputePipeline;
       wetness: GPUComputePipeline;
+      aimDrops: GPUComputePipeline;
+      gatherDrops: GPUComputePipeline;
       composite: GPURenderPipeline;
       compositeOil: GPURenderPipeline;
       capture: GPURenderPipeline;
@@ -772,7 +776,7 @@ export class WaterRenderer {
     this.foamCounted = cover('water foam counted', 0);
     this.wetMap = device.createBuffer({
       label: 'water object wet maps',
-      size: (rocky ? WET_ROCK_END : WET_BEACH_END) * 4, // 13-wetness.wgsl: objects, panes, beach, then the rock
+      size: ((rocky ? WET_ROCK_END : WET_BEACH_END) + PANE_DROP_FLOATS) * 4, // objects, panes, beach, drops, then the rock
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.diffuseLive = device.createBuffer({
@@ -1120,6 +1124,8 @@ export class WaterRenderer {
       compute('emitDiffuse'),
       compute('updateDiffuse'),
       compute('updateWetness'),
+      compute('aimDrops'),
+      compute('gatherDrops'),
       fullscreen(HDR_FORMAT),
       fullscreen(HDR_FORMAT, 'oilCompositeFs'),
       sprites('dropletVs', HDR_FORMAT),
@@ -1163,6 +1169,8 @@ export class WaterRenderer {
       emit,
       update,
       wetness,
+      aimDrops,
+      gatherDrops,
       composite,
       compositeOil,
       droplets,
@@ -1203,6 +1211,8 @@ export class WaterRenderer {
         emit,
         update,
         wetness,
+        aimDrops,
+        gatherDrops,
         composite,
         compositeOil,
         capture: composite,
@@ -2255,6 +2265,29 @@ export class WaterRenderer {
                 : WET_OBJECT_TEXELS) / 64,
           ),
         );
+        if ((this.wetGlass || this.wetGlassShown) && this.stepSeconds > 0) {
+          const drops = [Math.ceil(PANE_DROPS[0] / 8), Math.ceil((4 * PANE_DROPS[1]) / 8)] as const;
+          compute.setPipeline(this.pipelines.aimDrops);
+          compute.setBindGroup(
+            0,
+            group(this.pipelines.aimDrops, [
+              [0, { buffer: this.frame }],
+              [4, volume.texture.createView()],
+              [11, this.clampSampler],
+              [54, { buffer: this.wetMap }],
+            ]),
+          );
+          compute.dispatchWorkgroups(...drops);
+          compute.setPipeline(this.pipelines.gatherDrops);
+          compute.setBindGroup(
+            0,
+            group(this.pipelines.gatherDrops, [
+              [0, { buffer: this.frame }],
+              [54, { buffer: this.wetMap }],
+            ]),
+          );
+          compute.dispatchWorkgroups(...drops);
+        }
         this.wetGlassShown = this.wetGlass;
       }
     }
