@@ -19,7 +19,7 @@ export const FOAM_SECONDS: Readonly<Record<FoamKind, number>> = { tap: 2.54, sea
  */
 export const bathFoamLeft = (seconds: number): number => (1 + seconds / FOAM_SECONDS.bath) ** -0.115;
 /** Experiences set at sea; the others are filled at the tap. */
-const SEA_SCENES: ReadonlySet<string> = new Set(['crique', 'plage', 'ile', 'marees', 'mer-lumineuse']);
+const SEA_SCENES: ReadonlySet<string> = new Set(['crique', 'souffleur', 'plage', 'ile', 'marees', 'mer-lumineuse']);
 /** The foam of an experience when the visitor has not picked one: that of the sea there, and in water given the sea's look. */
 export const foamKindOf = (sceneId: string, look: string): FoamKind =>
   look === 'sea' || SEA_SCENES.has(sceneId) ? 'sea' : 'tap';

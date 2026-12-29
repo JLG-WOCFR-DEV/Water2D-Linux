@@ -12,6 +12,7 @@ import {
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_BORE, NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
+import { BLOWHOLE_ID } from '../content/scenes/blowholeScene';
 import { COVE_ID, COVE_SPACED_WAVES } from '../content/scenes/coveScene';
 import { PLAGE_PULSES } from '../content/scenes/plageScene';
 
@@ -306,7 +307,7 @@ export function pulseLabel(
     : `${mm} · ${number(option.spec.durationSeconds)} s`;
 }
 /** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach, or into the rock). */
-const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage', COVE_ID]);
+const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage', COVE_ID, BLOWHOLE_ID]);
 export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
 /** Nozzles sit on flat walls and pour into the tank: none on the beach, none on the round vessel (K4). */
 export const takesNozzles = (scene: SceneDoc4) =>

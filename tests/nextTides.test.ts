@@ -93,6 +93,7 @@ describe('P17 first views', () => {
       'piscine',
       'plage',
       'rupture-barrage',
+      'souffleur', // Le souffleur
       'vanne', // K8
       'vases-communicants',
     ]);

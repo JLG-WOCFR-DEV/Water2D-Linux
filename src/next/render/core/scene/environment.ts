@@ -60,5 +60,7 @@ export const FLOOR_STYLES = {
 export type FloorStyle = keyof typeof FLOOR_STYLES;
 /** Scenes laid on the pool floor; every other scene keeps the atelier's. */
 export const POOL_FLOOR_SCENES: ReadonlySet<string> = new Set(['piscine', 'piscine-nuit']);
+/** Coarse sand under the rocks of the coast. */
+export const SAND_SCENES: ReadonlySet<string> = new Set(['crique', 'souffleur']);
 export const floorStyleOf = (sceneId: string): FloorStyle =>
-  POOL_FLOOR_SCENES.has(sceneId) ? 'pool' : sceneId === 'crique' ? 'sand' : 'atelier';
+  POOL_FLOOR_SCENES.has(sceneId) ? 'pool' : SAND_SCENES.has(sceneId) ? 'sand' : 'atelier';

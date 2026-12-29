@@ -36,6 +36,7 @@ import { CUVE_ID, cuveScene, GLOWING_SEA_ID, glowingSeaScene } from './cuveScene
 import { CIRCUIT_ID, circuitScene } from './circuitScene';
 import { MILL_ID, millScene } from './millScene';
 import { LOCK_ID, lockScene } from './lockScene';
+import { BLOWHOLE_ID, blowholeScene } from './blowholeScene';
 import { COVE_ID, coveScene } from './coveScene';
 import canardJetJson from './canard-jet.json';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
@@ -140,6 +141,7 @@ export const T6_SCENES = Object.freeze({
   [LOCK_ID]: validatedScene(LOCK_ID, lockScene, 'T6'),
   // Waves in a basalt inlet: a rock of any shape, one field of distances for the solver and the picture.
   [COVE_ID]: validatedScene(COVE_ID, coveScene, 'T6'),
+  [BLOWHOLE_ID]: validatedScene(BLOWHOLE_ID, blowholeScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({
   encre: validatedScene('encre', inkJson, 'T3'),

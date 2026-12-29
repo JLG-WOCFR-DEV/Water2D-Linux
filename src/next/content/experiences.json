@@ -1784,6 +1784,52 @@
           }
         ]
       }
+    },
+    {
+      "id": "souffleur",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le souffleur",
+        "en": "The blowhole"
+      },
+      "summary": {
+        "fr": "La vague s’engouffre dans la grotte et jaillit par la cheminée.",
+        "en": "Each wave rushes into the cave and bursts out of the chimney."
+      },
+      "scene": "souffleur",
+      "tools": [
+        "forces",
+        "stir",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "waves",
+        "bodies",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le batteur bat au rythme propre du bac, 0,88 fois par seconde : chaque poussée s’ajoute à la précédente et la vague grandit. La grotte se resserre comme un entonnoir ; l’eau qui y entre n’a plus qu’une issue, la cheminée, et y accélère. Elle en sort assez vite pour monter à plus de vingt centimètres au-dessus de la roche. Choisissez « Hors résonance » dans le menu Forces : la même course, plus lente, ne donne presque plus rien. Dans la nature, l’air enfermé par la vague est comprimé lui aussi et chasse une partie des embruns ; ici seule l’eau est calculée.",
+          "en": "The wave maker beats at the tank’s own rhythm, 0.88 times a second: each push adds to the one before and the wave grows. The cave narrows like a funnel; the water that enters has only one way out, the chimney, and speeds up in it. It leaves fast enough to rise more than twenty centimetres above the rock. Choose “Off resonance” in the Forces menu: the same stroke, slower, gives almost nothing. In nature the air trapped by the wave is compressed as well and drives out part of the spray; here only the water is computed."
+        },
+        "sources": [
+          {
+            "title": "Blowholes, in Encyclopedia of Modern Coral Reefs (C. D. Woodroffe)",
+            "publisher": "Springer",
+            "year": 2011,
+            "url": "https://doi.org/10.1007/978-90-481-2639-2_189"
+          },
+          {
+            "title": "University Physics Volume 1, §14.5 Fluid Dynamics",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics"
+          }
+        ]
+      }
     }
   ]
 }
