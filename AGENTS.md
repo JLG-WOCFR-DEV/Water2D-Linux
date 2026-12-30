@@ -15,8 +15,9 @@
   Treize minutes plus tard, version `1798575559-fc2a`, révision `b9918e2f` : les gouttes sur les vitres en plus, mêmes contrôles.
   Puis version `1798583034-6805`, révision `10e3a8a6` : ambiances, soleil sur la table, écume qui se rassemble, mêmes contrôles.
   Puis version `1798583608-483a`, révision `422935d8` : ralenti fluide, grosses bulles au repos, repères de temps écartés, mêmes contrôles.
+  Puis version `1798591663-bd5d`, révision `ea0cedf6` : première visite deux à trois fois plus rapide, images plus courtes, mêmes contrôles.
 - **Première visite et cadence** (30 décembre, [journal](docs/refonte-2026-10/journal/ouverture-froide-2026-12.md)), branche
-  `perf/ouverture-froide`, à fusionner : l'image finale se compile pour ce que la scène emploie (`render/core/finalPicture.ts`, constantes
+  `perf/ouverture-froide`, fusionné, en ligne : l'image finale se compile pour ce que la scène emploie (`render/core/finalPicture.ts`, constantes
   `USES_…` ; prévision `liquid/openingPicture.ts`), le reste derrière les premières images. Première visite 23–25 s → 7–15 s ;
   images 17 % plus courtes en médiane. Tout nouvel élément de l'image finale entre sous un usage (`USES`, `uses()`, `openingUses`).
   Contrôles `scripts/opening-check.mjs`, `scripts/final-picture-check.mjs` ; comparaison de deux paquets `scripts/compare-builds.mjs`
