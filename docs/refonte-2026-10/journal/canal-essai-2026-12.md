@@ -93,3 +93,6 @@ calme automatique (l'agitation d'une eau presque plate se lit déjà à 3 ou 4 m
 
 Le barreau reçoit la même vague : 2,1, 5,8 et 10,1 N (2,2, 5,8 et 10,3 avec le mur). À nombre de particules égal, les mailles passent de
 12,3 à 13,3 mm. Le coup suivant attend 7 s, le temps que le batteur rentre.
+
+Coût (GTX 1070, 30 décembre, `compare-builds`) : image du canal 11,9 ms avant et après, « L'île » 17,1 puis 17,0 ms. Première visite,
+mesurée une seule fois : 13,1 puis 14,1 s pour le canal, 9,9 puis 10,7 s pour « L'île ». Non mesuré sur le M4.
