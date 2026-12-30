@@ -21,6 +21,8 @@
   Puis version `1798613256-6e10`, révision `ca7b921e` : « Le canal d'essai », 49 expériences, mêmes contrôles.
   Puis version `1798615229-3287`, révision `ebd9f837` : plage au bout du canal, écume de « L'île », mêmes contrôles.
   Puis version `1798637583-7439`, révision `374f8bb2` : bulles irisées seulement dans le bain moussant, rondes sur la roche raide, mêmes contrôles.
+  Puis version `1798639777-076f`, révision `d84141c1` : plus de fausses ombres sur ce qui touche une vitre (`cut`, `pressed` : toujours sec) ;
+  l'accueil n'a plus qu'un bouton, « Atelier libre » (demande de l'utilisateur), mêmes contrôles.
 - **Plage du canal et écume de L'île** (30 décembre), branche `feat/canal-plage-ile`, fusionné, en ligne : le canal d'essai finit sur
   une pente qui éteint la vague (`FLUME_SLOPE`, second bloc de la roche ; `returnSeconds` ralentit le retour du batteur ;
   [journal](docs/refonte-2026-10/journal/canal-essai-2026-12.md)) ; « L'île » garde l'écume et l'humidité sur le dessus de ses blocs
