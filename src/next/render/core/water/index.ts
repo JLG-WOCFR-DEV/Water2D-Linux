@@ -19,6 +19,7 @@ import inspect from './17-inspect.wgsl?raw';
 import glassDrops from './18-glass-drops.wgsl?raw';
 import tableLight from './19-table-light.wgsl?raw';
 import laidFoam from './20-laid-foam.wgsl?raw';
+import laser from './21-laser.wgsl?raw';
 
 /**
  * O2: the water renderer's shader, one file per section (bindings and constants first, then one effect each). They are
@@ -47,6 +48,7 @@ export const WATER_SHADER_SECTIONS = Object.freeze([
   ['18-glass-drops.wgsl', glassDrops],
   ['19-table-light.wgsl', tableLight],
   ['20-laid-foam.wgsl', laidFoam],
+  ['21-laser.wgsl', laser],
 ] as const);
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');
@@ -59,9 +61,9 @@ const PAINT_LINE = 'const PAINTED = false;';
 export type DrawnRock = false | 'stone' | 'painted';
 export const drawnRock = (rock: { readonly painted?: true } | undefined): DrawnRock =>
   rock ? (rock.painted ? 'painted' : 'stone') : false;
-const USES_LINE = 'const USES = 127u;';
+const USES_LINE = 'const USES = 255u;';
 /** The same shader for a tank of this shape, with or without a rock in it, for what the picture meets (finalPicture.ts). Lines keep their numbers (`waterShaderLocation`). */
-export function waterShader(shape: TankShape, rock: DrawnRock = false, uses = 127): string {
+export function waterShader(shape: TankShape, rock: DrawnRock = false, uses = 255): string {
   if (!WATER_SHADER.includes(SHAPE_LINE)) throw new Error('TANK_SHAPE is missing from the water shader');
   if (!WATER_SHADER.includes(ROCK_LINE)) throw new Error('ROCKY is missing from the water shader');
   if (!WATER_SHADER.includes(PAINT_LINE)) throw new Error('PAINTED is missing from the water shader');

@@ -1,7 +1,7 @@
 // The light in the water (`?light=1`), frame by frame on the development server: the same frozen water under several URL
 // queries, with the picture of each, the GPU time of each renderer pass and the state of the light volume.
 //   node scripts/light-check.mjs --base=http://127.0.0.1:4534 --out=output/light --cases=calme,encre --modes='avant:;apres:light=1'
-import { chromium } from 'playwright';
+import { launchHeadless } from './headless-gpu.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -92,7 +92,20 @@ const leds = (ambiance) =>
       { id: 'b', kind: 'neon', positionMetres: [0.12, 0.06, -0.05], axisMetres: [1, 0, 0], sizeMetres: 0.09, colorLinear: [0.04, 0.88, 1], intensity: 1.95 },
     ],
   });
+const laser = (positionMetres, targetMetres, fanDeg, milk) =>
+  call('setLight', {
+    sun: { azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 0 },
+    laser: { positionMetres, targetMetres, fanDeg, intensity: 1 },
+    ambiance: 'night',
+    roomLamp: false,
+    milk,
+  });
 const LIGHTS = {
+  laser: laser([-0.18, 0.45, 0], [0.07, 0, 0], 0, 0.5),
+  laserlait: laser([-0.18, 0.45, 0], [0.07, 0, 0], 0, 3),
+  laserclair: laser([-0.18, 0.45, 0], [0.07, 0, 0], 0, 0),
+  lasercote: laser([-0.5, 0.02, 0.03], [-0.1, 0.14, 0.0], 0, 0.5), // from beside the tank: mirrored under the surface
+  nappe: laser([0, 0.5, 0], [0, 0, 0], 40, 0.5),
   led: leds('night'), ledjour: leds('day'),
   lampe: lamp([-0.32, 0.5, 0.05], [0, 0.08, 0], 14, 2),
   bain: lamp([-0.25, 0.62, 0.1], [0, 0, 0], 30, 0.7),
@@ -238,15 +251,7 @@ async function readState() {
   };
 }
 
-const browser = await chromium.launch({
-  headless: true,
-  args: [
-    '--enable-unsafe-webgpu',
-    '--ignore-gpu-blocklist',
-    '--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan',
-    '--use-angle=vulkan',
-  ],
-});
+const browser = await launchHeadless();
 mkdirSync(out, { recursive: true });
 const rows = [];
 let failed = false;
@@ -261,7 +266,7 @@ try {
           errors.add(m.text().slice(0, 700));
       });
       const query = `?gpuProfile=1&calm=0&paused=1&dynamicScale=0${mode.query ? `&${mode.query}` : ''}${args.query ? `&${args.query}` : ''}`;
-      await page.goto(`${base}/${query}#/play/${shot.route}`);
+      await page.goto(`${base}/${query}#/play/${shot.route}`, { waitUntil: 'commit' });
       try {
         await page.waitForFunction(
           () => {
@@ -271,7 +276,7 @@ try {
             return runtime?.status?.().phase === 'ready' && runtime.timeControl?.paused;
           },
           null,
-          { timeout: 40_000 },
+          { timeout: 180_000 }, // D3D12 with an empty shader cache takes a minute and a half
         );
         await page.addStyleTag({
           content:
@@ -292,6 +297,17 @@ try {
           },
           { view: shot.view ?? null, light: shot.light },
         );
+        // The programs this light asks for, before the water moves.
+        const compileMs = await page.evaluate(async () => {
+          const { runtime, renderer } = globalThis.__water2dDev;
+          const begin = performance.now();
+          for (let i = 0; i < 3; i++) {
+            runtime.benchFrame(0);
+            await renderer.lightCompilation;
+            await renderer.pictureMissing();
+          }
+          return Math.round(performance.now() - begin);
+        });
         await page.evaluate(advance, { goal: shot.at, actions: shot.actions ?? [] });
         const read = await page.evaluate(async () => {
           const { runtime, renderer } = globalThis.__water2dDev;
@@ -311,6 +327,7 @@ try {
         });
         const total = Object.values(read.passes).reduce((a, b) => a + b, 0);
         const light = Object.entries(read.passes).filter(([k]) => k.startsWith('light ')).reduce((a, [, v]) => a + v, 0);
+        read.compileMs = compileMs;
         read.state = await page.evaluate(readState);
         const file = path.join(out, `${shot.name}--${mode.name}.png`);
         await page.locator('canvas.liquid-workshop-canvas').screenshot({ path: file });

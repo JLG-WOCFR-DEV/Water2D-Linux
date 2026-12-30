@@ -341,7 +341,7 @@ fn floorLight(p: vec3f, inWater: bool) -> vec3f {
   let toSun = lightDirection();
   var subLights = vec3f(0.0);
   if (inWater && emittersOn()) { subLights = emittersOnSurface(p, up); } else { subLights = waterLightsDiffuse(p, up, inWater); }
-  if (lightOn() && inWater) { subLights += innerIrradiance(p, up); if (spotOn()) { subLights += spotFloor(p); } }
+  if (lightOn() && inWater) { subLights += innerIrradiance(p, up) + laserOnSurface(p, up); if (spotOn()) { subLights += spotFloor(p); } }
   let lens = bodyCausticFocus(p, toSun);
   if (F.sunLight.w < 0.5) { return diffuseLight(up) * (occlusion * select(vec3f(1.0), causticTint(p), inWater) * mix(0.4, 1.0, bodyShadow(p, toSun)) + lens * 0.65) + subLights; }
   let incoming = -toSun;
@@ -456,7 +456,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
     let wlSpec = waterLightsSpec(point, n, v, alpha);
     colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * wlDiff + specular * wlSpec;
   }
-  if (lightOn() && inWater) { colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * innerIrradiance(point + n * 0.5 * lightCell().x, n) * occlusion; }
+  if (lightOn() && inWater) { colour += albedo * (1.0 - surface.metallic) * (1.0 - specular) * (innerIrradiance(point + n * 0.5 * lightCell().x, n) * occlusion + laserOnSurface(point, n)); }
   if (lightOn() && spotOn()) {
     var lamp = vec3f(0.0);
     if (inWater) { lamp = spotOnBody(point, n); } else { lamp = spotInAir(point, n); }
