@@ -16,6 +16,10 @@
   Puis version `1798583034-6805`, révision `10e3a8a6` : ambiances, soleil sur la table, écume qui se rassemble, mêmes contrôles.
   Puis version `1798583608-483a`, révision `422935d8` : ralenti fluide, grosses bulles au repos, repères de temps écartés, mêmes contrôles.
   Puis version `1798591663-bd5d`, révision `ea0cedf6` : première visite deux à trois fois plus rapide, images plus courtes, mêmes contrôles.
+- **Écume laissée et voile d'eau** (30 décembre, [journal](docs/refonte-2026-10/journal/sable-vitres-2026-12.md)), branche
+  `feat/sable-vitres`, à juger, non fusionné : l'écume reste sur le sable et la roche après la vague (`20-laid-foam.wgsl`, à la fin de
+  `wetMap`), l'eau laisse un film qui descend sur la vitre avant de se rompre en gouttes (`18-glass-drops.wgsl`, case à moins de −2).
+  Dessin seul. Contrôle `scripts/laid-foam-check.mjs`.
 - **Première visite et cadence** (30 décembre, [journal](docs/refonte-2026-10/journal/ouverture-froide-2026-12.md)), branche
   `perf/ouverture-froide`, fusionné, en ligne : l'image finale se compile pour ce que la scène emploie (`render/core/finalPicture.ts`, constantes
   `USES_…` ; prévision `liquid/openingPicture.ts`), le reste derrière les premières images. Première visite 23–25 s → 7–15 s ;

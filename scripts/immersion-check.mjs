@@ -117,7 +117,7 @@ try {
     const read = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const film = async () => {
       const encoder = device.createCommandEncoder();
-      encoder.copyBufferToBuffer(renderer.wetMap, renderer.wetMap.size - size, read, 0, size);
+      encoder.copyBufferToBuffer(renderer.wetMap, (8 * 32 * 16 + 4 * 96 * 64) * 4, read, 0, size);
       device.queue.submit([encoder.finish()]);
       await read.mapAsync(GPUMapMode.READ);
       const data = new Float32Array(read.getMappedRange().slice(0));

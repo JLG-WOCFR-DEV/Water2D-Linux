@@ -18,6 +18,7 @@ import rock from './16-rock.wgsl?raw';
 import inspect from './17-inspect.wgsl?raw';
 import glassDrops from './18-glass-drops.wgsl?raw';
 import tableLight from './19-table-light.wgsl?raw';
+import laidFoam from './20-laid-foam.wgsl?raw';
 
 /**
  * O2: the water renderer's shader, one file per section (bindings and constants first, then one effect each). They are
@@ -45,6 +46,7 @@ export const WATER_SHADER_SECTIONS = Object.freeze([
   ['17-inspect.wgsl', inspect],
   ['18-glass-drops.wgsl', glassDrops],
   ['19-table-light.wgsl', tableLight],
+  ['20-laid-foam.wgsl', laidFoam],
 ] as const);
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');
@@ -61,7 +63,8 @@ export function waterShader(shape: TankShape, rock = false, uses = 127): string 
   return WATER_SHADER.replace(
     SHAPE_LINE,
     `const TANK_SHAPE = ${['box', 'sphere', 'cylinder'].indexOf(shape)}u;`,
-  ).replace(ROCK_LINE, `const ROCKY = ${rock};`)
+  )
+    .replace(ROCK_LINE, `const ROCKY = ${rock};`)
     .replace(USES_LINE, `const USES = ${uses}u;`);
 }
 

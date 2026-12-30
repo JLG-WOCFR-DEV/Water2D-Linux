@@ -156,7 +156,9 @@ const FOAM_COVER_BYTES = 128 * 128 * 4; // 08-splashes.wgsl COVER_SIDE
 const WET_OBJECT_TEXELS = 8 * 32 * 16; // 13-wetness.wgsl: 8 objects x WET_LON x WET_LAT
 const WET_PANE_END = WET_OBJECT_TEXELS + 4 * 96 * 64; // R13: then 4 panes x GLASS_U x GLASS_V
 const WET_BEACH_END = WET_PANE_END + 256 * 8; // 13-wetness.wgsl: BEACH_U x BEACH_V
-const WET_ROCK_END = WET_BEACH_END + 96 * 36 * 64; // 16-rock.wgsl: ROCK_FILM
+const WET_ROCK_END = WET_BEACH_END + 2 * 96 * 36 * 64; // 16-rock.wgsl: ROCK_FILM, then the foam laid there (20)
+const WET_ROCK_FILM_END = WET_BEACH_END + 96 * 36 * 64; // what the pass runs over
+const WET_SAND_END = WET_BEACH_END + 256 * 32; // 20-laid-foam.wgsl: LAID_U x LAID_V
 const PANE_DROPS = [256, 160] as const; // 18-glass-drops.wgsl: DROP_U x DROP_V, on each of four panes
 const PANE_DROP_FLOATS = 4 * PANE_DROPS[0] * PANE_DROPS[1] * 2 * 4; // two states of four floats; before the rock's film
 const MARGIN_VOXELS = 2;
@@ -665,6 +667,9 @@ export class WaterRenderer {
     }
     return this.noFoamBubbles.createView({ dimension: '2d-array' });
   }
+  private foamInField(): boolean {
+    return this.foamStyle === 'bubbles' && this.shape !== 'sphere' && this.foamField !== null;
+  }
   private foamFieldViews(active: boolean): [GPUTextureView, GPUTextureView] {
     if (active && this.foamField) {
       return [
@@ -806,7 +811,7 @@ export class WaterRenderer {
     this.foamCounted = cover('water foam counted', 0);
     this.wetMap = device.createBuffer({
       label: 'water object wet maps',
-      size: ((rocky ? WET_ROCK_END : WET_BEACH_END) + PANE_DROP_FLOATS) * 4, // objects, panes, beach, drops, then the rock
+      size: ((rocky ? WET_ROCK_END : WET_SAND_END) + PANE_DROP_FLOATS) * 4, // objects, panes, beach, drops, then the rock or the sand
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.diffuseLive = device.createBuffer({
@@ -2338,15 +2343,16 @@ export class WaterRenderer {
             [16, { buffer: bodies?.poses ?? this.emptyPoses }],
             [22, this.solidOrLiquids()],
             [54, { buffer: this.wetMap }],
+            [82, this.foamFieldViews(this.foamInField())[0]],
           ]),
         );
         // Once the switch goes off, one more pass zeroes the panes' film.
         compute.dispatchWorkgroups(
           Math.ceil(
             (this.rock
-              ? WET_ROCK_END
+              ? WET_ROCK_FILM_END
               : this.beach
-              ? WET_BEACH_END
+              ? WET_SAND_END
               : this.wetGlass || this.wetGlassShown
                 ? WET_PANE_END
                 : WET_OBJECT_TEXELS) / 64,
@@ -3003,7 +3009,7 @@ export class WaterRenderer {
       sprites.draw(3);
     }
     if (layered) {
-      const fieldActive = this.foamStyle === 'bubbles' && this.shape !== 'sphere' && this.foamField !== null;
+      const fieldActive = this.foamInField();
       const [foamFieldView, foamDriftView] = this.foamFieldViews(fieldActive);
       sprites.setPipeline(this.pipelines.foamShade);
       sprites.setBindGroup(
@@ -3020,6 +3026,7 @@ export class WaterRenderer {
           [45, jetTargets.depth.createView()],
           [48, foamView],
           [49, foamNearest],
+          [55, { buffer: this.wetMap }],
           [70, glowView],
           [81, this.foamBubblesView()],
           [82, foamFieldView],

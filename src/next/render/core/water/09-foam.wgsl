@@ -289,7 +289,9 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let particleSrc = max(smoothstep(0.02, 1.2, smoothCover), 0.5 * min(smoothCover, 1.0)) * born * 2.8 * dt;
   // A raft drains as fast as it thickens: past a few bubbles deep little more stays, and its windows never quite close.
   let full = select(vec2f(0.7, 2.2), BATH_FULL, bath);
-  let added = (breakSrc + particleSrc) * (1.0 - smoothstep(full.x, full.y, D));
+  var tongue = 0.0;
+  if (beachOn()) { tongue = swashEdge(xz, h, v3.xz) * max(SWASH_FOAM - D, 0.0) * (1.0 - exp(-SWASH_RATE * dt)); }
+  let added = (breakSrc + particleSrc) * (1.0 - smoothstep(full.x, full.y, D)) + tongue;
   D = min(D + added, select(3.2, BATH_FULL.y, bath));
   var fresh = clamp(mix(prevFresh * exp(-0.45 * dt), 1.0, clamp(added * 3.5, 0.0, 1.0)), 0.0, 1.0);
 
@@ -415,6 +417,7 @@ fn foamShadeBubbles(
   onFieldSurface: bool,
   fieldUv: vec2f,
   tankSize: vec2f,
+  laid: bool, // on the sand or the rock: nothing carries it any more
 ) -> vec4f {
   let grain = F.styleFoam.x; // size chosen in the Aspect menu
   let slant = sqrt(max(dot(N, toEye), 0.12));
@@ -430,13 +433,14 @@ fn foamShadeBubbles(
   let pB = fract(F.viewFlags.w / period + 0.5);
   // Variance-preserving sin/cos weights (wA^2 + wB^2 == 1, zero at each phase reset).
   // One phase alone most of the time: the sum of two nets of foam is no longer a net.
-  let share = smoothstep(0.2, 0.8, sin(pA * PI) * sin(pA * PI));
+  let share = select(smoothstep(0.2, 0.8, sin(pA * PI) * sin(pA * PI)), 1.0, laid);
   let wA = sqrt(share);
   let wB = sqrt(1.0 - share);
   let wSum = max(wA + wB, 1e-4);
   let wBmix = wB / wSum;
 
-  var posA = worldP.xz + vec2f(worldP.y, -worldP.y) * (1.0 - abs(N.y)) * 0.6;
+  // On the rock the slope changes at every step: the same share of the height everywhere, or the lace would curl along its relief.
+  var posA = worldP.xz + vec2f(worldP.y, -worldP.y) * select((1.0 - abs(N.y)) * 0.6, 0.45, laid);
   var posB = posA;
   var posTurnA = posA;
   var posTurnB = posB;
@@ -467,7 +471,7 @@ fn foamShadeBubbles(
     posTurnB = worldP.xz + driftC.zw * 0.32;
     posBubbleA = worldP.xz + driftC.xy * 0.35;
     posBubbleB = worldP.xz + driftC.zw * 0.35;
-  } else {
+  } else if (!laid) {
     let vel = fluidVelocity(worldP).xz;
     let sp = 2.2;
     let spA = fract(F.viewFlags.w / sp);
@@ -687,20 +691,35 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     }
   }
 
+  // No water in front of the sand or the rock: the foam it left there.
+  var laid = false;
+  if (hasField && depths.x < 1e5 && depths.y > depths.x) {
+    let p = F.eye.xyz + rayDir * depths.x;
+    let left = laidFoam(p);
+    let jet = textureLoad(jetDepth, pixel, 0).x;
+    if (left.w > 0.004 && dot(left.xyz, toEye) > 0.0 && (jet <= 0.0 || -(F.view * vec4f(p, 1.0)).z <= jet)) {
+      laid = true;
+      surfP = p;
+      surfN = left.xyz;
+      fieldVal = vec4f(left.w, 0.0, 0.0, 0.0);
+    }
+  }
+
   // Foam in the air (or where the field does not reach) comes from the flecks, foam on the water from the field.
   let aloft = hasSprite && (!(onFieldSurface || fromBelow) || seenSprite < depths.y - 1.2 * F.volumeMin.w);
   var over = vec4f(0.0);
   if (aloft) { over = foamFlecks(summed, seenSprite, rayDir, tankSize); }
   var under = vec4f(0.0);
-  if (onFieldSurface || fromBelow) {
+  if (onFieldSurface || fromBelow || laid) {
     // Foam just born is still in its flecks only: they carry it until the field has gathered.
-    let born = select(0.0, 0.55 * summed.a * (1.0 - smoothstep(0.05, 0.45, fieldVal.x)), hasSprite && !aloft);
+    let born = select(0.0, 0.55 * summed.a * (1.0 - smoothstep(0.05, 0.45, fieldVal.x)), hasSprite && !aloft && !laid);
     let D = fieldVal.x + born;
     if (D >= 0.004) {
       var light = foamSurfaceLight(surfP, surfN);
       // From under the water: what light comes through its thickness, then through the water down to the eye.
       if (fromBelow) { light *= (0.30 + 0.55 / (1.0 + 0.8 * D)) * exp(-F.absorb.rgb * depths.y); }
-      under = foamShadeBubbles(foamCarried(surfP), select(surfN, -surfN, fromBelow), toEye, depths.y, light, D, fieldVal.y * fieldVal.x / D, true, fieldUv, tankSize);
+      if (laid && ROCKY) { light *= rockOpenness(surfP, surfN); }
+      under = foamShadeBubbles(select(foamCarried(surfP), surfP, laid), select(surfN, -surfN, fromBelow), toEye, select(depths.y, depths.x, laid), light, D, fieldVal.y * fieldVal.x / D, !laid, fieldUv, tankSize, laid);
     }
   }
   if (hasField) {
@@ -925,5 +944,5 @@ fn foamFlecks(summed: vec4f, seen: f32, rayDir: vec3f, tankSize: vec2f) -> vec4f
   let at = F.eye.xyz + rayDir * seen;
   let N = waterNormal(at);
   if (dot(N, rayDir) > 0.0) { return vec4f(light, plain); } // seen from under the water
-  return foamShadeBubbles(at, N, -rayDir, seen, light, summed.a, 0.5, false, vec2f(0.0), tankSize);
+  return foamShadeBubbles(at, N, -rayDir, seen, light, summed.a, 0.5, false, vec2f(0.0), tankSize, false);
 }
