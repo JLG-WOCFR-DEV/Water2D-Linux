@@ -77,6 +77,7 @@ describe('P17 first views', () => {
       'aquarium-table', // E1b bench pilots
       'aquarium-table-etroit',
       'aquarium-table-moyen',
+      'canal-essai', // Le canal d'essai
       'courant-densite',
       'crique', // La crique
       'cuve-ronde', // K4 bench pilot

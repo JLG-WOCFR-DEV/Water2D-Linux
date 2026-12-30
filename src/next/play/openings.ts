@@ -1,4 +1,6 @@
+import { FLUME_PULSES } from '../content/scenes/flumeScene';
 import type { Vec3 } from '../contracts/common';
+import type { WaveMakerPulseSpec } from '../liquid/api';
 
 const OPENING_TICK_SECONDS = 1 / 120;
 
@@ -15,7 +17,13 @@ export interface OpeningImpulse {
   readonly radiusMetres: number;
   readonly deltaVelocityMPerSecond: Vec3;
 }
-export type OpeningAction = OpeningImpulse;
+/** One stroke of the piston, which goes back to the wall by itself (`holdSeconds`). */
+export interface OpeningStroke {
+  readonly tick: number;
+  readonly kind: 'piston';
+  readonly pulse: WaveMakerPulseSpec;
+}
+export type OpeningAction = OpeningImpulse | OpeningStroke;
 
 /** A wave pushed from the left wall of the product tank (water 18 cm deep), like the « Vagues » button, gentler. */
 const wave = (tick: number, speed: number): OpeningImpulse[] =>
@@ -114,6 +122,8 @@ export const OPENINGS: Readonly<Record<string, readonly OpeningAction[]>> = {
       deltaVelocityMPerSecond: [1, 0, 0],
     },
   ],
+  // The first wave breaks on the bar; the visitor sends the next ones.
+  'canal-essai': [{ tick: 60, kind: 'piston', pulse: FLUME_PULSES.medium }],
   // A wave from one side of the island's 32 cm tank (5.5 cm of water): it wraps round the island.
   ile: [-0.08, 0, 0.08].map((z) => ({
     tick: 36,

@@ -2,6 +2,7 @@
 // The solver and the picture read the same lattice (liquid/apic/rockField.ts), so that the water meets the stone that is
 // drawn. It stands in the slot of the materials: a scene with a rock holds one liquid. Compiled only where there is one.
 const ROCKY = false;
+const PAINTED = false; // a smooth bar along z instead of stone (Le canal d'essai)
 const ROCK_ID = 8u; // after the fixed boxes (MAX_OBSTACLES)
 // Metres to the rock at p, tank frame, negative inside.
 fn rockDistance(p: vec3f) -> f32 {
@@ -84,11 +85,32 @@ fn rockShadow(p: vec3f, light: vec3f) -> f32 {
   }
   return smoothstep(0.0, 1.0, seen);
 }
+// The bar of the test flume: glossy orange, a white ring round its middle; its flat end behind the pane is matt, with the
+// same ring.
+fn shadeBar(p: vec3f, n: vec3f, direction: vec3f, cut: bool, inWater: bool) -> vec3f {
+  let film = select(rockFilm(p), 1.0, inWater);
+  let across = select(abs(p.z) - 0.007, abs(rockDistance(p) + 0.017) - 0.005, cut);
+  let ring = 1.0 - smoothstep(-0.0004, 0.0004, across);
+  let albedo = mix(vec3f(0.86, 0.2, 0.03), vec3f(0.86, 0.85, 0.82), ring) * mix(1.0, 0.85, film);
+  let rough = select(mix(0.34, 0.12, film), 0.7, cut);
+  let v = -direction;
+  let nv = clamp(dot(n, v), 1e-3, 1.0);
+  let specular = envBrdf(vec3f(select(0.04, 0.02, inWater)), rough, nv);
+  var lit = albedo * ambientLight(n) + glossyRadiance(reflect(direction, n), rough * rough) * specular * select(1.0, 0.25, inWater);
+  let l = lightDirection();
+  if (F.sunLight.w > 0.5) {
+    let seen = rockShadow(p + n * 0.002, l) * bodyShadow(p, l);
+    lit += F.sunLight.rgb * 0.9 * seen * (albedo * max(dot(n, l), 0.0) + 0.04 * PI * ggxLobe(n, v, l, rough * rough));
+  }
+  if (inWater && emittersOn()) { lit += albedo * emittersOnSurface(p, n); } else { lit += albedo * waterLightsDiffuse(p, n, inWater); }
+  return lit * select(vec3f(1.0), causticTint(p), inWater);
+}
 fn shadeRock(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   var n = rockSlope(p);
   // Cut by a pane: the stone is seen flat behind the glass, as the sand is.
   let cut = rockDistance(p) < -0.0012;
   if (cut) { n = faceNormal(p, F.tankMin.xyz, F.tankMax.xyz); if (dot(n, direction) > 0.0) { n = -n; } }
+  if (PAINTED) { return shadeBar(p, n, direction, cut, inWater); }
   let flat = n;
   let coarse = fbm(p * vec3f(34.0, 60.0, 34.0));
   let fine = valueNoise(p * 420.0);

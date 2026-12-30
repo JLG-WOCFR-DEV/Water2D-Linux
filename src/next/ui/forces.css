@@ -588,3 +588,23 @@
   color: var(--ui-muted);
   font-size: 11px;
 }
+/* Le canal d'essai: the push on the bar, over the canal. */
+.liquid-push-gauge {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.liquid-push-gauge strong {
+  font-size: 16px;
+}
+.liquid-push-gauge svg {
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.liquid-push-gauge line {
+  stroke: var(--ui-border);
+}
+.liquid-push-gauge polyline {
+  stroke: var(--ui-accent);
+}

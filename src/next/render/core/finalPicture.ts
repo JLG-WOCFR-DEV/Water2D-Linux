@@ -1,4 +1,4 @@
-import type { TankShape } from './water';
+import type { DrawnRock, TankShape } from './water';
 import { waterShader } from './water';
 
 /**
@@ -54,7 +54,7 @@ export class FinalPicture {
   constructor(
     private readonly device: GPUDevice,
     private readonly shape: TankShape,
-    private readonly rock: boolean,
+    private readonly rock: DrawnRock,
     private readonly format: GPUTextureFormat,
     /** The renderer's own module, which holds everything. */
     whole: GPUShaderModule,

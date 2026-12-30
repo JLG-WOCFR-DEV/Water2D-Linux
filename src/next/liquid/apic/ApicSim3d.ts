@@ -81,6 +81,7 @@ import {
 } from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
+import { pushRegion, RockPush, type RockPushRegion } from './RockPush';
 import { SealedAir } from './SealedAir';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
@@ -380,6 +381,8 @@ export class ApicSim3d {
   private readonly surfaceTension: SurfaceTension | null;
   private readonly vorticity: VorticityConfinement | null;
   private readonly sealedAir: SealedAir | null;
+  /** Le canal d'essai: the push of the water on the rock, measured only (`world.rock.gauge`). */
+  readonly rockPush: RockPush | null;
   private readonly buffers: Record<
     | 'faceAcc'
     | 'cellCount'
@@ -650,11 +653,14 @@ export class ApicSim3d {
           }),
         )
       : null;
+    let gauged: RockPushRegion | null = null;
     if (this.fixedUniform && this.fixedTexture) {
+      const fractions = fixedFractions(boxes, layout);
+      if (scene.world.rock?.gauge) gauged = pushRegion(fractions, layout.dims);
       device.queue.writeBuffer(this.fixedUniform, 0, encodeFixedBoxes(boxes));
       device.queue.writeTexture(
         { texture: this.fixedTexture },
-        fixedFractions(boxes, layout).buffer,
+        fractions.buffer as ArrayBuffer,
         { bytesPerRow: (layout.dims[0] + 1) * 16, rowsPerImage: layout.dims[1] + 1 },
         layout.dims.map((v) => v + 1),
       );
@@ -764,6 +770,7 @@ export class ApicSim3d {
       ? new VorticityConfinement(device, layout, tier.vorticityConfinement, this.dtSubstep)
       : null;
     this.sealedAir = scene.world.sealedAir ? new SealedAir(device, layout) : null;
+    this.rockPush = gauged ? new RockPush(device, layout, gauged) : null;
     this.params = [0, 1, 2].map((colour) =>
       device.createBuffer({
         label: `apic params ${colour}`,
@@ -1222,6 +1229,8 @@ export class ApicSim3d {
     if (sim.surfaceTension)
       await sim.surfaceTension.compile(sim.buffers.phi, sim.buffers.faceVel, sim.faceWeight);
     if (sim.sealedAir) await sim.sealedAir.compile(sim.buffers);
+    if (sim.rockPush)
+      await sim.rockPush.compile(sim.buffers.pressure, sim.buffers.cellType, sim.fixedTexture!);
     if (sim.vorticity)
       await sim.vorticity.compile(
         sim.buffers.phi,
@@ -2663,6 +2672,10 @@ export class ApicSim3d {
   waveMaker(ticks = this.ticks) {
     return this.waveMakerClock.at(ticks);
   }
+  /** From a value of `rockPush` to newtons: p_SI = p rho dx^2 over dx^2 of face. */
+  get pushNewtonsPerUnit(): number {
+    return this.liquidDensity * this.layout.dxMetres ** 4;
+  }
   /** Opens the tank's rim (water going over it leaves and is counted) or closes it again; journaled for the rewind. */
   setOverflow(open: boolean): Result<void> {
     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
@@ -3399,6 +3412,7 @@ export class ApicSim3d {
           }
         run('project', 'project', faceGroups);
         const captureSubstep = stageCapture && q === quanta - 1 && s === steps - 1;
+        this.rockPush?.measure(dispatch, s === steps - 1);
         this.sealedAir?.reopen(dispatch);
         if (weighted) {
           shared.pass?.end();
@@ -4807,6 +4821,7 @@ export class ApicSim3d {
     this.matter.restore(point.state.matter);
     const encoder = this.device.createCommandEncoder({ label: 'restore lossless rewind checkpoint' });
     this.rewindSources().forEach((b, i) => encoder.copyBufferToBuffer(point.buffers[i], 0, b, 0, b.size));
+    this.rockPush?.clear(encoder);
     this.matter.gather(encoder);
     this.materials.gather(encoder);
     this.glow?.publish(encoder);
@@ -5100,6 +5115,7 @@ export class ApicSim3d {
       if (state.sealedAir?.byteLength === velocity.size) this.device.queue.writeBuffer(velocity, 0, state.sealedAir);
       else encoder.clearBuffer(velocity); // a state saved without it: air at rest
     }
+    this.rockPush?.clear(encoder);
     this.updateBandDisplay(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
@@ -5170,6 +5186,7 @@ export class ApicSim3d {
     this.surfaceTension?.dispose();
     this.vorticity?.dispose();
     this.sealedAir?.dispose();
+    this.rockPush?.dispose();
     this.band?.dispose();
     this.tileCompaction?.dispose();
     this.spill?.observer?.dispose();

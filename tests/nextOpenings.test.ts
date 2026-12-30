@@ -1,3 +1,4 @@
+import { checkWaveMakerPulse } from '../src/next/liquid/api';
 import { describe, expect, it } from 'vitest';
 import experiences from '../src/next/content/experiences.json';
 import {
@@ -29,6 +30,11 @@ describe('A1 openings', () => {
           Number.isInteger(action.tick) && action.tick > 0 && action.tick % 6 === 0,
           `${key} ${action.tick}`,
         ).toBe(true);
+        if (action.kind === 'piston') {
+          expect(checkWaveMakerPulse(action.pulse).ok, key).toBe(true);
+          expect(action.pulse.holdSeconds, key).toBeDefined(); // nobody has to bring the piston back
+          continue;
+        }
         expect(action.radiusMetres, key).toBeGreaterThan(0);
         expect([...action.centerMetres, ...action.deltaVelocityMPerSecond].every(Number.isFinite), key).toBe(
           true,

@@ -98,6 +98,7 @@ import { HELD_AT_START } from '../play/held';
 import { INVITATIONS, INVITATION_PAUSE_MS, nextInvitation, type InvitationStep } from '../play/invitations';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
 import type { ProbeHandle as ProbeHandlePart } from './ProbeHandle';
+import type { PushGauge as PushGaugePart } from './PushGauge';
 import type { ValveHandle as ValveHandlePart } from './ValveHandle';
 import { probeStart } from './probe';
 import { tidesOf } from './tides';
@@ -111,7 +112,7 @@ const ENGINE_PENDING: LoadingSource = {
 };
 
 /**
- * O3: parts that only some visits show (the Moon of the tides, the pressure probe), fetched when they first appear.
+ * O3: parts that only some visits show (the Moon of the tides, the pressure probe, the push on the bar), fetched when they first appear.
  */
 type PropsOf<C> = C extends (props: infer P) => unknown ? P : never;
 const MoonHandle = deferred<PropsOf<typeof MoonHandlePart>>(() =>
@@ -119,6 +120,9 @@ const MoonHandle = deferred<PropsOf<typeof MoonHandlePart>>(() =>
 );
 const ProbeHandle = deferred<PropsOf<typeof ProbeHandlePart>>(() =>
   import('./ProbeHandle').then((module) => module.ProbeHandle),
+);
+const PushGauge = deferred<PropsOf<typeof PushGaugePart>>(() =>
+  import('./PushGauge').then((module) => module.PushGauge),
 );
 const ValveHandle = deferred<PropsOf<typeof ValveHandlePart>>(() =>
   import('./ValveHandle').then((module) => module.ValveHandle),
@@ -615,6 +619,11 @@ export function LiquidWorkshop({
   const [light, setLight] = useState<LightSpec>(defaultLightForScene);
   const sun = light.sun;
   const journeyInitialView = journey?.journey.steps[journey.stepIndex]?.initialView;
+  /** Le canal d'essai: the push on the bar is read over the canal, above the bar. */
+  const pushAnchor = useMemo((): Vec3 | null => {
+    const { rock, bounds } = scene.world;
+    return rock?.gauge ? [rock.blocks[0].centerMetres[0], bounds.max[1], bounds.max[2]] : null;
+  }, [scene]);
   const defaultLevelMarks = scene.world.levelMarks !== undefined || !!journeyInitialView?.levelMarks;
   const [view, setView] = useState<Required<ViewSpec>>({
     diorama: false,
@@ -934,7 +943,10 @@ export function LiquidWorkshop({
         light: openingLight(scene),
         anything: back || sharedOnPage() !== null,
         jets: preset === 'jet',
-        waves: preset === 'vagues',
+        // The piston of an opening too: its plate comes into the picture half a second after the water.
+        waves:
+          preset === 'vagues' ||
+          openingFor(openingKey ?? authoredScene.id).some((action) => action.kind === 'piston'),
       },
       softGlow: matchMedia('(prefers-reduced-motion: reduce)').matches,
       easeTier: EASED_EXPERIENCES.has(authoredScene.id),
@@ -2982,6 +2994,7 @@ export function LiquidWorkshop({
           labelSide: gate === 0 && status.valves!.length > 1 ? 'left' : 'right',
         }),
       ),
+    pushAnchor && ready && h(PushGauge, { active: true, runtime, over: pushAnchor, reading: status?.push }),
     probeOn &&
       ready &&
       h(ProbeHandle, {

@@ -7,11 +7,15 @@ import { productBaseScene } from '../src/next/liquid/productTank';
 import { TickJournal } from '../src/next/liquid/apic/rewind';
 import { createLiquidRuntimeFake } from '../src/next/liquid/fake';
 
-it('admits finite full strokes 0–6 cm and durations 0.2–3 s only', () => {
+it('admits finite full strokes 0–30 cm, durations 0.2–3 s and plate speeds up to 1.6 m/s only', () => {
   for (const strokeMetres of [0, 0.06])
     for (const durationSeconds of [0.2, 3])
       expect(checkWaveMakerPulse({ strokeMetres, durationSeconds }).ok).toBe(true);
-  for (const strokeMetres of [-1, 0.060001, NaN, Infinity])
+  expect(checkWaveMakerPulse({ strokeMetres: 0.3, durationSeconds: 0.5, holdSeconds: 1.5 }).ok).toBe(true);
+  expect(checkWaveMakerPulse({ strokeMetres: 0.3, durationSeconds: 0.25 }).ok).toBe(false); // 1.9 m/s
+  for (const holdSeconds of [-1, 10.1, NaN])
+    expect(checkWaveMakerPulse({ strokeMetres: 0.03, durationSeconds: 1, holdSeconds }).ok).toBe(false);
+  for (const strokeMetres of [-1, 0.300001, NaN, Infinity])
     expect(checkWaveMakerPulse({ strokeMetres, durationSeconds: 1 }).ok).toBe(false);
   for (const durationSeconds of [0, 0.19999, 3.0001, NaN, Infinity])
     expect(checkWaveMakerPulse({ strokeMetres: 0.03, durationSeconds }).ok).toBe(false);
@@ -75,6 +79,23 @@ it('returns smoothly from hold, defers an early stop, never restarts a return an
   expect(oscillating.pulse({ strokeMetres: 0.01, durationSeconds: 1 }, 120)).toMatchObject({ code: 'busy' });
   oscillating.set(null, 120);
   expect(oscillating.at(120)).toBeNull();
+});
+
+it('goes home by itself after its hold, sooner if called, and is then ready for another stroke', () => {
+  const clock = new WaveMakerClock(),
+    spec = { strokeMetres: 0.3, durationSeconds: 0.5, holdSeconds: 1.5 },
+    at = (seconds: number) => clock.at(seconds / clock.quantumSeconds)!;
+  expect(clock.pulse(spec, 0).ok).toBe(true);
+  expect(at(1.9)).toMatchObject({ phase: 'held', positionMetres: 0.3 });
+  expect(at(2.5).phase).toBe('returning');
+  expect(at(5)).toMatchObject({ phase: 'parked', positionMetres: 0 });
+  const called = 1 / clock.quantumSeconds;
+  clock.set(null, called);
+  expect(at(4)).toMatchObject({ phase: 'parked', positionMetres: 0 });
+  const saved = clock.save();
+  clock.set(null, 2 * called); // already on its way
+  expect(clock.save()).toEqual(saved);
+  expect(clock.pulse(spec, 4 * called).ok).toBe(true);
 });
 
 it('admits the journal and tank envelope before mutation and copies the pulse request', () => {

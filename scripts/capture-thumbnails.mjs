@@ -66,6 +66,7 @@ const SHOTS = [
   ['ecluse', 3], // L'écluse: the duck below, both gates and the two levels
   ['siphon', 5], // Le siphon: the vessel below the crest, the column still running
   ['souffleur', 3.2], // Le souffleur: the first high jet
+  ['canal-essai', 1.22], // Le canal d'essai: the first wave thrown up by the bar
   ['crique', 5.5], // La crique: a wave falling back white in the gully
   ['jets-torricelli', 4], // Jets de Torricelli: the three jets out, the basin still shallow
 ];

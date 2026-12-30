@@ -57,6 +57,10 @@ export interface SceneRock {
     readonly cornerMetres: number;
   }[];
   readonly pools?: readonly { readonly centerMetres: Vec3; readonly radiusMetres: Vec3 }[];
+  /** Le canal d'essai: a smooth painted bar along z instead of stone. */
+  readonly painted?: true;
+  /** The push of the water on it is measured and shown (apic/RockPush.ts). */
+  readonly gauge?: true;
 }
 
 /** O3: one tick per step from the tank floor, numbered in centimetres every `majorEvery` steps, on up to four scales. */

@@ -52,16 +52,23 @@ export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).jo
 export type TankShape = 'box' | 'sphere' | 'cylinder';
 const SHAPE_LINE = 'const TANK_SHAPE = 0u;';
 const ROCK_LINE = 'const ROCKY = false;';
+const PAINT_LINE = 'const PAINTED = false;';
+/** The solid of `world.rock` as drawn: none, stone, or the painted bar of the test flume. */
+export type DrawnRock = false | 'stone' | 'painted';
+export const drawnRock = (rock: { readonly painted?: true } | undefined): DrawnRock =>
+  rock ? (rock.painted ? 'painted' : 'stone') : false;
 const USES_LINE = 'const USES = 127u;';
 /** The same shader for a tank of this shape, with or without a rock in it, for what the picture meets (finalPicture.ts). Lines keep their numbers (`waterShaderLocation`). */
-export function waterShader(shape: TankShape, rock = false, uses = 127): string {
+export function waterShader(shape: TankShape, rock: DrawnRock = false, uses = 127): string {
   if (!WATER_SHADER.includes(SHAPE_LINE)) throw new Error('TANK_SHAPE is missing from the water shader');
   if (!WATER_SHADER.includes(ROCK_LINE)) throw new Error('ROCKY is missing from the water shader');
+  if (!WATER_SHADER.includes(PAINT_LINE)) throw new Error('PAINTED is missing from the water shader');
   if (!WATER_SHADER.includes(USES_LINE)) throw new Error('USES is missing from the water shader');
   return WATER_SHADER.replace(
     SHAPE_LINE,
     `const TANK_SHAPE = ${['box', 'sphere', 'cylinder'].indexOf(shape)}u;`,
-  ).replace(ROCK_LINE, `const ROCKY = ${rock};`)
+  ).replace(ROCK_LINE, `const ROCKY = ${rock !== false};`)
+    .replace(PAINT_LINE, `const PAINTED = ${rock === 'painted'};`)
     .replace(USES_LINE, `const USES = ${uses}u;`);
 }
 

@@ -153,7 +153,13 @@ function PulseSection({ forces }: { forces: Forces }) {
       'div',
       { class: 'liquid-force-head' },
       h('strong', { class: 'liquid-pulse-title' }, h(Icon, { name: 'waves' }), text(c.pulseTitle)),
-      h('p', { class: 'liquid-force-hint' }, text(sameDuration ? c.pulseHint : c.pulseVariableHint)),
+      h('p', { class: 'liquid-force-hint' }, text(
+          options[0]?.spec.holdSeconds !== undefined
+            ? c.pulseReturningHint
+            : sameDuration
+              ? c.pulseHint
+              : c.pulseVariableHint,
+        )),
     ),
     h(
       'div',

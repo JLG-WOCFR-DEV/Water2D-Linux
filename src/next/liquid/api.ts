@@ -116,6 +116,19 @@ export interface LiquidProbeReading {
   readonly pointRevision: number;
 }
 
+/** What the solver's pressure exerts on the scene's gauged rock (apic/RockPush.ts). */
+export interface LiquidPushReading {
+  /** Along the canal (+x, away from the piston), and upwards. */
+  readonly newtons: number;
+  readonly liftNewtons: number;
+  /** The hardest push along the canal since the last stroke; null before the first. */
+  readonly peakNewtons: number | null;
+  /** One value per quantum along the canal, oldest first, over the last seconds. */
+  readonly trace: readonly number[];
+  readonly quantumSeconds: number;
+  readonly tick: number;
+}
+
 export const GESTURE_KINDS = ['add', 'remove', 'move', 'edit', 'stir', 'pour'] as const;
 export type GestureKind = (typeof GESTURE_KINDS)[number];
 
@@ -167,6 +180,8 @@ export interface LiquidStatus {
   readonly overflowOpen?: boolean;
   /** Lot 2 / N1: the pressure probe's last reading (gauge Pa), about ten per second; null when no probe is placed. */
   readonly probe?: LiquidProbeReading | null;
+  /** Le canal d'essai: the push of the water on the gauged bar, about ten readings per second; absent without one. */
+  readonly push?: LiquidPushReading | null;
   readonly rewind?: {
     readonly gpuBytes: number;
     readonly gpuMaxBytes: number;
@@ -258,6 +273,8 @@ export interface WaveMakerPulseSpec {
   /** Full inward stroke from the left wall, followed by a stationary hold. */
   readonly strokeMetres: number;
   readonly durationSeconds: number;
+  /** The piston goes back to the wall by itself after holding this long; without it, it waits to be called back. */
+  readonly holdSeconds?: number;
 }
 interface WaveMakerKinematics {
   readonly positionMetres: number;
@@ -607,8 +624,11 @@ export const LIQUID_LIMITS = {
   waveMaker: {
     amplitudeMetres: { min: 0, max: 0.03 },
     frequencyHz: { min: 0.2, max: 3 },
-    strokeMetres: { min: 0, max: 0.06 },
+    strokeMetres: { min: 0, max: 0.3 },
     durationSeconds: { min: 0.2, max: 3 },
+    holdSeconds: { min: 0, max: 10 },
+    /** Of the plate, at mid-stroke: faster, it crosses more than a cell in a step. */
+    pulseSpeedMPerSecond: { min: 0, max: 1.6 },
     returnSeconds: 3,
   },
   rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
@@ -702,9 +722,14 @@ export function checkWaveMaker(waveMaker: WaveMakerSpec | null): Result<WaveMake
 export function checkWaveMakerPulse(pulse: WaveMakerPulseSpec): Result<WaveMakerPulseSpec> {
   return pulse &&
     within(pulse.strokeMetres, LIQUID_LIMITS.waveMaker.strokeMetres) &&
-    within(pulse.durationSeconds, LIQUID_LIMITS.waveMaker.durationSeconds)
+    within(pulse.durationSeconds, LIQUID_LIMITS.waveMaker.durationSeconds) &&
+    within(
+      (Math.PI * pulse.strokeMetres) / (2 * pulse.durationSeconds),
+      LIQUID_LIMITS.waveMaker.pulseSpeedMPerSecond,
+    ) &&
+    (pulse.holdSeconds === undefined || within(pulse.holdSeconds, LIQUID_LIMITS.waveMaker.holdSeconds))
     ? success(pulse)
-    : refusal('invalid-input', 'Invalid piston stroke or duration');
+    : refusal('invalid-input', 'Invalid piston stroke, duration or hold');
 }
 
 export function checkLight(light: LightSpec): Result<LightSpec> {

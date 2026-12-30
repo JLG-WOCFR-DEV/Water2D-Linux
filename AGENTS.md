@@ -17,6 +17,11 @@
   Puis version `1798583608-483a`, révision `422935d8` : ralenti fluide, grosses bulles au repos, repères de temps écartés, mêmes contrôles.
   Puis version `1798591663-bd5d`, révision `ea0cedf6` : première visite deux à trois fois plus rapide, images plus courtes, mêmes contrôles.
   Puis version `1798593047-5195`, révision `d5ee0175` : « Le siphon », 48 expériences, mêmes contrôles.
+- **Le canal d'essai** (lot 8, 30 décembre, [journal](docs/refonte-2026-10/journal/canal-essai-2026-12.md)), branche `feat/canal-essai`,
+  accepté : 49ᵉ expérience (`canal-essai`, `content/scenes/flumeScene.ts`), une vague du batteur contre un barreau couché. `rock.painted` (barreau
+  orange, `const PAINTED`), `rock.gauge` (poussée de l'eau lue par `apic/RockPush.ts`, affichée par `ui/PushGauge.ts`, n'agit sur rien).
+  Course du batteur jusqu'à 30 cm, 1,6 m/s au plus ; `holdSeconds` le ramène seul ; une ouverture peut être un coup de batteur. Rien n'est
+  dessiné derrière la plaque (`wet`). Contrôle `scripts/flume-check.mjs`.
 - **Le siphon** (lot 6, 30 décembre, [journal](docs/refonte-2026-10/journal/siphon-2026-12.md)), branche `feat/siphon`, fusionné, en ligne :
   48ᵉ expérience (`siphon`, `content/scenes/siphonScene.ts`), un siphon qui s'amorce, vide la cuve et se rompt tout seul (27 s). `world.sealedAir`
   (`apic/SealedAir.ts`) : l'air que le ciel n'atteint pas garde son volume, sous un toit seulement ; les autres scènes ne l'emploient

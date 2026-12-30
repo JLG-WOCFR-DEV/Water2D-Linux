@@ -41,6 +41,7 @@ for (const name of [
   'tileCompaction',
   'vorticity',
   'sealedAir',
+  'rockPush',
   'spillObserver',
 ])
   join(name, apic(name));
@@ -60,7 +61,8 @@ modules.push({
   from: WATER_SHADER_SECTIONS.map(([file]) => `render/core/water/${file}`),
   code: WATER_SHADER,
 });
-modules.push({ name: 'water-rock', from: [], code: waterShader('box', true) }); // La crique
+modules.push({ name: 'water-rock', from: [], code: waterShader('box', 'stone') }); // La crique
+modules.push({ name: 'water-bar', from: [], code: waterShader('box', 'painted') }); // Le canal d'essai
 // The final picture compiled for less than everything (render/core/finalPicture.ts): nothing, then each use alone.
 for (const uses of [0, ...Object.values(USES)])
   modules.push({ name: `water-uses-${uses}`, from: [], code: waterShader('box', false, uses) });
@@ -96,6 +98,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/apic/NarrowBand.ts': 1,
   'liquid/apic/TileCompaction.ts': 1,
   'liquid/apic/VorticityConfinement.ts': 1,
+  'liquid/apic/RockPush.ts': 1,
   'liquid/apic/SealedAir.ts': 1,
   'liquid/apic/pressureExport.ts': 1,
   'liquid/apic/spillObserver.ts': 3,

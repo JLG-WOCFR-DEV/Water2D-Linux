@@ -22,6 +22,7 @@ import {
   type LevelMarksSpec,
   type WaterLook,
 } from '../render/core/WaterRenderer';
+import { drawnRock } from '../render/core/water';
 import { LIGHT_VOLUME, milkInWater, type LightVolumeSpec } from '../render/core/lightVolume';
 import { fetchTapParts, tapTop, type TapShape } from '../render/core/tap/Tap';
 import {
@@ -138,6 +139,7 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { shownBoxes, type ShownBox } from './shownGlass';
+import { decodeRockPush, ROCK_PUSH_BYTES } from './apic/RockPush';
 import { ROCK_NODES_PER_CELL } from './apic/rockField';
 import { openingAt } from './apic/valve';
 import { openingUses, opensWithOil, type OpeningAdditions } from './openingPicture';
@@ -201,6 +203,8 @@ interface ProbeRead {
 }
 
 const BODY_POLL_MS = 120;
+const PUSH_READ_MS = 100;
+const PUSH_TRACE_SECONDS = 4;
 /** O3: the scene's own scales, else one 3 cm inside each end of the tank, numbered towards the middle. */
 export function levelMarksFor(scene: SceneDoc4): LevelMarksSpec {
   if (scene.world.levelMarks) return scene.world.levelMarks;
@@ -678,7 +682,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           device,
           format,
           this.options.scene.world.tankShape,
-          this.options.scene.world.rock !== undefined,
+          drawnRock(this.options.scene.world.rock),
           openingUses(this.options.scene, this.options.light ?? this.lightSpec, this.options.additions),
           opensWithOil(this.options.scene),
         ),
@@ -1069,7 +1073,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         device.queue.submit([head.finish()]);
       }
       for (const action of part.actions)
-        sim.impulse(action.centerMetres, action.radiusMetres, action.deltaVelocityMPerSecond);
+        if (action.kind === 'piston') {
+          if (sim.pulseWaveMaker(action.pulse).ok) this.pushFrom(sim.completedTicks);
+        } else sim.impulse(action.centerMetres, action.radiusMetres, action.deltaVelocityMPerSecond);
     }
   }
 
@@ -1289,9 +1295,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.surfacePolling = true;
       this.surfaceReadAt = performance.now();
     }
-    const probeRead = this.encodeProbe(encoder, sim);
+    const probeRead = this.encodeProbe(encoder, sim),
+      pushTick = this.encodePush(encoder, sim);
     device.queue.submit([encoder.finish()]);
     if (probeRead) void this.readProbe(probeRead);
+    if (pushTick !== null) void this.readPush(sim, pushTick);
     this.pictureSent(!this.smoothing ? 'whole' : this.viewTurning ? 'turned' : 'full');
     if (import.meta.env.DEV && this.gpuProfile) this.readGpuProfile();
     this.objectiveFrame++;
@@ -1547,6 +1555,71 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (mapped || read.staging.mapState === 'mapped') read.staging.unmap();
       if (this.probe?.staging === read.staging) this.probe.busy = false;
       else read.staging.destroy();
+    }
+  }
+
+  // ---------- the push on the bar (Le canal d'essai) ----------
+  private readonly push = {
+    staging: null as GPUBuffer | null,
+    busy: false,
+    readAt: 0,
+    readTick: -1,
+    /** The stroke whose peak is kept (its tick), the last tick looked at, and the peak itself. */
+    since: null as number | null,
+    seen: 0,
+    peak: 0,
+  };
+  /** A stroke leaves at this tick, or time has been turned back (null). */
+  private pushFrom(tick: number | null): void {
+    Object.assign(this.push, { since: tick, seen: tick ?? 0, peak: 0, readAt: 0, readTick: -1 });
+  }
+  private encodePush(encoder: GPUCommandEncoder, sim: ApicSim3d): number | null {
+    const { push } = this,
+      now = performance.now(),
+      tick = sim.completedTicks;
+    if (!sim.rockPush || push.busy || now - push.readAt < PUSH_READ_MS || tick === push.readTick) return null;
+    push.staging ??= this.device!.createBuffer({
+      label: 'rock push readback',
+      size: ROCK_PUSH_BYTES,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    sim.rockPush.copyTo(encoder, push.staging);
+    Object.assign(push, { busy: true, readAt: now, readTick: tick });
+    return tick;
+  }
+  private async readPush(sim: ApicSim3d, tick: number): Promise<void> {
+    const { push } = this,
+      staging = push.staging!,
+      epoch = this.timeEpoch;
+    try {
+      await staging.mapAsync(GPUMapMode.READ);
+      const bytes = staging.getMappedRange().slice(0);
+      staging.unmap();
+      if (this.disposed || epoch !== this.timeEpoch) return;
+      const { forces } = decodeRockPush(bytes, sim.pushNewtonsPerUnit);
+      if (!forces.length) return;
+      forces.forEach(([along], i) => {
+        const at = tick - (forces.length - 1 - i);
+        if (at > push.seen) push.peak = Math.max(push.peak, along);
+      });
+      push.seen = tick;
+      const [newtons, liftNewtons] = forces.at(-1)!;
+      this.publish({
+        push: {
+          newtons,
+          liftNewtons,
+          peakNewtons: push.since === null ? null : push.peak,
+          trace: forces
+            .slice(-Math.round(PUSH_TRACE_SECONDS / sim.quantumSeconds))
+            .map(([along]) => along),
+          quantumSeconds: sim.quantumSeconds,
+          tick,
+        },
+      });
+    } catch {
+      /* Device loss is reported by the device listener. */
+    } finally {
+      push.busy = false;
     }
   }
 
@@ -2365,6 +2438,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.pulseWaveMaker(spec);
     if (result.ok) {
+      this.pushFrom(this.sim.completedTicks);
       this.invalidatePausedFrame();
       this.publish({});
     }
@@ -3534,6 +3608,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private afterTimeTravel(): void {
     this.timeEpoch++;
     this.probeReadKey = '';
+    this.pushFrom(null);
     this.invalidatePausedFrame();
     this.objectiveResult = null;
     this.bodyStates = [];
@@ -3602,6 +3677,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.objectiveResult = null;
     this.cleanupAccent?.();
     this.surfaceReadback?.destroy();
+    this.push.staging?.destroy();
     this.surfaceSnapshot = null;
     this.surfaceSnapshotTick = null;
     if (this.probe) {

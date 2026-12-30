@@ -13,6 +13,7 @@ import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_BORE, NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { BLOWHOLE_ID } from '../content/scenes/blowholeScene';
+import { FLUME_ID, FLUME_PULSES } from '../content/scenes/flumeScene';
 import { COVE_ID, COVE_SPACED_WAVES } from '../content/scenes/coveScene';
 import { PLAGE_PULSES } from '../content/scenes/plageScene';
 
@@ -282,9 +283,8 @@ const DEFAULT_PULSES: readonly PulseOption[] = PULSE_STROKES.map((item) => ({
 }));
 /** P18 Plage: the four strokes of Codex's measured course (journal P18), each with its own duration; elsewhere the P11c two. */
 export function pulseOptionsFor(sceneId: string): readonly PulseOption[] {
-  return sceneId === 'plage'
-    ? Object.entries(PLAGE_PULSES).map(([id, spec]) => ({ id, spec: { ...spec } }))
-    : DEFAULT_PULSES;
+  const own = sceneId === 'plage' ? PLAGE_PULSES : sceneId === FLUME_ID ? FLUME_PULSES : null;
+  return own ? Object.entries(own).map(([id, spec]) => ({ id, spec: { ...spec } })) : DEFAULT_PULSES;
 }
 const strokeNumbers = { fr: 'fr-FR', en: 'en-GB' } as const;
 const strokeFormats = new Map<string, Intl.NumberFormat>();
@@ -307,7 +307,7 @@ export function pulseLabel(
     : `${mm} · ${number(option.spec.durationSeconds)} s`;
 }
 /** Experiences driven by the piston alone: no free gravity and no nozzle (a jet would pour onto the beach, or into the rock). */
-const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage', COVE_ID, BLOWHOLE_ID]);
+const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage', COVE_ID, BLOWHOLE_ID, FLUME_ID]);
 export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
 /** Nozzles sit on flat walls and pour into the tank: none on the beach, none on the round vessel (K4). */
 export const takesNozzles = (scene: SceneDoc4) =>

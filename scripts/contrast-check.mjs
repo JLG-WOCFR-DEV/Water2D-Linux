@@ -154,6 +154,7 @@ try {
         ],
       ]);
       await visit(theme, '#/play/aquarium-table', []);
+      await visit(theme, '#/play/canal-essai', []); // the push gauge
       await visit(theme, '#/play/bois-pierre', [
         ['object', (page) => page.evaluate(() => document.querySelector('.liquid-object')?.click())],
       ]);

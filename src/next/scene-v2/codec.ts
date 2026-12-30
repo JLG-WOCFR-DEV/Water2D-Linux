@@ -446,6 +446,8 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
                   fields.pools = list((pool, q) => {
                     shape(pool, q, { centerMetres: metres(-10, 10), radiusMetres: metres(0.005, 1) });
                   }, 8);
+                for (const flag of ['painted', 'gauge'])
+                  if (Object.hasOwn(record(rock, p), flag)) fields[flag] = literal(true);
                 const checked = shape(rock, p, fields);
                 if (!(checked.blocks as readonly unknown[]).length) fail(`${p}.blocks`, 'expected a block');
               },

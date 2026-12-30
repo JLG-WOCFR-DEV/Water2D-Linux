@@ -45,8 +45,10 @@ export class WaveMakerClock {
       this.state = {
         ...this.state,
         returnTick:
-          this.state.returnTick ??
-          Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / this.quantumSeconds),
+          Math.min(
+            this.state.returnTick ?? Infinity, // `holdSeconds` may have set it already, later
+            Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / this.quantumSeconds),
+          ),
       };
     } else this.state = spec === null ? null : { spec: structuredClone(spec), epochTick: tick };
     return checked;
@@ -67,7 +69,14 @@ export class WaveMakerClock {
   pulse(spec: WaveMakerPulseSpec, tick: number): Result<void> {
     const checked = this.checkPulse(spec, tick);
     if (!checked.ok) return checked;
-    this.state = { kind: 'pulse', spec: structuredClone(spec), epochTick: tick };
+    this.state = {
+      kind: 'pulse',
+      spec: structuredClone(spec),
+      epochTick: tick,
+      ...(spec.holdSeconds === undefined
+        ? {}
+        : { returnTick: tick + (spec.durationSeconds + spec.holdSeconds) / this.quantumSeconds }),
+    };
     return success(undefined);
   }
   save(): WaveMakerState | null {

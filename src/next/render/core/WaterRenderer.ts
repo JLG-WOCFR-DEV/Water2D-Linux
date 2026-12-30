@@ -1,6 +1,6 @@
 import { tableHalfSize } from './scene/geometry';
 import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
-import { waterShader, waterShaderLocation, type TankShape } from './water';
+import { waterShader, waterShaderLocation, type DrawnRock, type TankShape } from './water';
 import { EVERYTHING, FinalPicture, USES, usesMask } from './finalPicture';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
@@ -745,7 +745,7 @@ export class WaterRenderer {
     private readonly shapes: BodyShapes,
     /** Bocal rond: the glass sphere inscribed in the (cubic) bounds; K4: the open round vessel inscribed in them. */
     readonly shape: TankShape,
-    private readonly rocky: boolean,
+    private readonly rocky: DrawnRock,
     readonly finalPicture: FinalPicture,
   ) {
     this.frame = device.createBuffer({
@@ -946,7 +946,7 @@ export class WaterRenderer {
     device: GPUDevice,
     format: GPUTextureFormat,
     shape: TankShape = 'box',
-    rock = false,
+    rock: DrawnRock = false,
     /** What the first picture uses (finalPicture.ts), and whether the scene holds several liquids. */
     opening = EVERYTHING,
     withOil = true,

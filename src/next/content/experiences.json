@@ -1868,6 +1868,52 @@
           }
         ]
       }
+    },
+    {
+      "id": "canal-essai",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le canal d’essai",
+        "en": "The wave flume"
+      },
+      "summary": {
+        "fr": "La vague frappe un cylindre couché en travers du canal.",
+        "en": "The wave strikes a cylinder lying across the canal."
+      },
+      "scene": "canal-essai",
+      "tools": [
+        "forces",
+        "stir",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "waves",
+        "bodies",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le batteur pousse l’eau d’un seul coup, et la vague se jette sur le barreau. Le choc est bref : au premier contact, la poussée grandit avec le diamètre du barreau et comme le carré de la vitesse de l’eau. La courbe le montre : un pic, puis une poussée plus longue pendant que l’eau contourne l’obstacle, puis une poussée à l’envers derrière la vague. Changez la course dans le menu Forces et comparez les pics. C’est pour ces chocs que l’on essaie en canal les barres des plateformes en mer. La poussée affichée vient de la pression calculée sur le barreau ; les mailles de l’eau, plus d’un centimètre, adoucissent l’instant du choc.",
+          "en": "The piston pushes the water once, and the wave throws itself on the bar. The blow is brief: at first contact the push grows with the bar’s diameter and with the square of the water’s speed. The curve shows it: a peak, then a longer push while the water goes round the obstacle, then a push the other way behind the wave. Change the stroke in the Forces menu and compare the peaks. Such blows are why the bars of offshore platforms are tested in flumes. The push shown comes from the computed pressure on the bar; the water’s cells, over a centimetre wide, soften the instant of the blow."
+        },
+        "sources": [
+          {
+            "title": "Wave Impact Loads on Cylinders (T. Sarpkaya)",
+            "publisher": "Offshore Technology Conference",
+            "year": 1978,
+            "url": "https://doi.org/10.4043/3065-MS"
+          },
+          {
+            "title": "Water Impact Loads and Dynamic Response of Horizontal Circular Cylinders in Offshore Structures (O. Faltinsen et al.)",
+            "publisher": "Offshore Technology Conference",
+            "year": 1977,
+            "url": "https://doi.org/10.4043/2741-MS"
+          }
+        ]
+      }
     }
   ]
 }

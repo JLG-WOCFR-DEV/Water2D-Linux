@@ -530,6 +530,13 @@ export const liquidWorkshopCopy = {
     fr: 'Le batteur pousse l’eau une seule fois, plus ou moins loin et vite, puis reste en place : une vague part seule.',
     en: 'The piston pushes the water once, further or faster, then holds: a single wave sets off.',
   },
+  pulseReturningHint: {
+    fr: 'Le batteur pousse l’eau une seule fois, puis revient de lui-même contre la paroi, prêt pour la vague suivante.',
+    en: 'The piston pushes the water once, then goes back to the wall by itself, ready for the next wave.',
+  },
+  pushTitle: { fr: 'Poussée sur le barreau', en: 'Push on the bar' },
+  pushPeak: { fr: 'Pic de la vague', en: 'Peak of the wave' },
+  pushWaiting: { fr: 'En attente d’une vague', en: 'Waiting for a wave' },
   pulseGo: { fr: 'Un coup', en: 'One stroke' },
   pulseReturn: { fr: 'Ramener le batteur', en: 'Bring the piston back' },
   pulseBusy: {

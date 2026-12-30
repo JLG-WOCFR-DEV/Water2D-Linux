@@ -16,7 +16,8 @@ fn density(point: vec3f) -> f32 {
   let uvw = (solverAt(p) - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
 }
-fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }
+// The voxels hold the water a finger past the piston's plate, which is thinner: none is drawn on its dry side.
+fn wet(p: vec3f) -> bool { return !(USES_BOXES && F.waveMaker.z > 0.5 && p.x < plateLo().x) && density(p) > F.volumeDims.w; }
 // Outward normal of the water (pointing to decreasing density).
 fn waterNormal(p: vec3f) -> vec3f {
   let h = F.volumeMin.w;
