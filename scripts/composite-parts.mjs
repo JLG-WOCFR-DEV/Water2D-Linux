@@ -174,9 +174,9 @@ try {
         }
         console.log(`bench: water at ${seconds} s`);
         renderer.taa = false; // the display size, no jitter: every frame is the same picture
-        const own = renderer.pipelines.composite;
-        const target = renderer.pipelines;
-        const key = Object.keys(target).find((k) => target[k] === own);
+        // The variants are cut from the whole program: the one they are compared with is the whole one too.
+        const own = renderer.finalPicture.program(127, false);
+        const target = renderer.finalPicture;
         const programs = { actuel: own };
         const failed = {};
         await Promise.all(
@@ -320,7 +320,7 @@ try {
         let reference = null;
         for (let round = 0; round < rounds; round++) {
           for (const [name, program] of Object.entries(programs)) {
-            target[key] = program;
+            target.forced = program;
             await draw();
             const drawn = [];
             for (let i = 0; i < frames; i++) drawn.push(await draw());
@@ -373,11 +373,11 @@ try {
         }
         // One picture of each program for the eye, taken by the bench from the canvas.
         globalThis.__composite.show = async (name) => {
-          target[key] = programs[name];
+          target.forced = programs[name];
           for (let i = 0; i < 2; i++) runtime.benchFrame(0);
           await device.queue.onSubmittedWorkDone();
         };
-        target[key] = own;
+        target.forced = null;
         return {
           rows: Object.keys(programs).map((name) => ({
             name,

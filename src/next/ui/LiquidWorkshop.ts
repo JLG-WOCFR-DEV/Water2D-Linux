@@ -930,6 +930,12 @@ export function LiquidWorkshop({
       minimumTier: minimumTierFor(authoredScene.id),
       heldBodies: heldAtStart,
       ...(scene.world.glow ? { light: openingLight(scene) } : {}),
+      additions: {
+        light: openingLight(scene),
+        anything: back || sharedOnPage() !== null,
+        jets: preset === 'jet',
+        waves: preset === 'vagues',
+      },
       softGlow: matchMedia('(prefers-reduced-motion: reduce)').matches,
       easeTier: EASED_EXPERIENCES.has(authoredScene.id),
     });
@@ -1575,6 +1581,13 @@ export function LiquidWorkshop({
     for (const id of waiting.removed) runtime.removeBody(id);
     composed.current = { ...composed.current, at: performance.now() };
   }, [runtime, status?.bodies]);
+
+  // A picture is seldom waited for, and only on a first visit: said when it lasts.
+  useEffect(() => {
+    if (!status?.preparing) return;
+    const timer = window.setTimeout(() => notify(text(liquidWorkshopCopy.picturePreparing)), 500);
+    return () => window.clearTimeout(timer);
+  }, [status?.preparing]);
 
   // A share link is replayed once, when the water is ready, through the same commands as by hand; then it leaves the
   // address bar, so that a page loaded again opens the experience itself. Each object is added whole, in one command.

@@ -22,6 +22,7 @@ function eventsOf(status: LiquidStatus): unknown[] {
     status.waveMaker?.mode,
     status.repeat?.available,
     status.repeat?.on,
+    status.preparing,
     status.valves?.map((valve) => valve.target).join(),
     // Rebuilt by every publication: compared by content. A nozzle being dragged keeps following the finger.
     JSON.stringify([status.jet, status.jets, status.gestures]),

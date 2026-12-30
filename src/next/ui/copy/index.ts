@@ -498,6 +498,10 @@ export const liquidWorkshopCopy = {
     fr: 'Vos objets et vos réglages sont gardés.',
     en: 'Your objects and settings are kept.',
   },
+  picturePreparing: {
+    fr: 'Première visite : l’image se prépare, quelques secondes.',
+    en: 'First visit: getting the picture ready, a few seconds.',
+  },
   compositionPartial: {
     fr: 'Réglages gardés, mais des objets n’ont pas pu être reposés.',
     en: 'Settings kept, but some objects could not be put back.',

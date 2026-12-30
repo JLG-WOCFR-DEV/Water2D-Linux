@@ -1,6 +1,7 @@
 import { tableHalfSize } from './scene/geometry';
 import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
 import { waterShader, waterShaderLocation, type TankShape } from './water';
+import { EVERYTHING, FinalPicture, USES, usesMask } from './finalPicture';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
@@ -196,6 +197,9 @@ const sunLattice = (
   const cell = [width / (SUN_RAYS - 7), depth / (SUN_RAYS - 7)];
   return [x + (jitter[0] - 3) * cell[0], z + (jitter[1] - 3) * cell[1], cell[0], cell[1]];
 };
+/** The views drawn in the water itself, as 06-shading.wgsl numbers them; 0: none. */
+const vizIndexOf = (mode: PhysicsVizMode): number =>
+  ['pressure', 'velocity', 'forces', 'vorticity', 'phases'].indexOf(mode) + 1;
 const jitterSequence = (length: number): readonly [number, number][] =>
   Array.from({ length }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 const TAA_JITTER = jitterSequence(8);
@@ -350,6 +354,8 @@ export class WaterRenderer {
   splashes = true;
   /** F2 comparison switch: false draws no object (the solver still has them), to isolate what they cost. */
   drawBodies = true;
+  /** Whether the scene holds any object now. */
+  objects = true;
   /**
    * F2 measurement (development): the composite pass run this many times per frame, so that its cost stands out of the
    * vsync-quantized frame time. Whole passes: a tile-based GPU shades only the last of overlapping opaque draws.
@@ -700,9 +706,6 @@ export class WaterRenderer {
       wetness: GPUComputePipeline;
       aimDrops: GPUComputePipeline;
       gatherDrops: GPUComputePipeline;
-      composite: GPURenderPipeline;
-      compositeOil: GPURenderPipeline;
-      capture: GPURenderPipeline;
       droplets: GPURenderPipeline;
       dropletList: GPURenderPipeline;
       diffuse: GPURenderPipeline;
@@ -742,7 +745,8 @@ export class WaterRenderer {
     private readonly shapes: BodyShapes,
     /** Bocal rond: the glass sphere inscribed in the (cubic) bounds; K4: the open round vessel inscribed in them. */
     readonly shape: TankShape,
-    private readonly rocky = false,
+    private readonly rocky: boolean,
+    readonly finalPicture: FinalPicture,
   ) {
     this.frame = device.createBuffer({
       label: 'water frame',
@@ -943,6 +947,9 @@ export class WaterRenderer {
     format: GPUTextureFormat,
     shape: TankShape = 'box',
     rock = false,
+    /** What the first picture uses (finalPicture.ts), and whether the scene holds several liquids. */
+    opening = EVERYTHING,
+    withOil = true,
   ): Promise<WaterRenderer> {
     const module = device.createShaderModule({ label: 'water', code: waterShader(shape, rock) });
     // Nothing below waits before every pipeline is requested, so that they compile beside the solver's (29 December: the
@@ -962,14 +969,8 @@ export class WaterRenderer {
       return at ? `${at.file}:${at.line}` : String(m.lineNum);
     };
     checkSource(module, where);
-    const fullscreen = (target: GPUTextureFormat, entryPoint = 'compositeFs') =>
-      device.createRenderPipelineAsync({
-        label: `water composite ${target}`,
-        layout: 'auto',
-        vertex: { module, entryPoint: 'fullscreenVs' },
-        fragment: { module, entryPoint, targets: [{ format: target }, { format: 'rg32float' }] },
-        primitive: { topology: 'triangle-list' },
-      });
+    const finalPicture = new FinalPicture(device, shape, rock, HDR_FORMAT, module),
+      firstPicture = finalPicture.ask(opening, withOil);
     const blend: GPUBlendState = {
       color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -1164,8 +1165,6 @@ export class WaterRenderer {
       compute('updateWetness'),
       compute('aimDrops'),
       compute('gatherDrops'),
-      fullscreen(HDR_FORMAT),
-      fullscreen(HDR_FORMAT, 'oilCompositeFs'),
       sprites('dropletVs', HDR_FORMAT),
       sprites('dropletListVs', HDR_FORMAT),
       sprites('diffuseVs', HDR_FORMAT),
@@ -1192,7 +1191,7 @@ export class WaterRenderer {
       loadBodyShapes(device),
     ]);
     // The batches are awaited one after the other: a failure in a later one is not left unobserved meanwhile.
-    for (const batch of [foamPipelines, jetPipelines, otherPipelines]) batch.catch(() => {});
+    for (const batch of [foamPipelines, jetPipelines, otherPipelines, firstPicture]) batch.catch(() => {});
     await Promise.all(sourceChecks);
     const [foamSplat, foamShade, cloudSplat, cloudShade, foamFieldStep] = await foamPipelines,
       [selectJets, deskFlights, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await jetPipelines;
@@ -1211,8 +1210,6 @@ export class WaterRenderer {
       wetness,
       aimDrops,
       gatherDrops,
-      composite,
-      compositeOil,
       droplets,
       dropletList,
       diffuse,
@@ -1238,6 +1235,7 @@ export class WaterRenderer {
       table,
       shapes,
     ] = await otherPipelines;
+    await firstPicture;
     return new WaterRenderer(
       device,
       {
@@ -1255,9 +1253,6 @@ export class WaterRenderer {
         wetness,
         aimDrops,
         gatherDrops,
-        composite,
-        compositeOil,
-        capture: composite,
         droplets,
         dropletList,
         diffuse,
@@ -1297,6 +1292,7 @@ export class WaterRenderer {
       shapes,
       shape,
       rock,
+      finalPicture,
     );
   }
 
@@ -1574,18 +1570,7 @@ export class WaterRenderer {
         base,
       );
     }
-    const vizIndex =
-      this.vizMode === 'pressure'
-        ? 1
-        : this.vizMode === 'velocity'
-          ? 2
-          : this.vizMode === 'forces'
-            ? 3
-            : this.vizMode === 'vorticity'
-              ? 4
-              : this.vizMode === 'phases'
-                ? 5
-                : 0;
+    const vizIndex = vizIndexOf(this.vizMode);
     this.vizClockSeconds += Math.max(0, Math.min(this.elapsedSeconds, 0.05));
     const viewAt = moodAt + 4 + MAX_WATER_LIGHTS * 12;
     data.set([this.diorama ? 1 : 0, vizIndex, vizIndex > 0 ? 0.88 : 0, this.vizClockSeconds], viewAt);
@@ -2680,6 +2665,31 @@ export class WaterRenderer {
     this.held = null;
   }
 
+  /** What the next picture meets, as writeFrame tells the shader (finalPicture.ts). */
+  uses(): number {
+    return usesMask({
+      bodies: this.drawBodies && this.objects,
+      boxes: this.obstacles.length || this.waveMaker,
+      lights: this.waterLights.length || this.light || this.glow,
+      jets: this.jets.length || this.nozzles.length,
+      views: vizIndexOf(this.vizMode),
+      liquids: this.dye || this.materials,
+      open: this.diorama || this.deskFloor,
+    });
+  }
+  /** Null when the next picture can be drawn; else what it waits for. */
+  pictureMissing(): Promise<void> | null {
+    const uses = this.uses(),
+      oil = this.materials !== null;
+    return this.finalPicture.covers(uses, oil) ? null : this.finalPicture.ask(uses, oil);
+  }
+  /** Behind the first images: the same picture with objects, the first thing a visitor adds, then everything. */
+  async compileRest(): Promise<void> {
+    const oil = this.materials !== null;
+    // One after the other: side by side they would share the processor, and objects would come later.
+    for (const uses of [this.uses() | USES.bodies, EVERYTHING]) await this.finalPicture.ask(uses, oil);
+  }
+
   /**
    * `surface` (the solver's column heights) places the R1 ripples; without it, or off Earth-like gravity, they stay off.
    * `held` draws the last built water again, from this camera. */
@@ -2860,8 +2870,9 @@ export class WaterRenderer {
       const views = this.inspecting() ? this.inspectPipelines : null;
       if (views) pass.setScissorRect(0, 0, plainWidth, sceneHeight);
       if (plainWidth > 0) {
-        composite(this.pipelines.composite, false);
-        if (this.materials) composite(this.pipelines.compositeOil, true);
+        const uses = this.uses();
+        composite(this.finalPicture.program(uses, false), false);
+        if (this.materials) composite(this.finalPicture.program(uses, true), true);
       }
       if (views && plainWidth < sceneWidth) {
         pass.setScissorRect(plainWidth, 0, sceneWidth - plainWidth, sceneHeight);

@@ -4015,6 +4015,10 @@ export class ApicSim3d {
     return !!this.bodySpecs[slot];
   }
 
+  /** Whether any object is in the scene. */
+  get hasBodies(): boolean {
+    return this.bodySpecs.some(Boolean);
+  }
   /** Material of each slot as of the current (possibly rewound) state; null for an empty slot or no material. */
   bodyMaterials(): (string | null)[] {
     return Array.from({ length: MAX_BODIES }, (_, slot) => this.bodySpecs[slot]?.materialId ?? null);

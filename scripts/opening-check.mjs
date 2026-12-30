@@ -2,11 +2,12 @@
  * The solver opens with the kernels its scene runs and compiles the others behind the first images
  * (src/next/liquid/apic/pipelineVariants.ts). This opens every experience as a visitor does and tells, for each: the time
  * to the first image, the kernels a quantum asked for before they were ready (each one holds a picture), the longest gap
- * between two pictures, and when the last kernel was compiled.
+ * between two pictures, and when the last kernel was compiled. The final picture likewise opens with the program for what
+ * the scene uses (src/next/liquid/openingPicture.ts): told here, the uses it did not foresee, in the first four seconds.
  *
  *   node scripts/opening-check.mjs [--url http://127.0.0.1:4534] [--tier default] [--only crique,moulin] [--parallel 2]
  *
- * Fails on a fault, an error in the console, a late kernel or kernels never compiled.
+ * Fails on a fault, an error in the console, a late kernel, a picture that waited or programs never compiled.
  */
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -48,18 +49,29 @@ async function open(id) {
       { timeout: 60_000, polling: 30 },
     );
     const seen = await page.evaluate(async () => {
-      const { runtime } = globalThis.__water2dDev,
+      const { runtime, renderer } = globalThis.__water2dDev,
+        picture = renderer.finalPicture,
+        foreseen = Number([...picture.asked.keys()][0].split(' ')[1]),
         ready = performance.now(),
         opened = runtime.sim?.pipelines.size ?? 0;
       let last = ready,
         gap = 0,
-        done = 0;
-      while (performance.now() - ready < 4000 || (!done && performance.now() - ready < 30_000)) {
+        done = 0,
+        used = 0,
+        waited = false;
+      while (performance.now() - ready < 4000 || (!done && performance.now() - ready < 60_000)) {
         await new Promise(requestAnimationFrame);
         const now = performance.now();
         gap = Math.max(gap, now - last);
         last = now;
-        if (!done && runtime.sim && runtime.sim.pipelines.size === runtime.sim.descriptors.size)
+        used |= renderer.uses();
+        waited ||= runtime.awaitedPicture !== null;
+        if (
+          !done &&
+          runtime.sim &&
+          runtime.sim.pipelines.size === runtime.sim.descriptors.size &&
+          picture.ready.compositeFs.has(127)
+        )
           done = now - ready;
       }
       const { phase, error } = runtime.status();
@@ -71,14 +83,19 @@ async function open(id) {
         total: runtime.sim?.descriptors.size ?? 0,
         done: Math.round(done),
         gap: Math.round(gap),
+        foreseen,
+        used,
+        waited,
         late: runtime.sim?.lateCompiles ?? [],
       };
     });
     times.push(seen.ready);
-    const bad = seen.phase !== 'ready' || seen.late.length > 0 || log.size > 0 || !seen.done;
+    const bad = seen.phase !== 'ready' || seen.late.length > 0 || seen.waited || log.size > 0 || !seen.done;
     failed += Number(bad);
     console.log(
-      `${bad ? 'FAIL' : 'ok  '} ${id}: ready ${seen.ready} ms with ${seen.opened} of ${seen.total}, rest after ${seen.done} ms, longest gap ${seen.gap} ms` +
+      `${bad ? 'FAIL' : 'ok  '} ${id}: ready ${seen.ready} ms with ${seen.opened} of ${seen.total}, rest after ${seen.done} ms, longest gap ${seen.gap} ms, picture ${seen.foreseen}` +
+        (seen.used === seen.foreseen ? '' : ` for ${seen.used}`) +
+        (seen.waited ? ', WAITED' : '') +
         (seen.late.length ? `, late: ${seen.late.join(' ')}` : '') +
         (seen.error ? `, ${seen.error}` : '') +
         (log.size ? `\n     ${[...log].slice(0, 4).join('\n     ')}` : ''),

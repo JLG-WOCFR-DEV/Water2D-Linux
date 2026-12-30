@@ -19,7 +19,7 @@
 const LIGHT_SCALE = 65536.0;
 const LOOK_DAYLIGHT = 0.5;
 const COS_CRITICAL = 0.6613; // sqrt(1 - 1 / 1.333^2): flatter on a pane or on the surface, light stays in the water
-fn lightOn() -> bool { return F.lightGrid.w > 0.5; }
+fn lightOn() -> bool { return USES_LIGHTS && F.lightGrid.w > 0.5; }
 fn lightDims() -> vec3f { return F.lightGrid.xyz; }
 fn lightCell() -> vec3f { return (F.tankMax.xyz - F.tankMin.xyz) / F.lightGrid.xyz; }
 fn atlasDims() -> vec3f { return vec3f(textureDimensions(lightAtlas)); }
@@ -31,7 +31,7 @@ fn beams(p: vec3f) -> vec4f {
 }
 fn sunFluence(p: vec3f) -> vec3f { return beams(p).rgb; }
 // ---------- the lamp ----------
-fn spotOn() -> bool { return F.spotColour.w > 0.0; }
+fn spotOn() -> bool { return USES_LIGHTS && F.spotColour.w > 0.0; }
 // Its irradiance on a disc facing it, in air, its target's as 1.
 fn spotReach(p: vec3f) -> f32 {
   let away = p - F.spotPlace.xyz; let d2 = max(dot(away, away), 1e-4);
@@ -80,6 +80,7 @@ fn lampHit(origin: vec3f, direction: vec3f) -> f32 {
   return min(min(cap, cord), min(lampShadeHit(origin, direction), lampBulbHit(origin, direction)));
 }
 fn shadeLamp(origin: vec3f, direction: vec3f, t: f32) -> vec3f {
+  if (!USES_LIGHTS) { return vec3f(0.0); }
   let p = origin + direction * t;
   if (lampBulbHit(origin, direction) <= t) { return F.spotColour.rgb * 9.0; } // far under its true radiance: bloom does the rest
   let up = -F.spotAxis.xyz; let reached = p - (F.spotPlace.xyz - up * LAMP_LIP);

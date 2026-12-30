@@ -2,15 +2,14 @@
 
 ## Point du 27 décembre 2026 · ordre des travaux
 
-Cette section prime sur toutes les autres. En ligne : 45 expériences (version `1798283602-fc9a`, 26 décembre). Les sept lots du 25
+Cette section prime sur toutes les autres. En ligne : 47 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
 décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visites, ni essai sur téléphone (décisions de l'utilisateur).
 
-**À juger, puis à fusionner et publier**
+**À juger, puis à fusionner**
 
 | Branche | Contenu |
 | --- | --- |
-| `feat/immersion` | Sons étouffés sous l'eau, gouttes sur l'objectif à la sortie, sable qui reste humide ([journal](docs/refonte-2026-10/journal/immersion-2026-12.md)) |
-| `feat/crique` | La crique, 46ᵉ expérience ; quatre vues de débogage et la barre de comparaison ; écume née du choc ; batteur dessiné juste et plus rapide près des obstacles ([journal](docs/refonte-2026-10/journal/crique-vues-2026-12.md)) ; menu Aspect, course du soleil, touches 1 à 5 ([journal](docs/refonte-2026-10/journal/aspect-2026-12.md)) |
+| `feat/sable-vitres` | L'écume que la vague laisse sur le sable et sur la roche ; le voile d'eau qui descend sur les vitres avant de se rompre en gouttes |
 
 **Ensuite, dans cet ordre**
 
@@ -23,6 +22,7 @@ décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visite
 | **5 · Lumière et décor** ✓ | Fait le 29 décembre, branche `feat/ambiances` ([journal](docs/refonte-2026-10/journal/ambiances-2026-12.md)) : cinq ambiances et la pièce calme en haut du menu Lumière ; ombre et caustiques du bac sur la table, suivies rayon par rayon. Rien sur les murs, hors du cadre des vues habituelles | Une ambiance se choisit en un geste ✓ ; pas de 17ᵉ texture dans l'image finale ✓ |
 | **6 · Siphon** ✓ | Fait le 30 décembre, branche `feat/siphon` ([journal](docs/refonte-2026-10/journal/siphon-2026-12.md)) : « Le siphon », 48ᵉ expérience ; l'air enfermé par l'eau garde son volume (`apic/SealedAir.ts`), dans cette scène seulement | Le siphon s'amorce, tient et se désamorce sans tricher ✓ |
 | **7 · M4 et Safari** | Cadence par scène, contrôles, options en attente adoptées ou supprimées | Quand l'utilisateur le demande |
+| **8 · Canal d'essai** | Une vague frappe un cylindre couché, d'après le « Impact flume » de [three-waterworks](https://github.com/voyager-so/three-waterworks) (accord de l'utilisateur, 30 décembre). Le cylindre est une roche (`world.rock`, un champ de distance), la vague vient du batteur : ni solveur ni image à changer. À lire : la force sur le cylindre, la gerbe, le sillage | La vague se rompt sur le cylindre sans eau entassée ni perdue (`cove-check` adapté) ; hauteur de gerbe et poussée relevées à trois forces de vague ; la même vague rejouée au bit près |
 
 **Écarté** : trois millions de particules à demi-vitesse comme Intertidal (hors temps réel) ; correction par la pression des mailles
 presque pleines de roche (elle entasse davantage). Les règles techniques du 25 décembre, ci-dessous, restent valables.

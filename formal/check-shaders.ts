@@ -6,6 +6,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import path from 'node:path';
 import { spillTraceShader } from '../src/next/liquid/apic/spillObserver';
 import { WATER_SHADER, WATER_SHADER_SECTIONS, waterShader } from '../src/next/render/core/water';
+import { USES } from '../src/next/render/core/finalPicture';
 import { loadShader, shaderVariants } from '../src/next/shaders/catalog';
 
 const root = path.resolve('src/next');
@@ -60,6 +61,9 @@ modules.push({
   code: WATER_SHADER,
 });
 modules.push({ name: 'water-rock', from: [], code: waterShader('box', true) }); // La crique
+// The final picture compiled for less than everything (render/core/finalPicture.ts): nothing, then each use alone.
+for (const uses of [0, ...Object.values(USES)])
+  modules.push({ name: `water-uses-${uses}`, from: [], code: waterShader('box', false, uses) });
 
 // The preprocessed shaders (#include, generated uniform structs), in each of their constant variants.
 for (const file of ['scan/block.wgsl', 'scan/add.wgsl', 'probe/layout.wgsl'] as const)
@@ -100,6 +104,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/developmentThrottle.ts': 1,
   'liquid/objectives/GpuObjectives.ts': 1,
   'render/core/WaterRenderer.ts': 5, // the light volume and the debug views each compile the joined water shader once more
+  'render/core/finalPicture.ts': 1,
   'render/core/foamBake.ts': 1,
   'render/core/shownState.ts': 1,
   'render/core/mipmaps.ts': 1,

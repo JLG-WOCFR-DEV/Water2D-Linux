@@ -11,7 +11,7 @@ fn fluidVelocity(p: vec3f) -> vec3f {
 // K1, K2: water that lights up where it moves, as plankton does when the flow shears it, and fades in under a second. The
 // solver's grid is far too coarse to resolve the shear that sets off a real cell (0.02 to 0.3 N/m2, Latz, Nauen & Rohr
 // 2004): what lights it here is a visual setting (GlowField.ts). Radiance added per metre of water (linear).
-fn glowing() -> bool { return F.glow.w > 0.0; }
+fn glowing() -> bool { return USES_LIGHTS && F.glow.w > 0.0; }
 fn glowAtSpeed(speed: f32) -> vec3f { return F.glow.rgb * F.glow.w * smoothstep(F.glowRange.x, F.glowRange.y, speed); }
 fn glowSource(p: vec3f) -> vec3f {
   if (vessel() && spilling(p)) { return F.glow.rgb * F.glow.w; }
