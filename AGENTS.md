@@ -23,8 +23,9 @@
   Puis version `1798637583-7439`, révision `374f8bb2` : bulles irisées seulement dans le bain moussant, rondes sur la roche raide, mêmes contrôles.
   Puis version `1798639777-076f`, révision `d84141c1` : plus de fausses ombres sur ce qui touche une vitre (`cut`, `pressed` : toujours sec) ;
   l'accueil n'a plus qu'un bouton, « Atelier libre » (demande de l'utilisateur), mêmes contrôles.
+  Puis version `1798667027-09b3`, révision `0fdd74ef` : le rendu garde ce qui ne change pas, vues du solveur et mesures, mêmes contrôles.
 - **Le rendu garde ce qui ne change pas** (30 décembre, [journal](docs/refonte-2026-10/journal/rendu-reutilise-2026-12.md)), branche
-  `perf/rendu-reutilise`, fusionné : lots 1 à 3 de l'audit. Une vue de texture se prend par `viewOf`, un groupe par `bindGroups.get`
+  `perf/rendu-reutilise`, fusionné, en ligne : lots 1 à 3 de l'audit. Une vue de texture se prend par `viewOf`, un groupe par `bindGroups.get`
   (`render/core/reuse.ts`), jamais pour la texture du canevas. En pause, `redrawPaused()` quand seule la vue change, sinon
   `invalidatePausedFrame()` ; `sameWater` décide si l'eau est refaite. Sans antialiasing, l'image est à 100 %. Vues du solveur en coupe (touches 6 à 9,
   `pressureExport.wgsl`), mesures du mode expert (`ui/EngineMeasures.ts`), compte de l'eau particule par particule
