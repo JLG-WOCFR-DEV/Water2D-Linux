@@ -10,16 +10,26 @@ fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
 // Bocal rond: the tank is the glass sphere inscribed in the (cubic) tank bounds, its shell tankMin.w thick outwards.
 // Written into the shader of each scene (index.ts, waterShader), so that a box tank compiles nothing of the round ones.
 const TANK_SHAPE = 0u; // 0 box, 1 sphere, 2 cylinder
+// What the picture may meet, a bit each (finalPicture.ts): the final picture is compiled for what its scene uses, or a first
+// visit waits half a minute for the driver. Every other program keeps them all.
+const USES = 127u;
+const USES_BODIES = (USES & 1u) != 0u;
+const USES_BOXES = (USES & 2u) != 0u; // fixed boxes and the wave maker's plate
+const USES_LIGHTS = (USES & 4u) != 0u; // light in the water, LEDs, lamp, plankton
+const USES_JETS = (USES & 8u) != 0u; // lit jets and nozzles
+const USES_VIEWS = (USES & 16u) != 0u; // the solver's values in the water
+const USES_LIQUIDS = (USES & 32u) != 0u; // dye, salt, oil, honey
+const USES_OPEN = (USES & 64u) != 0u; // water without its glass box, the desk scenes
 fn bowl() -> bool { return TANK_SHAPE == 1u; }
 // K4, round vessel: an open upright cylinder of glass inscribed in the tank bounds, on a thick clear base.
 fn vessel() -> bool { return TANK_SHAPE == 2u; }
 fn insideVessel(p: vec3f) -> bool { let off = p.xz - bowlCentre().xz; return dot(off, off) < bowlRadius() * bowlRadius(); }
 // From the inside's floor down to the table: the glass under the tank.
 fn baseThickness() -> f32 { return F.tankMin.w * select(1.0, 2.5, vessel()); }
-fn diorama() -> bool { return F.viewFlags.x > 0.5; }
+fn diorama() -> bool { return USES_OPEN && F.viewFlags.x > 0.5; }
 // Left of the divider the water stays plain, for comparison.
 var<private> plainSide: bool = false;
-fn vizMode() -> u32 { return select(u32(max(F.viewFlags.y, 0.0) + 0.5), 0u, plainSide); }
+fn vizMode() -> u32 { if (!USES_VIEWS) { return 0u; } return select(u32(max(F.viewFlags.y, 0.0) + 0.5), 0u, plainSide); }
 fn bowlCentre() -> vec3f { return 0.5 * (F.tankMin.xyz + F.tankMax.xyz); }
 fn bowlRadius() -> f32 { return 0.5 * (F.tankMax.x - F.tankMin.x); }
 // Near and far distances of the ray to a sphere; near > far when it misses.

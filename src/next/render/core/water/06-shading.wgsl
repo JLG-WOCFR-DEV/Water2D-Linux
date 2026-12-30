@@ -93,7 +93,7 @@ fn causticRGB(p: vec3f) -> vec3f {
 }
 fn causticTint(p: vec3f) -> vec3f { return mix(vec3f(1.0), causticRGB(p), F.floorTiles.w); }
 const MAX_WATER_LIGHTS_WGSL = 6u;
-fn waterLightCount() -> u32 { return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMood.z, 0.0) + 0.5)); }
+fn waterLightCount() -> u32 { if (!USES_LIGHTS) { return 0u; } return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMood.z, 0.0) + 0.5)); }
 
 fn waterLightSource(i: u32, p: vec3f) -> vec3f {
   let posKind = F.waterLights[3u * i];
@@ -244,6 +244,7 @@ fn waterLightHit(ro: vec3f, rd: vec3f) -> WaterLightHit {
 }
 
 fn shadeWaterLight(hit: WaterLightHit, p: vec3f, rd: vec3f) -> vec3f {
+  if (!USES_LIGHTS) { return vec3f(0.0); }
   let i = u32(hit.index);
   let posKind = F.waterLights[3u * i];
   let axisSize = F.waterLights[3u * i + 1u];
@@ -305,7 +306,7 @@ fn bodyCausticFocus(p: vec3f, toLight: vec3f) -> vec3f {
   if (toLight.y <= 0.05) { return vec3f(0.0); }
   var add = vec3f(0.0);
   let h = normalize(vec3f(toLight.x, 0.0, toLight.z) + vec3f(1e-5, 0.0, 0.0));
-  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+  for (var i = 0u; i < bodyCount(); i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5) { continue; }
     let look = bodyLookOf(i);
@@ -353,7 +354,7 @@ fn floorLight(p: vec3f, inWater: bool) -> vec3f {
 fn bodyOcclusion(p: vec3f, n: vec3f) -> f32 { return bodyOcclusionExcept(p, n, 0xffffffffu); }
 fn bodyOcclusionExcept(p: vec3f, n: vec3f, skip: u32) -> f32 {
   var occlusion = 0.0;
-  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+  for (var i = 0u; i < bodyCount(); i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5 || i == skip) { continue; }
     let toCentre = bodyCentre(b) - p; let d2 = max(dot(toCentre, toCentre), 1e-8); let r = bodyRadius(b);
@@ -408,6 +409,7 @@ fn bodyNormal(index: u32, visual: u32, q: vec3f, bump: vec3f) -> vec3f {
 // them and by the floor. Under water the reflectance is that of the material against water (a plastic nearly loses its
 // sheen there). Porous materials darken where wet; out of the water a wet film makes them glossy.
 fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  if (!USES_BODIES) { return vec3f(0.0); }
   let b = bodies[index];
   let look = bodyLookOf(index);
   let visual = bodyVisual(b);
@@ -487,6 +489,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
 // SDF march with internal bounces and subtle prism spectral glint for baked shapes.
 struct BodyRay { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f }
 fn throughBody(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BodyRay {
+  if (!USES_BODIES) { return BodyRay(); }
   let b = bodies[index];
   let look = bodyLookOf(index);
   let visual = bodyVisual(b);
@@ -923,7 +926,7 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
     let gMag = length(gVec);
     let gDir = select(vec3f(0.0, -1.0, 0.0), gVec / max(gMag, 1e-4), gMag > 1e-3);
     var rho = 998.2;
-    if (F.materialDims.w > 0.5) {
+    if (USES_LIQUIDS && F.materialDims.w > 0.5) {
       let m = materialsAt(solverLater(p)); // r = oil (920), g = honey (1496), b = salt (1024.9)
       let oil = clamp(m.r, 0.0, 1.0);
       let honey = clamp(m.g, 0.0, 1.0);
@@ -984,7 +987,7 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
     // Multi-fluid phase & dye visualization: fresh water (sky blue), salt water (indigo), oil (gold), honey (amber), dye (CMY).
     var col = vec3f(0.10, 0.44, 0.84);
     var alpha = 0.42;
-    if (F.materialDims.w > 0.5) {
+    if (USES_LIQUIDS && F.materialDims.w > 0.5) {
       let m = materialsAt(solverLater(p)); // r = oil, g = honey, b = salt
       let oil = clamp(m.r, 0.0, 1.0);
       let honey = clamp(m.g, 0.0, 1.0);
@@ -993,7 +996,7 @@ fn vizSample(p: vec3f, mode: u32) -> vec4f {
       col = vec3f(0.10, 0.44, 0.84) * waterW + vec3f(0.96, 0.76, 0.06) * oil + vec3f(0.92, 0.30, 0.04) * honey + vec3f(0.32, 0.16, 0.88) * salt;
       alpha = clamp(0.40 + 0.50 * (oil + honey + salt), 0.40, 0.92);
     }
-    if (F.dyeDims.w > 0.5) {
+    if (USES_LIQUIDS && F.dyeDims.w > 0.5) {
       let d = dyeAt(solverLater(p));
       let dyeSum = clamp(d.r + d.g + d.b, 0.0, 1.0);
       if (dyeSum > 0.02) {
@@ -1125,7 +1128,8 @@ fn tankRay(ray: TankRay) -> vec3f {
     if (plate > 2e-5) { t = marchSurface(origin, direction, limit, inWater); }
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
-      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
+      var transmission = exp(-F.absorb.rgb * travelled);
+      if (USES_LIQUIDS && (F.dyeDims.w > 0.5 || F.materialDims.w > 0.5)) { transmission = exp(-opticalDepth(origin, direction, travelled)); }
       if (lightOn()) { colour += throughput * lightAlong(origin, direction, travelled, transmission); }
       else { colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g); }
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
@@ -1288,7 +1292,8 @@ fn oilTankRay(ray: TankRay) -> vec3f {
     if (phaseBoundary) { t = oilDistance; }
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
-      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
+      var transmission = exp(-F.absorb.rgb * travelled);
+      if (USES_LIQUIDS && (F.dyeDims.w > 0.5 || F.materialDims.w > 0.5)) { transmission = exp(-opticalDepth(origin, direction, travelled)); }
       if (lightOn()) { colour += throughput * lightAlong(origin, direction, travelled, transmission); }
       else { colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g); }
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
@@ -1586,11 +1591,11 @@ fn opticalDepth(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   var depth = F.absorb.rgb * travelled;
   for (var i = 0u; i < count; i++) {
     let p = origin + direction * (f32(i) + 0.5) * ds;
-    if (F.dyeDims.w > 0.5) {
+    if (USES_LIQUIDS && F.dyeDims.w > 0.5) {
       let c = dyeAt(solverLater(p));
       depth += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * ds;
     }
-    if (F.materialDims.w > 0.5) {
+    if (USES_LIQUIDS && F.materialDims.w > 0.5) {
       let m = materialsAt(solverLater(p));
       depth += (OIL_ABSORB * m.r + HONEY_ABSORB * m.g) * ds;
     }

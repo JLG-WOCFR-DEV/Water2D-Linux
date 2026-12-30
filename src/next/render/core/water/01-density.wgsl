@@ -77,7 +77,7 @@ fn binomialTaps(centre: vec3i, spacing: i32, skipBodies: bool) -> BlurTaps {
   return BlurTaps(out.sum * scale, out.momentum * scale);
 }
 fn bodyIndexAt(p: vec3f) -> i32 {
-  for (var b = 0u; b < u32(F.tankMax.w); b++) {
+  for (var b = 0u; b < bodyCount(); b++) {
     let body = bodies[b];
     if (body.velocity.w < 0.5) { continue; }
     let r = bodyRadius(body);
@@ -359,7 +359,7 @@ fn coarseDensity(centre: vec3i, rest: f32) -> f32 {
 // 1 within a solver cell of an object's bound, 0 from two and a half cells.
 fn bodyNearness(p: vec3f) -> f32 {
   var near = 0.0;
-  for (var b = 0u; b < u32(F.tankMax.w); b++) {
+  for (var b = 0u; b < bodyCount(); b++) {
     let body = bodies[b];
     if (body.velocity.w < 0.5) { continue; }
     let bound = bodyRadius(body) * select(SHAPE_BOUND, 1.0, bodyVisual(body) == 0u);

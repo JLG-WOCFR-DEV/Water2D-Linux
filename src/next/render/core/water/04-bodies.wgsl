@@ -32,9 +32,11 @@ fn sphereSpan(origin: vec3f, direction: vec3f, centre: vec3f, radius: f32) -> ve
   return vec2f(-half_b - root, -half_b + root);
 }
 // Nearest body along a ray: (t, index), t = 1e9 when none. Spheres analytically, shapes by bounded sphere tracing.
+fn bodyCount() -> u32 { if (!USES_BODIES) { return 0u; } return u32(F.tankMax.w); }
+fn obstacleTotal() -> u32 { if (!USES_BOXES) { return 0u; } return min(u32(F.obstacleCount.x), MAX_OBSTACLES); }
 fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
   var best = vec2f(1e9, -1.0);
-  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+  for (var i = 0u; i < bodyCount(); i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5) { continue; }
     let c = bodyCentre(b);
@@ -83,8 +85,8 @@ fn cylinderHit(origin: vec3f, direction: vec3f, base: vec3f, axis: vec3f, len: f
   return best;
 }
 const MAX_JETS = 4u; // WaterRenderer.MAX_JETS
-fn nozzleCount() -> u32 { return min(u32(F.jetCounts.y), MAX_JETS); }
-fn jetCount() -> u32 { return min(u32(F.jetCounts.x), MAX_JETS); }
+fn nozzleCount() -> u32 { if (!USES_JETS) { return 0u; } return min(u32(F.jetCounts.y), MAX_JETS); }
+fn jetCount() -> u32 { if (!USES_JETS) { return 0u; } return min(u32(F.jetCounts.x), MAX_JETS); }
 fn nozzleHit(origin: vec3f, direction: vec3f) -> f32 {
   var best = 1e9;
   for (var i = 0u; i < nozzleCount(); i++) {
@@ -141,11 +143,12 @@ fn shadeSurfacePbr(n: vec3f, v: vec3f, colour: vec3f, metallic: f32, roughness: 
 fn plateLo() -> vec3f { return vec3f(F.tankMin.x + F.waveMaker.x - F.waveMaker.y, F.tankMin.y, F.tankMin.z); }
 fn plateHi() -> vec3f { return vec3f(F.tankMin.x + F.waveMaker.x, F.tankMax.y, F.tankMax.z); }
 fn plateHit(origin: vec3f, direction: vec3f) -> f32 {
-  if (F.waveMaker.z < 0.5) { return 1e9; }
+  if (!USES_BOXES || F.waveMaker.z < 0.5) { return 1e9; }
   let t = boxHit(origin, direction, plateLo(), plateHi());
   return select(1e9, t.x, t.y > max(t.x, 0.0) && t.x > 1e-5);
 }
 fn shadePlate(p: vec3f, direction: vec3f) -> vec3f {
+  if (!USES_BOXES) { return vec3f(0.0); }
   var n = faceNormal(p, plateLo(), plateHi());
   if (dot(n, direction) > 0.0) { n = -n; }
   let gloss = dielectricFresnel(max(dot(-direction, n), 0.0), 1.0, 1.49) * 0.5;
@@ -158,7 +161,7 @@ fn quatConj(q: vec4f) -> vec4f { return vec4f(-q.xyz, q.w); }
 fn obstacleLocal(i: u32, p: vec3f) -> vec3f { return quatRotate(quatConj(F.obstacles[3u * i + 2u]), p - F.obstacles[3u * i].xyz); }
 fn obstacleHit(origin: vec3f, direction: vec3f) -> f32 {
   var best = 1e9;
-  for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
+  for (var i = 0u; i < obstacleTotal(); i++) {
     let q = quatConj(F.obstacles[3u * i + 2u]);
     let half = F.obstacles[3u * i + 1u].xyz;
     let t = boxHit(obstacleLocal(i, origin), quatRotate(q, direction), -half, half);
@@ -174,7 +177,7 @@ fn insideObstacle(p: vec3f, margin: f32) -> i32 {
   var best = -1;
   var bestDist = 1e9;
   if (insideRock(p, margin)) { return i32(ROCK_ID); }
-  for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
+  for (var i = 0u; i < obstacleTotal(); i++) {
     let sd = obstacleSignedDist(i, p);
     if (sd <= margin) {
       let score = abs(sd);
@@ -185,6 +188,7 @@ fn insideObstacle(p: vec3f, margin: f32) -> i32 {
 }
 fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   if (ROCKY && i == ROCK_ID) { return shadeRock(p, direction, inWater); }
+  if (!USES_BOXES) { return vec3f(0.0); }
   let half = F.obstacles[3u * i + 1u].xyz;
   let rot = F.obstacles[3u * i + 2u];
   let q = obstacleLocal(i, p);
@@ -259,13 +263,14 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
 }
 fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(rockHit(origin, direction), min(plateHit(origin, direction), obstacleHit(origin, direction))); }
 fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  if (!USES_BOXES && !ROCKY) { return vec3f(0.0); }
   let i = insideObstacle(p, 1e-3);
   if (i >= 0 && !(F.waveMaker.z > 0.5 && all(p >= plateLo() - 1e-4) && all(p <= plateHi() + 1e-4))) { return shadeObstacle(u32(i), p, direction, inWater); }
   return shadePlate(p, direction);
 }
 // Desk scene: the world's floor is the table, and its glass aquarium walls are fixed boxes marked as glass.
-fn deskFloor() -> bool { return F.obstacleCount.y > 0.5; }
-fn obstacleGlass(i: u32) -> bool { return i < MAX_OBSTACLES && abs(F.obstacles[3u * i].w - 1.0) < 0.25; }
+fn deskFloor() -> bool { return USES_OPEN && F.obstacleCount.y > 0.5; }
+fn obstacleGlass(i: u32) -> bool { return USES_BOXES && i < MAX_OBSTACLES && abs(F.obstacles[3u * i].w - 1.0) < 0.25; }
 fn obstacleMaterial(i: u32) -> u32 { return u32(round(F.obstacles[3u * i].w)); }
 // A ray through the aquarium's glass (V1): bent where it goes in and where it comes out, and turned back inside by total
 // reflection as often as it takes. That is what shows a thick pane: its cut edges carry light down centimetres of glass
@@ -291,7 +296,7 @@ fn glassFace(i: u32, p: vec3f) -> vec3f {
   return quatRotate(F.obstacles[3u * i + 2u], face);
 }
 fn inGlass(p: vec3f) -> bool {
-  for (var k = 0u; k < min(u32(F.obstacleCount.x), MAX_OBSTACLES); k++) {
+  for (var k = 0u; k < obstacleTotal(); k++) {
     if (obstacleGlass(k) && obstacleSignedDist(k, p) <= 0.0) { return true; }
   }
   return false;
@@ -301,7 +306,7 @@ fn glassExit(p: vec3f, direction: vec3f) -> GlassFace {
   var out = GlassFace(vec3f(0.0, 1.0, 0.0), 0.0, 0u);
   var last = 0u;
   for (var round = 0; round < 2; round++) {
-    for (var k = 0u; k < min(u32(F.obstacleCount.x), MAX_OBSTACLES); k++) {
+    for (var k = 0u; k < obstacleTotal(); k++) {
       if (!obstacleGlass(k)) { continue; }
       let half = F.obstacles[3u * k + 1u].xyz;
       let span = boxHit(obstacleLocal(k, p), quatRotate(quatConj(F.obstacles[3u * k + 2u]), direction), -half, half);
@@ -374,6 +379,7 @@ fn glassLit(p: vec3f) -> vec3f {
   return lit;
 }
 fn throughGlassObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> GlassPass {
+  if (!USES_BOXES) { return GlassPass(); }
   let flat = glassFace(i, p);
   var n = glassWave(p, flat);
   let top = F.obstacles[3u * i].y + F.obstacles[3u * i + 1u].y;
@@ -474,7 +480,7 @@ fn bodyShadowExcept(p: vec3f, light: vec3f, skip: u32) -> f32 { return bodyShado
 // From a light no farther than `reach`: what is behind it casts no shadow.
 fn bodyShadowWithin(p: vec3f, light: vec3f, skip: u32, reach: f32) -> f32 {
   var visibility = 1.0;
-  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+  for (var i = 0u; i < bodyCount(); i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5 || i == skip) { continue; }
     let clear = 0.7 * bodyLookOf(i).transmission;

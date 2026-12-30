@@ -140,6 +140,7 @@ import { PRODUCT_TANK } from './productTank';
 import { shownBoxes, type ShownBox } from './shownGlass';
 import { ROCK_NODES_PER_CELL } from './apic/rockField';
 import { openingAt } from './apic/valve';
+import { openingUses, opensWithOil, type OpeningAdditions } from './openingPicture';
 import { drawnTaps, visitorMouth } from './taps';
 import { isVerticalPour } from './apic/materials';
 import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
@@ -269,6 +270,8 @@ export interface LiquidRuntimeOptions {
   readonly easeTier?: boolean;
   /** K7: the light of the first image; the caller sets any other light once the water is ready. */
   readonly light?: LightSpec;
+  /** What the caller adds once the water is ready: the picture is compiled for it before the first image. */
+  readonly additions?: OpeningAdditions;
   /** K7: the system asks for less motion: glowing water lights up and fades slowly, without sparks. */
   readonly softGlow?: boolean;
 }
@@ -676,6 +679,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           format,
           this.options.scene.world.tankShape,
           this.options.scene.world.rock !== undefined,
+          openingUses(this.options.scene, this.options.light ?? this.lightSpec, this.options.additions),
+          opensWithOil(this.options.scene),
         ),
       ]).finally(() => compilation?.stop());
       let created = made;
@@ -833,6 +838,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.disposed || this.status().phase === 'fault') return;
       this.setProgress({ stage: 'first-frame', fraction: FIRST_FRAME_FRACTION });
       this.renderFrame(0);
+      // The first image is there when it is drawn: what it uses and was not foreseen is waited for here.
+      while (this.awaitedPicture) {
+        await this.awaitedPicture;
+        if (this.disposed || this.status().phase === 'fault') return;
+        this.renderFrame(0);
+      }
+      // A bench reads the pixels it asks for: no picture of its own waits for a program.
+      if (import.meta.env.DEV && new URLSearchParams(location.search).get('paused') === '1')
+        await renderer.compileRest();
       await device.queue.onSubmittedWorkDone();
       if (this.disposed || this.status().phase === 'fault') return;
       this.setProgress({ stage: 'ready', fraction: 1 });
@@ -876,6 +890,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       created.value
         .compileRest()
         .catch((error) => this.fault(error instanceof Error ? error.message : String(error), 'gpu-error'));
+      // The final picture with everything else it may be asked to show.
+      renderer
+        .compileRest()
+        .catch((error) => !this.disposed && this.fault(error instanceof Error ? error.message : String(error), 'gpu-error'));
     } catch (error) {
       compilation?.stop();
       this.fault(
@@ -1188,16 +1206,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.gravityFields = this.fields;
     renderer.fieldWorld = this.options.scene.world.bounds;
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
-    renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
-    renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.glowField = sim.glowView(); // K2
     // Lot 1: the solver's pressure, copied only while View → Pressure or the probe looks at it.
     if (renderer.vizMode === 'pressure' || this.probe) sim.encodePressureExport(encoder);
     renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
-    renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
+    this.showContents(renderer, sim);
     renderer.streams = this.streams(); // R19: where detached particles join into one stream surface
     renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
-    renderer.waveMaker = sim.waveMaker(this.shownTicks); // P10: the piston plate follows the solver's prescribed motion
     const liveBounds = this.canResizeBox ? sim.liveTankBounds() : null;
     renderer.boxBounds = liveBounds;
     if (liveBounds && this.probe) this.clampActiveProbe(liveBounds);
@@ -1234,6 +1249,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         materials.length,
       );
     }
+    if (this.pictureWaits(encoder)) return;
     const frameView = context.getCurrentTexture().createView();
     renderer.render(
       encoder,
@@ -1285,10 +1301,44 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (readSurface) void this.readSurface(surface, surfaceTick);
   }
 
+  /** What the water holds now, on which depends the program that draws it. */
+  private showContents(renderer: WaterRenderer, sim: ApicSim3d): void {
+    renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
+    renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
+    renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
+    renderer.waveMaker = sim.waveMaker(this.shownTicks); // P10: the piston plate follows the solver's prescribed motion
+    renderer.objects = sim.hasBodies;
+  }
+  /** The program the next picture waits for (render/core/finalPicture.ts): the water is held until it is there. */
+  private awaitedPicture: Promise<void> | null = null;
+  /**
+   * On a first visit the picture is compiled for what the scene opens with, the rest behind it: a visitor quicker than
+   * that waits, rather than see an object missing. What was encoded is sent, for the solver counts it as done.
+   */
+  private pictureWaits(encoder: GPUCommandEncoder): boolean {
+    const missing = this.renderer!.pictureMissing();
+    if (!missing) return false;
+    this.device!.queue.submit([encoder.finish()]);
+    if (this.awaitedPicture) return true;
+    if (this.current.phase === 'ready') this.publish({ preparing: true });
+    this.awaitedPicture = missing
+      .catch((error) => {
+        if (!this.disposed) this.fault(error instanceof Error ? error.message : String(error), 'gpu-error');
+      })
+      .then(() => {
+        this.awaitedPicture = null;
+        if (this.disposed || this.current.phase !== 'ready') return;
+        this.publish({ preparing: false });
+        this.invalidatePausedFrame();
+      });
+    return true;
+  }
+
   /** The last finished water, from the camera's place of now: nothing of the solver is read (WaterRenderer.buildWater). */
   private drawHeldView(encoder: GPUCommandEncoder): void {
     const { device, context, sim, renderer } = this;
     if (!device || !context || !sim || !renderer) return;
+    if (this.pictureWaits(encoder)) return;
     const { width, height } = this.size,
       m = this.viewMatrices(),
       frameView = context.getCurrentTexture().createView();
@@ -1557,6 +1607,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private loop(now: number): void {
     if (this.disposed || this.current.phase !== 'ready' || !this.sim) return;
     if (this.benchDriven) {
+      this.frameHandle = requestAnimationFrame((next) => this.loop(next));
+      return;
+    }
+    if (this.awaitedPicture) {
+      this.last = now;
       this.frameHandle = requestAnimationFrame((next) => this.loop(next));
       return;
     }
@@ -2706,21 +2761,22 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         size: layout.size,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
       });
+      this.showContents(renderer, sim);
+      for (let missing; (missing = renderer.pictureMissing()); this.showContents(renderer, sim)) {
+        await missing;
+        if (this.disposed) return refusal('disposed', 'Runtime disposed during capture');
+      }
       sim.finishPieces();
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
       renderer.stepSeconds = renderer.elapsedSeconds = 0; // a capture never advances the splashes
       renderer.gravityFields = sim.gravityFields();
       renderer.fieldWorld = this.options.scene.world.bounds;
       renderer.tankMotion = this.tankMotion();
-      renderer.dye = sim.dyeActive ? sim.dyeView() : null;
-      renderer.materials = sim.materialsActive ? sim.materialView() : null;
       renderer.glowField = sim.glowView();
       if (renderer.vizMode === 'pressure') sim.encodePressureExport(encoder);
       renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
-      renderer.jets = this.litJets();
       renderer.streams = this.streams();
       renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
-      renderer.waveMaker = sim.waveMaker(this.shownTicks);
       renderer.render(
         encoder,
         texture.createView(),

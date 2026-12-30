@@ -157,6 +157,8 @@ export interface LiquidStatus {
     readonly capacity: number;
     readonly recirculating?: boolean;
   };
+  /** First visit: the water is held while the graphics card's program for what was just added is being made. */
+  readonly preparing?: boolean;
   readonly jet?: JetDescriptor | null;
   /** Active taps and directed nozzles, in start order; at most four, sharing one particle reservoir. */
   readonly jets?: readonly JetDescriptor[];

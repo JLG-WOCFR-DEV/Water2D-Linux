@@ -25,7 +25,7 @@ describe('K1: water that lights up where it moves', () => {
     expect(runtime).toContain("if (sceneGlow || query.get('glow') === '1') {");
     expect(runtime.match(/renderer\.glow = /g)).toHaveLength(2);
     expect(runtime.match(/renderer\.glow = this\.shownGlow\(\);/g)).toHaveLength(2);
-    expect(water('08-splashes')).toContain('fn glowing() -> bool { return F.glow.w > 0.0; }');
+    expect(water('08-splashes')).toContain('fn glowing() -> bool { return USES_LIGHTS && F.glow.w > 0.0; }');
     for (const file of ['06-shading', '08-splashes', '10-cloud', '11-jets'])
       for (const line of water(file).split('\n'))
         if (/\+= .*glow(Along|Source|AtSpeed)\(/.test(line) && !line.includes('light += reach'))

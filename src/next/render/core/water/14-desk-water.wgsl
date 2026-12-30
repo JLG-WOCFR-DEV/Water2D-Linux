@@ -91,7 +91,7 @@ fn deskMirror(p: vec3f, direction: vec3f) -> DeskMirror {
   var facing = vec3f(0.0);
   var glass = 0.0;
   var lit = vec3f(0.0);
-  for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
+  for (var i = 0u; i < obstacleTotal(); i++) {
     let q = F.obstacles[3u * i + 2u];
     let half = F.obstacles[3u * i + 1u].xyz;
     let o = obstacleLocal(i, p); let d = quatRotate(quatConj(q), direction);
