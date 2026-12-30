@@ -69,3 +69,11 @@ chaque place l'écume laissée, puis l'humidité du sable (`updateLaidTop`, `top
 (`renderer.tops`, bit 8 de `F.calmLevel.w` ; le ménisque commence désormais au bit 16).
 
 La petite vague d'ouverture ne mousse pas et ne passe pas sur la terre : l'effet vient avec un geste franc, à partir de 1,5 m/s environ.
+
+## Couleurs et forme des bulles (30 décembre, branche `fix/bulles-mer`)
+
+Vu par l'utilisateur dans « Le souffleur » : des bulles irisées comme dans un bain moussant. Les couleurs d'interférence étaient
+appliquées à 75 % aux grosses bulles des trois mousses ; elles ne restent que dans le bain, où un savon tient un film assez mince. En
+mer et au robinet la bulle ne reflète plus que la pièce. Une bulle réelle peut en montrer un instant juste avant d'éclater : négligé.
+Sur la roche raide, les bulles étaient rondes sur le plan et donc étirées en ovales sur la pente ; elles sont maintenant mesurées sur
+la surface (`stBubA.back`, cas `laid`). Le bain moussant est identique au pixel près dans la vue comparée (grand-splash, 3 s).
