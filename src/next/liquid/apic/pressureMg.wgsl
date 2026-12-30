@@ -113,43 +113,29 @@ fn fineFillFromPhi(@builtin(global_invocation_id) id: vec3u) {
   fineFill[id.x] = fill;
 }
 
-// Red-black Gauss-Seidel on the fine level of G.
-@compute @workgroup_size(WG)
+// The kernels of a level go through it by 4 x 4 x 4 blocks: no division to find a cell again from its rank, and
+// neighbours read together. Nothing else depends on the order: a cell reads the other colour, or another buffer.
+// Red-black Gauss-Seidel on the fine level of G: one lane per cell of this colour, two cells apart along x.
+@compute @workgroup_size(4, 4, 4)
 fn smoothLevel(@builtin(global_invocation_id) id: vec3u) {
   let d = G.fine.xyz;
-  if (id.x >= d.x * d.y * d.z || fineType[id.x] != 1u || stopped()) { return; }
-  let c = coord(id.x, d);
-  if (u32(c.x + c.y + c.z) % 2u != G.fine.w) { return; }
-  let st = stencil(c, id.x);
-  if (st.y < 1e-6) { return; }
-  fineValue[id.x] = (st.x + rhsOf(id.x) / G.scale.x) / st.y;
-}
-
-// High tier: one lane per cell of this colour. Pad odd-width rows separately, including odd coarse grids.
-// The original entry point above stays unchanged for the 65 k tier.
-@compute @workgroup_size(WG)
-fn smoothLevelCompact(@builtin(global_invocation_id) id: vec3u) {
-  let d = G.fine.xyz;
-  let pairs = (d.x + 1u) / 2u;
-  let y = (id.x / pairs) % d.y;
-  let z = id.x / (pairs * d.y);
-  let x = 2u * (id.x % pairs) + ((G.fine.w + y + z) & 1u);
-  if (x >= d.x || z >= d.z || stopped()) { return; }
-  let c = vec3i(i32(x), i32(y), i32(z));
-  let i = index(c, d);
+  let c = vec3u(2u * id.x + ((G.fine.w + id.y + id.z) & 1u), id.yz);
+  if (any(c >= d) || stopped()) { return; }
+  let i = c.x + d.x * (c.y + d.y * c.z);
   if (fineType[i] != 1u) { return; }
-  let st = stencil(c, i);
+  let st = stencil(vec3i(c), i);
   if (st.y < 1e-6) { return; }
   fineValue[i] = (st.x + rhsOf(i) / G.scale.x) / st.y;
 }
 
-@compute @workgroup_size(WG)
+@compute @workgroup_size(4, 4, 4)
 fn residual(@builtin(global_invocation_id) id: vec3u) {
-  let d = G.fine.xyz;
-  if (id.x >= d.x * d.y * d.z || stopped()) { return; }
-  if (fineType[id.x] != 1u) { fineResidual[id.x] = 0.0; return; }
-  let st = stencil(coord(id.x, d), id.x);
-  fineResidual[id.x] = rhsOf(id.x) - G.scale.x * (st.y * fineValue[id.x] - st.x);
+  if (any(id >= G.fine.xyz) || stopped()) { return; }
+  let c = vec3i(id);
+  let i = index(c, G.fine.xyz);
+  if (fineType[i] != 1u) { fineResidual[i] = 0.0; return; }
+  let st = stencil(c, i);
+  fineResidual[i] = rhsOf(i) - G.scale.x * (st.y * fineValue[i] - st.x);
 }
 
 @compute @workgroup_size(WG)
@@ -180,13 +166,13 @@ fn transferWeight(offset: i32) -> f32 { return select(0.25, 0.75, offset == 0 ||
 // Transpose of trilinear prolongation, averaged over the non-solid fine cells only (walls and bodies are Neumann
 // boundaries: counting them as zero residual would shrink the coarse right-hand side along every wall).
 // Also zeroes the coarse correction.
-@compute @workgroup_size(WG)
+@compute @workgroup_size(4, 4, 4)
 fn restrictResidual(@builtin(global_invocation_id) id: vec3u) {
-  let d = G.coarse.xyz;
-  if (id.x >= d.x * d.y * d.z || stopped()) { return; }
-  coarseValue[id.x] = 0.0;
-  if (coarseType[id.x] != 1u) { coarseRhs[id.x] = 0.0; return; }
-  let c = coord(id.x, d);
+  if (any(id >= G.coarse.xyz) || stopped()) { return; }
+  let c = vec3i(id);
+  let i = index(c, G.coarse.xyz);
+  coarseValue[i] = 0.0;
+  if (coarseType[i] != 1u) { coarseRhs[i] = 0.0; return; }
   var sum = 0.0;
   var weight = 0.0;
   for (var z = -1; z <= 2; z++) { for (var y = -1; y <= 2; y++) { for (var x = -1; x <= 2; x++) {
@@ -198,16 +184,17 @@ fn restrictResidual(@builtin(global_invocation_id) id: vec3u) {
     sum += w * fineResidual[j];
     weight += w;
   } } }
-  coarseRhs[id.x] = select(0.0, sum / weight, weight > 0.0);
+  coarseRhs[i] = select(0.0, sum / weight, weight > 0.0);
 }
 
 // Trilinear interpolation of the coarse correction, added to fluid cells of the fine level. Air cells hold a zero
 // correction (Dirichlet); solid coarse cells are left out and the weights renormalized (Neumann).
-@compute @workgroup_size(WG)
+@compute @workgroup_size(4, 4, 4)
 fn prolongCorrect(@builtin(global_invocation_id) id: vec3u) {
-  let d = G.fine.xyz;
-  if (id.x >= d.x * d.y * d.z || fineType[id.x] != 1u || stopped()) { return; }
-  let f = coord(id.x, d);
+  if (any(id >= G.fine.xyz) || stopped()) { return; }
+  let f = vec3i(id);
+  let i = index(f, G.fine.xyz);
+  if (fineType[i] != 1u) { return; }
   let base = (f - 1) / 2; // floor((f + 0.5) / 2 - 0.5) for f >= 0
   let lower = select(base, vec3i(-1), f == vec3i(0));
   let near = f / 2;
@@ -225,7 +212,7 @@ fn prolongCorrect(@builtin(global_invocation_id) id: vec3u) {
     weight += product;
     if (kind == 1u) { sum += product * coarseValue[j]; }
   }
-  if (weight > 0.0) { fineValue[id.x] += sum / weight; }
+  if (weight > 0.0) { fineValue[i] += sum / weight; }
 }
 
 // ---------- MGPCG on level 0: x = pressure, b = -rhs, A the ghost-fluid operator; z = V-cycle(r) ----------

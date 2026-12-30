@@ -24,6 +24,11 @@
   Puis version `1798639777-076f`, révision `d84141c1` : plus de fausses ombres sur ce qui touche une vitre (`cut`, `pressed` : toujours sec) ;
   l'accueil n'a plus qu'un bouton, « Atelier libre » (demande de l'utilisateur), mêmes contrôles.
   Puis version `1798667027-09b3`, révision `0fdd74ef` : le rendu garde ce qui ne change pas, vues du solveur et mesures, mêmes contrôles.
+- **Scènes à obstacles plus rapides** (30 décembre, [journal](docs/refonte-2026-10/journal/scenes-obstacles-2026-12.md)), branche
+  `perf/scenes-obstacles`, fusionné : lot 4 de l'audit. Le calcul de l'eau prend 7 à 15 % de moins parmi les boîtes fixes et la roche, au bit
+  près (GTX 1070). `phiImages(p)` avant toute boucle qui appelle `phiTermsMirrored` ; le multigrille se lance par blocs de
+  4 × 4 × 4 (`blocks`, `oneColour`, `ApicSim3d.ts`). Après tout changement du solveur : `compare-builds.mjs --mode solver`
+  dit si l'état reste le même.
 - **Le rendu garde ce qui ne change pas** (30 décembre, [journal](docs/refonte-2026-10/journal/rendu-reutilise-2026-12.md)), branche
   `perf/rendu-reutilise`, fusionné, en ligne : lots 1 à 3 de l'audit. Une vue de texture se prend par `viewOf`, un groupe par `bindGroups.get`
   (`render/core/reuse.ts`), jamais pour la texture du canevas. En pause, `redrawPaused()` quand seule la vue change, sinon

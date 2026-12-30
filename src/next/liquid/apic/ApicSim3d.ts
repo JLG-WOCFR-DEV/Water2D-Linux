@@ -363,6 +363,15 @@ export interface StageCaptureSnapshot {
   readonly bodyForceLast: Float32Array;
 }
 
+type Run = (entry: string, key: string, groups: number, groupsY?: number, groupsZ?: number) => void;
+/** Workgroups of 4 x 4 x 4 cells over a level of the multigrid; `oneColour`: over its cells of one colour, half as many along x. */
+const blocks = ([x, y, z]: readonly [number, number, number]): [number, number, number] => [
+  Math.ceil(x / 4),
+  Math.ceil(y / 4),
+  Math.ceil(z / 4),
+];
+const oneColour = ([x, y, z]: readonly [number, number, number]) => blocks([Math.ceil(x / 2), y, z]);
+
 export class ApicSim3d {
   readonly layout: ApicLayout;
   /** High-water mark in the fixed-capacity buffer, not the number of active particles after overflow. */
@@ -1827,20 +1836,16 @@ export class ApicSim3d {
       'cgUpdateXR',
       'cgUpdateXRMax',
     ]) {
-      const kernel =
-        entryPoint === 'smoothLevel' && this.tier.targetParticles >= 262_144
-          ? 'smoothLevelCompact'
-          : entryPoint;
       request(`mg.${entryPoint}`, {
         label: `apic mg ${entryPoint}`,
         layout: 'auto',
-        compute: { module: mgModule, entryPoint: kernel },
+        compute: { module: mgModule, entryPoint },
       });
       if (UNIT_MG_ENTRIES.includes(`mg.${entryPoint}`))
         request(`mg.${entryPoint}.unit`, {
           label: `apic mg ${entryPoint} unit fractions`,
           layout: 'auto',
-          compute: { module: mgModule, entryPoint: kernel, constants: { UNIT_FINE_WEIGHTS: 1 } },
+          compute: { module: mgModule, entryPoint, constants: { UNIT_FINE_WEIGHTS: 1 } },
         });
     }
     const opening = this.compileNow(openingPipelines(this.solverShape(), this.openingState(), strokeSoon));
@@ -3323,7 +3328,7 @@ export class ApicSim3d {
           pass.dispatchWorkgroups(groups, groupsY, groupsZ);
           if (pass !== shared.pass) pass.end();
         };
-        const run = (entry: string, key: string, groups: number, groupsY = 1, pipelineBase = entry) => {
+        const run = (entry: string, key: string, groups: number, groupsY = 1, groupsZ = 1, pipelineBase = entry) => {
           const suffix = variantSuffix(entry, variant);
           dispatch(
             entry.startsWith('mg.') || key === 'spillTrace' ? key : entry,
@@ -3331,6 +3336,7 @@ export class ApicSim3d {
             this.groupOf(key + suffix),
             groups,
             groupsY,
+            groupsZ,
           );
         };
         if (q === 0 && s === 0 && this.pendingDeltaOmega !== 0) {
@@ -3498,10 +3504,10 @@ export class ApicSim3d {
         // transfer (11 December, for the bodies of Eureka) it missed the fast water of a hard slosh, which gathered up to
         // 1 720 particles in one point. The other scenes keep the order they were qualified with.
         if (runShift && this.roundWall) run('applyShift', 'applyShift', particleGroups);
-        if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted');
+        if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 1, 'g2pSorted');
         else run('g2p', 'g2p', particleGroups);
         if (this.spill?.observer) {
-          run('g2p', 'spillTrace', particleGroups, 1, 'spillTrace');
+          run('g2p', 'spillTrace', particleGroups, 1, 1, 'spillTrace');
           this.spill.observer.observe(dispatch, this.count);
         }
         if (captureSubstep) {
@@ -3650,23 +3656,20 @@ export class ApicSim3d {
   }
 
   /** P2: one symmetric V-cycle on z = M r (red then black going down, black then red coming up). */
-  private encodeVCycle(run: (entry: string, key: string, groups: number) => void): void {
+  private encodeVCycle(run: Run): void {
     const levels = this.mgLevels,
       last = levels.length - 1;
-    const groups = (l: number) => Math.ceil((levels[l][0] * levels[l][1] * levels[l][2]) / 64);
+    const groups = (l: number) => blocks(levels[l]);
     const sweep = (l: number, count: number, reverse: boolean) => {
-      const n =
-        this.tier.targetParticles >= 262_144
-          ? Math.ceil((Math.ceil(levels[l][0] / 2) * levels[l][1] * levels[l][2]) / 64)
-          : groups(l);
       for (let i = 0; i < count; i++)
-        for (const colour of reverse ? [1, 0] : [0, 1]) run('mg.smoothLevel', `mg.smooth.${l}.${colour}`, n);
+        for (const colour of reverse ? [1, 0] : [0, 1])
+          run('mg.smoothLevel', `mg.smooth.${l}.${colour}`, ...oneColour(levels[l]));
     };
     const tail = this.mgTail.first;
     sweep(0, MG_SMOOTHING_SWEEPS, false);
     for (let l = 0; l < last; l++) {
-      run('mg.residual', `mg.residual.${l}`, groups(l));
-      run('mg.restrictResidual', `mg.restrictResidual.${l}`, groups(l + 1));
+      run('mg.residual', `mg.residual.${l}`, ...groups(l));
+      run('mg.restrictResidual', `mg.restrictResidual.${l}`, ...groups(l + 1));
       if (l + 1 === tail) {
         run('mg.tailCycle', 'mg.tail', 1);
         break;
@@ -3677,14 +3680,14 @@ export class ApicSim3d {
       } else sweep(l + 1, MG_SMOOTHING_SWEEPS, false);
     }
     for (let l = Math.min(tail, last) - 1; l >= 0; l--) {
-      run('mg.prolongCorrect', `mg.prolongCorrect.${l}`, groups(l));
+      run('mg.prolongCorrect', `mg.prolongCorrect.${l}`, ...groups(l));
       sweep(l, MG_SMOOTHING_SWEEPS, true);
     }
   }
 
   /** P2: MGPCG on the warm-started pressure; every kernel becomes a no-op once the GPU-side test has converged. */
   private encodePcg(
-    run: (entry: string, key: string, groups: number) => void,
+    run: Run,
     cellGroups: number,
     cut: (kind: string) => void,
     unknown: '' | '.density' = '',
@@ -3697,9 +3700,9 @@ export class ApicSim3d {
       this.solverShape(),
       this.variantState(false, false, this.waveMakerClock.active),
     );
-    run = (entry, key, groups) => {
+    run = (entry, key, ...groups) => {
       const suffix = unit && UNIT_MG_ENTRIES.includes(entry) ? '.unit' : '';
-      pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, groups);
+      pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, ...groups);
     };
     if (!u) {
       // the density solve reuses the cell types and fills of the pressure solve of the same substep
@@ -3763,14 +3766,14 @@ export class ApicSim3d {
   }
 
   /** P2: V-cycles on the warm-started pressure, after `cells` has set the level-0 types and divergence. */
-  private encodeMultigrid(run: (entry: string, key: string, groups: number) => void): void {
+  private encodeMultigrid(run: Run): void {
     const levels = this.mgLevels,
       last = levels.length - 1;
     const groups = (l: number) => Math.ceil((levels[l][0] * levels[l][1] * levels[l][2]) / 64);
     const smooth = (l: number, sweeps: number) => {
       for (let i = 0; i < sweeps; i++) {
-        run('mg.smoothLevel', `mg.smooth.${l}.0`, groups(l));
-        run('mg.smoothLevel', `mg.smooth.${l}.1`, groups(l));
+        run('mg.smoothLevel', `mg.smooth.${l}.0`, ...oneColour(levels[l]));
+        run('mg.smoothLevel', `mg.smooth.${l}.1`, ...oneColour(levels[l]));
       }
     };
     if (this.tier.multigridCoarsening === 'fraction') run('mg.fineFillFromPhi', 'mg.fill.0', groups(0));
@@ -3778,12 +3781,12 @@ export class ApicSim3d {
     for (let cycle = 0; cycle < this.tuning.pressureIterations; cycle++) {
       smooth(0, MG_SMOOTHING_SWEEPS);
       for (let l = 0; l < last; l++) {
-        run('mg.residual', `mg.residual.${l}`, groups(l));
-        run('mg.restrictResidual', `mg.restrictResidual.${l}`, groups(l + 1));
+        run('mg.residual', `mg.residual.${l}`, ...blocks(levels[l]));
+        run('mg.restrictResidual', `mg.restrictResidual.${l}`, ...blocks(levels[l + 1]));
         smooth(l + 1, l + 1 === last ? MG_COARSEST_SWEEPS : MG_SMOOTHING_SWEEPS);
       }
       for (let l = last - 1; l >= 0; l--) {
-        run('mg.prolongCorrect', `mg.prolongCorrect.${l}`, groups(l));
+        run('mg.prolongCorrect', `mg.prolongCorrect.${l}`, ...blocks(levels[l]));
         smooth(l, MG_SMOOTHING_SWEEPS);
       }
     }

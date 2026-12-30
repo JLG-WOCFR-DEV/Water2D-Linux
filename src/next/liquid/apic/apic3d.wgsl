@@ -353,25 +353,43 @@ fn phiTerms(c: vec3i, p: vec3f) -> vec4f {
 // The tank walls are mirrors for the average: without the images of particles within the support of a wall, the
 // truncated kernel pulls xbar inward and the wall columns lose about 0.1 cell of surface. Images within the support of
 // a fluid cell always fall in the particle's own 27-cell stencil, so the tiled transfer still sees all of them.
+// Among fixed boxes the images are placed once for a particle (phiImages) and each of its 27 cells sums them: looking for
+// the nearest box again for every cell was a third of the transfer.
+var<private> phiImage: array<vec3f, 13>;
+var<private> phiImageCount: u32;
+fn addPhiImage(x: vec3f) { phiImage[phiImageCount] = x; phiImageCount++; }
+fn phiImages(p: vec3f) {
+  if (!USE_FIXED_OBSTACLES) { return; }
+  phiImageCount = 0u;
+  let near = nearestFixed(p);
+  let beside = near.x >= 0.0 && near.y < PHI_SUPPORT;
+  var fixedImage = p;
+  if (beside) {
+    fixedImage = p - 2.0 * near.y * fixedBoxNormal(F.items[u32(near.x)], p);
+    addPhiImage(fixedImage);
+  }
+  // Mirror images at the tank walls as well, including the fixed image at their intersection.
+  var lo = P.lo.xyz;
+  if (USE_WAVE_MAKER) { lo.x = W.x; }
+  for (var a = 0; a < 3; a++) { for (var side = 0; side < 2; side++) {
+    if (openCeiling() && a == 1 && side == 1) { continue; }
+    let wall = select(lo[a], P.hi[a], side == 1);
+    if (abs(p[a] - wall) >= PHI_SUPPORT) { continue; }
+    var image = p;
+    image[a] = 2.0 * wall - p[a];
+    addPhiImage(image);
+    if (beside) {
+      var other = fixedImage;
+      other[a] = 2.0 * wall - other[a];
+      addPhiImage(other);
+    }
+  } }
+}
+// Of particle p for cell c; among fixed boxes, phiImages(p) comes first.
 fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
   if (USE_FIXED_OBSTACLES) {
-    let near=nearestFixed(p);
-    var sum=phiTerms(c,p);
-    if(near.x>=0.0 && near.y<PHI_SUPPORT) {
-      let b=F.items[u32(near.x)]; let n=fixedBoxNormal(b,p);
-      sum+=phiTerms(c,p-2.0*near.y*n);
-    }
-    // Mirror images at the tank walls as well, including the fixed image at their intersection.
-    var lo=P.lo.xyz; if(USE_WAVE_MAKER) { lo.x=W.x; }
-    for(var a=0;a<3;a++) { for(var side=0;side<2;side++) {
-      if(openCeiling() && a==1 && side==1) { continue; }
-      let wall=select(lo[a],P.hi[a],side==1);
-      if(abs(p[a]-wall)>=PHI_SUPPORT) { continue; }
-      var image=p; image[a]=2.0*wall-p[a]; sum+=phiTerms(c,image);
-      if(near.x>=0.0 && near.y<PHI_SUPPORT) {
-        var other=p-2.0*near.y*fixedBoxNormal(F.items[u32(near.x)],p); other[a]=2.0*wall-other[a]; sum+=phiTerms(c,other);
-      }
-    } }
+    var sum = phiTerms(c, p);
+    for (var k = 0u; k < phiImageCount; k++) { sum += phiTerms(c, phiImage[k]); }
     return sum;
   }
   let support = vec3f(PHI_SUPPORT);
@@ -542,6 +560,7 @@ fn p2g(@builtin(global_invocation_id) id: vec3u) {
   }
   let cell = vec3i(floor(p.pos.xyz));
   if (insideCells(cell)) { atomicAdd(&cellCount[cellIndex(cell)], 1u); }
+  phiImages(p.pos.xyz);
   for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
     let c = cell + vec3i(i, j, k);
     if (!insideCells(c)) { continue; }
@@ -662,6 +681,7 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
     if (insideCells(cell) && all(local >= vec3i(0)) && all(local < vec3i(i32(BLOCK)))) {
       atomicAdd(&tileCount[u32(local.x) + BLOCK * (u32(local.y) + BLOCK * u32(local.z))], 1u);
     }
+    phiImages(p.pos.xyz);
     for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k2 = -1; k2 <= 1; k2++) {
       let c = cell + vec3i(i, j, k2);
       if (!insideCells(c)) { continue; }
