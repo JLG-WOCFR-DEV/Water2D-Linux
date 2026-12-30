@@ -17,8 +17,9 @@
   Puis version `1798583608-483a`, révision `422935d8` : ralenti fluide, grosses bulles au repos, repères de temps écartés, mêmes contrôles.
   Puis version `1798591663-bd5d`, révision `ea0cedf6` : première visite deux à trois fois plus rapide, images plus courtes, mêmes contrôles.
   Puis version `1798593047-5195`, révision `d5ee0175` : « Le siphon », 48 expériences, mêmes contrôles.
+  Puis version `1798611451-edd7`, révision `c605e5fe` : écume laissée sur le sable et la roche, voile d'eau sur les vitres, mêmes contrôles.
 - **Écume laissée et voile d'eau** (30 décembre, [journal](docs/refonte-2026-10/journal/sable-vitres-2026-12.md)), branche
-  `feat/sable-vitres`, accepté, fusionné : l'écume reste sur le sable et la roche après la vague (`20-laid-foam.wgsl`, à la fin de
+  `feat/sable-vitres`, fusionné, en ligne : l'écume reste sur le sable et la roche après la vague (`20-laid-foam.wgsl`, à la fin de
   `wetMap`), l'eau laisse un film qui descend sur la vitre avant de se rompre en gouttes (`18-glass-drops.wgsl`, case à moins de −2).
   Dessin seul. Contrôle `scripts/laid-foam-check.mjs`.
 - **Le siphon** (lot 6, 30 décembre, [journal](docs/refonte-2026-10/journal/siphon-2026-12.md)), branche `feat/siphon`, fusionné, en ligne :
