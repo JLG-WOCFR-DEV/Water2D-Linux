@@ -8,11 +8,8 @@ décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visite
 L'écume laissée sur le sable et la roche et le voile d'eau sur les vitres (`feat/sable-vitres`,
 [journal](docs/refonte-2026-10/journal/sable-vitres-2026-12.md)) sont acceptés et fusionnés le 30 décembre.
 
-**À juger, puis à fusionner**
-
-| Branche | Contenu |
-| --- | --- |
-| `feat/canal-plage-ile` | Une plage au bout du canal d'essai, qui éteint la vague ; l'écume et le sable mouillé sur les blocs de « L'île » |
+Fait le 30 décembre aussi, branche `feat/canal-plage-ile` : une plage au bout du canal d'essai, qui éteint la vague ; l'écume et le sable
+mouillé sur les blocs de « L'île ».
 
 **Ensuite, dans cet ordre**
 
