@@ -755,10 +755,13 @@ struct PaneRay { origin: vec3f, direction: vec3f, reflection: vec3f, reflectance
 // water surface inside the wood. The solid is seen wet where water stands beside it at the same height: the first point
 // out of the obstacles along the four horizontal directions, a voxel at a time (the partition is wet up to the level of
 // the branch on each side; sand is soaked below the water's level, dry above), as far as across the tank. Elsewhere,
-// the density at the point.
+// the density at the point. A block thicker than a partition is dry against the pane: read across it, the water at its far
+// end, stirred by a jet, drew dark stripes over the whole base of a circuit. Sand soaks through whatever its size.
+const THICK_BLOCK = 0.03; // half its width, m
 fn wetAtGlass(p: vec3f) -> bool {
   let i = insideObstacle(p, 0.0);
   if (i < 0 || obstacleGlass(u32(i))) { return wet(p); }
+  if (u32(i) < MAX_OBSTACLES && !beachOn() && F.obstacles[3u * u32(i) + 1u].x > THICK_BLOCK) { return false; }
   let lo = F.tankMin.xyz + 0.5 * F.volumeMin.w;
   let hi = F.tankMax.xyz - 0.5 * F.volumeMin.w;
   let start = clamp(p, lo, hi);

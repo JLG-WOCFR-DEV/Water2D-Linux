@@ -83,6 +83,8 @@ export interface VariantState {
   readonly openTop: boolean;
   /** Mixtures of liquids. */
   readonly physics: boolean;
+  /** Air shut in by water is weighed in the pressure (SealedAir.ts). */
+  readonly sealedAir?: boolean;
   readonly piston: boolean;
 }
 export function variantSuffix(entry: string, state: VariantState): string {
@@ -95,7 +97,7 @@ export function variantSuffix(entry: string, state: VariantState): string {
     (state.salinity && !state.physics && entry === 'faces' ? '.salinity' : '') +
     (state.population && POPULATION_ENTRIES.includes(entry) ? '.population' : '') +
     (state.openTop && OPEN_ENTRIES.includes(entry) ? '.open' : '') +
-    (state.physics && entry === 'project' ? '.materials' : '') +
+    ((state.physics || state.sealedAir) && entry === 'project' ? '.materials' : '') +
     (state.piston && WAVE_ENTRIES.includes(entry) ? '.wave' : '')
   );
 }
@@ -113,7 +115,14 @@ export interface SolverShape {
 }
 /** The single fluid at rest density everywhere: the finest level of the pressure solve reads no fractions. */
 export function readsUnitFractions(shape: SolverShape, state: VariantState): boolean {
-  return shape.unitFineWeights && !state.bodies && !state.physics && !state.piston && !shape.fixedBoxes;
+  return (
+    shape.unitFineWeights &&
+    !state.bodies &&
+    !state.physics &&
+    !state.sealedAir &&
+    !state.piston &&
+    !shape.fixedBoxes
+  );
 }
 /** The pipelines an ordinary quantum of this solver runs in this state, and a push; the brush, calm water, rewinds apart. */
 export function openingPipelines(shape: SolverShape, state: VariantState): string[] {
@@ -137,7 +146,7 @@ export function openingPipelines(shape: SolverShape, state: VariantState): strin
   add('g2p', shape.sortedG2p && shape.tiled ? 'g2pSorted' : 'g2p');
   if (shape.spillTrace) add('g2p', 'spillTrace');
   add('applyImpulses'); // a few scenes open with a push, and it is the first thing a visitor does
-  if (state.physics) add('weightPressure');
+  if (state.physics || state.sealedAir) add('weightPressure');
   if (state.bodies) {
     for (const entry of shape.surfaceForces
       ? ['extendPressure', 'bodySurfaceForces']

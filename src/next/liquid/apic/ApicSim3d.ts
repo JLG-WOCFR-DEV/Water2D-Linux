@@ -81,6 +81,7 @@ import {
 } from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
+import { SealedAir } from './SealedAir';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
 import { GLOW_RANGES, GLOW_RISE_SECONDS, GlowField, type GlowFieldSpec, type GlowView } from './GlowField';
@@ -378,6 +379,7 @@ export class ApicSim3d {
   private readonly geometryWeights: GPUBuffer;
   private readonly surfaceTension: SurfaceTension | null;
   private readonly vorticity: VorticityConfinement | null;
+  private readonly sealedAir: SealedAir | null;
   private readonly buffers: Record<
     | 'faceAcc'
     | 'cellCount'
@@ -761,6 +763,7 @@ export class ApicSim3d {
     this.vorticity = tier.vorticityConfinement
       ? new VorticityConfinement(device, layout, tier.vorticityConfinement, this.dtSubstep)
       : null;
+    this.sealedAir = scene.world.sealedAir ? new SealedAir(device, layout) : null;
     this.params = [0, 1, 2].map((colour) =>
       device.createBuffer({
         label: `apic params ${colour}`,
@@ -1218,6 +1221,7 @@ export class ApicSim3d {
     }
     if (sim.surfaceTension)
       await sim.surfaceTension.compile(sim.buffers.phi, sim.buffers.faceVel, sim.faceWeight);
+    if (sim.sealedAir) await sim.sealedAir.compile(sim.buffers);
     if (sim.vorticity)
       await sim.vorticity.compile(
         sim.buffers.phi,
@@ -1882,7 +1886,7 @@ export class ApicSim3d {
                 46: (this.fixedGhost?.[1] ?? this.shapeField).createView(),
               }
             : {}),
-          ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}),
+          ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.sealedAir?.matter ?? this.materials.grid } : {}),
         };
         this.bindings.set(key + suffix, {
           pipeline,
@@ -2417,6 +2421,7 @@ export class ApicSim3d {
       population: this.materials.population,
       openTop: this.materials.openTop,
       physics: this.materials.physics,
+      sealedAir: this.sealedAir !== null,
       piston,
     };
   }
@@ -3364,13 +3369,15 @@ export class ApicSim3d {
           shared.pass = null;
           this.materials.viscosity(encoder, this.buffers.faceVel);
         }
+        this.sealedAir?.close(dispatch);
         run('cells', 'cells', cellGroups);
         // N2: density error carried by this substep's pressure solve (after the final cells classification).
         if (pressureDensity) {
           run('densityRhs', 'densityRhs', cellGroups);
           run('addDensityDivergence', 'addDensityDivergence', cellGroups);
         }
-        if (this.materials.physics) {
+        const weighted = this.materials.physics || this.sealedAir !== null;
+        if (weighted) {
           shared.pass?.end();
           shared.pass = null;
           encoder.copyBufferToBuffer(this.faceWeight, 0, this.geometryWeights, 0, this.faceWeight.size);
@@ -3392,7 +3399,8 @@ export class ApicSim3d {
           }
         run('project', 'project', faceGroups);
         const captureSubstep = stageCapture && q === quanta - 1 && s === steps - 1;
-        if (this.materials.physics) {
+        this.sealedAir?.reopen(dispatch);
+        if (weighted) {
           shared.pass?.end();
           shared.pass = null;
           encoder.copyBufferToBuffer(this.geometryWeights, 0, this.faceWeight, 0, this.faceWeight.size);
@@ -4505,6 +4513,7 @@ export class ApicSim3d {
       ...(this.band?.physicalBuffers() ?? []),
       ...(this.spill?.transfer?.checkpointBuffers() ?? []),
       ...(this.glow ? [this.glow.excitation] : []),
+      ...(this.sealedAir ? [this.sealedAir.velocity] : []),
     ];
   }
   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
@@ -4975,6 +4984,7 @@ export class ApicSim3d {
       materials: await this.materials.snapshot(),
       control: this.controls(),
       glow: this.glow ? await read(this.glow.excitation) : undefined,
+      sealedAir: this.sealedAir ? await read(this.sealedAir.velocity) : undefined,
     };
   }
 
@@ -4990,6 +5000,7 @@ export class ApicSim3d {
     readonly control?: ControlState;
     readonly band?: { pool: ArrayBuffer; buffers: ArrayBuffer[] };
     readonly glow?: ArrayBuffer;
+    readonly sealedAir?: ArrayBuffer;
   }): Result<void> {
     const count = state.materials?.clock.highWater ?? this.count;
     if (
@@ -5080,6 +5091,11 @@ export class ApicSim3d {
       else encoder.clearBuffer(excitation); // a state saved without the glow: dark water
       this.glow.publish(encoder);
     }
+    if (this.sealedAir) {
+      const { velocity } = this.sealedAir;
+      if (state.sealedAir?.byteLength === velocity.size) this.device.queue.writeBuffer(velocity, 0, state.sealedAir);
+      else encoder.clearBuffer(velocity); // a state saved without it: air at rest
+    }
     this.updateBandDisplay(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
@@ -5149,6 +5165,7 @@ export class ApicSim3d {
     this.geometryWeights.destroy();
     this.surfaceTension?.dispose();
     this.vorticity?.dispose();
+    this.sealedAir?.dispose();
     this.band?.dispose();
     this.tileCompaction?.dispose();
     this.spill?.observer?.dispose();

@@ -471,6 +471,7 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
               }, 2),
             }
           : {}),
+        ...(Object.hasOwn(record(value, path), 'sealedAir') ? { sealedAir: literal(true) } : {}),
         ...(Object.hasOwn(record(value, path), 'surface') ? { surface: literal('desk') } : {}),
         ...(Object.hasOwn(record(value, path), 'glassColliderIds') ? { glassColliderIds: list(id) } : {}),
       });

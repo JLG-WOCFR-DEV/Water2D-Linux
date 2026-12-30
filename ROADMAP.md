@@ -21,7 +21,7 @@ décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visite
 | **3 · La crique, suite** ✓ | Fait le 29 décembre, branche `feat/crique-suite` ([journal](docs/refonte-2026-10/journal/ouverture-crique-2026-12.md)) : vagues hautes et espacées au choix ; ouverture plus rapide dans toutes les scènes, puis variantes du solveur dont la scène ne se sert pas préparées après la première image (branche `feat/ouverture-variantes`). Seconde roche : « Le souffleur », 47ᵉ expérience (branche `feat/seconde-roche`, [journal](docs/refonte-2026-10/journal/souffleur-2026-12.md)) | La vague passe la ravine et remplit la vasque à chaque série ; ouverture sous 5 s, pipelines en cache |
 | **4 · Coût du dessin** ✓ ([journal](docs/refonte-2026-10/journal/dessin-2026-12.md)) | L'image finale prend 5 à 10 ms selon la scène, plus que le calcul de l'eau dans la plupart. Mesurer par morceau (roche, réflexions, ombres) avant de toucher | Gain mesuré d'au moins 15 % à image égale, sinon piste fermée : 4 à 10 % par l'ombre du bac, aucune part ne domine, piste fermée |
 | **5 · Lumière et décor** ✓ | Fait le 29 décembre, branche `feat/ambiances` ([journal](docs/refonte-2026-10/journal/ambiances-2026-12.md)) : cinq ambiances et la pièce calme en haut du menu Lumière ; ombre et caustiques du bac sur la table, suivies rayon par rayon. Rien sur les murs, hors du cadre des vues habituelles | Une ambiance se choisit en un geste ✓ ; pas de 17ᵉ texture dans l'image finale ✓ |
-| **6 · Siphon** | Dernier circuit prévu | Le siphon s'amorce, tient et se désamorce sans tricher |
+| **6 · Siphon** ✓ | Fait le 30 décembre, branche `feat/siphon` ([journal](docs/refonte-2026-10/journal/siphon-2026-12.md)) : « Le siphon », 48ᵉ expérience ; l'air enfermé par l'eau garde son volume (`apic/SealedAir.ts`), dans cette scène seulement | Le siphon s'amorce, tient et se désamorce sans tricher ✓ |
 | **7 · M4 et Safari** | Cadence par scène, contrôles, options en attente adoptées ou supprimées | Quand l'utilisateur le demande |
 
 **Écarté** : trois millions de particules à demi-vitesse comme Intertidal (hors temps réel) ; correction par la pression des mailles
@@ -53,7 +53,7 @@ d'Astra et de Neon, vérifiées dans le code et au banc ([journal](docs/refonte-
   touche, un morceau à la fois, avec son test avant le déplacement. Pas de chantier séparé.
 
 **Idées gardées, faites le 26 décembre** (journaux dans AGENTS.md) : son lié à la simulation, pluie, mode contemplatif, moulin.
-L'écluse est en ligne depuis. **Encore à faire** : ambiances complètes, caustiques dans la pièce, siphon (lots 5 et 6 ci-dessus). **Écartées pour l'instant** : air emprisonné et objets creux (autre solveur), état exact de
+L'écluse est en ligne depuis. Ambiances, soleil sur la table et siphon sont faits (lots 5 et 6 ci-dessus). **Écartées pour l'instant** : air qui se comprime et objets creux (autre solveur), état exact de
 l'eau dans un fichier (trop lourd).
 
 ## Cuve lumineuse · L'eau qui s'allume quand elle bouge · 23 décembre 2026

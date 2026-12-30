@@ -39,6 +39,7 @@ for (const name of [
   'surfaceTension',
   'tileCompaction',
   'vorticity',
+  'sealedAir',
   'spillObserver',
 ])
   join(name, apic(name));
@@ -91,6 +92,7 @@ const SITES: Readonly<Record<string, number>> = {
   'liquid/apic/NarrowBand.ts': 1,
   'liquid/apic/TileCompaction.ts': 1,
   'liquid/apic/VorticityConfinement.ts': 1,
+  'liquid/apic/SealedAir.ts': 1,
   'liquid/apic/pressureExport.ts': 1,
   'liquid/apic/spillObserver.ts': 3,
   'liquid/apic/spillGlass.ts': 1,
