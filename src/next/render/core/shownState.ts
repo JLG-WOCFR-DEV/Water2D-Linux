@@ -1,4 +1,5 @@
 import type { BodyBufferView } from '../../liquid/apic/ApicSim3d';
+import { BindGroups } from './reuse';
 import shader from './shownState.wgsl?raw';
 
 /** The objects and the water's levels as the picture shows them between two states of the water (liquid/shownTime.ts). */
@@ -13,12 +14,18 @@ export class ShownState {
     null;
   private consecutive = false;
 
+  private readonly bindGroups: BindGroups;
   constructor(private readonly device: GPUDevice) {
+    this.bindGroups = new BindGroups(device);
     this.uniform = device.createBuffer({
       label: 'shown instant',
       size: 16,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
+  }
+  /** Whether the instants between two states can be shown. */
+  get ready(): boolean {
+    return this.pipelines !== null;
   }
   /** On the first picture of slow motion; until it is ready everything is shown as the solver has it. */
   private async compile(): Promise<void> {
@@ -111,13 +118,10 @@ export class ShownState {
     pass.setPipeline(pipeline);
     pass.setBindGroup(
       0,
-      this.device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [[0, this.uniform] as const, ...buffers].map(([binding, buffer]) => ({
-          binding,
-          resource: { buffer },
-        })),
-      }),
+      this.bindGroups.get(
+        pipeline,
+        [[0, this.uniform] as const, ...buffers].map(([binding, buffer]) => [binding, { buffer }] as const),
+      ),
     );
     pass.dispatchWorkgroups(groups);
     pass.end();

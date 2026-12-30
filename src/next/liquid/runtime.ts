@@ -85,6 +85,10 @@ import {
   type GridField,
   type GridView,
   type PassTiming,
+  type PictureTime,
+  type GpuCosts,
+  type WaterCount,
+  SLICE_MODES,
   type LiquidProbeReading,
   type LiquidRuntimeHandle,
   type LiquidStatus,
@@ -118,7 +122,7 @@ import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { compareCursors, type TimelineCursor } from './apic/rewind';
 import { GLOW_DECAY_SECONDS, GLOW_RANGES, SOFT_GLOW } from './apic/GlowField';
 import { matterConfig } from './apic/matter';
-import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
+import { PARTICLES_PER_CELL, TIERS, fluidBoxes, type ApicTier } from './apic/layout';
 import { tierForScene } from './apic/openStep';
 import {
   applyStructure,
@@ -285,6 +289,14 @@ const CALM_LEVEL_RELEASE_SECONDS = 0.6;
 
 /** K7: quanta in each batch of the quality trial, as in an ordinary picture. */
 const TRIAL_QUANTA = 2;
+/** The views drawn from the solver's cells (pressureExport.wgsl). */
+const readsSolver = (mode: PhysicsVizMode): boolean => mode === 'pressure' || SLICE_MODES.includes(mode);
+/** Pictures remembered for the graph of the expert mode: four seconds at 60 Hz. */
+const PICTURES_KEPT = 240;
+/** The water is counted this long after the last look at its count. */
+const COUNT_KEPT_MS = 2000;
+/** Timed once in each picture (WaterRenderer.ts). */
+const PICTURE_PASS = 'render.water composite';
 /** N5: number of identical paused frames to render so TAA/TAAU (Halton-16) converges before idling GPU submits. */
 export const PAUSE_TAA_STABLE_FRAMES = 16;
 
@@ -389,6 +401,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     diorama: false,
     viz: 'water',
     split: 0,
+    slice: 0.5,
     noclip: false,
     levelMarks: false,
     obstacleMaterial: 'sand',
@@ -436,7 +449,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   } | null = null;
   private surfacePolling = false;
   private surfaceReadAt = -Infinity;
-  /** O2, development only (`?gpuProfile=1`): solver dispatch timings, summed by label, and the last read rows. */
+  /** O2, expert mode or `?gpuProfile=1`: solver and drawing timings, summed by label, and the last read rows. */
   private gpuProfile: {
     reading: boolean;
     rows: PassTiming[];
@@ -612,15 +625,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         import.meta.env.DEV && new URLSearchParams(location.search).get('band') === '1'
           ? { ...expertTier, narrowBand: true }
           : expertTier;
-      const profiling =
-        import.meta.env.DEV &&
-        new URLSearchParams(location.search).get('gpuProfile') === '1' &&
-        adapter.features.has('timestamp-query');
+      const timestamps = adapter.features.has('timestamp-query'),
+        profiling =
+          import.meta.env.DEV && timestamps && new URLSearchParams(location.search).get('gpuProfile') === '1';
       const device = await requestLiquidDevice(
         adapter,
-        import.meta.env.DEV && (throttleMs > 0 || profiling)
-          ? { requiredFeatures: ['timestamp-query'] }
-          : undefined,
+        // Asked for in case the expert mode measures the passes: it costs nothing until then.
+        timestamps || (import.meta.env.DEV && throttleMs > 0) ? { requiredFeatures: ['timestamp-query'] } : undefined,
       );
       if (this.disposed) {
         device.destroy();
@@ -726,12 +737,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }
       this.setProgress({ stage: 'scene', fraction: SCENE_FRACTION });
       this.sim = created.value;
-      if (profiling && this.sim.enableProfiling().ok) {
-        this.gpuProfile = { reading: false, rows: [], totals: new Map() };
-        this.smoothAllowed = false;
-        renderer.timings = this.sim.timing;
-      }
       this.renderer = renderer;
+      if (profiling) this.measurePasses(true);
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
       const shown = shownBoxes(this.options.scene);
       renderer.deskFloor = this.options.scene.world.surface === 'desk';
@@ -834,6 +841,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         renderScale: this.dynamicScale ? 'auto' : this.renderScale,
         fineSurface: this.graphicsSpec.fineSurface,
       };
+      if (!renderer.taa) this.applyRenderScale(); // `?taa=0`
       renderer.floorStyle = floorStyleOf(this.options.scene.id);
       // Spray, foam and bubbles know the box and the upright round vessel, not the bowl, where they would be drawn through
       // the glass; its ripples and caustics need a level floor under the water.
@@ -941,9 +949,16 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   /** N5: marks the paused presentation stale so the next animation frame submits fresh GPU work immediately. */
   private invalidatePausedFrame(): void {
+    this.waterTouched = true;
+    this.redrawPaused();
+  }
+  /** The same water from another place, or in more pixels. */
+  private redrawPaused(): void {
     this.pausedDirty = true;
     this.pausedStableFrames = 0;
   }
+  /** Something was done, to the water or not, since it was last built for a picture (WaterRenderer.sameWater). */
+  private waterTouched = true;
 
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
     this.invalidatePausedFrame();
@@ -1222,8 +1237,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.glowField = sim.glowView(); // K2
     // Lot 1: the solver's pressure, copied only while View → Pressure or the probe looks at it.
-    if (renderer.vizMode === 'pressure' || this.probe) sim.encodePressureExport(encoder);
-    renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
+    if (readsSolver(renderer.vizMode) || this.probe) sim.encodePressureExport(encoder);
+    renderer.pressure = readsSolver(renderer.vizMode) ? sim.pressureView() : null;
     this.showContents(renderer, sim);
     renderer.streams = this.streams(); // R19: where detached particles join into one stream surface
     renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
@@ -1277,7 +1292,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       sim.bodyView(),
       sim.surfaceView(),
       this.renderGravity,
+      'canvas',
+      quanta || this.waterTouched || this.benchDriven ? 'moving' : 'still',
     );
+    this.waterTouched = false;
     if (import.meta.env.DEV) DEVELOPMENT_THROTTLES.get(this)?.encode(encoder, frameView);
     // One reusable, nonblocking read-back in flight; this never changes the quantum count or simulation inputs.
     const surface = sim.surfaceView();
@@ -1309,7 +1327,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (probeRead) void this.readProbe(probeRead);
     if (pushTick !== null) void this.readPush(sim, pushTick);
     this.pictureSent(!this.smoothing ? 'whole' : this.viewTurning ? 'turned' : 'full');
-    if (import.meta.env.DEV && this.gpuProfile) this.readGpuProfile();
+    if (this.gpuProfile) this.readGpuProfile();
     this.objectiveFrame++;
     this.pollObjectives();
     const events = sim.drainEvents();
@@ -1373,7 +1391,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       sim.surfaceView(),
       this.renderGravity,
       'canvas',
-      true,
+      'held',
     );
     if (import.meta.env.DEV) DEVELOPMENT_THROTTLES.get(this)?.encode(encoder, frameView);
     device.queue.submit([encoder.finish()]);
@@ -1383,11 +1401,17 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private pictureSent(kind: ViewKind): void {
     this.framesInFlight++;
     this.clock?.measure([kind]);
-    const done = () => void this.framesInFlight--;
+    const done = () => void this.framesInFlight--,
+      sentAt = performance.now(),
+      picture: (typeof this.pictures)[number] = { intervalMs: 0, cpuMs: 0, gpuMs: null };
+    this.pictures.push(picture);
+    if (this.pictures.length > PICTURES_KEPT) this.pictures.shift();
     void this.device!.queue.onSubmittedWorkDone().then(() => {
       done();
       if (this.disposed) return;
       const doneAt = performance.now();
+      picture.gpuMs = doneAt - Math.max(sentAt, this.cardFreeAt);
+      this.cardFreeAt = doneAt;
       this.gpuDoneTimestamps.push(doneAt);
       const cutoff = doneAt - 1000;
       while (this.gpuDoneTimestamps.length > 0 && this.gpuDoneTimestamps[0] < cutoff) {
@@ -1702,7 +1726,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.frameHandle = requestAnimationFrame((next) => this.loop(next));
       return;
     }
-    const elapsed = Math.max(0, (now - this.last) / 1000);
+    const begun = performance.now(),
+      elapsed = Math.max(0, (now - this.last) / 1000);
     // Heavy water on a fast display: 60 pictures a second are asked of the card, no more.
     if (this.smoothing && elapsed * 1000 < FASTEST_SMOOTH_MS) {
       this.frameHandle = requestAnimationFrame((next) => this.loop(next));
@@ -1797,6 +1822,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // A read-back sends what waits: between two batches only.
       if (!this.heldQuanta && !this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
       void this.pollPops();
+      const picture = this.pictures.at(-1);
+      if (picture && !picture.intervalMs) {
+        picture.intervalMs = now - this.pictureAt;
+        picture.cpuMs = performance.now() - begun;
+        // The first one after a pause of the drawing has no interval.
+        if (picture.intervalMs > 1000) this.pictures = [];
+      }
+      this.pictureAt = now;
       this.onPicture?.();
       this.afterPicture?.();
       this.afterPicture = null;
@@ -1804,12 +1837,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.frameHandle = requestAnimationFrame((next) => this.loop(next));
   }
 
+  /** When the last picture was drawn, on the animation's clock. */
+  private pictureAt = -Infinity;
   /** Published on the canvas for the pace measurements (`data-render-scale`); presentation only. */
   private setRenderScale(scale: number): void {
     if (scale === this.renderScale) return;
     this.renderScale = scale;
     this.options.canvas.dataset.renderScale = String(scale);
-    this.invalidatePausedFrame();
+    this.redrawPaused();
   }
 
   private samplePace(nowMs: number) {
@@ -1829,19 +1864,31 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.polling = true;
     this.lastPoll = now;
     try {
+      const entered = this.sim.count;
       // Both asked now, between two batches: a read asked later would send the pieces that wait then, all at once.
-      const [states, overflowedLitres, spilledLitres] = await Promise.all([
+      const [states, overflowedLitres, spilled, found] = await Promise.all([
         this.sim.readBodies(),
         this.sim.readOverflow(),
         this.sim.readSpilledLitres(),
+        now - this.countWanted < COUNT_KEPT_MS ? this.sim.readWaterFound() : null,
       ]);
       if (this.disposed || epoch !== this.timeEpoch) return;
       this.bodyStates = states;
+      const overRim = Object.values(overflowedLitres).reduce((sum, litres) => sum + litres, 0);
       this.watchMoments(
         states,
-        Object.values(overflowedLitres).reduce((sum, litres) => sum + litres, spilledLitres),
+        overRim + spilled.landed,
         seconds,
       );
+      const litres = (this.sim.layout.dxMetres ** 3 / PARTICLES_PER_CELL) * 1000;
+      this.counted =
+        found === null
+          ? null
+          : {
+              insideLitres: found * litres,
+              outLitres: overRim + spilled.left,
+              enteredLitres: entered * litres,
+            };
       this.publish({ particles: this.sim.activeCount, overflowedLitres });
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map((body) => ({
@@ -2150,7 +2197,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   pointer(event: ToolPointerEvent, tool: LiquidTool): void {
     if (!this.ready().ok || !this.sim) return;
-    this.invalidatePausedFrame();
+    if ((this.drag?.tool ?? tool) === 'orbit') this.redrawPaused();
+    else this.invalidatePausedFrame();
     const css = event.canvasCssPixels;
     if (event.phase === 'start') {
       this.takeOver();
@@ -2273,20 +2321,20 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   zoom(factor: number): void {
     this.cameraMoved = true;
     this.camera.zoom(factor);
-    this.invalidatePausedFrame();
+    this.redrawPaused();
   }
   /** U5: turns the view by these angles (radians): the eye goes right, and up. */
   turn(yaw: number, pitch: number): void {
     this.cameraMoved = true;
     this.camera.orbit(yaw, pitch);
     this.drift?.reanchor(this.camera.yaw, this.camera.pitch);
-    this.invalidatePausedFrame();
+    this.redrawPaused();
   }
   /** Contemplative mode: slow, serene panoramic drift around the tank (presentation only; never affects physics). */
   setContemplative(on: boolean): void {
     if (on) {
       this.drift ??= new ContemplativeDrift(this.camera.yaw, this.camera.pitch);
-      this.invalidatePausedFrame();
+      this.redrawPaused();
     } else {
       this.drift = null;
     }
@@ -2520,12 +2568,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const diorama = view.diorama ?? this.viewSpec.diorama;
     const viz: PhysicsVizMode = view.viz ?? this.viewSpec.viz;
     const split = Math.min(1, Math.max(0, view.split ?? this.viewSpec.split));
+    const slice = Math.min(1, Math.max(0, view.slice ?? this.viewSpec.slice));
     const noclip = view.noclip ?? this.viewSpec.noclip;
     const levelMarks = (view.levelMarks ?? this.viewSpec.levelMarks) && this.canShowLevelMarks;
     const obstacleMaterial = view.obstacleMaterial ?? this.viewSpec.obstacleMaterial;
     const rain = view.rain ?? this.viewSpec.rain;
     if (rain !== this.viewSpec.rain) this.lastRainSeconds = this.simSeconds();
-    this.viewSpec = { diorama, viz, split, noclip, levelMarks, obstacleMaterial, rain };
+    this.viewSpec = { diorama, viz, split, slice, noclip, levelMarks, obstacleMaterial, rain };
     if (noclip) this.cameraMoved = true; // the framing no longer brings the eye back out
     this.camera.setNoclip(noclip);
     if (this.renderer) {
@@ -2547,6 +2596,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private showViz(renderer: WaterRenderer): void {
     renderer.vizMode = this.viewSpec.viz;
     renderer.vizSplit = this.viewSpec.split;
+    renderer.vizSlice = this.viewSpec.slice;
     renderer.compileInspect()?.then(
       () => !this.disposed && this.renderer === renderer && this.invalidatePausedFrame(),
       (error: unknown) => console.warn(`View not available: ${error instanceof Error ? error.message : String(error)}`),
@@ -2609,13 +2659,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // The round bowl keeps the solver-resolution surface: finer, its moving water read crumpled against the sphere.
       this.renderer.surfaceDetail = !bowl && next.fineSurface ? 2 : 1;
     }
-    if (next.renderScale !== before.renderScale || !this.scaleApplied) this.applyRenderScale();
+    if (next.renderScale !== before.renderScale || next.taa !== before.taa || !this.scaleApplied)
+      this.applyRenderScale();
   }
   private devicePixelRatio = 1;
   private scaleApplied = false;
   /**
    * The one place that sets the traced scale: `?renderScale=` and `?dynamicScale=0` (benches) first, then the scale the
-   * user fixed, which a resize keeps, else the automatic one, from one pixel per CSS pixel downwards.
+   * user fixed, which a resize keeps, else the automatic one, from one pixel per CSS pixel downwards. Without the
+   * temporal antialiasing, which makes the picture's pixels out of fewer, the scene is traced at full size.
    */
   private applyRenderScale(dpr = this.devicePixelRatio): void {
     this.scaleApplied = true;
@@ -2623,6 +2675,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       override = query.get('renderScale'),
       forced = Number(override ?? NaN) > 0 && Number(override) <= 1,
       chosen = this.graphicsSpec.renderScale;
+    if (!this.graphicsSpec.taa) {
+      this.dynamicScale = this.turningScale = null;
+      this.setRenderScale(1);
+      return;
+    }
     if (!forced && typeof chosen === 'number' && Number.isFinite(chosen)) {
       this.dynamicScale = this.turningScale = null;
       this.setRenderScale(Math.max(0.4, Math.min(1, chosen)));
@@ -2855,8 +2912,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.fieldWorld = this.options.scene.world.bounds;
       renderer.tankMotion = this.tankMotion();
       renderer.glowField = sim.glowView();
-      if (renderer.vizMode === 'pressure') sim.encodePressureExport(encoder);
-      renderer.pressure = renderer.vizMode === 'pressure' ? sim.pressureView() : null;
+      if (readsSolver(renderer.vizMode)) sim.encodePressureExport(encoder);
+      renderer.pressure = readsSolver(renderer.vizMode) ? sim.pressureView() : null;
       renderer.streams = this.streams();
       renderer.deskWater = sim.deskWaterView(); // G1a: the puddle and the drops on their way to it
       renderer.render(
@@ -3043,6 +3100,51 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     profile.totals = new Map();
     return result;
   }
+  /** Expert mode: the time of each pass, which are then sent one by one; the smooth view of heavy water waits meanwhile. */
+  measurePasses(on: boolean): Result<void> {
+    const { sim, renderer } = this;
+    if (!sim || !renderer) return refusal('stale', 'The solver is not ready');
+    if (on === (this.gpuProfile !== null)) return success(undefined);
+    if (on) {
+      const started = sim.enableProfiling();
+      if (!started.ok) return started;
+      this.gpuProfile = { reading: false, rows: [], totals: new Map() };
+      renderer.timings = sim.timing;
+      this.wasSmooth = this.smoothAllowed;
+      this.smoothAllowed = false;
+      return started;
+    }
+    sim.disableProfiling();
+    renderer.timings = undefined;
+    this.gpuProfile = null;
+    this.smoothAllowed = this.wasSmooth;
+    return success(undefined);
+  }
+  private wasSmooth = false;
+  gpuCosts(): GpuCosts {
+    if (!this.device?.features.has('timestamp-query')) return { state: 'unsupported' };
+    if (!this.gpuProfile) return { state: 'off' };
+    const { totals } = this.gpuProfile,
+      pictures = totals.get(PICTURE_PASS)?.count ?? 0;
+    if (!pictures) return { state: 'waiting' };
+    return {
+      state: 'measured',
+      pictures,
+      passes: [...totals].map(([name, { ms }]) => ({ name, ms: ms / pictures })),
+    };
+  }
+  pictureTimes(): readonly PictureTime[] {
+    return this.pictures;
+  }
+  waterCount(): WaterCount | null {
+    this.countWanted = performance.now();
+    return this.counted;
+  }
+  /** When the count was last asked for: it is made only while someone looks at it. */
+  private countWanted = -Infinity;
+  private counted: WaterCount | null = null;
+  private pictures: { intervalMs: number; cpuMs: number; gpuMs: number | null }[] = [];
+  private cardFreeAt = 0;
   private readGpuProfile(): void {
     const profile = this.gpuProfile!,
       sim = this.sim;
@@ -3063,6 +3165,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           profile.totals.set(label, entry);
         }
       })
+      .catch(() => {}) // the measure was stopped, or the device lost: reported by its listener
       .finally(() => {
         profile.reading = false;
       });

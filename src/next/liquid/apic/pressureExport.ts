@@ -1,9 +1,11 @@
 import shader from './pressureExport.wgsl?raw';
+import { PARTICLES_PER_CELL } from './layout';
 import type { DyeVolumeView } from './MatterTransport';
 
 /**
  * Lot 1 (10 December): copies the solver pressure (gauge, Pa) into a small 3D texture for View → Pressure and the
- * pressure probe. Created on first use; encoded only while someone looks at it, so the solver pays nothing otherwise.
+ * pressure probe; with it, for the views of the solver's cells, their kind, their divergence and how packed they are.
+ * Created on first use; encoded only while someone looks at it, so the solver pays nothing otherwise.
  */
 export class PressureExport {
   private readonly texture: GPUTexture;
@@ -18,8 +20,9 @@ export class PressureExport {
     private readonly originMetres: DyeVolumeView['originMetres'],
     private readonly dxMetres: number,
     restDensityKgPerM3: number,
-    pressure: GPUBuffer,
-    cellType: GPUBuffer,
+    buffers: Readonly<
+      Record<'pressure' | 'cellType' | 'faceVel' | 'faceWeight' | 'faceSolid' | 'cellCount', GPUBuffer>
+    >,
   ) {
     this.texture = device.createTexture({
       label: 'solver pressure (Pa)',
@@ -36,7 +39,7 @@ export class PressureExport {
     });
     const data = new ArrayBuffer(32);
     new Uint32Array(data, 0, 4).set([...dims, 0]);
-    new Float32Array(data, 16, 4).set([restDensityKgPerM3 * dxMetres * dxMetres, 0, 0, 0]);
+    new Float32Array(data, 16, 4).set([restDensityKgPerM3 * dxMetres * dxMetres, PARTICLES_PER_CELL, 0, 0]);
     device.queue.writeBuffer(this.params, 0, data);
     this.pipeline = device.createComputePipeline({
       label: 'pressure export',
@@ -50,9 +53,13 @@ export class PressureExport {
       layout: this.pipeline.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: { buffer: this.params } },
-        { binding: 1, resource: { buffer: pressure } },
-        { binding: 2, resource: { buffer: cellType } },
+        { binding: 1, resource: { buffer: buffers.pressure } },
+        { binding: 2, resource: { buffer: buffers.cellType } },
         { binding: 3, resource: this.textureView },
+        { binding: 4, resource: { buffer: buffers.faceVel } },
+        { binding: 5, resource: { buffer: buffers.faceWeight } },
+        { binding: 6, resource: { buffer: buffers.faceSolid } },
+        { binding: 7, resource: { buffer: buffers.cellCount } },
       ],
     });
   }

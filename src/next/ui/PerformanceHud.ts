@@ -6,6 +6,7 @@ import { ui } from './state';
 import { MenuCloseButton } from './menuClose';
 import { deferred } from './deferred';
 import type { SimulationSettingsProps } from './SimulationSettings';
+import type { EngineMeasuresProps } from './EngineMeasures';
 import { readTierPreference } from '../liquid/tier';
 import {
   hasOverrides,
@@ -17,6 +18,9 @@ import {
 /** O3: the solver's settings exist only in expert mode; fetched when the panel first shows them. */
 const SimulationSettings = deferred<SimulationSettingsProps>(() =>
   import('./SimulationSettings').then((module) => module.SimulationSettings),
+);
+const EngineMeasures = deferred<EngineMeasuresProps>(() =>
+  import('./EngineMeasures').then((module) => module.EngineMeasures),
 );
 const say = (fr: string, en: string) => (ui.params.locale.value === 'en' ? en : fr);
 
@@ -168,7 +172,7 @@ export function PerformanceHud({
               'div',
               null,
               h('strong', null, `${stats.particles.toLocaleString()} p.`),
-              h('span', null, `${Math.round(stats.renderScale * 100)} % rés.`),
+              h('span', null, `${Math.round(stats.renderScale * 100)} % ${say('rés.', 'res.')}`),
             ),
           ),
         h(
@@ -236,10 +240,12 @@ export function PerformanceHud({
             'aria-label': say('Échelle de rendu', 'Render scale'),
           },
           SCALE_OPTIONS.map((opt) => {
-            const active =
-              opt.id === 'auto'
-                ? graphics.renderScale === 'auto'
-                : typeof graphics.renderScale === 'number' && Math.abs(graphics.renderScale - opt.id) < 0.03;
+            // Without the TAA, which rebuilds the picture, every pixel is traced; the choice comes back with it.
+            const scale = graphics.taa ? graphics.renderScale : 1,
+              active =
+                opt.id === 'auto'
+                  ? scale === 'auto'
+                  : typeof scale === 'number' && Math.abs(scale - opt.id) < 0.03;
             return h(
               'button',
               {
@@ -247,7 +253,10 @@ export function PerformanceHud({
                 type: 'button',
                 role: 'radio',
                 'aria-checked': active,
-                disabled: !ready,
+                disabled: !ready || !graphics.taa,
+                title: graphics.taa
+                  ? undefined
+                  : say('Réglable avec l’antialiasing (TAA)', 'Needs antialiasing (TAA)'),
                 onClick: () => onGraphicsChange({ renderScale: opt.id }),
               },
               opt.label,
@@ -303,12 +312,13 @@ export function PerformanceHud({
             label: say('Mode expert', 'Expert mode'),
             checked: expert,
             help: say(
-              'Montre tous les réglages du solveur. Ils valent pour cet onglet.',
-              'Shows every solver setting. They last for this tab.',
+              'Montre les mesures et tous les réglages du solveur. Ils valent pour cet onglet.',
+              'Shows the measures and every solver setting. They last for this tab.',
             ),
             onChange: toggleExpert,
           }),
         ),
+        expert && h(EngineMeasures, { active: true, runtime }),
         expert && h(SimulationSettings, { active: true, runtime, ready, onReload }),
         h(MenuCloseButton, { onClose: closePanel }),
       ),

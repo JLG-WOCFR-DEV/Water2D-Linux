@@ -515,8 +515,11 @@ export class SpillTransfer {
     this.glass?.remember(encoder);
   }
 
-  /** Particles gone over the glass since the start (direct to table + captured on glass); the only count read while playing. */
-  async readTransferred(): Promise<number> {
+  /**
+   * Particles gone over the glass since the start, the only count read while playing: `landed` on the table or caught on
+   * the glass; `left`, with the drops still flying and those gone past the desk.
+   */
+  async readTransferred(): Promise<{ readonly landed: number; readonly left: number }> {
     const staging = this.device.createBuffer({
       size: 64,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
@@ -527,7 +530,7 @@ export class SpillTransfer {
       this.device.queue.submit([encoder.finish()]);
       await staging.mapAsync(GPUMapMode.READ);
       const c = new Uint32Array(staging.getMappedRange());
-      return c[0] + c[15];
+      return { landed: c[0] + c[15], left: c[0] + c[15] + c[2] + c[6] };
     } finally {
       staging.destroy();
     }

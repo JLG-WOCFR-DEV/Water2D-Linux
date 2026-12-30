@@ -2,12 +2,18 @@
 // After the views of Intertidal (jeantimex, MIT, https://github.com/jeantimex/Intertidal, consulted 2026-12-27): the same
 // instant without glass, refraction or reflection, so that a fault of the water is not taken for one of the light. Each
 // answers one question: is the shape right (clay), where is the water really (particles), how fine is it (mesh), what has
-// it touched (wetness). Drawn by a pipeline of its own, compiled the first time one is asked for (WaterRenderer.ts).
+// it touched (wetness). Four more cut the tank open and read the solver there (pressureExport.wgsl): the kind of each cell,
+// what the projection left of the divergence, how packed the water is, which way it goes. Drawn by a pipeline of its own, compiled the first time one is asked for (WaterRenderer.ts).
 const INSPECT_CLAY = 1u;
 const INSPECT_PARTICLES = 2u;
 const INSPECT_MESH = 3u;
 const INSPECT_WETNESS = 4u;
+const INSPECT_CELLS = 5u; // from here on, on the cut
+const INSPECT_DIVERGENCE = 6u;
+const INSPECT_PACKING = 7u;
+const INSPECT_FLOW = 8u;
 fn inspectMode() -> u32 { return u32(F.inspect.x + 0.5); }
+const INSPECT_DIVERGENCE_FULL = 5.0; // 1/s
 const SEEN_NOTHING = 0u;
 const SEEN_WATER = 1u;
 const SEEN_ROCK = 2u;
@@ -138,16 +144,105 @@ fn dryBelow(p: vec3f, deep: f32) -> bool {
   let q = p - vec3f(0.0, deep, 0.0);
   return insideObstacle(q, 0.0) >= 0 || !wet(q);
 }
+// ---- The cut: a plane across the tank, facing the camera the most, F.inspect.z of the way from one side to the other.
+struct Cut { at: vec3f, normal: vec3f, t: f32 }
+fn cutHit(eye: vec3f, direction: vec3f) -> Cut {
+  let forward = -F.invView[2].xyz;
+  let a = select(0u, 2u, abs(forward.z) >= abs(forward.x));
+  var n = vec3f(0.0);
+  n[a] = 1.0;
+  // Through the middle of a cell.
+  let wanted = mix(F.tankMin.xyz, F.tankMax.xyz, clamp(F.inspect.z, 0.0, 1.0))[a];
+  let place = F.particle[a] + (floor((wanted - F.particle[a]) / F.particle.w) + 0.5) * F.particle.w;
+  let t = (place - eye[a]) / select(direction[a], 1e-6, abs(direction[a]) < 1e-6);
+  let p = eye + direction * t;
+  let inside = t > 0.0 && all(p + n * F.particle.w >= F.tankMin.xyz) && all(p - n * F.particle.w <= F.tankMax.xyz);
+  return Cut(p, n, select(-1.0, t, inside));
+}
+fn cellOf(p: vec3f) -> vec3i { return vec3i(floor((solverAt(p) - F.particle.xyz) / F.particle.w)); }
+// Pressure (Pa), 1 in liquid, divergence (1/s), packing (1 at rest, 0 near the air, -1 in solids).
+fn solverCell(c: vec3i) -> vec4f {
+  if (any(c < vec3i(0)) || any(c >= vec3i(F.pressureDims.xyz))) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+  return textureLoad(solverPressure, c, 0);
+}
+// Blue below, grey at zero, orange above.
+fn twoSided(value: f32) -> vec3f {
+  let t = clamp(value, -1.0, 1.0);
+  return mix(vec3f(0.16, 0.165, 0.17), select(vec3f(0.95, 0.27, 0.02), vec3f(0.02, 0.24, 0.95), t < 0.0), pow(abs(t), 0.7));
+}
+// One arrow for a block of cells, as long as the water is fast there; its colour is a speed too.
+fn flowOn(cut: Cut, pixel: f32) -> vec3f {
+  let speedHere = length(fluidVelocity(cut.at));
+  var colour = mix(vec3f(0.015, 0.045, 0.11), vec3f(0.03, 0.3, 0.45), smoothstep(0.0, 1.0, speedHere));
+  let block = max(2.0, ceil(9.0 * pixel / F.particle.w)) * F.particle.w; // never denser than the eye can part
+  let across = select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), cut.normal.x > 0.5);
+  let flat = vec2f(dot(cut.at - F.particle.xyz, across), cut.at.y - F.particle.y);
+  let home = floor(flat / block);
+  for (var k = 0; k < 9; k++) {
+    let middle = (home + vec2f(vec2i(k % 3, k / 3) - 1) + 0.5) * block;
+    let q = cut.at + across * (middle.x - flat.x) + vec3f(0.0, middle.y - flat.y, 0.0);
+    if (!wet(q) || insideObstacle(q, 0.0) >= 0) { continue; }
+    let velocity = fluidVelocity(q);
+    let along = vec2f(dot(velocity, across), velocity.y);
+    let speed = length(along);
+    if (speed < 0.004) { continue; }
+    let axis = along / speed;
+    let reach = block * (0.25 + 1.05 * smoothstep(0.0, 1.2, speed));
+    let d = flat - middle + axis * 0.5 * reach;
+    let x = dot(d, axis);
+    let y = abs(dot(d, vec2f(-axis.y, axis.x)));
+    let head = min(0.42 * reach, 0.32 * block);
+    let wide = max(0.028 * block, 0.7 * pixel);
+    let shaft = max(y - wide, max(-x, x - reach + head));
+    let tip = max(y - 0.5 * (reach - x), reach - head - x);
+    let ink = 1.0 - smoothstep(-0.5 * pixel, 0.5 * pixel, min(shaft, tip));
+    colour = mix(colour, mix(vec3f(0.45, 0.75, 0.95), vec3f(1.0, 0.75, 0.2), smoothstep(0.2, 1.2, speed)), ink);
+  }
+  return colour;
+}
+fn onCut(cut: Cut, mode: u32) -> vec4f {
+  let c = cellOf(cut.at);
+  let cell = solverCell(c);
+  let pixel = cut.t * 2.0 * F.viewport.w / max(F.proj[1][1], 1e-3);
+  let lines = cellLines(cut.at, cut.normal, cut.t);
+  if (cell.w < 0.0) { return vec4f(mix(vec3f(0.24, 0.2, 0.17), vec3f(0.36, 0.31, 0.27), lines), 1.0); }
+  if (mode == INSPECT_FLOW) {
+    if (!wet(cut.at) || insideObstacle(cut.at, 0.0) >= 0) { return vec4f(0.0); }
+    return vec4f(flowOn(cut, pixel), 1.0);
+  }
+  if (cell.y < 0.5) { return vec4f(vec3f(0.2), 0.12 * lines); } // air: what is behind shows
+  var colour = vec3f(0.0);
+  if (mode == INSPECT_CELLS) {
+    var airy = false;
+    for (var k = 0; k < 6; k++) {
+      var n = c;
+      n[k % 3] += select(-1, 1, k > 2);
+      let beside = solverCell(n);
+      airy = airy || (beside.y < 0.5 && beside.w >= 0.0);
+    }
+    colour = select(vec3f(0.02, 0.2, 0.55), vec3f(0.1, 0.62, 0.68), airy);
+  } else if (mode == INSPECT_DIVERGENCE) {
+    colour = twoSided(cell.z / INSPECT_DIVERGENCE_FULL);
+  } else {
+    colour = select(twoSided((cell.w - 1.0) / 0.3), vec3f(0.05, 0.1, 0.11), cell.w == 0.0);
+  }
+  return vec4f(mix(colour, colour * 0.45, lines), 1.0);
+}
 @fragment
 fn inspectFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   let eye = F.eye.xyz;
   let direction = cameraDirection(fragment.xy);
   let mode = inspectMode();
-  let seen = firstSeen(fragment.xy, eye, direction, mode == INSPECT_PARTICLES);
+  let seen = firstSeen(fragment.xy, eye, direction, mode == INSPECT_PARTICLES || mode >= INSPECT_CELLS);
   let vignette = 1.0 - 0.45 * length((fragment.xy * F.viewport.zw - 0.5) * vec2f(1.0, 0.8));
+  var shown = vec4f(0.0);
+  if (mode >= INSPECT_CELLS) {
+    let cut = cutHit(eye, direction);
+    if (cut.t > 0.0) { shown = onCut(cut, mode); }
+  }
   if (seen.what == SEEN_NOTHING) {
-    let back = select(select(vec3f(0.035, 0.042, 0.05), vec3f(0.012, 0.014, 0.018), mode == INSPECT_PARTICLES), vec3f(0.17), mode == INSPECT_CLAY);
-    return CompositeOut(vec4f(back * vignette, 1.0), vec2f(1e6));
+    let back = select(select(vec3f(0.035, 0.042, 0.05), vec3f(0.012, 0.014, 0.018), mode == INSPECT_PARTICLES || mode >= INSPECT_CELLS), vec3f(0.17), mode == INSPECT_CLAY);
+    return CompositeOut(vec4f(mix(back * vignette, shown.rgb, shown.a), 1.0), vec2f(1e6));
   }
   let p = eye + direction * seen.t;
   var n = seen.normal;
@@ -161,7 +256,7 @@ fn inspectFs(@builtin(position) fragment: vec4f) -> CompositeOut {
     if (ROCKY && seen.what == SEEN_ROCK) { open = rockOpenness(p, n); }
     let tone = array<f32, 5>(0.0, 0.62, 0.3, 0.3, 0.42)[seen.what];
     colour = vec3f(tone, tone * 0.985, tone * 0.96) * light * open;
-  } else if (mode == INSPECT_PARTICLES) {
+  } else if (mode == INSPECT_PARTICLES || mode >= INSPECT_CELLS) {
     colour = vec3f(0.036, 0.038, 0.042) * light;
   } else if (mode == INSPECT_MESH) {
     let base = array<vec3f, 5>(vec3f(0.0), vec3f(0.03, 0.25, 0.32), vec3f(0.13, 0.115, 0.1), vec3f(0.1), vec3f(0.3, 0.2, 0.08))[seen.what];
@@ -175,6 +270,7 @@ fn inspectFs(@builtin(position) fragment: vec4f) -> CompositeOut {
       colour = mix(vec3f(0.055, 0.05, 0.05), vec3f(0.95, 0.36, 0.035), filmOn(seen, p)) * light;
     }
   }
+  colour = mix(colour, shown.rgb, shown.a);
   // Sprites hide behind the solids; no water stands in their way.
   return CompositeOut(vec4f(colour, 1.0), vec2f(seen.t, 1e6));
 }

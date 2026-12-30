@@ -13,7 +13,7 @@ struct Taa {
   texel: vec4f,          // display: 1/width, 1/height, width, height
   source: vec4f,         // scene: width, height, this frame's jitter in scene pixels (x right, y up)
   volumeOrigin: vec4f,   // R9: fluid volume min xyz (m), simulated dt this frame (s; 0 when paused)
-  volumeExtent: vec4f,   // R9: fluid volume size xyz (m), flags: 1 fluid velocity, 2 edge history (R16)
+  volumeExtent: vec4f,   // R9: fluid volume size xyz (m), flags: 1 fluid velocity, 2 edge history (R16), 4 the view of the history
 }
 @group(0) @binding(0) var<uniform> T: Taa;
 @group(0) @binding(1) var current: texture_2d<f32>;
@@ -106,15 +106,16 @@ fn pastAt(uv: vec2f) -> vec3f {
 
 fn taaFlag(bit: u32) -> bool { return (u32(T.volumeExtent.w + 0.5) & bit) != 0u; }
 
-@fragment
-fn taaFs(in: VsOut) -> @location(0) vec4f {
+// The new picture, and how much of it is history.
+struct Resolved { picture: vec4f, kept: f32 }
+fn resolved(in: VsOut) -> Resolved {
   let upsampling = any(T.source.xy != T.texel.zw);
   var now: Current;
   if (upsampling) { now = currentUpsampled(in.uv); } else { now = currentAtPixel(vec2i(in.position.xy)); }
   let curDepth = min(now.depth, 50.0);
   // R9: encode signed depth in history.a (< 0 water, > 0 opaque) for zero-cost medium & depth rejection.
   let outAlpha = curDepth * select(1.0, -1.0, now.isWater);
-  if (T.eye.w <= 0.0) { return vec4f(now.colour, outAlpha); }
+  if (T.eye.w <= 0.0) { return Resolved(vec4f(now.colour, outAlpha), 0.0); }
   // World point of this pixel's shown hit, from the unjittered camera.
   let ndc = vec2f(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0);
   let farWorld = T.invViewProj * vec4f(ndc, 1.0, 1.0);
@@ -137,9 +138,9 @@ fn taaFs(in: VsOut) -> @location(0) vec4f {
   }
 
   let prev = T.prevViewProj * vec4f(prevWorld, 1.0);
-  if (prev.w <= 1e-6) { return vec4f(now.colour, outAlpha); }
+  if (prev.w <= 1e-6) { return Resolved(vec4f(now.colour, outAlpha), 0.0); }
   let prevUv = vec2f(0.5 + 0.5 * prev.x / prev.w, 0.5 - 0.5 * prev.y / prev.w);
-  if (any(prevUv < vec2f(0.0)) || any(prevUv > vec2f(1.0))) { return vec4f(now.colour, outAlpha); }
+  if (any(prevUv < vec2f(0.0)) || any(prevUv > vec2f(1.0))) { return Resolved(vec4f(now.colour, outAlpha), 0.0); }
 
   if (useFluid) {
     let prevTexel = clamp(vec2i(prevUv * T.texel.zw), vec2i(0), vec2i(T.texel.zw) - 1);
@@ -159,17 +160,29 @@ fn taaFs(in: VsOut) -> @location(0) vec4f {
           fits = fits || ((near.y > 0.5) == prevIsWater && abs(prevDepth - depth) <= max(0.035, 0.07 * depth));
         } }
       }
-      if (!fits) { return vec4f(now.colour, outAlpha); }
+      if (!fits) { return Resolved(vec4f(now.colour, outAlpha), 0.0); }
     }
   }
 
   // Neighbourhood clamp of the history to the current 3×3 range.
   let reprojected = pastAt(prevUv);
   let past = clamp(reprojected, now.lo, now.hi);
-  if (!upsampling) { return vec4f(mix(now.colour, past, blend), outAlpha); }
+  if (!upsampling) { return Resolved(vec4f(mix(now.colour, past, blend), outAlpha), blend); }
   // A display pixel that no sample came near this frame leans on its history (never below 8 % new), unless the
   // history had to be clipped: then it is stale (moving water, spray) and the current estimate takes over.
   let clipped = length(reprojected - past) / (length(now.hi - now.lo) + 1e-3);
   let share = max(max((1.0 - blend) * now.confidence, 0.08), clamp(0.5 * clipped, 0.0, 0.5));
-  return vec4f(mix(past, now.colour, share), outAlpha);
+  return Resolved(vec4f(mix(past, now.colour, share), outAlpha), 1.0 - share);
+}
+@fragment
+fn taaFs(in: VsOut) -> @location(0) vec4f {
+  let made = resolved(in);
+  if (!taaFlag(4u)) { return made.picture; }
+  // The view « Historique » (WaterRenderer.ts draws it beside, never into the history): red where the pictures before
+  // were thrown away, from yellow to blue the more of them was kept, over the picture in grey.
+  let grey = dot(made.picture.rgb, vec3f(0.2126, 0.7152, 0.0722));
+  let kept = made.kept / max(T.eye.w, 0.92);
+  var tint = mix(vec3f(0.95, 0.6, 0.05), vec3f(0.03, 0.25, 0.7), smoothstep(0.1, 1.0, kept));
+  if (made.kept <= 0.0) { tint = vec3f(0.9, 0.05, 0.03); }
+  return vec4f(tint * (0.25 + 0.75 * grey / (1.0 + grey)), 1.0);
 }

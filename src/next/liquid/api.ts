@@ -328,8 +328,19 @@ export const MAX_WATER_LIGHTS = 6 as const;
 
 export type DyePigment = 'cyan' | 'magenta' | 'yellow';
 /** Views of the simulation itself, without glass or refraction (water/17-inspect.wgsl), after Intertidal's. */
-export const INSPECT_MODES = ['clay', 'particles', 'mesh', 'wetness'] as const;
+export const INSPECT_MODES = [
+  'clay',
+  'particles',
+  'mesh',
+  'wetness',
+  'cells',
+  'divergence',
+  'packing',
+  'flow',
+] as const;
 export type InspectMode = (typeof INSPECT_MODES)[number];
+/** The ones that show the solver on a cut through the tank (`ViewSpec.slice`). */
+export const SLICE_MODES: readonly PhysicsVizMode[] = ['cells', 'divergence', 'packing', 'flow'];
 export type PhysicsVizMode =
   | 'water'
   | 'pressure'
@@ -337,6 +348,8 @@ export type PhysicsVizMode =
   | 'forces'
   | 'vorticity'
   | 'phases'
+  /** What the temporal antialiasing keeps of the pictures before. */
+  | 'history'
   | InspectMode;
 export type WaterLookId = 'clear' | 'aquarium' | 'pool' | 'sea';
 export const OBSTACLE_MATERIALS = ['sand', 'slate', 'ceramic', 'frosted-glass', 'brass'] as const;
@@ -350,6 +363,8 @@ export interface ViewSpec {
   readonly viz?: PhysicsVizMode;
   /** Share of the picture, from the left, that keeps the plain water beside the chosen view; 0: none of it. */
   readonly split?: number;
+  /** Where the cut of the solver's views is, from one side of the tank (0) to the other (1). */
+  readonly slice?: number;
   /** No clip: the camera crosses the glass and the water; zooming in past its nearest distance flies on. */
   readonly noclip?: boolean;
   /** O3: graduations on the glass, every centimetre from the floor (the scene's own scales, else one at each end). */
@@ -392,6 +407,23 @@ export interface SimulationState {
   readonly particles: number;
   readonly cellMillimetres: number;
   readonly grid: readonly [number, number, number];
+}
+/** One picture, in milliseconds: since the one before, spent by the processor in it, and by the card on it. */
+export interface PictureTime {
+  readonly intervalMs: number;
+  readonly cpuMs: number;
+  /** What was submitted with it, waiting for other programs included; null until the card is done. */
+  readonly gpuMs: number | null;
+}
+/** What the card spends on one picture, by label, or why it cannot be known. */
+export type GpuCosts =
+  | { readonly state: 'off' | 'unsupported' | 'waiting' }
+  | { readonly state: 'measured'; readonly pictures: number; readonly passes: readonly PassTiming[] };
+/** Water in litres: the particles found in the tank, and the solver's own counts of what left and what ever entered. */
+export interface WaterCount {
+  readonly insideLitres: number;
+  readonly outLitres: number;
+  readonly enteredLitres: number;
 }
 export interface RuntimeStats {
   readonly fps: number;
@@ -572,6 +604,13 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   waterStyle?(): WaterStyle;
   /** Live performance & particle telemetry for the top-left HUD. */
   stats?(): RuntimeStats;
+  /** Expert mode: the last pictures, oldest first. */
+  pictureTimes?(): readonly PictureTime[];
+  /** Expert mode: times each pass of the card, which slows it a little; off by default. */
+  measurePasses?(on: boolean): Result<void>;
+  gpuCosts?(): GpuCosts;
+  /** The last count read back from the card, or null before the first; made only while it is asked for. */
+  waterCount?(): WaterCount | null;
   /** O3 expert mode: the solver's live and creation-time settings, with the experience's own for a reset. */
   simulation?(): SimulationState | null;
   /** O3 expert mode: changes live solver settings; journaled for the rewind. */

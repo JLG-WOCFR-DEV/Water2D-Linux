@@ -629,6 +629,7 @@ export function LiquidWorkshop({
     diorama: false,
     viz: 'water',
     split: 0,
+    slice: 0.5,
     noclip: false,
     levelMarks: defaultLevelMarks,
     obstacleMaterial: 'sand',
@@ -2780,6 +2781,7 @@ export function LiquidWorkshop({
         }),
         h(ViewMenu, {
           view,
+          canShowHistory: graphics.taa,
           box,
           canShowLevelMarks: runtime?.canShowLevelMarks ?? false,
           canStyleObstacles: runtime?.hasOpaqueObstacles ?? false,

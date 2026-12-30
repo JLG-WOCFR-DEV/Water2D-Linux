@@ -1,4 +1,5 @@
 import type { V3 } from './math';
+import { viewOf } from './reuse';
 
 /** The light in the water (water/15-light.wgsl), a trial behind `?light=1`. */
 export interface LightVolumeSpec {
@@ -68,6 +69,8 @@ export type LightPipelines = Readonly<
 export class LightVolume {
   private readonly atlases: [GPUTexture, GPUTexture];
   private readonly born: GPUTexture;
+  /** Views of its mip levels. */
+  private readonly levels: GPUTextureView[] = [];
   private readonly photons: GPUBuffer;
   private current = 0;
   private frames = 0;
@@ -134,7 +137,7 @@ export class LightVolume {
   }
 
   view(): GPUTextureView {
-    return this.atlases[this.current].createView();
+    return viewOf(this.atlases[this.current]);
   }
 
   encode(
@@ -183,7 +186,8 @@ export class LightVolume {
         [Math.ceil(x / 2), Math.ceil(z / 2), 1],
       );
     if (sources.emitters) run('light emitters', 'castEmitters', [[72, after]], cells());
-    const level = (mip: number) => this.born.createView({ baseMipLevel: mip, mipLevelCount: 1 });
+    const level = (mip: number) =>
+      (this.levels[mip] ??= this.born.createView({ baseMipLevel: mip, mipLevelCount: 1 }));
     run(
       'light born',
       'bornLight',
@@ -209,7 +213,7 @@ export class LightVolume {
       [
         [71, before],
         [72, after],
-        [74, this.born.createView()],
+        [74, viewOf(this.born)],
       ],
       [Math.ceil(x / 8), Math.ceil(y / 8), Math.ceil(z / 8)],
     );

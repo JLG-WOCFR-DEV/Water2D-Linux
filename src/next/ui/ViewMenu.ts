@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   OBSTACLE_MATERIALS,
   RAIN_MODES,
+  SLICE_MODES,
   type BoxBoundsSpec,
   type ForceArrow,
   type InspectMode,
@@ -95,7 +96,7 @@ const VIZ_MODES: readonly {
 
 /** The views of the simulation itself, and what their colours say (water/17-inspect.wgsl). */
 const INSPECT_VIEWS: readonly {
-  readonly id: InspectMode;
+  readonly id: InspectMode | 'history';
   readonly fr: string;
   readonly en: string;
   readonly keys: readonly (readonly [colour: string, fr: string, en: string])[];
@@ -141,13 +142,65 @@ const INSPECT_VIEWS: readonly {
       ['#2a6aa8', 'Eau profonde', 'Deep water'],
     ],
   },
+  {
+    id: 'cells',
+    fr: 'Cases actives',
+    en: 'Active cells',
+    keys: [
+      ['#2a6fd0', 'Pleine d’eau', 'Full of water'],
+      ['#4cc8cf', 'Au contact de l’air', 'Next to air'],
+      ['#8a7f76', 'Solide', 'Solid'],
+    ],
+  },
+  {
+    id: 'divergence',
+    fr: 'Divergence',
+    en: 'Divergence',
+    keys: [
+      ['#4a86f0', 'L’eau se resserre, −5 s⁻¹', 'Water closing in, −5 s⁻¹'],
+      ['#8f9294', 'Nulle : le but du calcul', 'None: what the solver aims at'],
+      ['#f08a3c', 'L’eau s’écarte, +5 s⁻¹', 'Water spreading, +5 s⁻¹'],
+    ],
+  },
+  {
+    id: 'packing',
+    fr: 'Erreur de densité',
+    en: 'Density error',
+    keys: [
+      ['#4a86f0', 'Trop peu de particules, −30 %', 'Too few particles, −30 %'],
+      ['#8f9294', 'Juste', 'Right'],
+      ['#f08a3c', 'Trop de particules, +30 %', 'Too many particles, +30 %'],
+    ],
+  },
+  {
+    id: 'flow',
+    fr: 'Flèches de vitesse',
+    en: 'Velocity arrows',
+    keys: [
+      ['#8cc4f0', 'Lent', 'Slow'],
+      ['#f0c04c', 'Rapide, 1,2 m/s et plus', 'Fast, 1.2 m/s and more'],
+    ],
+  },
+  {
+    id: 'history',
+    fr: 'Historique de l’image',
+    en: 'Picture history',
+    keys: [
+      ['#5b8fd8', 'Images passées gardées', 'Past pictures kept'],
+      ['#e0a83c', 'Peu gardées', 'Little kept'],
+      ['#f0503c', 'Rejetées', 'Thrown away'],
+    ],
+  },
 ];
 
-/** What the keys 1 to 5 show: the water, then the debug views in their order. */
-export const VIEW_KEYS: readonly PhysicsVizMode[] = ['water', ...INSPECT_VIEWS.map(({ id }) => id)];
+/** What the keys 1 to 9 show: the water, then the debug views in their order. */
+export const VIEW_KEYS: readonly PhysicsVizMode[] = [
+  'water',
+  ...INSPECT_VIEWS.map(({ id }) => id).filter((id) => id !== 'history'),
+];
 /** By the place of the key: on a French keyboard the digits need Shift. */
 export const viewOfKey = (code: string): PhysicsVizMode | null =>
-  VIEW_KEYS[Number(/^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1] ?? 0) - 1] ?? null;
+  VIEW_KEYS[Number(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] ?? 0) - 1] ?? null;
 
 export interface ViewMenuProps {
   readonly view: Required<ViewSpec>;
@@ -157,6 +210,8 @@ export interface ViewMenuProps {
   readonly canShowLevelMarks?: boolean;
   readonly canStyleObstacles?: boolean;
   readonly canRain?: boolean;
+  /** The temporal antialiasing is on: there is a history to show. */
+  readonly canShowHistory?: boolean;
   readonly canOpenTop?: boolean;
   readonly overflowOpen?: boolean;
   readonly disabled: boolean;
@@ -184,6 +239,7 @@ export function ViewMenu({
   canShowLevelMarks = false,
   canStyleObstacles = false,
   canRain = false,
+  canShowHistory = true,
   canOpenTop = false,
   overflowOpen = false,
   disabled,
@@ -527,24 +583,49 @@ export function ViewMenu({
           role: 'group',
           'aria-label': say('Vues de débogage', 'Debug views'),
         },
-        INSPECT_VIEWS.map((mode) =>
+        INSPECT_VIEWS.filter(({ id }) => id !== 'history' || canShowHistory).map((mode) =>
           h(
             'button',
             {
               key: mode.id,
               type: 'button',
               'aria-pressed': view.viz === mode.id,
-              'aria-keyshortcuts': String(VIEW_KEYS.indexOf(mode.id) + 1),
+              'aria-keyshortcuts': VIEW_KEYS.includes(mode.id)
+                ? String(VIEW_KEYS.indexOf(mode.id) + 1)
+                : undefined,
               disabled,
               // The same button takes the plain water back.
               onClick: () => onChange({ ...view, viz: view.viz === mode.id ? 'water' : mode.id }),
             },
             h('span', { 'aria-hidden': true }, view.viz === mode.id ? '✓' : ''),
             say(mode.fr, mode.en),
-            h('kbd', { 'aria-hidden': true }, String(VIEW_KEYS.indexOf(mode.id) + 1)),
+            VIEW_KEYS.includes(mode.id) &&
+              h('kbd', { 'aria-hidden': true }, String(VIEW_KEYS.indexOf(mode.id) + 1)),
           ),
         ),
       ),
+      SLICE_MODES.includes(view.viz) &&
+        h(
+          'label',
+          { class: 'liquid-box-slider' },
+          h(
+            'span',
+            null,
+            say('Position de la coupe', 'Place of the cut'),
+            h('strong', null, `${Math.round(view.slice * 100)} %`),
+          ),
+          h('input', {
+            type: 'range',
+            min: 0,
+            max: 100,
+            step: 1,
+            value: Math.round(view.slice * 100),
+            disabled,
+            'aria-label': say('Position de la coupe', 'Place of the cut'),
+            onInput: (event: Event) =>
+              onChange({ ...view, slice: Number((event.currentTarget as HTMLInputElement).value) / 100 }),
+          }),
+        ),
       h(
         'div',
         { class: 'liquid-view-row' },

@@ -37,6 +37,7 @@ it('distinguishes a null or rejected adapter from a refused device request', asy
   const runtime = fixture({
     requestAdapter: async () => ({
       info: { isFallbackAdapter: false },
+      features: new Set(),
       limits: { maxStorageBufferBindingSize: 128 * 1024 ** 2 },
       requestDevice: async () => {
         throw new Error('device denied');
@@ -64,6 +65,7 @@ it.each(['loading', 'ready'] as const)(
     const runtime = fixture({
       requestAdapter: async () => ({
         info: { isFallbackAdapter: false },
+        features: new Set(),
         limits: { maxStorageBufferBindingSize: 128 * 1024 ** 2 },
         requestDevice: async () => device,
       }),
@@ -113,6 +115,7 @@ it('ignores expected device destruction after disposal', async () => {
   const runtime = fixture({
     requestAdapter: async () => ({
       info: { isFallbackAdapter: false },
+      features: new Set(),
       limits: { maxStorageBufferBindingSize: 128 * 1024 ** 2 },
       requestDevice: async () => device,
     }),

@@ -1,5 +1,20 @@
 # Water2D — feuille de route
 
+## Point du 30 décembre 2026 · rendu et moteur
+
+D'après l'audit du 30 décembre. Seuls les lots 1 à 3 sont acceptés.
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| **1 · Réglages fiables** | Bloom, résolution et historique de l'antialiasing | Fait ([journal](docs/refonte-2026-10/journal/rendu-reutilise-2026-12.md)) |
+| **2 · Ne rien refaire** | Vues et groupes gardés, eau en pause non refaite | Fait ; −11 à −22 % en pause quand la vue tourne, rien de net quand l'eau bouge |
+| **3 · Mesurer** | Vues du solveur, temps par image, coût des passes, compte de l'eau | Fait ; trajets optiques et part des lumières avec les lots 5 et 6 |
+| **4 · Scènes à obstacles** | Pression et densité du moulin et des bacs à boîtes | Proposé |
+| **5 · Lumière et matières** | Caustiques sur les pentes, sable et roche mouillés | Proposé |
+| **6 · Réfraction et reflets** | Objets vus à travers l'eau, angles rasants, antialiasing | Proposé |
+| **7 · Écume** | Suite des radeaux de bulles | Proposé |
+| **8 · Qualification** | GTX 1070 libre, puis M4 et Safari | Proposé |
+
 ## Point du 27 décembre 2026 · ordre des travaux
 
 Cette section prime sur toutes les autres. En ligne : 49 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25

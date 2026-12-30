@@ -32,8 +32,10 @@ describe('O3: the workshop chunk split', () => {
       expect(valueImports(workshop, `./${part}`)).toHaveLength(0);
       expect(workshop).toContain(`import('./${part}')`);
     }
-    expect(valueImports(hud, './SimulationSettings')).toHaveLength(0);
-    expect(hud).toContain("import('./SimulationSettings')");
+    for (const part of ['SimulationSettings', 'EngineMeasures']) {
+      expect(valueImports(hud, `./${part}`)).toHaveLength(0);
+      expect(hud).toContain(`import('./${part}')`);
+    }
   });
 
   it('shows the loading screen while the engine arrives, and a retry if it never does', () => {

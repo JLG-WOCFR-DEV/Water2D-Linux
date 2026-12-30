@@ -88,9 +88,9 @@ describe('the walk of the sun', () => {
 
 describe('the keys of the views', () => {
   it('go by the place of the key, 1 being the water', () => {
-    expect(VIEW_KEYS).toHaveLength(5);
+    expect(VIEW_KEYS).toHaveLength(9);
     expect(viewOfKey('Digit1')).toBe('water');
-    expect(viewOfKey('Numpad5')).toBe(VIEW_KEYS[4]);
-    for (const code of ['Digit0', 'Digit6', 'KeyA', '']) expect(viewOfKey(code)).toBeNull();
+    expect(viewOfKey('Numpad9')).toBe(VIEW_KEYS[8]);
+    for (const code of ['Digit0', 'Numpad0', 'KeyA', '']) expect(viewOfKey(code)).toBeNull();
   });
 });

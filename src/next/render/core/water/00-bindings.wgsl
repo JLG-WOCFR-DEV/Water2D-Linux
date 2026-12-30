@@ -93,7 +93,8 @@ struct Frame {
   glassBounds: vec4f, // outerLo.x, outerLo.z, outerHi.x, outerHi.z (solver space, m)
   glassGrid: vec4f,   // outerLo.y (m), cellMetres (m), nuZ, nuX (nv lives in F.deskCells.w; 0 = off)
   rock: vec4f,        // the scene's rock (16-rock): first node of its lattice (tank frame, m), node spacing (m)
-  inspect: vec4f,     // the view that looks at the simulation (17-inspect, 0: none); where it starts across the picture (scene pixels)
+  inspect: vec4f,     // the view that looks at the simulation (17-inspect, 0: none); where it starts across the picture (scene pixels);
+                      // z: where its cut is, from one side of the tank (0) to the other (1)
   // What the visitor set (liquid/waterStyle.ts), 1 = as the experience has it: reflections, ripples, foam born, its opacity;
   // size of its flecks, how it gathers, bubbles born, their rise; drops thrown, their size, then the kind of foam (0 tap, 1 sea, 2 bath).
   styleWater: vec4f,

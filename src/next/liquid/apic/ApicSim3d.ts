@@ -125,6 +125,7 @@ import {
   type VariantState,
 } from './pipelineVariants';
 import { PressureExport } from './pressureExport';
+import { WaterCounter } from './WaterCounter';
 import { invert3, visualForMaterial, type BakedBodies } from '../../render/core/bodies/visuals';
 export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 export type { DyeVolumeView } from './MatterTransport';
@@ -1532,10 +1533,15 @@ export class ApicSim3d {
     return this.spill?.transfer?.deskWater() ?? null;
   }
   /** A1 (Lot 3): integer table surface stock, momentum, and transfer/refusal counters; null unless in `transfer` mode. */
-  /** Lot 7: water gone over the glass onto the table since the start (L); 0 where there is no table. */
-  async readSpilledLitres(): Promise<number> {
-    if (!this.spill?.transfer || this.disposed) return 0;
-    return ((await this.spill.transfer.readTransferred()) * 1000 * this.layout.dxMetres ** 3) / PARTICLES_PER_CELL;
+  /**
+   * Lot 7: water gone over the glass since the start (L), `landed` on the table or, with the drops still flying and those
+   * past the desk, `left`; 0 where there is no table.
+   */
+  async readSpilledLitres(): Promise<{ readonly landed: number; readonly left: number }> {
+    if (!this.spill?.transfer || this.disposed) return { landed: 0, left: 0 };
+    const { landed, left } = await this.spill.transfer.readTransferred(),
+      litres = (1000 * this.layout.dxMetres ** 3) / PARTICLES_PER_CELL;
+    return { landed: landed * litres, left: left * litres };
   }
   async readSpillTransfer(): Promise<SpillTransferReading | null> {
     return this.spill?.transfer && !this.disposed ? this.spill.transfer.read() : null;
@@ -2793,6 +2799,12 @@ export class ApicSim3d {
   readMatterCells(withSums = false) {
     return this.matter.readCells(withSums);
   }
+  private waterCounter: WaterCounter | null = null;
+  /** Expert mode: the particles found in the tank, one by one; `count` says how many were ever made. */
+  readWaterFound(): Promise<number> {
+    this.waterCounter ??= new WaterCounter(this.device, this.layout.dims, this.particles);
+    return this.waterCounter.read(this.count);
+  }
   private pressureOut: PressureExport | null = null;
   /** Lot 1: the solver pressure in pascals (gauge), refreshed by encodePressureExport; created on first use. */
   pressureView(): DyeVolumeView {
@@ -2813,8 +2825,7 @@ export class ApicSim3d {
       this.layout.originMetres,
       this.layout.dxMetres,
       this.scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2,
-      this.buffers.pressure,
-      this.buffers.cellType,
+      { ...this.buffers, faceWeight: this.faceWeight, faceSolid: this.faceSolid },
     );
     return this.pressureOut;
   }
@@ -3611,6 +3622,17 @@ export class ApicSim3d {
     if (this.glow) this.glow.timings = timing;
     this.timing = timing;
     return success(undefined);
+  }
+  /** Back to whole passes: the measure itself costs time. */
+  disableProfiling(): void {
+    const { profiler } = this;
+    if (!profiler) return;
+    this.profiler = null;
+    this.timing = this.matter.timings = this.materials.timings = undefined;
+    if (this.glow) this.glow.timings = undefined;
+    profiler.querySet.destroy();
+    profiler.resolve.destroy();
+    profiler.staging.destroy();
   }
   /** Once profiling is on: timestamps for one more pass (the renderer's), read back with the solver's. */
   timing: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
@@ -5132,9 +5154,11 @@ export class ApicSim3d {
     this.history?.points.forEach((p) => p.buffers.forEach((b) => b.destroy()));
     this.history = null;
     this.pressureOut?.destroy();
+    this.waterCounter?.destroy();
     this.boxUpload?.destroy();
     this.gestureUpload?.destroy();
     this.pressureOut = null;
+    this.waterCounter = null;
     for (const buffer of [
       this.particles,
       ...Object.values(this.buffers),
