@@ -61,6 +61,14 @@ describe('solver kernels compiled before the first image', () => {
       expect(names).not.toContain(absent);
   });
 
+  it('has the piston ready too when the opening strikes with it', () => {
+    const names = openingPipelines(shape, still, true);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of [...openingPipelines(shape, still), ...openingPipelines(shape, { ...still, piston: true })])
+      expect(names).toContain(name);
+    expect(names).toContain('g2pSorted.wave');
+  });
+
   it('reads the fractions of the finest level as soon as something cuts the water', () => {
     expect(readsUnitFractions(shape, still)).toBe(true);
     for (const change of [{ bodies: true }, { piston: true }, { physics: true }])

@@ -1022,6 +1022,8 @@ export class ApicSim3d {
     shapes: BakedBodies | null = null,
     /** E1b: scene bodies that start held at their place (a hand above the water), until a recorded release. */
     heldBodyIds: ReadonlySet<string> = new Set(),
+    /** The opening sets the piston going right after the first images: its kernels are compiled with the first ones. */
+    strokeSoon = false,
   ): Promise<Result<ApicSim3d>> {
     const steps = new StepQueue(device.queue);
     device = deviceThrough(device, steps);
@@ -1169,7 +1171,7 @@ export class ApicSim3d {
         return observer;
       }
     }
-    const compiled = await sim.compile();
+    const compiled = await sim.compile(strokeSoon);
     if (!compiled.ok) {
       sim.dispose();
       return compiled;
@@ -1538,7 +1540,7 @@ export class ApicSim3d {
   async readSpillTransfer(): Promise<SpillTransferReading | null> {
     return this.spill?.transfer && !this.disposed ? this.spill.transfer.read() : null;
   }
-  private async compile(): Promise<Result<void>> {
+  private async compile(strokeSoon: boolean): Promise<Result<void>> {
     const module = this.device.createShaderModule({
       label: 'apic3d',
       code: particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader,
@@ -1835,7 +1837,7 @@ export class ApicSim3d {
           compute: { module: mgModule, entryPoint: kernel, constants: { UNIT_FINE_WEIGHTS: 1 } },
         });
     }
-    const opening = this.compileNow(openingPipelines(this.solverShape(), this.openingState()));
+    const opening = this.compileNow(openingPipelines(this.solverShape(), this.openingState(), strokeSoon));
     opening.catch(() => {}); // awaited below, after the sources
     // A refusal leaves no request behind unobserved.
     const refuse = async (detail: string): Promise<Result<void>> => {
