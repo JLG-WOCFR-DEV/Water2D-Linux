@@ -13,6 +13,15 @@ import {
 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
 import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
+import {
+  HDR_WEB_HEADROOM,
+  clampHdrHeadroom,
+  configureCanvasOutput,
+  parseHdrHeadroom,
+  parseHdrPreference,
+  type HdrOutputState,
+  type HdrPreference,
+} from '../render/core/hdrOutput';
 import { fetchTapVertices, tapPlacement } from '../render/core/tap/Tap';
 import {
   browserStorage,
@@ -205,6 +214,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   >();
   private objectiveCursor = 0;
   private cleanupAccent: (() => void) | null = null;
+  private cleanupDynamicRange: (() => void) | null = null;
+  private hdrPreference: HdrPreference = 'auto';
+  private hdrHeadroom = HDR_WEB_HEADROOM;
+  private hdrUsage: GPUTextureUsageFlags | undefined;
+  private hdrOutput: HdrOutputState | null = null;
   private pace: PaceGovernor | null = null;
   private cleanupVisibility: (() => void) | null = null;
 
@@ -358,26 +372,36 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
             PIPELINE_RANGE[0] + (PIPELINE_RANGE[1] - PIPELINE_RANGE[0]) * compileFraction(resolved, expected),
         }),
       );
-      const format = navigator.gpu.getPreferredCanvasFormat();
+      const query = new URLSearchParams(location.search);
+      this.hdrPreference = parseHdrPreference(query.get('hdr'));
+      this.hdrHeadroom = parseHdrHeadroom(query.get('hdrHeadroom'));
+      const preferredFormat = navigator.gpu.getPreferredCanvasFormat();
       const context = this.options.canvas.getContext('webgpu');
       if (!context) {
         compilation.stop();
         this.fault('Canvas WebGPU context unavailable', 'context-unavailable');
         return;
       }
-      context.configure({
+      this.hdrUsage =
+        import.meta.env.DEV && throttleMs > 0
+          ? GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+          : undefined;
+      const hdrState = configureCanvasOutput({
+        context,
         device,
-        format,
+        preferredFormat,
+        preference: this.hdrPreference,
+        headroom: this.hdrHeadroom,
         alphaMode: 'opaque',
-        ...(import.meta.env.DEV && throttleMs > 0
-          ? { usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }
-          : {}),
+        usage: this.hdrUsage,
       });
+      this.hdrOutput = hdrState;
+      this.syncCanvasHdrDataset(hdrState);
       this.context = context;
       // A4: the renderer compiles and fetches its maps while the baked shapes arrive; the solver needs them first.
       const [created, renderer] = await Promise.all([
         loadBakedBodies().then((shapes) => ApicSim3d.create(device, this.options.scene, solverTier, shapes)), // duck, cube and pebble couple with their shapes (S2); null keeps spheres
-        WaterRenderer.create(device, format),
+        WaterRenderer.create(device, hdrState.format),
       ]).finally(() => compilation?.stop());
       if (created.ok)
         writePipelineCount(browserStorage(), this.options.scene.id, tierName, compilation.resolved);
@@ -416,6 +440,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
           : [],
       );
       this.cleanupAccent = this.watchSelectionAccent(renderer);
+      this.cleanupDynamicRange = this.watchDynamicRange();
+      renderer.setOutputFormat(hdrState.format);
+      renderer.hdrHeadroom = hdrState.headroom;
+      renderer.hdrKnee = hdrState.knee;
+      renderer.hdrWhite = hdrState.white;
       renderer.look = this.options.look ?? 'pool';
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
@@ -463,6 +492,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         pace: this.pace.status(),
         particles: created.value.count,
         pour: created.value.pourState(),
+        ...(this.hdrOutput ? { hdr: this.hdrOutput } : {}),
         ...(!rewind.ok ? { capabilities: APIC_RUNTIME_CAPABILITIES.filter((c) => c !== 'rewind') } : {}),
       });
       if (this.disposed || this.status().phase !== 'ready') return;
@@ -682,6 +712,59 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (buffer.mapState === 'mapped') buffer.unmap();
       this.surfacePolling = false;
     }
+  }
+
+  /** Negotiated display output state (HDR/EDR vs SDR fallback), or null before WebGPU configuration. */
+  hdrState(): HdrOutputState | null {
+    return this.hdrOutput;
+  }
+
+  /** Dynamically switches display presentation between HDR (`rgba16float` extended) and SDR fallback. */
+  setHdrPreference(preference: HdrPreference, headroom?: number): HdrOutputState | null {
+    this.hdrPreference = preference;
+    if (headroom !== undefined) this.hdrHeadroom = clampHdrHeadroom(headroom);
+    return this.reconfigureOutput();
+  }
+
+  private syncCanvasHdrDataset(state: HdrOutputState): void {
+    const dataset = this.options.canvas.dataset;
+    if (!dataset) return;
+    dataset.hdr = state.range;
+    dataset.hdrFormat = state.format;
+    dataset.hdrHeadroom = String(state.headroom);
+  }
+
+  private reconfigureOutput(): HdrOutputState | null {
+    if (this.disposed || !this.device || !this.context) return null;
+    const state = configureCanvasOutput({
+      context: this.context,
+      device: this.device,
+      preferredFormat: navigator.gpu.getPreferredCanvasFormat(),
+      preference: this.hdrPreference,
+      headroom: this.hdrHeadroom,
+      alphaMode: 'opaque',
+      usage: this.hdrUsage,
+    });
+    this.hdrOutput = state;
+    this.syncCanvasHdrDataset(state);
+    if (this.renderer) {
+      this.renderer.setOutputFormat(state.format);
+      this.renderer.hdrHeadroom = state.headroom;
+      this.renderer.hdrKnee = state.knee;
+      this.renderer.hdrWhite = state.white;
+    }
+    this.publish({ hdr: state });
+    return state;
+  }
+
+  private watchDynamicRange(): () => void {
+    if (typeof matchMedia !== 'function') return () => {};
+    const media = matchMedia('(dynamic-range: high)');
+    const onChange = () => {
+      if (this.hdrPreference === 'auto') this.reconfigureOutput();
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
   }
 
   /** Resolve light-dark/OKLCH through the existing CSS token and the browser's sRGB canvas conversion. */
@@ -1671,6 +1754,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.objectiveListeners.clear();
     this.objectiveResult = null;
     this.cleanupAccent?.();
+    this.cleanupDynamicRange?.();
     this.surfaceReadback?.destroy();
     this.surfaceSnapshot = null;
     this.cleanupVisibility?.();

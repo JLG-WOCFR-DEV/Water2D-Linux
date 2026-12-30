@@ -4,8 +4,10 @@ import type { ToolPointerEvent } from '../contracts/tools';
 import type { GridField, GridView, ObjectiveReading, ObjectiveSpec } from './objectives/model';
 import type { LiquidPace } from './pace';
 import type { LiquidFaultCode } from './gpu';
+import type { HdrOutputState } from '../render/core/hdrOutput';
 export type { LiquidPace } from './pace';
 export type { LiquidFaultCode } from './gpu';
+export type { HdrOutputState, HdrPreference } from '../render/core/hdrOutput';
 export type { LiquidTier } from './tier';
 export { saveTierPreference, TIER_STORAGE_KEY } from './tier';
 export { checkObjective, GRID_FIELDS, isGridField } from './objectives/model';
@@ -120,6 +122,8 @@ export interface LiquidStatus {
   readonly errorCode?: LiquidFaultCode;
   /** Available after loading; choosing the suggested tier is an explicit UI action that recreates the runtime. */
   readonly pace?: LiquidPace;
+  /** Negotiated display output mode (HDR/EDR extended range vs SDR fallback). */
+  readonly hdr?: HdrOutputState;
 }
 
 export interface TimeControl {

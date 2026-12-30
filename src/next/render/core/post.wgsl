@@ -7,6 +7,7 @@
 struct Post {
   texel: vec4f,   // 1 / source width, 1 / source height, bloom threshold, soft knee
   look: vec4f,    // bloom intensity, exposure, frame index (dither), operator (0 AgX, 1 ACES fit)
+  hdr: vec4f,     // display headroom (1 = SDR, > 1 = extended EDR), knee, white, unused
 }
 @group(0) @binding(0) var<uniform> U: Post;
 @group(0) @binding(1) var source: texture_2d<f32>;
@@ -92,11 +93,39 @@ fn dither(pixel: vec2f, frame: f32) -> f32 {
   let b = fract(sin(seed * 1.618) * 24634.6345);
   return (a + b - 1.0) / 255.0;
 }
+// Unclamped IEC 61966-2-2 sRGB EOTF/OETF so extended rgba16float outputs stay exact on [0, 1] and extend > 1.
+fn srgbToLinear(c: vec3f) -> vec3f {
+  let a = max(c, vec3f(0.0));
+  return select(pow((a + 0.055) / 1.055, vec3f(2.4)), a / 12.92, a <= vec3f(0.04045));
+}
+fn linearToSrgb(l: vec3f) -> vec3f {
+  let a = max(l, vec3f(0.0));
+  return select(1.055 * pow(a, vec3f(1.0 / 2.4)) - 0.055, a * 12.92, a <= vec3f(0.0031308));
+}
+fn hdrExtend(sceneLinear: vec3f, sdrMapped: vec3f, headroom: f32, knee: f32, white: f32, useAces: bool) -> vec3f {
+  let luma = dot(max(sceneLinear, vec3f(0.0)), vec3f(0.2126, 0.7152, 0.0722));
+  if (headroom <= 1.0 || luma <= knee) {
+    return sdrMapped;
+  }
+  let safeKnee = max(knee, 1e-4);
+  let safeWhite = max(white, safeKnee * 1.01);
+  let u = clamp(log2(luma / safeKnee) / log2(safeWhite / safeKnee), 0.0, 1.0);
+  let whiteSdr = select(agx(vec3f(safeWhite)), acesFit(vec3f(safeWhite)), useAces);
+  let whiteLinear = max(srgbToLinear(whiteSdr).y, 0.5);
+  let gain = 1.0 + (headroom / whiteLinear - 1.0) * smoothstep(0.0, 1.0, u);
+  return linearToSrgb(min(srgbToLinear(sdrMapped) * gain, vec3f(headroom)));
+}
 @fragment
 fn finishFs(in: VsOut) -> @location(0) vec4f {
   let hdr = textureLoad(source, vec2i(in.position.xy), 0).rgb;
   let glow = textureSampleLevel(bloom, linearClamp, in.uv, 0.0).rgb;
   let colour = (hdr + glow * U.look.x) * U.look.y;
-  let mapped = select(agx(colour), acesFit(colour), U.look.w > 0.5);
-  return vec4f(clamp(mapped + dither(in.position.xy, U.look.z), vec3f(0.0), vec3f(1.0)), 1.0);
+  let useAces = U.look.w > 0.5;
+  let mapped = select(agx(colour), acesFit(colour), useAces);
+  let headroom = U.hdr.x;
+  if (headroom <= 1.0) {
+    return vec4f(clamp(mapped + dither(in.position.xy, U.look.z), vec3f(0.0), vec3f(1.0)), 1.0);
+  }
+  let extended = hdrExtend(colour, mapped, headroom, U.hdr.y, U.hdr.z, useAces);
+  return vec4f(max(extended, vec3f(0.0)), 1.0);
 }

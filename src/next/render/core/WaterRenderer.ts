@@ -15,6 +15,7 @@ import { emptyTapMesh, loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPla
 import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import { heightSurfaceSupported } from './surfaceMetrics';
+import { HDR_KNEE, HDR_WHITE } from './hdrOutput';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -225,6 +226,14 @@ export class WaterRenderer {
   selectionAccent: V3 = [0, 0, 0];
   /** Tone mapping operator of the final pass. */
   toneMapping: 'agx' | 'aces' = 'agx';
+  /** Extended display headroom (1 = SDR, > 1 = EDR multiple of SDR white); ignored for PNG capture. */
+  hdrHeadroom = 1;
+  /** Scene-linear luminance knee where extended HDR output leaves the SDR curve. */
+  hdrKnee = HDR_KNEE;
+  /** Scene-linear luminance mapped to full HDR headroom. */
+  hdrWhite = HDR_WHITE;
+  private outputFormat: GPUTextureFormat;
+  private readonly finishPipelines: Map<GPUTextureFormat, GPURenderPipeline>;
   /** G7 temporal antialiasing; off for captures and comparisons. */
   taa = true;
   /**
@@ -342,7 +351,14 @@ export class WaterRenderer {
     private readonly environment: Environment,
     private readonly table: Table,
     private readonly shapes: BodyShapes,
+    private readonly postModule: GPUShaderModule,
+    outputFormat: GPUTextureFormat,
   ) {
+    this.outputFormat = outputFormat;
+    this.finishPipelines = new Map<GPUTextureFormat, GPURenderPipeline>([
+      ['rgba8unorm', pipelines.finishCapture],
+      [outputFormat, pipelines.finish],
+    ]);
     this.tapMesh = emptyTapMesh(device);
     this.frame = device.createBuffer({
       label: 'water frame',
@@ -748,7 +764,26 @@ export class WaterRenderer {
       environment,
       table,
       shapes,
+      postModule,
+      format,
     );
+  }
+
+  /** Switches the presentation target format (e.g., between `rgba16float` HDR and preferred SDR). */
+  setOutputFormat(format: GPUTextureFormat): void {
+    this.outputFormat = format;
+    if (!this.finishPipelines.has(format)) {
+      this.finishPipelines.set(
+        format,
+        this.device.createRenderPipeline({
+          label: `water post finishFs ${format}`,
+          layout: 'auto',
+          vertex: { module: this.postModule, entryPoint: 'fullscreenVs' },
+          fragment: { module: this.postModule, entryPoint: 'finishFs', targets: [{ format }] },
+          primitive: { topology: 'triangle-list' },
+        }),
+      );
+    }
   }
 
   /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
@@ -1854,14 +1889,15 @@ export class WaterRenderer {
     const { levels, uniforms } = targets,
       hdr = source;
     const sizeOf = (texture: GPUTexture) => [1 / texture.width, 1 / texture.height] as const;
-    // Uniform per pass: texel of the pass's source, then the look.
+    // Uniform per pass: texel of the pass's source, the look, and HDR headroom parameters (capture is always SDR).
     const look = [POST.bloom, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
+    const hdrParams = [capture ? 1 : Math.max(1, this.hdrHeadroom), this.hdrKnee, this.hdrWhite, 0];
     const sources = [glow, ...levels.slice(0, -1), ...levels.slice(1).reverse(), hdr];
     sources.forEach((source, index) =>
       this.device.queue.writeBuffer(
         uniforms[index],
         0,
-        new Float32Array([...sizeOf(source), POST.threshold, POST.knee, ...look]),
+        new Float32Array([...sizeOf(source), POST.threshold, POST.knee, ...look, ...hdrParams]),
       ),
     );
     const run = (
@@ -1895,14 +1931,10 @@ export class WaterRenderer {
       run(this.pipelines.downsample, uniforms[u++], levels[i - 1], levels[i].createView(), false);
     for (let i = levels.length - 1; i > 0; i--)
       run(this.pipelines.upsample, uniforms[u++], levels[i], levels[i - 1].createView(), true);
-    run(
-      capture ? this.pipelines.finishCapture : this.pipelines.finish,
-      uniforms[u],
-      hdr,
-      target,
-      false,
-      levels[0],
-    );
+    const finishPipeline = capture
+      ? this.pipelines.finishCapture
+      : (this.finishPipelines.get(this.outputFormat) ?? this.pipelines.finish);
+    run(finishPipeline, uniforms[u], hdr, target, false, levels[0]);
   }
 
   /** Scene HDR and bloom levels at the traced size; the TAA output alone is at display size. */
@@ -1951,7 +1983,7 @@ export class WaterRenderer {
       uniforms: Array.from({ length: 2 * POST.levels }, (_, i) =>
         this.device.createBuffer({
           label: `water post ${i}`,
-          size: 32,
+          size: 48,
           usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         }),
       ),
