@@ -95,6 +95,10 @@ fn faceNormal(point: vec3f, lo: vec3f, hi: vec3f) -> vec3f {
   if (distance.y <= distance.z) { return vec3f(0.0, select(1.0, -1.0, abs(point.y - lo.y) < abs(hi.y - point.y)), 0.0); }
   return vec3f(0.0, 0.0, select(1.0, -1.0, abs(point.z - lo.z) < abs(hi.z - point.z)));
 }
+// The pane a solid is cut by. Along the foot of the pane the floor is as near: it is not what one sees.
+fn paneNormal(point: vec3f) -> vec3f {
+  return faceNormal(vec3f(point.x, max(point.y, F.tankMin.y + 0.004), point.z), F.tankMin.xyz, F.tankMax.xyz);
+}
 fn frameAtPoint(point: vec3f) -> bool {
   let edges = step(min(abs(point - outerLo()), abs(outerHi() - point)), vec3f(F.glass.z));
   return edges.x + edges.y + edges.z >= 2.0;

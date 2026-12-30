@@ -186,15 +186,16 @@ fn insideObstacle(p: vec3f, margin: f32) -> i32 {
   }
   return best;
 }
-fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
-  if (ROCKY && i == ROCK_ID) { return shadeRock(p, direction, inWater); }
+fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f {
+  if (ROCKY && i == ROCK_ID) { return shadeRock(p, direction, waterBefore); }
   if (!USES_BOXES) { return vec3f(0.0); }
   let half = F.obstacles[3u * i + 1u].xyz;
   let rot = F.obstacles[3u * i + 2u];
   let q = obstacleLocal(i, p);
   let slack = half - abs(q);
   var n: vec3f;
-  if (min(slack.x, min(slack.y, slack.z)) > 0.6 * F.volumeMin.w) { n = faceNormal(p, F.tankMin.xyz, F.tankMax.xyz); } // the cut at the glass
+  let cut = min(slack.x, min(slack.y, slack.z)) > 0.6 * F.volumeMin.w; // by a pane
+  if (cut) { n = paneNormal(p); }
   else {
     // Among overlapping/touching boxes (basin walls meeting their floor slab), pick the exposed face facing the ray so
     // coplanar seams never flip onto a neighbour's occluded top face.
@@ -215,6 +216,10 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
     n = select(fallbackN, exposedN, bestExposed < 1e8);
   }
   if (dot(n, direction) > 0.0) { n = -n; }
+  // Cut by a pane or flat against it, nothing comes between: that side is dry, whatever the water at the same height.
+  let gap = min(abs(p - F.tankMin.xyz), abs(F.tankMax.xyz - p));
+  let pressed = dot(vec2f(gap.x, gap.z) * abs(n.xz), vec2f(1.0)) < 0.001 && abs(n.y) < 0.1;
+  let inWater = waterBefore && !cut && !pressed;
   let mat = obstacleMaterial(i);
   if (mat == 2u) {
     // Dark wet slate: crisp contrast behind foam, bubbles and caustics.

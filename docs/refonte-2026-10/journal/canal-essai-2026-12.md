@@ -96,3 +96,11 @@ Le barreau reçoit la même vague : 2,1, 5,8 et 10,1 N (2,2, 5,8 et 10,3 avec le
 
 Coût (GTX 1070, 30 décembre, `compare-builds`) : image du canal 11,9 ms avant et après, « L'île » 17,1 puis 17,0 ms. Première visite,
 mesurée une seule fois : 13,1 puis 14,1 s pour le canal, 9,9 puis 10,7 s pour « L'île ». Non mesuré sur le M4.
+
+## Fausses ombres sur le côté de la pente (30 décembre, branche `fix/pente-canal`)
+
+Vu par l'utilisateur : des bandes sombres sur le flanc brun de la pente. Ce n'étaient pas des ombres. Ce flanc est plaqué contre la
+vitre ; demander à cet endroit précis « y a-t-il de l'eau ? » donnait oui ou non par tranches de hauteur, et le oui le dessinait en
+sable mouillé, donc plus foncé. Rien ne se glisse entre un solide et sa vitre : ce côté est désormais toujours sec (`cut`, `pressed` dans
+`shadeObstacle`, `cut` dans `shadeRock`). Le même défaut touchait la plage, la crique, le bout du barreau et les cloisons des vases,
+du siphon et du moulin. Au pied de la vitre, `paneNormal` évite de prendre la normale du fond (petits tirets clairs).

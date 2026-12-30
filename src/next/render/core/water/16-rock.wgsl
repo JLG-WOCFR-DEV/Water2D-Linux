@@ -118,11 +118,14 @@ fn shadeSlope(p: vec3f, n: vec3f, inWater: bool) -> vec3f {
   let albedo = vec3f(0.78, 0.66, 0.47) * (0.85 + 0.3 * valueNoise(p * 900.0)) * mix(1.0, 0.62, damp);
   return albedo * diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
 }
-fn shadeRock(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+fn shadeRock(p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f {
   var n = rockSlope(p);
   // Cut by a pane: the stone is seen flat behind the glass, as the sand is.
   let cut = rockDistance(p) < -0.0012;
-  if (cut) { n = faceNormal(p, F.tankMin.xyz, F.tankMax.xyz); if (dot(n, direction) > 0.0) { n = -n; } }
+  // Nothing comes between the cut and its pane: it is dry, whatever the water at the same height. Read on the pane itself, that
+  // answer came and went in bands, and drew shadows on the side of the flume's slope.
+  let inWater = waterBefore && !cut;
+  if (cut) { n = paneNormal(p); if (dot(n, direction) > 0.0) { n = -n; } }
   if (PAINTED) {
     if (p.x > PAINTED_TO) { return shadeSlope(p, n, inWater); }
     return shadeBar(p, n, direction, cut, inWater);
