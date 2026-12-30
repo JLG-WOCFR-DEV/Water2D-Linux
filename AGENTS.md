@@ -19,10 +19,13 @@
   Puis version `1798593047-5195`, révision `d5ee0175` : « Le siphon », 48 expériences, mêmes contrôles.
   Puis version `1798611451-edd7`, révision `c605e5fe` : écume laissée sur le sable et la roche, voile d'eau sur les vitres, mêmes contrôles.
   Puis version `1798613256-6e10`, révision `ca7b921e` : « Le canal d'essai », 49 expériences, mêmes contrôles.
-- **Plage du canal et écume de L'île** (30 décembre), branche `feat/canal-plage-ile`, fusionné : le canal d'essai finit sur
+  Puis version `1798615229-3287`, révision `ebd9f837` : plage au bout du canal, écume de « L'île », mêmes contrôles.
+- **Plage du canal et écume de L'île** (30 décembre), branche `feat/canal-plage-ile`, fusionné, en ligne : le canal d'essai finit sur
   une pente qui éteint la vague (`FLUME_SLOPE`, second bloc de la roche ; `returnSeconds` ralentit le retour du batteur ;
   [journal](docs/refonte-2026-10/journal/canal-essai-2026-12.md)) ; « L'île » garde l'écume et l'humidité sur le dessus de ses blocs
   (`renderer.tops`, `updateLaidTop` ; [journal](docs/refonte-2026-10/journal/sable-vitres-2026-12.md)). Contrôles `flume-check`, `laid-foam-check`.
+- **M4 et Safari** : une tâche programmée de T3 Code sur le Mac mini essaie chaque nuit à 3 h 30 et ne mesure que si le Mac est libre ;
+  rapport dans `output/m4/` du dossier du projet sur le Mac. À couper une fois `DONE.md` écrit.
 - **Le canal d'essai** (lot 8, 30 décembre, [journal](docs/refonte-2026-10/journal/canal-essai-2026-12.md)), branche `feat/canal-essai`,
   fusionné, en ligne : 49ᵉ expérience (`canal-essai`, `content/scenes/flumeScene.ts`), une vague du batteur contre un barreau couché. `rock.painted` (barreau
   orange, `const PAINTED`), `rock.gauge` (poussée de l'eau lue par `apic/RockPush.ts`, affichée par `ui/PushGauge.ts`, n'agit sur rien).
