@@ -13,7 +13,7 @@ if (args[0] === 'run-file') {
 }
 const directory = root + 'output/playwright/reset-telemetry-3d/ui/';
 await mkdir(directory, { recursive: true });
-const result = spawnSync('bash', ['/Users/legoussejerome/.codex/skills/playwright/scripts/playwright_cli.sh',
+const result = spawnSync('bash', ['~/.codex/skills/playwright/scripts/playwright_cli.sh',
   '--session', 'water2d-rt3', ...args], { cwd: '/private/tmp', encoding: 'utf8' });
 const record = { label, args, generatedAt: new Date().toISOString(), exitCode: result.status,
   stdout: result.stdout, stderr: result.stderr, error: result.error && String(result.error) };

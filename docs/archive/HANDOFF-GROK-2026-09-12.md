@@ -50,7 +50,7 @@ La performance isolée est déjà reportée par décision utilisateur ; aucune n
 
 ## Exécution et validation
 
-Commencer par `portly status`. Réutiliser seulement un serveur Water2D sain ; le preview de préparation a été arrêté. Node local : `/Users/legoussejerome/.nvm/versions/node/v22.23.2/bin/node`. Un autre hôte peut utiliser une installation équivalente conforme aux `engines`.
+Commencer par `portly status`. Réutiliser seulement un serveur Water2D sain ; le preview de préparation a été arrêté. Node local : `~/.nvm/versions/node/v22.23.2/bin/node`. Un autre hôte peut utiliser une installation équivalente conforme aux `engines`.
 
 Toutes les commandes ci-dessous doivent être enveloppées par `portly temp '<commande>' --path <projet> --timeout 30m`, puis `portly wait <id>` pour le vrai code de sortie. Adapter PATH vers Node 22.23.2 sur ce Mac. Ne pas utiliser `--minWorkers`, supprimé dans Vitest 5.
 

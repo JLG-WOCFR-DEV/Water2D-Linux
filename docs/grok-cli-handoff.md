@@ -4,7 +4,7 @@
 
 L'outil de contrôle des applications refuse explicitement `com.mitchellh.ghostty`. Aucun réglage permettant de lever ce refus n'a été établi. Ne pas tenter de le contourner par une autre automatisation de la fenêtre.
 
-Le CLI indépendant `/Users/legoussejerome/.grok/bin/grok` est installé (version du binaire 1.0.41). Un appel sans outil ni lecture de fichier a répondu `GROK_HANDOFF_OK`, avec le modèle déclaré `grok-4.7-build`, un tour et exit 0. Session du test : `01a0d7dd-3e7a-75a0-9657-7bb798c8801e`. Cela valide la connexion, pas encore une remise de code. Ghostty peut rester l'interface interactive de l'utilisateur.
+Le CLI indépendant `~/.grok/bin/grok` est installé (version du binaire 1.0.41). Un appel sans outil ni lecture de fichier a répondu `GROK_HANDOFF_OK`, avec le modèle déclaré `grok-4.7-build`, un tour et exit 0. Session du test : `01a0d7dd-3e7a-75a0-9657-7bb798c8801e`. Cela valide la connexion, pas encore une remise de code. Ghostty peut rester l'interface interactive de l'utilisateur.
 
 Pour une prochaine revue bornée : préparer un paquet contenant seulement le contenu des fichiers autorisés, dans un répertoire distinct sans dépôt, puis vérifier dans l'aide du CLI comment désactiver tous les outils. Le mode `plan` seul ne limite pas les fichiers consultables. Exécuter via Portly avec `--prompt-file`, `--max-turns`, `--output-format json`, `--no-subagents`. Attendre le job, conserver le résultat et son identifiant de session, puis vérifier les preuves avant le lot suivant. Ne pas employer `--continue` sans identifier la session à reprendre ; ne pas désactiver les approbations.
 

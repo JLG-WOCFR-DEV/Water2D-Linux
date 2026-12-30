@@ -54,8 +54,8 @@ Codex garde `sim*`, shaders/WGSL, renderers, contact/optique, horloges et gestes
 
 Tous les serveurs, builds et tests passent par Portly. Commencer par `/Applications/Portly.app/Contents/Resources/portly-cli status`. Le preview de cette session utilise `http://127.0.0.1:5194` avec une durée de vie limitée ; vérifier son état avant réutilisation. S’il a expiré, démarrer un nouveau preview temporaire via Portly dans le dossier du projet. Ne pas toucher aux autres projets ni exécuter simultanément tests CPU et campagnes GPU de ce travail.
 
-Node local : `/Users/legoussejerome/.nvm/versions/node/v22.23.2/bin/node`.
-Chromium local : `/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`.
+Node local : `~/.nvm/versions/node/v22.23.2/bin/node`.
+Chromium local : `~/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`.
 
 ## Prompt à transmettre à Grok
 
