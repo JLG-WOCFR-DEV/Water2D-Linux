@@ -1,6 +1,6 @@
 # Le canal d'essai (`canal-essai`, 49ᵉ expérience), 30 décembre 2026
 
-Branche `feat/canal-essai`, acceptée le 30 décembre. Lot 8 du 27 décembre : « une vague frappe un cylindre couché ». Le sujet vient du « Impact flume »
+Branche `feat/canal-essai`, acceptée, fusionnée et en ligne le 30 décembre. Lot 8 du 27 décembre : « une vague frappe un cylindre couché ». Le sujet vient du « Impact flume »
 de [three-waterworks](https://github.com/voyager-so/three-waterworks) ; rien de son code n'est repris.
 
 ## Le jeu
@@ -49,7 +49,8 @@ sur 1/60 s adoucissent.
 
 - Course du batteur : 30 cm au plus au lieu de 6, plaque à 1,6 m/s au plus (`LIQUID_LIMITS.waveMaker`).
 - `holdSeconds` dans un coup de batteur : la plaque revient d'elle-même. Sans lui, rien ne change.
-- Une ouverture peut être un coup de batteur (`kind: 'piston'`, `play/openings.ts`), et la première image le prévoit.
+- Une ouverture peut être un coup de batteur (`kind: 'piston'`, `play/openings.ts`), et la première image le prévoit. Le solveur aussi
+  (`strokeSoon`, `pipelineVariants.ts`) : ses programmes à batteur, six de plus, sont prêts avant le coup au lieu d'arriver parfois en retard.
 - L'eau n'est plus dessinée derrière la plaque du batteur, où une lame fripée d'un centimètre dépassait (`wet`, `05-field.wgsl`) ; vaut pour
   toutes les scènes à batteur.
 

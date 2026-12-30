@@ -2,7 +2,7 @@
 
 ## Point du 27 décembre 2026 · ordre des travaux
 
-Cette section prime sur toutes les autres. En ligne : 48 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
+Cette section prime sur toutes les autres. En ligne : 49 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
 décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visites, ni essai sur téléphone (décisions de l'utilisateur).
 
 L'écume laissée sur le sable et la roche et le voile d'eau sur les vitres (`feat/sable-vitres`,

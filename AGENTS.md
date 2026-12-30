@@ -18,8 +18,9 @@
   Puis version `1798591663-bd5d`, révision `ea0cedf6` : première visite deux à trois fois plus rapide, images plus courtes, mêmes contrôles.
   Puis version `1798593047-5195`, révision `d5ee0175` : « Le siphon », 48 expériences, mêmes contrôles.
   Puis version `1798611451-edd7`, révision `c605e5fe` : écume laissée sur le sable et la roche, voile d'eau sur les vitres, mêmes contrôles.
+  Puis version `1798613256-6e10`, révision `ca7b921e` : « Le canal d'essai », 49 expériences, mêmes contrôles.
 - **Le canal d'essai** (lot 8, 30 décembre, [journal](docs/refonte-2026-10/journal/canal-essai-2026-12.md)), branche `feat/canal-essai`,
-  accepté : 49ᵉ expérience (`canal-essai`, `content/scenes/flumeScene.ts`), une vague du batteur contre un barreau couché. `rock.painted` (barreau
+  fusionné, en ligne : 49ᵉ expérience (`canal-essai`, `content/scenes/flumeScene.ts`), une vague du batteur contre un barreau couché. `rock.painted` (barreau
   orange, `const PAINTED`), `rock.gauge` (poussée de l'eau lue par `apic/RockPush.ts`, affichée par `ui/PushGauge.ts`, n'agit sur rien).
   Course du batteur jusqu'à 30 cm, 1,6 m/s au plus ; `holdSeconds` le ramène seul ; une ouverture peut être un coup de batteur,
   dont le solveur prépare les programmes d'avance (`strokeSoon`). Rien n'est
