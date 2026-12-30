@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 30 December: the foam a wave leaves on the sand and on the rock (20-laid-foam.wgsl) and the sheet of water that runs down a
 // pane before it breaks into beads (18-glass-drops.wgsl). GPU, headless, under the GPU lock, about a minute.
-//   node scripts/laid-foam-check.mjs [--base=http://127.0.0.1:4534] [--only=plage,crique,pane] [--shots=folder]
+//   node scripts/laid-foam-check.mjs [--base=http://127.0.0.1:4534] [--only=plage,crique,ile,pane] [--shots=folder]
 // Each scene plays quantum by quantum. Passes when the wave leaves foam where the water has gone, when that foam goes in the
 // time foam lasts, when a pause keeps it, and when the sheet appears, falls and leaves the pane.
 import { mkdirSync } from 'node:fs';
@@ -12,14 +12,15 @@ const option = (name, fallback) =>
   process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const base = option('base', 'http://127.0.0.1:4534'),
   shots = option('shots', ''),
-  only = option('only', 'plage,crique,pane').split(',');
+  only = option('only', 'plage,crique,ile,pane').split(',');
 if (shots) mkdirSync(shots, { recursive: true });
 // Floats of the renderer's wetMap: objects, panes, beach, two states of drops, then what a scene with a rock or sand adds.
 const DROPS = 8 * 32 * 16 + 4 * 96 * 64 + 256 * 8,
   DROP_FLOATS = 4 * 256 * 160 * 4,
   AFTER = DROPS + 2 * DROP_FLOATS,
   ROCK = 96 * 36 * 64,
-  SAND = [256, 32];
+  SAND = [256, 32],
+  TOPS = [128, 128];
 const lock = defaultLockPath(),
   holder = `laid-foam-check:${process.pid}`;
 while (!acquire(lock, holder, { ttlMinutes: 8 }).ok) await new Promise((done) => setTimeout(done, 1500));
@@ -197,6 +198,30 @@ try {
       () => {},
       option('crique-camera', 'null'),
     );
+  }
+  if (only.includes('ile')) {
+    const seen = await shore(
+      'ile',
+      AFTER,
+      TOPS,
+      [AFTER + TOPS[0] * TOPS[1], ...TOPS],
+      option('ile', '0.8,1.2,1.8,2.6,4,18').split(',').map(Number),
+      async () => {
+        const { openingFor } = await import('/src/next/play/openings.ts');
+        // A visitor's hard push from one side: the scene's own small wave neither foams nor lands.
+        globalThis.__water2dDev.runtime.setOpening(
+          openingFor('ile').map((action) => ({
+            ...action,
+            radiusMetres: 0.05,
+            deltaVelocityMPerSecond: [4, 0, 0],
+          })),
+        );
+      },
+      option('ile-camera', 'null'),
+    );
+    const peak = Math.max(...seen.map(({ most }) => most));
+    check(peak > 0.2, 'ile: the wave leaves a white patch on the island');
+    check(seen.at(-1).old < 0.2 * peak, 'ile: next to nothing of it is left ten seconds after');
   }
   if (only.includes('pane')) {
     const scene = option('scene', 'rupture-barrage'),

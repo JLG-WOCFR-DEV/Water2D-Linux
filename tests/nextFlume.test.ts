@@ -3,14 +3,16 @@ import { sceneById } from '../src/next/content/scenes';
 import {
   FLUME_BAR,
   FLUME_DEPTH_METRES,
+  FLUME_END_METRES,
   FLUME_ID,
   FLUME_PULSES,
   FLUME_ROCK,
+  FLUME_SLOPE,
 } from '../src/next/content/scenes/flumeScene';
 import { checkWaveMakerPulse } from '../src/next/liquid/api';
 import { fixedFluidVolume, fixedFractions, fixedGeometry } from '../src/next/liquid/apic/fixedObstacles';
 import { apicLayout, TIERS } from '../src/next/liquid/apic/layout';
-import { decodeRockPush, pushRegion, ROCK_PUSH_BYTES } from '../src/next/liquid/apic/RockPush';
+import { decodeRockPush, gaugedCells, pushRegion, ROCK_PUSH_BYTES } from '../src/next/liquid/apic/RockPush';
 import { rockShape } from '../src/next/liquid/rock';
 import { openingFor } from '../src/next/play/openings';
 import { minimumTierFor } from '../src/next/play/quality';
@@ -35,12 +37,28 @@ describe("Le canal d'essai", () => {
         expect(shape(x + 1.3 * r * Math.cos(a), y + 1.3 * r * Math.sin(a), z)).toBeCloseTo(0.3 * r, 4);
     expect(y - r).toBeGreaterThanOrEqual(FLUME_DEPTH_METRES);
     expect(y - r - FLUME_DEPTH_METRES).toBeLessThan(0.02);
+    // Where the water at rest meets the slope.
+    const waterline =
+      FLUME_SLOPE.toeMetres +
+      ((FLUME_END_METRES - FLUME_SLOPE.toeMetres) * FLUME_DEPTH_METRES) / FLUME_SLOPE.topMetres;
     const boxes = fixedGeometry(scene, layout);
     if (!boxes.ok) throw new Error(boxes.detail);
     expect(fixedFluidVolume(scene, boxes.value, layout)).toBeCloseTo(
-      (max[0] - min[0]) * FLUME_DEPTH_METRES * (max[2] - min[2]),
+      (waterline - min[0] - (waterline - FLUME_SLOPE.toeMetres) / 2) * FLUME_DEPTH_METRES * (max[2] - min[2]),
       4,
     );
+  });
+  it('ends on a slope of sand from the floor to the far pane, well past the bar', () => {
+    const shape = rockShape(FLUME_ROCK),
+      run = FLUME_END_METRES - FLUME_SLOPE.toeMetres;
+    for (const share of [0.1, 0.5, 0.95])
+      expect(shape(FLUME_SLOPE.toeMetres + share * run, share * FLUME_SLOPE.topMetres, 0)).toBeCloseTo(0, 4);
+    expect(shape(FLUME_SLOPE.toeMetres - 0.05, 0.001, 0)).toBeGreaterThan(0);
+    expect(shape(FLUME_END_METRES - 0.001, 0.001, 0)).toBeLessThan(0); // no hollow under it
+    // The picture tells them apart by the place along the tank.
+    const paintedTo = Number(waterShader('box', 'painted').match(/const PAINTED_TO = ([\d.]+);/)![1]);
+    expect(paintedTo).toBeGreaterThan(FLUME_BAR.x + FLUME_BAR.radiusMetres);
+    expect(paintedTo).toBeLessThan(FLUME_SLOPE.toeMetres);
   });
   it('leaves the strongest stroke clear of the bar, and offers three that come home by themselves', () => {
     const strokes = pulseOptionsFor(FLUME_ID);
@@ -58,7 +76,11 @@ describe("Le canal d'essai", () => {
   it('gauges the cells the bar shuts in part, and those only', () => {
     const boxes = fixedGeometry(scene, layout);
     if (!boxes.ok) throw new Error(boxes.detail);
-    const { lo, size } = pushRegion(fixedFractions(boxes.value, layout), layout.dims)!,
+    const { lo, size } = pushRegion(
+        fixedFractions(boxes.value, layout),
+        layout.dims,
+        gaugedCells(FLUME_ROCK, layout),
+      )!,
       cells = (2 * FLUME_BAR.radiusMetres) / layout.dxMetres,
       centre = [FLUME_BAR.x, FLUME_BAR.y].map((v, a) => (v - layout.originMetres[a]) / layout.dxMetres);
     for (const a of [0, 1]) {

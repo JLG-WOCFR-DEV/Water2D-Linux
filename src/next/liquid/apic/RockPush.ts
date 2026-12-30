@@ -13,20 +13,24 @@ export interface RockPushRegion {
   readonly size: readonly [number, number, number];
 }
 /**
- * The cells whose faces a fixed solid shuts in part: `fractions` holds four floats per face node, x first. `along`: from
- * which cell to which along the tank, where the scene has other solids than the one that is gauged.
+ * The cells whose faces a fixed solid shuts in part: `fractions` holds four floats per face node, x first. `within`: from
+ * which cell to which along the tank and upwards, where the scene has other solids than the one that is gauged.
  */
 export function pushRegion(
   fractions: Float32Array,
   dims: readonly number[],
-  along: readonly [number, number] = [0, dims[0]],
+  within: readonly (readonly [number, number])[] = [],
 ): RockPushRegion | null {
   const lo = [...dims],
     hi = [-1, -1, -1],
-    [nx, ny, nz] = dims;
+    [nx, ny, nz] = dims,
+    [[x0, x1], [y0, y1]] = [0, 1].map((a) => [
+      Math.max(0, within[a]?.[0] ?? 0),
+      Math.min(dims[a], within[a]?.[1] ?? dims[a]),
+    ]);
   for (let z = 0; z < nz; z++)
-    for (let y = 0; y < ny; y++)
-      for (let x = Math.max(0, along[0]); x < Math.min(nx, along[1]); x++) {
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
         const at = (i: number, j: number, k: number) => 4 * (i + (nx + 1) * (j + (ny + 1) * k));
         if (
           fractions[at(x, y, z)] === fractions[at(x + 1, y, z)] &&
@@ -44,14 +48,19 @@ export function pushRegion(
     size: hi.map((v, a) => v - lo[a] + 1) as unknown as RockPushRegion['size'],
   };
 }
-/** The cells along the tank beside the rock's first block, the one that is gauged. */
+/** The cells around the rock's first block, the one that is gauged: along the tank, then upwards. */
 export function gaugedCells(
   { blocks: [first] }: SceneRock,
   { originMetres, dxMetres }: Pick<ApicLayout, 'originMetres' | 'dxMetres'>,
-): readonly [number, number] {
-  const reach = Math.hypot(...first.halfExtentMetres.slice(0, 2)),
-    cell = (x: number) => (x - originMetres[0]) / dxMetres;
-  return [Math.floor(cell(first.centerMetres[0] - reach)) - 1, Math.ceil(cell(first.centerMetres[0] + reach)) + 1];
+): readonly (readonly [number, number])[] {
+  const reach = Math.hypot(...first.halfExtentMetres.slice(0, 2));
+  return [0, 1].map((a) => {
+    const cell = (metres: number) => (metres - originMetres[a]) / dxMetres;
+    return [
+      Math.floor(cell(first.centerMetres[a] - reach)) - 1,
+      Math.ceil(cell(first.centerMetres[a] + reach)) + 1,
+    ] as const;
+  });
 }
 /** The last quanta of a copy of the ring, oldest first, in newtons (`newtonsPerUnit` = rho dx^4). */
 export function decodeRockPush(

@@ -50,8 +50,11 @@ async function open(browser, barHeight = null) {
     const { runtime } = globalThis.__water2dDev,
       { rockDistance } = await import('/src/next/liquid/apic/rockField.ts'),
       { decodeRockPush, ROCK_PUSH_BYTES } = await import('/src/next/liquid/apic/RockPush.ts'),
-      { FLUME_BAR, FLUME_DEPTH_METRES, FLUME_PULSES } = await import('/src/next/content/scenes/flumeScene.ts'),
-      poured = 1.2 * 0.12 * FLUME_DEPTH_METRES * 1e6,
+      { FLUME_BAR, FLUME_DEPTH_METRES, FLUME_END_METRES, FLUME_PULSES, FLUME_SLOPE } = await import('/src/next/content/scenes/flumeScene.ts'),
+      ashore =
+        FLUME_SLOPE.toeMetres +
+        ((FLUME_END_METRES - FLUME_SLOPE.toeMetres) * FLUME_DEPTH_METRES) / FLUME_SLOPE.topMetres,
+      poured = (0.6 + (ashore + FLUME_SLOPE.toeMetres) / 2) * 0.12 * FLUME_DEPTH_METRES * 1e6,
       sim = runtime.sim,
       { originMetres, dxMetres: dx, dims } = sim.layout;
     globalThis.stroke = (name) => {
@@ -86,7 +89,8 @@ async function open(browser, barHeight = null) {
       let digest = 0x811c9dc5,
         water = 0,
         inBar = 0;
-      const heights = [];
+      const heights = [],
+        columns = new Array(12).fill(0); // between the piston at home and the bar, five centimetres each
       for (let i = 0; i < sim.count; i++) {
         const o = i * 20;
         if (p[o + 3] < 0) continue;
@@ -95,15 +99,23 @@ async function open(browser, barHeight = null) {
         if (rockDistance(sim.rock, [p[o], p[o + 1], p[o + 2]]) < -0.1) inBar++;
         const x = originMetres[0] + p[o] * dx;
         if (Math.abs(x - FLUME_BAR.x) < 0.15) heights.push(originMetres[1] + p[o + 1] * dx);
+        if (x >= -0.55 && x < 0.05) columns[Math.floor((x + 0.55) / 0.05)]++;
         const c = [p[o], p[o + 1], p[o + 2]].map(Math.floor);
         if (c.every((v, a) => v >= 0 && v < dims[a])) cells[c[0] + dims[0] * (c[1] + dims[1] * c[2])]++;
       }
       heights.sort((a, b) => b - a);
+      const level = columns.reduce((a, b) => a + b, 0) / columns.length;
       const fullest = cells.reduce((best, n, i) => (n > cells[best] ? i : best), 0);
       return {
         digest: digest >>> 0,
         water,
         inBar,
+        /** How uneven the surface is, root mean square. */
+        unevenMm: +(
+          (Math.sqrt(columns.reduce((sum, n) => sum + (n - level) ** 2, 0) / columns.length) / level) *
+          FLUME_DEPTH_METRES *
+          1000
+        ).toFixed(1),
         packed: cells.reduce((sum, n) => sum + (n > 24 ? n : 0), 0),
         fullest: cells[fullest],
         fullestXcm: +((originMetres[0] + ((fullest % dims[0]) + 0.5) * dx) * 100).toFixed(0),
@@ -168,8 +180,16 @@ const cases = {
             await run(0.1, 3);
             rows.push(await look());
           }
-          const forces = (await pushes(Math.round(6 / sim().quantumSeconds))).map((f) => f[0]),
-            most = (key) => Math.max(...rows.map((r) => r[key])),
+          const forces = (await pushes(Math.round(6 / sim().quantumSeconds))).map((f) => f[0]);
+          // Once the piston is home, the slope has taken the wave: against a wall it still stood 17 mm high (rms).
+          const calm = [];
+          await run(1, 3);
+          for (let i = 0; i < 10; i++) {
+            await run(0.4, 3);
+            calm.push((await look()).unevenMm);
+          }
+          const parked = sim().waveMaker().phase;
+          const most = (key) => Math.max(...rows.map((r) => r[key])),
             peak = Math.max(...forces),
             worst = rows.reduce((a, b) => (b.fullest > a.fullest ? b : a));
           // The crest as it breaks, then each blow against an end of the canal as the wave goes to and fro, crush a few cells
@@ -196,7 +216,8 @@ const cases = {
             packed: most('packed'),
             inBar: most('inBar'),
             water: [rows[0].water, rows.at(-1).water],
-            parked: sim().waveMaker().phase,
+            calmMm: +(calm.reduce((a, b) => a + b, 0) / calm.length).toFixed(1),
+            parked,
           };
           function sim() {
             return globalThis.__water2dDev.runtime.sim;
@@ -212,7 +233,7 @@ const cases = {
       seen.map(({ splashCm, thrownMl }) => ({ splashCm, thrownMl })),
     );
     expect(
-      'no water in the bar, packed for long or lost; still water does not push; the piston is home after six seconds',
+      'no water in the bar, packed for long or lost; still water does not push; the piston is home after eleven seconds',
       seen.every(
         (s) =>
           s.inBar === 0 &&
@@ -223,6 +244,11 @@ const cases = {
           s.parked === 'parked',
       ),
       seen.map(({ fullest, fullestXcm, fullLooks, packed }) => ({ fullest, fullestXcm, fullLooks, packed })),
+    );
+    expect(
+      'the slope takes the wave: from seven to eleven seconds after the stroke the canal is even to 12 mm (17 against a wall)',
+      seen.every((s) => s.calmMm < 12),
+      seen.map(({ name, calmMm }) => ({ name, calmMm })),
     );
   },
   async rewind(browser) {
