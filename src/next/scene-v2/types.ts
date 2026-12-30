@@ -59,7 +59,7 @@ export interface SceneRock {
   readonly pools?: readonly { readonly centerMetres: Vec3; readonly radiusMetres: Vec3 }[];
   /** Le canal d'essai: a smooth painted bar along z instead of stone. */
   readonly painted?: true;
-  /** The push of the water on it is measured and shown (apic/RockPush.ts). */
+  /** The push of the water on its first block is measured and shown (apic/RockPush.ts). */
   readonly gauge?: true;
 }
 

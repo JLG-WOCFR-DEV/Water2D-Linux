@@ -90,7 +90,9 @@ export class WaveMakerClock {
     if (this.state.kind === 'pulse') {
       const { spec, epochTick, returnTick } = this.state;
       const returning = returnTick !== undefined && tick >= returnTick;
-      const duration = returning ? LIQUID_LIMITS.waveMaker.returnSeconds : spec.durationSeconds;
+      const duration = returning
+        ? (spec.returnSeconds ?? LIQUID_LIMITS.waveMaker.returnSeconds)
+        : spec.durationSeconds;
       const u = Math.max(
         0,
         Math.min(1, ((tick - (returning ? returnTick : epochTick)) * this.quantumSeconds) / duration),

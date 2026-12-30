@@ -113,6 +113,7 @@ fn cellLines(p: vec3f, n: vec3f, distance: f32) -> f32 {
 fn filmOn(seen: Seen, p: vec3f) -> f32 {
   if (ROCKY && seen.what == SEEN_ROCK) { return rockFilm(p); }
   if (seen.what == SEEN_BODY) { return wetnessAt(seen.index, bodyLocal(seen.index, p)); }
+  if (seen.what == SEEN_SOLID && topsOn()) { return topFilm(p, vec3f(0.0)); }
   if (seen.what == SEEN_SOLID && beachOn() && seen.index == 0u) { return beachFilm(obstacleLocal(0u, p), p.z); }
   return 0.0;
 }

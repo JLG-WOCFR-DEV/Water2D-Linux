@@ -731,6 +731,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.shownObstacles = shown.boxes;
       renderer.obstacles = this.obstaclesNow();
       renderer.beach = this.options.scene.id === 'plage';
+      renderer.tops = this.options.scene.id === 'ile';
       if (this.sim.rock) {
         const { dxMetres, originMetres } = this.sim.layout;
         renderer.setRock({

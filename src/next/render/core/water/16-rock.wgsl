@@ -2,7 +2,8 @@
 // The solver and the picture read the same lattice (liquid/apic/rockField.ts), so that the water meets the stone that is
 // drawn. It stands in the slot of the materials: a scene with a rock holds one liquid. Compiled only where there is one.
 const ROCKY = false;
-const PAINTED = false; // a smooth bar along z instead of stone (Le canal d'essai)
+const PAINTED = false; // a smooth bar along z and a slope of sand instead of stone (Le canal d'essai)
+const PAINTED_TO = 0.25; // m along the tank: the bar on this side, the sand beyond (flumeScene.ts)
 const ROCK_ID = 8u; // after the fixed boxes (MAX_OBSTACLES)
 // Metres to the rock at p, tank frame, negative inside.
 fn rockDistance(p: vec3f) -> f32 {
@@ -111,12 +112,21 @@ fn shadeBar(p: vec3f, n: vec3f, direction: vec3f, cut: bool, inWater: bool) -> v
   if (inWater && emittersOn()) { lit += albedo * emittersOnSurface(p, n); } else { lit += albedo * waterLightsDiffuse(p, n, inWater); }
   return lit * select(vec3f(1.0), causticTint(p), inWater);
 }
+// The slope at the end of the flume: the sand of « Plage » (shadeObstacle), dark where the wave has just been.
+fn shadeSlope(p: vec3f, n: vec3f, inWater: bool) -> vec3f {
+  let damp = select(rockFilm(p), 1.0, inWater);
+  let albedo = vec3f(0.78, 0.66, 0.47) * (0.85 + 0.3 * valueNoise(p * 900.0)) * mix(1.0, 0.62, damp);
+  return albedo * diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
+}
 fn shadeRock(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   var n = rockSlope(p);
   // Cut by a pane: the stone is seen flat behind the glass, as the sand is.
   let cut = rockDistance(p) < -0.0012;
   if (cut) { n = faceNormal(p, F.tankMin.xyz, F.tankMax.xyz); if (dot(n, direction) > 0.0) { n = -n; } }
-  if (PAINTED) { return shadeBar(p, n, direction, cut, inWater); }
+  if (PAINTED) {
+    if (p.x > PAINTED_TO) { return shadeSlope(p, n, inWater); }
+    return shadeBar(p, n, direction, cut, inWater);
+  }
   let flat = n;
   let coarse = fbm(p * vec3f(34.0, 60.0, 34.0));
   let fine = valueNoise(p * 420.0);

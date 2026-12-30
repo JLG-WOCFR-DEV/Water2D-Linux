@@ -145,7 +145,7 @@ fn beachFilm(q: vec3f, z: f32) -> f32 {
 fn updateWetness(@builtin(global_invocation_id) id: vec3u) {
   let texels = WET_LON * WET_LAT;
   if (id.x >= DROP_BASE) { // the drops after the beach have their own passes
-    if (ROCKY) { updateRockFilm(id.x - DROP_BASE); } else { updateLaidSand(id.x - DROP_BASE); }
+    if (ROCKY) { updateRockFilm(id.x - DROP_BASE); } else if (topsOn()) { updateLaidTop(id.x - DROP_BASE); } else { updateLaidSand(id.x - DROP_BASE); }
     return;
   }
   if (id.x >= BEACH_BASE) { updateBeachFilm(id.x - BEACH_BASE); return; }

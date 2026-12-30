@@ -11,14 +11,32 @@ export const FLUME_ID = 'canal-essai';
 export const FLUME_DEPTH_METRES = 0.14;
 /** Just over the water at rest: the crest meets it full on. */
 export const FLUME_BAR = { x: 0.15, y: 0.2, radiusMetres: 0.05 };
-/** Three waves; the piston holds while the wave strikes, then draws back. */
+/** Three waves; the piston holds while the wave strikes, then draws back, slowly: in three seconds it sent a wave of its own. */
 export const FLUME_PULSES = {
-  small: { strokeMetres: 0.16, durationSeconds: 0.5, holdSeconds: 1.5 },
-  medium: { strokeMetres: 0.23, durationSeconds: 0.5, holdSeconds: 1.5 },
-  strong: { strokeMetres: 0.3, durationSeconds: 0.5, holdSeconds: 1.5 },
+  small: { strokeMetres: 0.16, durationSeconds: 0.5, holdSeconds: 1.5, returnSeconds: 5 },
+  medium: { strokeMetres: 0.23, durationSeconds: 0.5, holdSeconds: 1.5, returnSeconds: 5 },
+  strong: { strokeMetres: 0.3, durationSeconds: 0.5, holdSeconds: 1.5, returnSeconds: 5 },
 } as const satisfies Readonly<Record<string, WaveMakerPulseSpec>>;
 
-const tank = { min: [-0.6, 0, -0.06], max: [0.6, 0.45, 0.06] };
+/** The far end is a slope the wave dies on, as in a real flume: against a wall it came back for tens of seconds. */
+export const FLUME_SLOPE = { toeMetres: 0.3, topMetres: 0.24 };
+export const FLUME_END_METRES = 1.1;
+
+const tank = { min: [-0.6, 0, -0.06], max: [FLUME_END_METRES, 0.45, 0.06] };
+/** A slab under the line that rises from the toe, on the floor, to the top, against the far pane. */
+function slab({ toeMetres, topMetres }: typeof FLUME_SLOPE): SceneRock['blocks'][number] {
+  const run = tank.max[0] - toeMetres,
+    tilt = Math.atan2(topMetres, run),
+    thick = 0.15,
+    middle = [toeMetres + run / 2, topMetres / 2];
+  return {
+    centerMetres: [middle[0] + thick * Math.sin(tilt), middle[1] - thick * Math.cos(tilt), 0],
+    halfExtentMetres: [Math.hypot(run, topMetres) / 2 + 0.3, thick, 0.16],
+    yawRadians: 0,
+    tiltRadians: tilt,
+    cornerMetres: 0,
+  };
+}
 
 export const FLUME_ROCK: SceneRock = {
   seed: 1,
@@ -33,6 +51,7 @@ export const FLUME_ROCK: SceneRock = {
       tiltRadians: 0,
       cornerMetres: FLUME_BAR.radiusMetres,
     },
+    slab(FLUME_SLOPE),
   ],
   painted: true,
   gauge: true,

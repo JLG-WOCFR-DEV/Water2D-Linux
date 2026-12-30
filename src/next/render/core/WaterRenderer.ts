@@ -159,6 +159,8 @@ const WET_BEACH_END = WET_PANE_END + 256 * 8; // 13-wetness.wgsl: BEACH_U x BEAC
 const WET_ROCK_END = WET_BEACH_END + 2 * 96 * 36 * 64; // 16-rock.wgsl: ROCK_FILM, then the foam laid there (20)
 const WET_ROCK_FILM_END = WET_BEACH_END + 96 * 36 * 64; // what the pass runs over
 const WET_SAND_END = WET_BEACH_END + 256 * 32; // 20-laid-foam.wgsl: LAID_U x LAID_V
+const WET_TOPS_END = WET_BEACH_END + 128 * 128; // 20-laid-foam.wgsl: TOP_PLACES, what the pass runs over
+const WET_TOPS_FILM_END = WET_TOPS_END + 128 * 128; // and the damp sand after them
 const PANE_DROPS = [256, 160] as const; // 18-glass-drops.wgsl: DROP_U x DROP_V, on each of four panes
 const PANE_DROP_FLOATS = 4 * PANE_DROPS[0] * PANE_DROPS[1] * 2 * 4; // two states of four floats; before the rock's film
 const MARGIN_VOXELS = 2;
@@ -409,6 +411,8 @@ export class WaterRenderer {
   wetGlass = true;
   /** A strip on the inclined face of the beach, after the four pane maps. */
   beach = false;
+  /** The tops of upright boxes the waves wash over, seen from above (L'île). */
+  tops = false;
   /** Camera seconds since surfacing. Negative when dry or submerged. */
   lensAge = -1;
   /** Toggle bloom post-processing live from the graphics menu. */
@@ -811,7 +815,7 @@ export class WaterRenderer {
     this.foamCounted = cover('water foam counted', 0);
     this.wetMap = device.createBuffer({
       label: 'water object wet maps',
-      size: ((rocky ? WET_ROCK_END : WET_SAND_END) + PANE_DROP_FLOATS) * 4, // objects, panes, beach, drops, then the rock or the sand
+      size: ((rocky ? WET_ROCK_END : WET_TOPS_FILM_END) + PANE_DROP_FLOATS) * 4, // objects, panes, beach, drops, then the rock or the sand
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
     this.diffuseLive = device.createBuffer({
@@ -1627,7 +1631,8 @@ export class WaterRenderer {
         (this.wetGlass ? 1 : 0) +
           (this.airPockets ? 2 : 0) +
           (this.beach ? 4 : 0) +
-          8 * Math.round(Math.max(0, this.meniscus) * 1000),
+          (this.tops ? 8 : 0) +
+          16 * Math.round(Math.max(0, this.meniscus) * 1000),
       ],
       viewAt + 20,
     );
@@ -2329,7 +2334,7 @@ export class WaterRenderer {
         );
         compute.dispatchWorkgroups(Math.ceil(ff.dims[0] / 8), Math.ceil(ff.dims[1] / 8));
       }
-      if (this.rock || this.beach || (bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
+      if (this.rock || this.beach || this.tops || (bodies && this.drawBodies) || this.wetGlass || this.wetGlassShown) {
         // Lot 3: the objects' wet maps, at simulated time like the splashes; R13: the panes' film after them.
         compute.setPipeline(this.pipelines.wetness);
         compute.setBindGroup(
@@ -2353,6 +2358,8 @@ export class WaterRenderer {
               ? WET_ROCK_FILM_END
               : this.beach
               ? WET_SAND_END
+              : this.tops
+              ? WET_TOPS_END
               : this.wetGlass || this.wetGlassShown
                 ? WET_PANE_END
                 : WET_OBJECT_TEXELS) / 64,

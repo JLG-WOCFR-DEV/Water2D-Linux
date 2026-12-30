@@ -81,7 +81,7 @@ import {
 } from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
-import { pushRegion, RockPush, type RockPushRegion } from './RockPush';
+import { gaugedCells, pushRegion, RockPush, type RockPushRegion } from './RockPush';
 import { SealedAir } from './SealedAir';
 import { VorticityConfinement } from './VorticityConfinement';
 import { TileCompaction, type TileStats } from './TileCompaction';
@@ -656,7 +656,7 @@ export class ApicSim3d {
     let gauged: RockPushRegion | null = null;
     if (this.fixedUniform && this.fixedTexture) {
       const fractions = fixedFractions(boxes, layout);
-      if (scene.world.rock?.gauge) gauged = pushRegion(fractions, layout.dims);
+      if (scene.world.rock?.gauge) gauged = pushRegion(fractions, layout.dims, gaugedCells(scene.world.rock, layout));
       device.queue.writeBuffer(this.fixedUniform, 0, encodeFixedBoxes(boxes));
       device.queue.writeTexture(
         { texture: this.fixedTexture },

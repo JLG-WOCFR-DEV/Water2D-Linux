@@ -86,7 +86,7 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // Le siphon: from the front, the pane cuts it open.
   siphon: { yaw: 0.07, pitch: 0.1, distance: 0.72, target: [-0.03, 0.135, 0] },
   // Le canal d'essai: square to the pane, the whole canal and the splash over it.
-  'canal-essai': { yaw: 0.12, pitch: 0.12, distance: 1.35, target: [0, 0.17, 0] },
+  'canal-essai': { yaw: 0.12, pitch: 0.14, distance: 1.7, target: [0.25, 0.15, 0] },
   // Le souffleur: from the front, where the pane cuts the cave open.
   souffleur: { yaw: -0.3, pitch: 0.3, distance: 1.2 },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.

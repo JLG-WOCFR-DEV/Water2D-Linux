@@ -191,7 +191,7 @@ fn rippledNormal(p: vec3f, outward: vec3f) -> vec3f {
 // follows the water: rising water flattens the meniscus (advancing contact angle), falling water steepens it. Box
 // tanks with vertical uniform gravity only, near the solver's level, on top surfaces; faded out under a pixel.
 const MENISCUS_WIDTH = 0.003; // m
-fn meniscusSlope() -> f32 { return floor(F.calmLevel.w / 8.0) / 1000.0; }
+fn meniscusSlope() -> f32 { return floor(F.calmLevel.w / 16.0) / 1000.0; }
 fn meniscusNormal(p: vec3f, outward: vec3f) -> vec3f {
   let slope = meniscusSlope();
   if (slope <= 0.0 || R.grid.w < 0.5 || bowl() || vessel() || diorama() || vizMode() != 0u || F.gravity.w > 0.5) { return outward; }

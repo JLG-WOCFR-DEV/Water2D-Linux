@@ -275,6 +275,8 @@ export interface WaveMakerPulseSpec {
   readonly durationSeconds: number;
   /** The piston goes back to the wall by itself after holding this long; without it, it waits to be called back. */
   readonly holdSeconds?: number;
+  /** The way back, when three seconds are too brisk for the scene. */
+  readonly returnSeconds?: number;
 }
 interface WaveMakerKinematics {
   readonly positionMetres: number;
@@ -630,6 +632,7 @@ export const LIQUID_LIMITS = {
     /** Of the plate, at mid-stroke: faster, it crosses more than a cell in a step. */
     pulseSpeedMPerSecond: { min: 0, max: 1.6 },
     returnSeconds: 3,
+    ownReturnSeconds: { min: 1, max: 10 },
   },
   rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
   light: {
@@ -727,9 +730,11 @@ export function checkWaveMakerPulse(pulse: WaveMakerPulseSpec): Result<WaveMaker
       (Math.PI * pulse.strokeMetres) / (2 * pulse.durationSeconds),
       LIQUID_LIMITS.waveMaker.pulseSpeedMPerSecond,
     ) &&
-    (pulse.holdSeconds === undefined || within(pulse.holdSeconds, LIQUID_LIMITS.waveMaker.holdSeconds))
+    (pulse.holdSeconds === undefined || within(pulse.holdSeconds, LIQUID_LIMITS.waveMaker.holdSeconds)) &&
+    (pulse.returnSeconds === undefined ||
+      within(pulse.returnSeconds, LIQUID_LIMITS.waveMaker.ownReturnSeconds))
     ? success(pulse)
-    : refusal('invalid-input', 'Invalid piston stroke, duration or hold');
+    : refusal('invalid-input', 'Invalid piston stroke, duration, hold or return');
 }
 
 export function checkLight(light: LightSpec): Result<LightSpec> {
