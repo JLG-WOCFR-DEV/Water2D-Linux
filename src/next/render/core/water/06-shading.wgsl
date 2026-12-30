@@ -10,9 +10,10 @@ fn tiles(p: vec3f) -> vec3f {
 // vertices refracted along the sun (Snell, 1 / 1.333) and rasterised where they meet the floor, each fragment carrying
 // the area its triangle had under a flat surface over the area it covers now. The surface is the rendered one (the
 // density iso-level and its normal) tilted by the R1 ripples at their true slopes: millimetre ripples focus within
-// centimetres, so the floor 18 cm down sees sharp filaments. r = light relative to a flat surface, g = coverage.
+// centimetres, so the floor 18 cm down sees sharp filaments. r = light relative to a flat surface, g = coverage, b = the
+// metres of water over the floor where the light came in, times the coverage.
 @group(0) @binding(34) var causticMap: texture_2d<f32>;
-struct CausticVertex { @builtin(position) clip: vec4f, @location(0) flat: vec2f, @location(1) bent: vec2f, @location(2) valid: f32 }
+struct CausticVertex { @builtin(position) clip: vec4f, @location(0) flat: vec2f, @location(1) bent: vec2f, @location(2) valid: f32, @location(3) depth: f32 }
 fn floorClip(xz: vec2f) -> vec4f {
   let uv = (xz - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
   return vec4f(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y, 0.0, 1.0);
@@ -25,7 +26,7 @@ fn causticVs(@builtin(vertex_index) index: u32) -> CausticVertex {
   let cell = vec2u(quad % (columns - 1u), quad / (columns - 1u)) + corner;
   let xz = clamp(F.tankMin.xz + vec2f(cell) * CAUSTIC_STRIDE * R.domain.z, F.tankMin.xz, F.tankMax.xz);
   // A vertex with no refracted ray stays in place and voids its triangles (a far vertex would smear them across the floor).
-  let away = CausticVertex(floorClip(xz), xz, xz, 0.0);
+  let away = CausticVertex(floorClip(xz), xz, xz, 0.0, 0.0);
   let incoming = -lightDirection();
   if (incoming.y > -1e-3) { return away; }
   if (vessel() && !insideVessel(vec3f(xz.x, 0.0, xz.y))) { return away; }
@@ -45,8 +46,8 @@ fn causticVs(@builtin(vertex_index) index: u32) -> CausticVertex {
   let hit = xz + bent.xz * (depth / max(-bent.y, 1e-3));
   // Steep or breaking water spreads its triangles over the whole floor (and costs its whole fill); its light is left
   // out, the vertex kept where a flat surface would send it.
-  if (n.y <= 0.5 || bent.y > -1e-3 || distance(hit, flatHit) > CAUSTIC_REACH_METRES) { return CausticVertex(floorClip(flatHit), flatHit, flatHit, 0.0); }
-  return CausticVertex(floorClip(hit), flatHit, hit, 1.0);
+  if (n.y <= 0.5 || bent.y > -1e-3 || distance(hit, flatHit) > CAUSTIC_REACH_METRES) { return CausticVertex(floorClip(flatHit), flatHit, flatHit, 0.0, depth); }
+  return CausticVertex(floorClip(hit), flatHit, hit, 1.0, depth);
 }
 const CAUSTIC_STRIDE = 2.0;
 const CAUSTIC_REACH_METRES = 0.015;
@@ -55,7 +56,7 @@ fn causticFs(v: CausticVertex) -> @location(0) vec4f {
   let before = abs(dpdx(v.flat).x * dpdy(v.flat).y - dpdx(v.flat).y * dpdy(v.flat).x);
   let after = abs(dpdx(v.bent).x * dpdy(v.bent).y - dpdx(v.bent).y * dpdy(v.bent).x);
   if (v.valid < 0.999) { discard; }
-  return vec4f(min(before / max(after, 1e-14), CAUSTIC_MAX), 1.0, 0.0, 0.0);
+  return vec4f(min(before / max(after, 1e-14), CAUSTIC_MAX), 1.0, v.depth, 0.0);
 }
 const CAUSTIC_MAX = 12.0;
 // Light on floor point p relative to a flat surface, mixed by the caustic strength (the panorama's light, without a
@@ -78,9 +79,17 @@ fn causticLight(p: vec3f) -> f32 {
   return causticTap(uv);
 }
 // Chromatic dispersion on sharp caustic filaments (prism-like R/G/B separation along the sun direction; neutral on flat water).
+// The map is the floor's. Above it, the light that reaches p is the light on its way to the floor further along the ray, and
+// it has not finished gathering: a lens that multiplies the light by c over the depth D multiplies it by 1 / (1 + d / D (1 / c - 1))
+// at the depth d (first order). Against rays traced one by one, 0.85 to 1.00 of correlation at every depth; the floor's value
+// straight under p, read until 30 December, had none from mid-depth up.
 fn causticRGB(p: vec3f) -> vec3f {
   if (F.floorTiles.w <= 0.0) { return vec3f(1.0); }
-  let uv = (p.xz - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
+  let rise = max(p.y - F.tankMin.y, 0.0);
+  let down = -sunToward(true);
+  let uv = (p.xz + down.xz * (rise / max(-down.y, 0.25)) - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
+  let above = rise > 1e-3;
+  if (above && (any(uv <= vec2f(0.0)) || any(uv >= vec2f(1.0)))) { return vec3f(1.0); } // came in through a pane
   let sunXZ = lightDirection().xz;
   let sunLen = length(sunXZ);
   let dir = select(vec2f(0.707, 0.707), sunXZ / max(sunLen, 1e-4), sunLen > 1e-3);
@@ -89,9 +98,40 @@ fn causticRGB(p: vec3f) -> vec3f {
   let r = causticTap(uv + disp);
   let b = causticTap(uv - disp);
   let chroma = clamp(abs(r - b) * 0.7, 0.0, 1.0);
-  return mix(vec3f(g), vec3f(r, g, b), 0.45 + 0.35 * chroma);
+  let onFloor = mix(vec3f(g), vec3f(r, g, b), 0.45 + 0.35 * chroma);
+  if (!above) { return onFloor; }
+  let way = textureSampleLevel(causticMap, clampSampler, min(uv * F.sunMap.xy, F.sunMap.xy - 0.5 / vec2f(textureDimensions(causticMap))), 0.0);
+  if (way.g < 0.02) { return vec3f(1.0); }
+  let gone = clamp(1.0 - rise * way.g / max(way.b, 1e-5), 0.0, 1.0);
+  return 1.0 / (1.0 + gone * (1.0 / max(onFloor, vec3f(0.02)) - 1.0));
 }
 fn causticTint(p: vec3f) -> vec3f { return mix(vec3f(1.0), causticRGB(p), F.floorTiles.w); }
+// Towards the sun, tank frame; under water, where it stands seen through a flat surface.
+fn sunToward(inWater: bool) -> vec3f {
+  let l = lightDirection();
+  return select(l, -refract(-l, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR), inWater && l.y > 1e-3);
+}
+// Light on a fixed solid at p, normal n: `diffuse` on it, then `sun` for its highlight, coming from `toward`. As on the floor
+// (floorLight), only what comes from above is gathered by the water and stopped by the objects: with a sun, the sun; without
+// one, the share of the room's light its slope receives from there. `open`: what the solid itself leaves of the two.
+struct SolidLight { diffuse: vec3f, sun: vec3f, toward: vec3f }
+fn solidLight(p: vec3f, n: vec3f, inWater: bool, openSky: f32, openSun: f32) -> SolidLight {
+  let toward = sunToward(inWater);
+  let facing = max(dot(n, toward), 0.0);
+  let shadow = select(1.0, bodyShadow(p + n * 0.002, toward), facing > 0.0 && openSun > 0.0);
+  let sky = bodyOcclusion(p, n) * openSky;
+  if (F.sunLight.w < 0.5) {
+    let share = min(facing / max(toward.y, 0.25), 1.0);
+    var gathered = vec3f(1.0);
+    if (inWater && share > 0.0) { gathered = mix(vec3f(1.0), causticRGB(p), share * F.floorTiles.w); }
+    return SolidLight(diffuseLight(n) * sky * gathered * mix(1.0, mix(0.4, 1.0, shadow), share), vec3f(0.0), toward);
+  }
+  var sun = F.sunLight.rgb * 0.9 * shadow * openSun;
+  if (inWater && facing > 0.0) { sun *= causticRGB(p); }
+  return SolidLight(ambientLight(n) * sky + sun * facing, sun, toward);
+}
+// Reflectance of stone, glaze or sand facing the ray: water leaves them nearly none.
+fn solidF0(inWater: bool) -> f32 { return select(0.04, 0.0035, inWater); }
 const MAX_WATER_LIGHTS_WGSL = 6u;
 fn waterLightCount() -> u32 { if (!USES_LIGHTS) { return 0u; } return min(MAX_WATER_LIGHTS_WGSL, u32(max(F.roomMood.z, 0.0) + 0.5)); }
 
@@ -435,11 +475,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
   let toSun = -arriving;
   let occlusion = bodyOcclusionExcept(point, n, index) * (1.0 - 0.6 * max(-n.y, 0.0) * exp(-3.0 * (point.y - F.tankMin.y) / bodyRadius(b)));
   var bodyCaustic = vec3f(1.0);
-  if (inWater && F.floorTiles.w > 0.0) {
-    let hFloor = max(point.y - F.tankMin.y, 0.0);
-    let causticXZ = point.xz + arriving.xz * (hFloor / max(-arriving.y, 0.25));
-    bodyCaustic = causticRGB(vec3f(causticXZ.x, F.tankMin.y, causticXZ.y));
-  }
+  if (inWater && F.floorTiles.w > 0.0) { bodyCaustic = causticRGB(point); }
   let ambCaustic = select(vec3f(1.0), mix(vec3f(1.0), bodyCaustic, 0.30 * F.floorTiles.w * max(n.y, 0.0)), inWater && F.sunLight.w < 0.5);
   var colour = albedo * (1.0 - surface.metallic) * (1.0 - specular) * ambientLight(n) * ambCaustic * occlusion
     + glossyRadiance(reflect(direction, n), alpha) * specular * occlusion;

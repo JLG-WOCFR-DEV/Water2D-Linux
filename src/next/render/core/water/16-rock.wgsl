@@ -92,6 +92,11 @@ fn rockShadow(p: vec3f, light: vec3f) -> f32 {
   }
   return smoothstep(0.0, 1.0, seen);
 }
+// What the rock leaves of the sun at p; without a sun, the room's light has no such edge.
+fn rockSun(p: vec3f, n: vec3f, inWater: bool) -> f32 {
+  if (F.sunLight.w < 0.5) { return 1.0; }
+  return rockShadow(p + n * 0.002, sunToward(inWater));
+}
 // The bar of the test flume: glossy orange, a white ring round its middle; its flat end behind the pane is matt, with the
 // same ring.
 fn shadeBar(p: vec3f, n: vec3f, direction: vec3f, cut: bool, inWater: bool) -> vec3f {
@@ -103,20 +108,16 @@ fn shadeBar(p: vec3f, n: vec3f, direction: vec3f, cut: bool, inWater: bool) -> v
   let v = -direction;
   let nv = clamp(dot(n, v), 1e-3, 1.0);
   let specular = envBrdf(vec3f(select(0.04, 0.02, inWater)), rough, nv);
-  var lit = albedo * ambientLight(n) + glossyRadiance(reflect(direction, n), rough * rough) * specular * select(1.0, 0.25, inWater);
-  let l = lightDirection();
-  if (F.sunLight.w > 0.5) {
-    let seen = rockShadow(p + n * 0.002, l) * bodyShadow(p, l);
-    lit += F.sunLight.rgb * 0.9 * seen * (albedo * max(dot(n, l), 0.0) + 0.04 * PI * ggxLobe(n, v, l, rough * rough));
-  }
+  let light = solidLight(p, n, inWater, 1.0, rockSun(p, n, inWater));
+  var lit = albedo * light.diffuse + glossyRadiance(reflect(direction, n), rough * rough) * specular * select(1.0, 0.25, inWater);
+  if (F.sunLight.w > 0.5) { lit += light.sun * solidF0(inWater) * PI * ggxLobe(n, v, light.toward, rough * rough); }
   if (inWater && emittersOn()) { lit += albedo * emittersOnSurface(p, n); } else { lit += albedo * waterLightsDiffuse(p, n, inWater); }
-  return lit * select(vec3f(1.0), causticTint(p), inWater);
+  return lit;
 }
 // The slope at the end of the flume: the sand of « Plage » (shadeObstacle), dark where the wave has just been.
-fn shadeSlope(p: vec3f, n: vec3f, inWater: bool) -> vec3f {
+fn shadeSlope(p: vec3f, n: vec3f, direction: vec3f, cut: bool, inWater: bool) -> vec3f {
   let damp = select(rockFilm(p), 1.0, inWater);
-  let albedo = vec3f(0.78, 0.66, 0.47) * (0.85 + 0.3 * valueNoise(p * 900.0)) * mix(1.0, 0.62, damp);
-  return albedo * diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
+  return shadeSand(p, n, direction, damp, inWater, cut);
 }
 fn shadeRock(p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f {
   var n = rockSlope(p);
@@ -127,7 +128,7 @@ fn shadeRock(p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f {
   let inWater = waterBefore && !cut;
   if (cut) { n = paneNormal(p); if (dot(n, direction) > 0.0) { n = -n; } }
   if (PAINTED) {
-    if (p.x > PAINTED_TO) { return shadeSlope(p, n, inWater); }
+    if (p.x > PAINTED_TO) { return shadeSlope(p, n, direction, cut, inWater); }
     return shadeBar(p, n, direction, cut, inWater);
   }
   let flat = n;
@@ -150,12 +151,9 @@ fn shadeRock(p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f {
   let v = -direction;
   let nv = clamp(dot(n, v), 1e-3, 1.0);
   let specular = envBrdf(vec3f(select(0.04, 0.02, inWater)), rough, nv);
-  var lit = albedo * ambientLight(n) * open + glossyRadiance(reflect(direction, n), rough * rough) * specular * open * select(1.0, 0.25, inWater);
-  let l = lightDirection();
-  if (F.sunLight.w > 0.5) {
-    let seen = rockShadow(p + flat * 0.002, l) * bodyShadow(p, l);
-    lit += F.sunLight.rgb * 0.9 * seen * (albedo * max(dot(n, l), 0.0) + 0.04 * PI * ggxLobe(n, v, l, rough * rough));
-  }
+  let light = solidLight(p, n, inWater, open, rockSun(p, flat, inWater));
+  var lit = albedo * light.diffuse + glossyRadiance(reflect(direction, n), rough * rough) * specular * open * select(1.0, 0.25, inWater);
+  if (F.sunLight.w > 0.5) { lit += light.sun * solidF0(inWater) * PI * ggxLobe(n, v, light.toward, rough * rough); }
   if (inWater && emittersOn()) { lit += albedo * emittersOnSurface(p, n); } else { lit += albedo * waterLightsDiffuse(p, n, inWater); }
-  return lit * select(vec3f(1.0), causticTint(p), inWater);
+  return lit;
 }

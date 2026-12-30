@@ -138,6 +138,38 @@ fn shadeSurfacePbr(n: vec3f, v: vec3f, colour: vec3f, metallic: f32, roughness: 
   }
   return result;
 }
+// The same for a fixed solid of the tank: shadowed by the objects, lit through the water.
+fn shadeWall(p: vec3f, n: vec3f, v: vec3f, colour: vec3f, metallic: f32, roughness: f32, inWater: bool) -> vec3f {
+  let nv = clamp(dot(n, v), 1e-4, 1.0);
+  let alpha = max(roughness * roughness, 0.002);
+  let f0 = mix(vec3f(solidF0(inWater)), colour, metallic);
+  let specular = envBrdf(f0, roughness, nv);
+  let light = solidLight(p, n, inWater, 1.0, 1.0);
+  var lit = colour * (1.0 - metallic) * (1.0 - specular) * light.diffuse + glossyRadiance(reflect(-v, n), alpha) * specular;
+  if (F.sunLight.w > 0.5) {
+    let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(v, normalize(light.toward + v)), 0.0, 1.0), 5.0);
+    lit += light.sun * PI * fresnel * ggxLobe(n, v, light.toward, alpha);
+  }
+  return lit;
+}
+// Sand. Soaked, it is darker; just left by the water, it still holds a film that mirrors the sky, gone in two or three seconds,
+// long before the sand is dry again. Under water there is no such film: water on both sides.
+fn shadeSand(p: vec3f, n: vec3f, direction: vec3f, damp: f32, inWater: bool, cut: bool) -> vec3f {
+  let grain = valueNoise(p * 900.0);
+  let albedo = vec3f(0.78, 0.66, 0.47) * (0.85 + 0.3 * grain) * mix(1.0, 0.62, damp);
+  let light = solidLight(p, n, inWater, 1.0, 1.0);
+  let film = select(smoothstep(0.55, 0.97, damp), 0.0, inWater || cut);
+  if (film <= 0.0) { return albedo * light.diffuse; }
+  // The film follows the ripples of the sand, less and less as it sinks between the grains.
+  let bump = noiseSlope(p, 120.0) * 0.0004 * (1.3 - film);
+  let m = normalize(n - (bump - dot(bump, n) * n));
+  let v = -direction;
+  let rough = mix(0.5, 0.12, film); let alpha = rough * rough;
+  let specular = envBrdf(vec3f(0.02), rough, clamp(dot(m, v), 1e-3, 1.0)) * film;
+  var lit = albedo * (1.0 - specular) * light.diffuse + glossyRadiance(reflect(direction, m), alpha) * specular;
+  if (F.sunLight.w > 0.5) { lit += light.sun * PI * 0.02 * film * ggxLobe(m, v, light.toward, alpha); }
+  return lit;
+}
 // P10 wave maker: a vertical plate across the tank's left end, its wet face at tank.min.x + offset; the space behind it
 // is prescribed solid (no water to draw). Light grey acrylic, matte with a touch of gloss.
 fn plateLo() -> vec3f { return vec3f(F.tankMin.x + F.waveMaker.x - F.waveMaker.y, F.tankMin.y, F.tankMin.z); }
@@ -227,8 +259,7 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f
     let layer = valueNoise(vec3f(q.xz * 22.0, q.y * 120.0));
     let base = vec3f(0.11, 0.12, 0.14) * (0.82 + 0.36 * cleft) * (0.9 + 0.2 * layer);
     let albedo = base * select(1.0, 0.52, inWater);
-    let lit = shadeSurfacePbr(n, -direction, albedo, 0.0, select(0.58, 0.16, inWater));
-    return lit * select(vec3f(1.0), causticTint(p), inWater);
+    return shadeWall(p, n, -direction, albedo, 0.0, select(0.58, 0.16, inWater), inWater);
   }
   if (mat == 3u) {
     // White glazed ceramic / pool mosaic: reveals chromatic RGB caustic filaments.
@@ -236,8 +267,7 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f
     let cell = fract(uv / 0.035);
     let tile = step(0.055, cell.x) * step(0.055, cell.y) * step(cell.x, 0.945) * step(cell.y, 0.945);
     let glaze = mix(vec3f(0.68, 0.70, 0.72), vec3f(0.90, 0.91, 0.89), tile);
-    let lit = shadeSurfacePbr(n, -direction, glaze, 0.0, mix(0.65, 0.14, tile));
-    return lit * select(vec3f(1.0), causticTint(p), inWater);
+    return shadeWall(p, n, -direction, glaze, 0.0, mix(0.65, 0.14, tile), inWater);
   }
   if (mat == 4u) {
     // Frosted sea-green dielectric glass / acrylic with rim sheen and LED edge glow.
@@ -246,7 +276,7 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f
     let base = vec3f(0.72, 0.86, 0.84) * (0.93 + 0.14 * grain);
     let fresnel = dielectricFresnel(max(dot(-direction, n), 0.0), select(1.0, WATER_IOR, inWater), 1.49);
     let room = glossyRadiance(reflect(direction, n), rough * rough);
-    let back = diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater) * 0.85 + glassLit(p) * 0.55;
+    let back = solidLight(p, n, inWater, 1.0, 1.0).diffuse * 0.85 + glassLit(p) * 0.55;
     return base * back * (1.0 - fresnel * 0.65) + room * (0.18 + 0.82 * fresnel) * 0.55;
   }
   if (mat == 5u) {
@@ -254,18 +284,16 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f
     let streak = valueNoise(vec3f(q.x * 160.0, q.y * 28.0, q.z * 160.0));
     let rough = 0.24 + 0.10 * streak;
     let brass = vec3f(0.86, 0.67, 0.30) * (0.94 + 0.12 * streak);
-    let lit = shadeSurfacePbr(n, -direction, brass, 1.0, rough);
-    return lit * select(vec3f(1.0), mix(vec3f(1.0), causticTint(p), 0.45), inWater);
+    return shadeWall(p, n, -direction, brass, 1.0, rough, inWater);
   }
   // Sand: warm grains, darker once wet (below the water it was drawn through).
-  let grain = 0.85 + 0.3 * valueNoise(p * 900.0);
   var damp = select(0.0, 1.0, inWater);
   if (beachOn() && !inWater && i == 0u) { damp = beachFilm(q, p.z); }
   if (topsOn() && !inWater) { damp = topFilm(p, n); }
-  var albedo = vec3f(0.78, 0.66, 0.47) * grain * mix(1.0, 0.62, damp);
-  if (F.obstacles[3u * i].w < -0.5) { albedo = vec3f(0.55, 0.09, 0.05) * mix(1.0, grain, 0.15); } // K8: the gate, red paint
-  let light = diffuseLight(n) * select(vec3f(1.0), causticTint(p), inWater);
-  return albedo * light;
+  if (F.obstacles[3u * i].w < -0.5) { // K8: the gate, red paint
+    return vec3f(0.55, 0.09, 0.05) * (0.98 + 0.045 * valueNoise(p * 900.0)) * solidLight(p, n, inWater, 1.0, 1.0).diffuse;
+  }
+  return shadeSand(p, n, direction, damp, inWater, cut || pressed);
 }
 fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(rockHit(origin, direction), min(plateHit(origin, direction), obstacleHit(origin, direction))); }
 fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {

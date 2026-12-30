@@ -231,6 +231,8 @@ export function taaJitter(index: number, upsampling: boolean): readonly [number,
   return sequence[index % sequence.length];
 }
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
+/** Light, coverage, and the depth of water it came through (06-shading.wgsl causticFs). */
+const CAUSTIC_FORMAT: GPUTextureFormat = 'rgba16float';
 /** R5: distance written where no foam lies (water/*.wgsl FOAM_NONE). */
 const FOAM_NONE = 60000;
 /** R4: screen tile of the jet passes, in scene pixels (water/*.wgsl JET_TILE). */
@@ -1059,14 +1061,14 @@ export class WaterRenderer {
       label: 'water caustics',
       layout: 'auto',
       vertex: { module, entryPoint: 'causticVs' },
-      fragment: { module, entryPoint: 'causticFs', targets: [{ format: 'rg16float', blend: additive }] },
+      fragment: { module, entryPoint: 'causticFs', targets: [{ format: CAUSTIC_FORMAT, blend: additive }] },
       primitive: { topology: 'triangle-list' },
     });
     const tableSunPipeline = device.createRenderPipelineAsync({
       label: 'water sun on the table',
       layout: 'auto',
       vertex: { module, entryPoint: 'tableSunVs' },
-      fragment: { module, entryPoint: 'tableSunFs', targets: [{ format: 'rg16float', blend: additive }] },
+      fragment: { module, entryPoint: 'tableSunFs', targets: [{ format: CAUSTIC_FORMAT, blend: additive }] },
       primitive: { topology: 'triangle-list' },
     });
     // R4: the detached particles' nearest view depth (depth-tested) and summed thickness, in one pass; then the filter and the shading.
@@ -1899,7 +1901,7 @@ export class WaterRenderer {
     this.causticMap = this.device.createTexture({
       label: 'water caustics',
       size: [...dims],
-      format: 'rg16float',
+      format: CAUSTIC_FORMAT,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
     return this.causticMap;

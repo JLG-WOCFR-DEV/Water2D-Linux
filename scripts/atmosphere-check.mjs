@@ -161,9 +161,9 @@ async function table() {
       const [x, z, width, depth] = renderer.sunPatch.patch,
         map = renderer.causticMap,
         rows = map.height - 384;
-      const buffer = device.createBuffer({ size: 1536 * 384, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const buffer = device.createBuffer({ size: 3072 * 384, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const encoder = device.createCommandEncoder();
-      encoder.copyTextureToBuffer({ texture: map, origin: [0, rows] }, { buffer, bytesPerRow: 1536 }, [384, 384]);
+      encoder.copyTextureToBuffer({ texture: map, origin: [0, rows] }, { buffer, bytesPerRow: 3072 }, [384, 384]);
       device.queue.submit([encoder.finish()]);
       await buffer.mapAsync(GPUMapMode.READ);
       const half = new Uint16Array(buffer.getMappedRange()),
@@ -172,7 +172,7 @@ async function table() {
         const u = Math.round(((px - x) / width) * 384),
           v = Math.round(((pz - z) / depth) * 384);
         let sum = 0;
-        for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) sum += number(half[((v + j) * 384 + u + i) * 2]);
+        for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) sum += number(half[((v + j) * 384 + u + i) * 4]);
         return Math.round((sum / 81) * 1000) / 1000;
       });
       buffer.destroy();
@@ -180,7 +180,7 @@ async function table() {
     };
     const texture = device.createTexture;
     device.createTexture = function (descriptor) {
-      const read = descriptor.format === 'rg16float' ? GPUTextureUsage.COPY_SRC : 0;
+      const read = descriptor.label === 'water caustics' ? GPUTextureUsage.COPY_SRC : 0;
       return texture.call(this, { ...descriptor, usage: descriptor.usage | read });
     };
     renderer.causticMap?.destroy();
