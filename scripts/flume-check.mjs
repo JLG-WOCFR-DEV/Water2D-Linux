@@ -50,7 +50,8 @@ async function open(browser, barHeight = null) {
     const { runtime } = globalThis.__water2dDev,
       { rockDistance } = await import('/src/next/liquid/apic/rockField.ts'),
       { decodeRockPush, ROCK_PUSH_BYTES } = await import('/src/next/liquid/apic/RockPush.ts'),
-      { FLUME_BAR, FLUME_DEPTH_METRES, FLUME_END_METRES, FLUME_PULSES, FLUME_SLOPE } = await import('/src/next/content/scenes/flumeScene.ts'),
+      { FLUME_BAR, FLUME_DEPTH_METRES, FLUME_END_METRES, FLUME_PULSES, FLUME_SLOPE } =
+        await import('/src/next/content/scenes/flumeScene.ts'),
       ashore =
         FLUME_SLOPE.toeMetres +
         ((FLUME_END_METRES - FLUME_SLOPE.toeMetres) * FLUME_DEPTH_METRES) / FLUME_SLOPE.topMetres,
@@ -122,7 +123,10 @@ async function open(browser, barHeight = null) {
         /** Twenty particles are higher: a sheet, not a stray drop. */
         splashCm: +((heights[20] ?? 0) * 100).toFixed(1),
         /** Millilitres over the top of the bar. */
-        thrownMl: +((heights.filter((y) => y > FLUME_BAR.y + FLUME_BAR.radiusMetres).length * poured) / water).toFixed(0),
+        thrownMl: +(
+          (heights.filter((y) => y > FLUME_BAR.y + FLUME_BAR.radiusMetres).length * poured) /
+          water
+        ).toFixed(0),
       };
     };
   });
@@ -139,7 +143,10 @@ const cases = {
         const { sim } = globalThis.__water2dDev.runtime,
           { originMetres, dxMetres: dx, dims } = sim.layout,
           size = sim.buffers.pressure.size,
-          staging = sim.device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }),
+          staging = sim.device.createBuffer({
+            size,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+          }),
           encoder = sim.device.createCommandEncoder();
         encoder.copyBufferToBuffer(sim.buffers.pressure, 0, staging, 0, size);
         sim.device.queue.submit([encoder.finish()]);

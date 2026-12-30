@@ -56,6 +56,16 @@ le voile couvre 820 cm² une seconde après la rupture du barrage, 21 cm² à tr
 
 ## Limites
 
-- L'écume ne se dépose que sur le sable de « Plage » et sur les roches (crique, souffleur), pas sur les boîtes fixes (L'île).
+- L'écume ne se dépose que sur le sable de « Plage » et sur les roches (crique, souffleur), et sur « L'île » depuis le 30 décembre (plus bas) ; pas
+  sur les boîtes fixes des autres scènes.
 - La plage n'a que 4 cm de large : sa frange ne se voit que de près et d'en haut.
 - Le voile ne se dessine que sur la vitre tournée vers l'œil, comme les gouttes.
+
+## L'île (30 décembre, branche `feat/canal-plage-ile`)
+
+Les blocs droits de « L'île » gardent aussi l'écume. Une carte vue de dessus, 128 × 128 cases sur le bac, tient pour le bloc le plus haut de
+chaque place l'écume laissée, puis l'humidité du sable (`updateLaidTop`, `topAt`, `topFilm`, à la place de la carte de la plage dans
+`wetMap`). Le sable mouillé fonce et sèche en 7 s ; un flanc est aussi humide que le dessus voisin. Actif dans cette scène seulement
+(`renderer.tops`, bit 8 de `F.calmLevel.w` ; le ménisque commence désormais au bit 16).
+
+La petite vague d'ouverture ne mousse pas et ne passe pas sur la terre : l'effet vient avec un geste franc, à partir de 1,5 m/s environ.

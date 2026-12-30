@@ -44,11 +44,10 @@ export class WaveMakerClock {
       // A request during advance waits for its zero-speed endpoint. Repeated stops never restart the ramp.
       this.state = {
         ...this.state,
-        returnTick:
-          Math.min(
-            this.state.returnTick ?? Infinity, // `holdSeconds` may have set it already, later
-            Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / this.quantumSeconds),
-          ),
+        returnTick: Math.min(
+          this.state.returnTick ?? Infinity, // `holdSeconds` may have set it already, later
+          Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / this.quantumSeconds),
+        ),
       };
     } else this.state = spec === null ? null : { spec: structuredClone(spec), epochTick: tick };
     return checked;

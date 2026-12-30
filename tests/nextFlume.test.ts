@@ -111,7 +111,9 @@ describe("Le canal d'essai", () => {
     const flat = pushCurve([0, 0.01, 0], { width: 100, height: 40 }, 5);
     expect(flat.line.split(' ').map((p) => Number(p.split(',')[0]))).toEqual([50, 75, 100]);
     for (const point of flat.line.split(' ')) expect(Number(point.split(',')[1])).toBeCloseTo(flat.zero, 0);
-    const hit = pushCurve([0, 10, -5], { width: 100, height: 40 }).line.split(' ').map((p) => Number(p.split(',')[1]));
+    const hit = pushCurve([0, 10, -5], { width: 100, height: 40 })
+      .line.split(' ')
+      .map((p) => Number(p.split(',')[1]));
     expect(hit[1]).toBeCloseTo(1);
     expect(hit[2]).toBeCloseTo(39);
   });

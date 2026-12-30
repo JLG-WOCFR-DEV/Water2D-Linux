@@ -101,7 +101,8 @@ it('goes home by itself after its hold, sooner if called, and is then ready for 
   expect(slow.pulse({ ...spec, returnSeconds: 5 }, 0).ok).toBe(true);
   expect(slow.at(5 / slow.quantumSeconds)?.phase).toBe('returning');
   expect(slow.at(7 / slow.quantumSeconds)).toMatchObject({ phase: 'parked', positionMetres: 0 });
-  for (const returnSeconds of [0.5, 11, NaN]) expect(checkWaveMakerPulse({ ...spec, returnSeconds }).ok).toBe(false);
+  for (const returnSeconds of [0.5, 11, NaN])
+    expect(checkWaveMakerPulse({ ...spec, returnSeconds }).ok).toBe(false);
 });
 
 it('admits the journal and tank envelope before mutation and copies the pulse request', () => {

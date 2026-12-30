@@ -67,7 +67,29 @@ sur 1/60 s adoucissent.
 - En Haute, la crête qui se brise écrase quelques mailles, puis chaque choc de la vague contre un bout du canal en écrase d'autres : un ou deux
   dixièmes de seconde à chaque fois, jamais au même endroit plus longtemps, jusqu'à 161 particules dans une maille (8 au repos). En
   Standard, 52 au plus.
-- La vague fait plusieurs allers-retours : un vrai canal d'essai a une plage au bout pour l'éteindre, celui-ci non.
 - Pas mesuré sur le M4 ni dans Safari.
 
 Contrôle : `node scripts/flume-check.mjs --base=…` (`--only=archimedes,waves,rewind`, `--tier=high`).
+
+## La plage au bout (30 décembre, branche `feat/canal-plage-ile`)
+
+Une vague renvoyée par le mur du fond allait et venait des dizaines de secondes, et le coup suivant partait d'une eau agitée. Le canal
+finit maintenant sur une pente de sable, comme un vrai canal d'essai : 1,70 m au lieu de 1,20, le pied à 15 cm derrière le barreau,
+17 degrés (`FLUME_SLOPE`). C'est un second bloc de la même roche ; la jauge ne lit que le premier (`gaugedCells`), l'image les distingue
+par la place dans le canal (`PAINTED_TO`, `shadeSlope`). La vague y déferle, l'écume et le sable mouillé y restent.
+
+Le retour du batteur envoyait lui-même une vague : il prend 5 s au lieu de 3, dans ce canal seulement (`returnSeconds` d'un coup).
+
+Houle restante de 7 à 12 s après le coup, écart quadratique moyen de la surface entre le batteur et le barreau, Standard, sans la mise au
+calme automatique (l'agitation d'une eau presque plate se lit déjà à 3 ou 4 mm) :
+
+| Fond | Vague forte | Petite vague |
+|---|---|---|
+| Mur | 17 mm | 15 mm |
+| Pente de 22°, canal de 1,50 m | 15 mm | 10 mm |
+| Pente de 17°, canal de 1,70 m | 14 mm | 6 mm |
+| La même, retour en 5 s (gardé) | 9 mm | 6 mm |
+| Pente de 12°, canal de 1,80 m, retour en 5 s | 9 mm | 5 mm |
+
+Le barreau reçoit la même vague : 2,1, 5,8 et 10,1 N (2,2, 5,8 et 10,3 avec le mur). À nombre de particules égal, les mailles passent de
+12,3 à 13,3 mm. Le coup suivant attend 7 s, le temps que le batteur rentre.
