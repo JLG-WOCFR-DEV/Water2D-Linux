@@ -125,7 +125,12 @@ export function readsUnitFractions(shape: SolverShape, state: VariantState): boo
   );
 }
 /** The pipelines an ordinary quantum of this solver runs in this state, and a push; the brush, calm water, rewinds apart. */
-export function openingPipelines(shape: SolverShape, state: VariantState): string[] {
+export function openingPipelines(shape: SolverShape, state: VariantState, strokeSoon = false): string[] {
+  // An opening whose piston strikes once: a few still quanta, then the same with its plate, before the rest is compiled.
+  if (strokeSoon && !state.piston)
+    return [
+      ...new Set([...openingPipelines(shape, state), ...openingPipelines(shape, { ...state, piston: true })]),
+    ];
   const names = new Set<string>(),
     add = (entry: string, base = entry) => names.add(base + variantSuffix(entry, state));
   for (const entry of [

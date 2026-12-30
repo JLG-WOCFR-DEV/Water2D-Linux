@@ -674,7 +674,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const solver = (tier: ApicTier) =>
         // duck, cube and pebble couple with their shapes (S2); null keeps spheres; E1b: some start held
         loadBakedBodies().then((shapes) =>
-          ApicSim3d.create(device, this.options.scene, tier, shapes, new Set(this.options.heldBodies)),
+          ApicSim3d.create(
+            device,
+            this.options.scene,
+            tier,
+            shapes,
+            new Set(this.options.heldBodies),
+            this.options.additions?.waves,
+          ),
         );
       const [made, renderer] = await Promise.all([
         solver(solverTier),
