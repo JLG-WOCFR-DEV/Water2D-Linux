@@ -67,9 +67,14 @@ export const DEFAULT_TIER: ApicTier = {
   fusedCg: true,
   unitFineWeights: true,
 };
-/** Capacity only: all three budgets retain the measured M2 integration and transport. */
+/** Light tier cuts particle count, pressure iterations and substeps for small GPUs; default and high keep M2/S1/S4 settings. */
 export const TIERS = Object.freeze({
-  low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),
+  low: Object.freeze({
+    ...DEFAULT_TIER,
+    targetParticles: 32_768,
+    substepsPerQuantum: 1,
+    multigridCycles: 2,
+  }),
   default: Object.freeze({ ...DEFAULT_TIER }),
   high: Object.freeze({ ...DEFAULT_TIER, targetParticles: 262_144 }),
 });

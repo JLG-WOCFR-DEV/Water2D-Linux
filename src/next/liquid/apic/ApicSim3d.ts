@@ -2686,8 +2686,12 @@ export class ApicSim3d {
     this.writeParams(0);
   }
 
+  get hasActiveBodies(): boolean {
+    return this.bodySpecs.some(Boolean);
+  }
+
   async readBodies(): Promise<BodyState[]> {
-    if (!this.bodySlots) return [];
+    if (!this.bodySlots || !this.hasActiveBodies) return [];
     const staging = this.device.createBuffer({
       size: this.bodySlots * BODY_STRIDE_BYTES,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,

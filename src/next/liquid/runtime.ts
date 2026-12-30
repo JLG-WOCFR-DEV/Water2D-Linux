@@ -81,7 +81,14 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
-import { chooseTier, isLiquidTier, raiseToMinimum, readTierPreference, type LiquidTier } from './tier';
+import {
+  chooseTier,
+  isLiquidTier,
+  raiseToMinimum,
+  readTierEnvironment,
+  readTierPreference,
+  type LiquidTier,
+} from './tier';
 import { PaceGovernor } from './pace';
 import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
 import { DEVELOPMENT_THROTTLES, GpuFrameThrottle } from './developmentThrottle';
@@ -104,6 +111,7 @@ import {
 import { APIC_RUNTIME_CAPABILITIES } from './apicCapabilities';
 export { APIC_RUNTIME_CAPABILITIES };
 const BODY_POLL_MS = 120;
+const IDLE_POLL_MS = 500;
 /** Water refractive index of the renderer (water/*.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
 /** The P7 tap's exit velocity, straight down after a one-centimetre fall (`jetDescriptor`, materials.ts): sqrt(2 g h). */
@@ -114,6 +122,48 @@ const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => (/^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1);
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
 const MAX_QUANTA_PER_FRAME = 4;
+const LOW_MAX_QUANTA_PER_FRAME = 2;
+/** Frame interval above which catch-up is capped to 2 quanta to avoid a GPU load spiral on smaller hardware. */
+const SLOW_FRAME_SECONDS = 1 / 40;
+
+export function maxQuantaPerFrame(tier: LiquidTier, elapsedSeconds: number, overloaded = false): number {
+  if (tier === 'low' || overloaded || elapsedSeconds > SLOW_FRAME_SECONDS) return LOW_MAX_QUANTA_PER_FRAME;
+  return MAX_QUANTA_PER_FRAME;
+}
+
+function bodiesEqual(a: readonly BodyInfo[], b: readonly BodyInfo[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i],
+      y = b[i];
+    if (
+      x.id !== y.id ||
+      x.shape !== y.shape ||
+      x.sizeMetres !== y.sizeMetres ||
+      x.massKg !== y.massKg ||
+      x.densityKgPerM3 !== y.densityKgPerM3 ||
+      x.held !== y.held ||
+      x.kind !== y.kind ||
+      x.materialId !== y.materialId
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function overflowEqual(
+  a: Readonly<Record<string, number>> | undefined,
+  b: Readonly<Record<string, number>> | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) if (a[key] !== b[key]) return false;
+  return true;
+}
 /**
  * A4: share of the loading bar per stage. Compiling the pipelines is most of the wait (journal/A4.md): it spans
  * PIPELINE_RANGE and advances with each pipeline compiled; finding the GPU, building the scene and the first frame are short.
@@ -129,7 +179,8 @@ const SCENE_FRACTION = 0.92,
 export function renderScaleFor(devicePixelRatio: number, override: string | null): number {
   const forced = override === null ? NaN : Number(override);
   if (forced > 0 && forced <= 1) return forced;
-  return 1 / Math.min(Math.max(devicePixelRatio, 1), 2);
+  const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return 1 / Math.min(Math.max(dpr, 1), 2);
 }
 
 /** A body's centre and the top and bottom of its bounding sphere, in canvas CSS pixels. */
@@ -187,8 +238,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   /** A3: the experience's angle on a wide screen and, if it has one, in portrait; the fit picks by the screen's shape. */
   private angles: { landscape: ViewAngles; portrait: ViewAngles | null } | null = null;
   private renderScale = 1;
+  private baseRenderScale = 1;
   /** F1b: null when `?renderScale=` or `?dynamicScale=0` fixes the scale. */
   private dynamicScale: DynamicRenderScale | null = null;
+  private tierName: LiquidTier = 'default';
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
@@ -223,6 +276,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private cleanupVisibility: (() => void) | null = null;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
+    if (options.tier) {
+      this.tierName =
+        (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(
+          (name) => TIERS[name].targetParticles === options.tier!.targetParticles,
+        ) ?? 'default';
+    }
     this.renderGravity = options.scene.gravityMPerSecond2;
     this.fields = options.scene.gravityFields ?? [];
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
@@ -308,13 +367,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const adapter = await requestLiquidAdapter(navigator.gpu);
       const override = new URLSearchParams(location.search).get('tier');
       const preference = readTierPreference();
-      const chosen = chooseTier(adapter.info, adapter.limits, override, preference);
-      const selected = raiseToMinimum(
-        chosen,
-        this.options.minimumTier ?? null,
-        override,
-        chooseTier(adapter.info, adapter.limits, null, null),
-      );
+      const environment = readTierEnvironment();
+      const hardware = chooseTier(adapter.info, adapter.limits, null, null, environment);
+      const chosen = chooseTier(adapter.info, adapter.limits, override, preference, environment);
+      const selected = raiseToMinimum(chosen, this.options.minimumTier ?? null, override, hardware);
       const tier =
         isLiquidTier(override) || preference !== null || selected !== chosen
           ? TIERS[selected]
@@ -323,6 +379,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(
           (name) => TIERS[name].targetParticles === tier.targetParticles,
         ) ?? selected;
+      this.tierName = tierName;
       this.pace = new PaceGovernor(tierName);
       let throttleMs = 0;
       if (import.meta.env.DEV) {
@@ -498,7 +555,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.disposed || this.status().phase !== 'ready') return;
       this.last = performance.now();
       const document = this.options.canvas.ownerDocument;
-      const visibilityChanged = () => this.publish({ pace: this.pace!.reset() });
+      const visibilityChanged = () => this.handleVisibilityChange();
       document.addEventListener('visibilitychange', visibilityChanged);
       this.cleanupVisibility = () => document.removeEventListener('visibilitychange', visibilityChanged);
       this.samplePace(this.last);
@@ -512,22 +569,47 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
   }
 
+  private handleVisibilityChange(): void {
+    this.last = performance.now();
+    this.debt = 0;
+    if (this.pace) this.publish({ pace: this.pace.reset() });
+  }
+
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
+    if (
+      !Number.isFinite(cssWidth) ||
+      cssWidth <= 0 ||
+      !Number.isFinite(cssHeight) ||
+      cssHeight <= 0 ||
+      !Number.isFinite(devicePixelRatio) ||
+      devicePixelRatio <= 0
+    ) {
+      return;
+    }
     const dpr = Math.min(Math.max(devicePixelRatio, 1), 2);
     const query = new URLSearchParams(globalThis.location?.search ?? ''),
       override = query.get('renderScale');
-    this.renderScale = renderScaleFor(dpr, override);
+    const nextRenderScale = renderScaleFor(dpr, override);
+    const width = Math.max(1, Math.round(cssWidth * dpr));
+    const height = Math.max(1, Math.round(cssHeight * dpr));
+    const sizeChanged = width !== this.size.width || height !== this.size.height;
+    const scaleChanged = nextRenderScale !== this.baseRenderScale;
     const forced = Number(override ?? NaN) > 0 && Number(override) <= 1;
-    if (forced || query.get('dynamicScale') === '0') this.dynamicScale = null;
-    else if (this.dynamicScale) this.dynamicScale.reset(this.renderScale);
-    else this.dynamicScale = new DynamicRenderScale(this.renderScale);
-    this.size = {
-      width: Math.max(1, Math.round(cssWidth * dpr)),
-      height: Math.max(1, Math.round(cssHeight * dpr)),
-    };
-    this.options.canvas.width = this.size.width;
-    this.options.canvas.height = this.size.height;
-    this.options.canvas.dataset.renderScale = String(this.renderScale);
+    if (forced || query.get('dynamicScale') === '0') {
+      this.dynamicScale = null;
+      this.renderScale = nextRenderScale;
+    } else if (!this.dynamicScale) {
+      this.renderScale = nextRenderScale;
+      this.dynamicScale = new DynamicRenderScale(this.renderScale);
+    } else if (sizeChanged || scaleChanged) {
+      this.renderScale = nextRenderScale;
+      this.dynamicScale.reset(this.renderScale);
+    }
+    this.baseRenderScale = nextRenderScale;
+    this.size = { width, height };
+    if (this.options.canvas.width !== width) this.options.canvas.width = width;
+    if (this.options.canvas.height !== height) this.options.canvas.height = height;
+    if (this.options.canvas.dataset) this.options.canvas.dataset.renderScale = String(this.renderScale);
     this.cssSize = { width: Math.max(1, cssWidth), height: Math.max(1, cssHeight) };
     this.fitView();
   }
@@ -800,16 +882,23 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   private loop(now: number): void {
     if (this.disposed || this.current.phase !== 'ready' || !this.sim) return;
+    const doc = this.options.canvas.ownerDocument;
+    if (doc?.hidden || doc?.visibilityState === 'hidden') {
+      this.last = now;
+      this.debt = 0;
+      const pace = this.samplePace(now);
+      if (pace && pace !== this.current.pace) this.publish({ pace });
+      this.frameHandle = requestAnimationFrame((next) => this.loop(next));
+      return;
+    }
     const elapsed = Math.max(0, (now - this.last) / 1000);
     this.last = now;
     if (this.dynamicScale) this.setRenderScale(this.dynamicScale.sample(elapsed * 1000));
     let quanta = this.pendingSteps;
     this.pendingSteps = 0;
     if (!this.timeControl.paused) {
-      this.debt = Math.min(
-        this.debt + elapsed * this.timeControl.rate,
-        MAX_QUANTA_PER_FRAME * QUANTUM_SECONDS,
-      );
+      const maxQuanta = maxQuantaPerFrame(this.tierName, elapsed, this.pace?.status().suggestedTier != null);
+      this.debt = Math.min(this.debt + elapsed * this.timeControl.rate, maxQuanta * QUANTUM_SECONDS);
       const fromDebt = Math.floor(this.debt / QUANTUM_SECONDS + 1e-9);
       this.debt -= fromDebt * QUANTUM_SECONDS;
       quanta += fromDebt;
@@ -823,7 +912,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         simSeconds: this.sim.completedTicks * QUANTUM_SECONDS,
         pour: this.sim.pourState(),
       });
-    if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
+    const pollInterval =
+      this.sim.hasActiveBodies || this.sim.overflowOpen || this.sim.pourState().activeEmitterId !== null
+        ? BODY_POLL_MS
+        : IDLE_POLL_MS;
+    if (!this.polling && now - this.lastPoll > pollInterval) void this.pollBodies(now);
     void this.pollPops();
     this.frameHandle = requestAnimationFrame((next) => this.loop(next));
   }
@@ -836,12 +929,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   private samplePace(nowMs: number) {
+    const doc = this.options.canvas.ownerDocument;
     return this.pace?.sample({
       nowMs,
       simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS,
       paused: this.timeControl.paused,
       rate: this.timeControl.rate,
-      visible: this.options.canvas.ownerDocument.visibilityState === 'visible',
+      visible: doc ? doc.visibilityState === 'visible' && !doc.hidden : true,
     });
   }
 
@@ -851,27 +945,39 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.polling = true;
     this.lastPoll = now;
     try {
-      const states = await this.sim.readBodies();
+      const states = this.sim.hasActiveBodies ? await this.sim.readBodies() : [];
       const overflowedLitres = await this.sim.readOverflow();
       if (this.disposed || epoch !== this.timeEpoch) return;
       this.bodyStates = states;
-      this.publish({ particles: this.sim.activeCount, overflowedLitres });
-      if (this.disposed) return;
-      const bodies: BodyInfo[] = this.bodyStates.map((body) => ({
-        id: bodyId(body.slot),
-        shape: 'sphere',
-        sizeMetres: body.radiusMetres,
-        massKg: body.massKg,
-        densityKgPerM3: body.densityKgPerM3,
-        held: body.held,
-        kind: BODY_KINDS[body.visual] ?? 'ball',
-        ...(body.materialId ? { materialId: body.materialId } : {}),
-      }));
+      const bodies: BodyInfo[] =
+        states.length === 0
+          ? []
+          : this.bodyStates.map((body) => ({
+              id: bodyId(body.slot),
+              shape: 'sphere',
+              sizeMetres: body.radiusMetres,
+              massKg: body.massKg,
+              densityKgPerM3: body.densityKgPerM3,
+              held: body.held,
+              kind: BODY_KINDS[body.visual] ?? 'ball',
+              ...(body.materialId ? { materialId: body.materialId } : {}),
+            }));
       if (this.selection && !bodies.some((body) => body.id === this.selection)) {
         this.selection = null;
         if (this.renderer) this.renderer.selectedSlot = -1;
       }
-      if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) this.publish({ bodies });
+      const bodiesChanged = !bodiesEqual(bodies, this.current.bodies);
+      const particles = this.sim.activeCount;
+      const countsChanged =
+        particles !== this.current.particles ||
+        !overflowEqual(overflowedLitres, this.current.overflowedLitres);
+      if (bodiesChanged || countsChanged) {
+        this.publish({
+          particles,
+          overflowedLitres,
+          ...(bodiesChanged ? { bodies } : {}),
+        });
+      }
     } catch {
       /* device lost: reported by the device listener */
     } finally {
