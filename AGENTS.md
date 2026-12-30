@@ -16,7 +16,8 @@
   Puis version `1798583034-6805`, révision `10e3a8a6` : ambiances, soleil sur la table, écume qui se rassemble, mêmes contrôles.
   Puis version `1798583608-483a`, révision `422935d8` : ralenti fluide, grosses bulles au repos, repères de temps écartés, mêmes contrôles.
   Puis version `1798591663-bd5d`, révision `ea0cedf6` : première visite deux à trois fois plus rapide, images plus courtes, mêmes contrôles.
-- **Le siphon** (lot 6, 30 décembre, [journal](docs/refonte-2026-10/journal/siphon-2026-12.md)), branche `feat/siphon`, à juger :
+  Puis version `1798593047-5195`, révision `d5ee0175` : « Le siphon », 48 expériences, mêmes contrôles.
+- **Le siphon** (lot 6, 30 décembre, [journal](docs/refonte-2026-10/journal/siphon-2026-12.md)), branche `feat/siphon`, fusionné, en ligne :
   48ᵉ expérience (`siphon`, `content/scenes/siphonScene.ts`), un siphon qui s'amorce, vide la cuve et se rompt tout seul (27 s). `world.sealedAir`
   (`apic/SealedAir.ts`) : l'air que le ciel n'atteint pas garde son volume, sous un toit seulement ; les autres scènes ne l'emploient
   pas. La vitesse de cet air entre dans le retour arrière. Contrôle `scripts/siphon-check.mjs`.
