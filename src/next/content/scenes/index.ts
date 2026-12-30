@@ -36,6 +36,7 @@ import { CUVE_ID, cuveScene, GLOWING_SEA_ID, glowingSeaScene } from './cuveScene
 import { CIRCUIT_ID, circuitScene } from './circuitScene';
 import { MILL_ID, millScene } from './millScene';
 import { LOCK_ID, lockScene } from './lockScene';
+import { SIPHON_ID, siphonScene } from './siphonScene';
 import { BLOWHOLE_ID, blowholeScene } from './blowholeScene';
 import { COVE_ID, coveScene } from './coveScene';
 import canardJetJson from './canard-jet.json';
@@ -139,6 +140,8 @@ export const T6_SCENES = Object.freeze({
   [MILL_ID]: validatedScene(MILL_ID, millScene, 'T6'),
   // A lock: two reaches, a chamber between two lifting gates, a weir and a pump that keep the upper level.
   [LOCK_ID]: validatedScene(LOCK_ID, lockScene, 'T6'),
+  // A siphon cut open by the pane: a pumped vessel, a passage over a crest and a gate at the foot of the falling leg.
+  [SIPHON_ID]: validatedScene(SIPHON_ID, siphonScene, 'T6'),
   // Waves in a basalt inlet: a rock of any shape, one field of distances for the solver and the picture.
   [COVE_ID]: validatedScene(COVE_ID, coveScene, 'T6'),
   [BLOWHOLE_ID]: validatedScene(BLOWHOLE_ID, blowholeScene, 'T6'),

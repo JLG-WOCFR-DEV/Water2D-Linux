@@ -30,6 +30,8 @@ export interface SceneWorld {
   readonly valves?: readonly SceneValve[];
   /** La crique: a rock of any shape, cut by the panes where it meets them (liquid/rock.ts). */
   readonly rock?: SceneRock;
+  /** Le siphon: air shut in by water is not at the pressure of the sky, so a full pipe can pull (apic/SealedAir.ts). */
+  readonly sealedAir?: true;
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
 }

@@ -184,5 +184,7 @@ it('leaves no sliver of a cell beside a box, in any scene or quality, nor at any
       }
     }
   }
-  expect([...seen]).toEqual(expect.arrayContaining(['ecluse', 'moulin', 'vanne', 'fontaine-vasques']));
+  expect([...seen]).toEqual(
+    expect.arrayContaining(['ecluse', 'siphon', 'moulin', 'vanne', 'fontaine-vasques']),
+  );
 });

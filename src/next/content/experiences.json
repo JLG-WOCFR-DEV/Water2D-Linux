@@ -1746,6 +1746,44 @@
       }
     },
     {
+      "id": "siphon",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le siphon",
+        "en": "The siphon"
+      },
+      "summary": {
+        "fr": "L’eau monte par-dessus un mur sans pompe, vide la cuve, puis tout recommence.",
+        "en": "Water climbs over a wall with no pump, empties the vessel, then it all starts again."
+      },
+      "scene": "siphon",
+      "tools": [
+        "stir",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "bodies",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "La pompe remplit la cuve. L’eau passe la crête du tube, retombe et finit par remplir toute la branche qui descend. Son poids tire alors la colonne entière : l’eau franchit la crête alors que la cuve est déjà plus basse, et la pression en haut du tube passe sous celle de l’air. Quand la cuve descend au bas de la cloison, de l’air entre et la colonne se rompt. Rien ne commande ce cycle. Fermez la vanne pendant que le siphon coule : la colonne reste suspendue, et repart à l’ouverture. Un vrai tube laisserait passer plus d’eau : la grille du calcul (7 mm) la freine.",
+          "en": "The pump fills the vessel. Water passes the crest of the pipe, falls, and ends up filling the whole falling leg. Its weight then pulls the entire column: water crosses the crest although the vessel already stands lower, and the pressure at the top of the pipe drops below that of the air. When the vessel is down to the foot of the partition, air gets in and the column breaks. Nothing commands this cycle. Shut the gate while the siphon runs: the column stays hanging, and starts again when opened. A real pipe would let more water through: the computing grid (7 mm) slows it."
+        },
+        "sources": [
+          {
+            "title": "The height limit of a siphon (Boatwright, Hughes, Barry)",
+            "publisher": "Scientific Reports",
+            "year": 2015,
+            "url": "https://doi.org/10.1038/srep16790"
+          }
+        ]
+      }
+    },
+    {
       "id": "crique",
       "tranche": "T6",
       "title": {
