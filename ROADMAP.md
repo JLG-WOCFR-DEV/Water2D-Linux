@@ -2,14 +2,11 @@
 
 ## Point du 27 décembre 2026 · ordre des travaux
 
-Cette section prime sur toutes les autres. En ligne : 47 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
+Cette section prime sur toutes les autres. En ligne : 48 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
 décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visites, ni essai sur téléphone (décisions de l'utilisateur).
 
-**À juger, puis à fusionner**
-
-| Branche | Contenu |
-| --- | --- |
-| `feat/sable-vitres` | L'écume que la vague laisse sur le sable et sur la roche ; le voile d'eau qui descend sur les vitres avant de se rompre en gouttes |
+L'écume laissée sur le sable et la roche et le voile d'eau sur les vitres (`feat/sable-vitres`,
+[journal](docs/refonte-2026-10/journal/sable-vitres-2026-12.md)) sont acceptés et fusionnés le 30 décembre.
 
 **Ensuite, dans cet ordre**
 

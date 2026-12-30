@@ -22,6 +22,10 @@
   orange, `const PAINTED`), `rock.gauge` (poussée de l'eau lue par `apic/RockPush.ts`, affichée par `ui/PushGauge.ts`, n'agit sur rien).
   Course du batteur jusqu'à 30 cm, 1,6 m/s au plus ; `holdSeconds` le ramène seul ; une ouverture peut être un coup de batteur. Rien n'est
   dessiné derrière la plaque (`wet`). Contrôle `scripts/flume-check.mjs`.
+- **Écume laissée et voile d'eau** (30 décembre, [journal](docs/refonte-2026-10/journal/sable-vitres-2026-12.md)), branche
+  `feat/sable-vitres`, accepté, fusionné : l'écume reste sur le sable et la roche après la vague (`20-laid-foam.wgsl`, à la fin de
+  `wetMap`), l'eau laisse un film qui descend sur la vitre avant de se rompre en gouttes (`18-glass-drops.wgsl`, case à moins de −2).
+  Dessin seul. Contrôle `scripts/laid-foam-check.mjs`.
 - **Le siphon** (lot 6, 30 décembre, [journal](docs/refonte-2026-10/journal/siphon-2026-12.md)), branche `feat/siphon`, fusionné, en ligne :
   48ᵉ expérience (`siphon`, `content/scenes/siphonScene.ts`), un siphon qui s'amorce, vide la cuve et se rompt tout seul (27 s). `world.sealedAir`
   (`apic/SealedAir.ts`) : l'air que le ciel n'atteint pas garde son volume, sous un toit seulement ; les autres scènes ne l'emploient

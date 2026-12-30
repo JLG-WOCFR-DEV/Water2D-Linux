@@ -124,7 +124,7 @@ fn updateBeachFilm(index: u32) {
   let z = mix(F.tankMin.z, F.tankMax.z, uv.y);
   let samplePoint = F.obstacles[0].xyz + quatRotate(rot, vec3f((2.0 * uv.x - 1.0) * half.x, half.y + 0.7 * F.volumeMin.w, z - F.obstacles[0].z));
   let at = BEACH_BASE + index;
-  let contact = all(samplePoint >= F.tankMin.xyz) && all(samplePoint <= F.tankMax.xyz) && wet(samplePoint);
+  let contact = all(samplePoint >= F.tankMin.xyz) && all(samplePoint <= F.tankMax.xyz) && density(samplePoint) > ROCK_WETS; // the thin end of the swash too
   wetMap[at] = select(wetMap[at] * exp(-F.diffuse.x / 7.0), 1.0, contact);
 }
 fn beachFilm(q: vec3f, z: f32) -> f32 {
@@ -144,7 +144,10 @@ fn beachFilm(q: vec3f, z: f32) -> f32 {
 @compute @workgroup_size(64)
 fn updateWetness(@builtin(global_invocation_id) id: vec3u) {
   let texels = WET_LON * WET_LAT;
-  if (id.x >= DROP_BASE) { updateRockFilm(id.x - DROP_BASE); return; } // the drops between the two have their own passes
+  if (id.x >= DROP_BASE) { // the drops after the beach have their own passes
+    if (ROCKY) { updateRockFilm(id.x - DROP_BASE); } else { updateLaidSand(id.x - DROP_BASE); }
+    return;
+  }
   if (id.x >= BEACH_BASE) { updateBeachFilm(id.x - BEACH_BASE); return; }
   if (id.x >= 8u * texels) { updateGlassFilm(id.x - 8u * texels); return; }
   let i = id.x / texels;

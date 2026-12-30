@@ -49,9 +49,11 @@ fn updateRockFilm(index: u32) {
   let n = rockSlope(p);
   let q = clamp(p + n * (0.75 * F.volumeMin.w - d), F.tankMin.xyz + 0.3 * F.volumeMin.w, F.tankMax.xyz);
   let at = ROCK_FILM_BASE + index;
-  wetMap[at] = select(wetMap[at] * exp(-F.diffuse.x / ROCK_DRY_SECONDS), 1.0, density(q) > ROCK_WETS);
+  let water = density(q);
+  wetMap[at] = select(wetMap[at] * exp(-F.diffuse.x / ROCK_DRY_SECONDS), 1.0, water > ROCK_WETS);
+  wetMap[LAID_BASE + index] = laidAfter(wetMap[LAID_BASE + index], q, water > F.volumeDims.w, clamp(n.y, 0.0, 1.0));
 }
-fn rockFilm(p: vec3f) -> f32 {
+fn rockLattice(first: u32, p: vec3f) -> f32 {
   let g = clamp((p - F.tankMin.xyz) / (F.tankMax.xyz - F.tankMin.xyz), vec3f(0.0), vec3f(1.0)) * vec3f(ROCK_FILM - 1u);
   let b = min(vec3u(g), ROCK_FILM - 2u);
   let f = g - vec3f(b);
@@ -60,10 +62,14 @@ fn rockFilm(p: vec3f) -> f32 {
     let o = vec3u(c & 1u, (c >> 1u) & 1u, c >> 2u);
     let share = mix(1.0 - f, f, vec3f(o));
     let n = b + o;
-    film += share.x * share.y * share.z * wetMapRead[ROCK_FILM_BASE + n.x + ROCK_FILM.x * (n.y + ROCK_FILM.y * n.z)];
+    film += share.x * share.y * share.z * wetMapRead[first + n.x + ROCK_FILM.x * (n.y + ROCK_FILM.y * n.z)];
   }
-  return film * smoothstep(-0.014, -0.003, rockDistance(p)); // on a cut at a pane: a damp rim, no further
+  return film;
 }
+fn rockFilm(p: vec3f) -> f32 {
+  return rockLattice(ROCK_FILM_BASE, p) * smoothstep(-0.014, -0.003, rockDistance(p)); // on a cut at a pane: a damp rim, no further
+}
+fn laidOnRock(p: vec3f) -> f32 { return rockLattice(LAID_BASE, p); }
 // How much of the sky the stone around leaves to a point: three steps along the normal (Quilez, "Normals for an SDF" and
 // "Ambient occlusion", https://iquilezles.org/articles/).
 fn rockOpenness(p: vec3f, n: vec3f) -> f32 {
