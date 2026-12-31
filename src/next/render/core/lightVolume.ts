@@ -45,6 +45,34 @@ export interface LightLamp {
   readonly coneDeg: number;
   readonly irradiance: V3;
 }
+/** A pointer in or over the tank (tank frame, metres). `fanDeg` 0: one beam; else as many as LASER_RAYS, side by side. */
+export interface LightLaser {
+  readonly positionMetres: V3;
+  readonly targetMetres: V3;
+  readonly fanDeg: number;
+  /** Linear colour times power: irradiance times square metres, in the units of `LightLamp.irradiance`. */
+  readonly power: V3;
+}
+/** water/21-laser.wgsl: LASER_RAYS, and the bytes of LaserPaths. */
+const LASER_RAYS = 64;
+const LASER_BYTES = LASER_RAYS * (5 + 1) * 16;
+/** One standard deviation of a beam: a pointer's spot, about two millimetres across. */
+const LASER_WIDTH_METRES = 0.0008;
+/** The last rows of the frame uniform. */
+export function laserRows(laser: LightLaser | null): number[] {
+  if (!laser) return new Array<number>(12).fill(0);
+  const along = laser.targetMetres.map((v, i) => v - laser.positionMetres[i]),
+    distance = Math.hypot(...along),
+    fan = laser.fanDeg > 0;
+  return [
+    ...laser.positionMetres,
+    (laser.fanDeg * Math.PI) / 360,
+    ...along.map((v) => v / distance),
+    LASER_WIDTH_METRES,
+    ...laser.power,
+    fan ? LASER_RAYS : 1,
+  ];
+}
 function lampRows(lamp: LightLamp | null): number[] {
   if (!lamp) return new Array<number>(12).fill(0);
   const along = lamp.targetMetres.map((v, i) => v - lamp.positionMetres[i]),
@@ -62,7 +90,7 @@ function lampRows(lamp: LightLamp | null): number[] {
 
 type Bindings = [number, GPUBindingResource][];
 export type LightPipelines = Readonly<
-  Record<'castLight' | 'castEmitters' | 'resolveSun' | 'resolveFloor' | 'bornLight' | 'halveLight' | 'gatherLight', GPUComputePipeline>
+  Record<'castLaser' | 'castLight' | 'castEmitters' | 'resolveSun' | 'resolveFloor' | 'bornLight' | 'halveLight' | 'gatherLight', GPUComputePipeline>
 >;
 
 /** Textures and passes of the light volume. The frame uniform carries its settings (`frameRows`). */
@@ -72,6 +100,8 @@ export class LightVolume {
   /** Views of its mip levels. */
   private readonly levels: GPUTextureView[] = [];
   private readonly photons: GPUBuffer;
+  /** Where the laser's rays go in the water: written by castLaser, a uniform for all that reads it. */
+  readonly laserPaths: GPUBuffer;
   private current = 0;
   private frames = 0;
   timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
@@ -102,6 +132,14 @@ export class LightVolume {
       label: 'light photons',
       size: (dims[0] * dims[1] * dims[2] + 4 * dims[0] * dims[2]) * 16,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    this.laserPaths = LightVolume.laserBuffer(device);
+  }
+  static laserBuffer(device: GPUDevice): GPUBuffer {
+    return device.createBuffer({
+      label: 'laser paths',
+      size: LASER_BYTES,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.UNIFORM,
     });
   }
 
@@ -144,7 +182,7 @@ export class LightVolume {
     encoder: GPUCommandEncoder,
     pipelines: LightPipelines,
     spec: LightVolumeSpec,
-    sources: { readonly sun: boolean; readonly lamp: boolean; readonly emitters: boolean },
+    sources: { readonly sun: boolean; readonly lamp: boolean; readonly emitters: boolean; readonly laser: boolean },
     bindings: (entry: keyof LightPipelines, own: Bindings) => GPUBindGroup,
   ): void {
     const before = this.view();
@@ -185,7 +223,17 @@ export class LightVolume {
         ],
         [Math.ceil(x / 2), Math.ceil(z / 2), 1],
       );
-    if (sources.emitters) run('light emitters', 'castEmitters', [[72, after]], cells());
+    if (sources.laser) run('light laser', 'castLaser', [[89, { buffer: this.laserPaths }]], [LASER_RAYS, 1, 1]);
+    if (sources.emitters || sources.laser)
+      run(
+        'light emitters',
+        'castEmitters',
+        [
+          [72, after],
+          [88, { buffer: this.laserPaths }],
+        ],
+        cells(),
+      );
     const level = (mip: number) =>
       (this.levels[mip] ??= this.born.createView({ baseMipLevel: mip, mipLevelCount: 1 }));
     run(
@@ -223,5 +271,6 @@ export class LightVolume {
   dispose(): void {
     for (const texture of [...this.atlases, this.born]) texture.destroy();
     this.photons.destroy();
+    this.laserPaths.destroy();
   }
 }

@@ -1,7 +1,14 @@
 import { tableHalfSize } from './scene/geometry';
-import { LightVolume, type LightLamp, type LightPipelines, type LightVolumeSpec } from './lightVolume';
+import {
+  LightVolume,
+  laserRows,
+  type LightLamp,
+  type LightLaser,
+  type LightPipelines,
+  type LightVolumeSpec,
+} from './lightVolume';
 import { waterShader, waterShaderLocation, type DrawnRock, type TankShape } from './water';
-import { EVERYTHING, FinalPicture, USES, usesMask } from './finalPicture';
+import { EVERYTHING, FinalPicture, ORDINARY, USES, usesMask } from './finalPicture';
 import { integrateJetPaths, JET_PATH_POINTS, type LitJet } from './jetPaths';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
@@ -144,7 +151,8 @@ const FRAME_FLOATS =
   4 + // the scene's rock
   4 + // the views of the simulation and their divider
   12 + // what the visitor set in the look of the water (waterStyle.ts)
-  12; // the sun through the tank onto the table
+  12 + // the sun through the tank onto the table
+  12; // the laser
 /** 19-table-light.wgsl: rays a side of the lattice on the table, bytes of a landing, texels a side of their map. */
 const SUN_RAYS = 352,
   LANDING_BYTES = 24,
@@ -482,6 +490,8 @@ export class WaterRenderer {
   light: LightVolumeSpec | null = null;
   /** A lamp over the tank, drawn by the light volume only. */
   lamp: LightLamp | null = null;
+  /** A beam or a fan of them in the water, drawn by the light volume only. */
+  laser: LightLaser | null = null;
   private lightVolume: LightVolume | null = null;
   private lightCompilation: Promise<void> | null = null;
   private lightPipelines: LightPipelines | null = null;
@@ -661,6 +671,7 @@ export class WaterRenderer {
     return this.rock?.view ?? this.materials?.view ?? viewOf(this.noDye);
   }
   private readonly noDye: GPUTexture;
+  private readonly noLaser: GPUBuffer;
   private readonly noFoamBubbles: GPUTexture;
   private noFoamBubblesView: GPUTextureView | null = null;
   private readonly noFoamField: GPUTexture;
@@ -906,6 +917,7 @@ export class WaterRenderer {
       addressModeV: 'repeat',
       maxAnisotropy: 16,
     });
+    this.noLaser = LightVolume.laserBuffer(device);
     this.noDye = device.createTexture({
       label: 'water no dye',
       dimension: '3d',
@@ -1690,7 +1702,10 @@ export class WaterRenderer {
         [...glow.colorLinear, glow.radiancePerMetre, ...glow.speedMPerSecond, glow.dropGain, glow.foamMetres],
         viewAt + 32,
       );
-    if (this.lightVolume && this.light) data.set(this.lightVolume.frameRows(this.light, this.lamp), viewAt + 40);
+    if (this.lightVolume && this.light) {
+      data.set(this.lightVolume.frameRows(this.light, this.lamp), viewAt + 40);
+      data.set(laserRows(this.laser), FRAME_FLOATS - 12);
+    }
     if (fields.length && jets.length) {
       const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
       if (key !== this.jetPathKey) {
@@ -2599,10 +2614,10 @@ export class WaterRenderer {
         layout: 'auto',
         compute: { module, entryPoint },
       });
-    const [castLight, castEmitters, resolveSun, resolveFloor, bornLight, halveLight, gatherLight] = await Promise.all(
-      ['castLight', 'castEmitters', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
+    const [castLaser, castLight, castEmitters, resolveSun, resolveFloor, bornLight, halveLight, gatherLight] = await Promise.all(
+      ['castLaser', 'castLight', 'castEmitters', 'resolveSun', 'resolveFloor', 'bornLight', 'halveLight', 'gatherLight'].map(compile),
     );
-    this.lightPipelines = { castLight, castEmitters, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
+    this.lightPipelines = { castLaser, castLight, castEmitters, resolveSun, resolveFloor, bornLight, halveLight, gatherLight };
   }
   /** The light volume of this tank, made or thrown away before the frame uniform is written. */
   private ensureLight(tank: Aabb): void {
@@ -2637,20 +2652,23 @@ export class WaterRenderer {
       [9, viewOf(this.shapes.distance)],
       [16, { buffer: bodies?.poses ?? this.emptyPoses }],
     ];
+    const throughWater: [number, GPUBindingResource][] = [
+      frame,
+      water,
+      clamped,
+      ...objects,
+      [17, this.dye?.view ?? viewOf(this.noDye)],
+      [22, this.solidOrLiquids()],
+      [27, viewOf(ripple.fields[ripple.current])],
+      [33, { buffer: this.rippleUniform }],
+      [38, viewOf(ripple.slopes)],
+    ];
     const shared: Record<keyof LightPipelines, [number, GPUBindingResource][]> = {
-      castLight: [
-        frame,
-        water,
-        clamped,
-        ...objects,
-        [17, this.dye?.view ?? viewOf(this.noDye)],
-        [22, this.solidOrLiquids()],
-        [27, viewOf(ripple.fields[ripple.current])],
-        [33, { buffer: this.rippleUniform }],
-        [38, viewOf(ripple.slopes)],
-      ],
+      castLaser: throughWater,
+      castLight: throughWater,
       castEmitters: [
         frame,
+        water,
         clamped,
         ...objects,
         [17, this.dye?.view ?? viewOf(this.noDye)],
@@ -2669,7 +2687,13 @@ export class WaterRenderer {
       halveLight: [],
       gatherLight: [frame, water, clamped],
     };
-    volume.encode(encoder, pipelines, this.light, { sun: this.sunLight !== null, lamp: this.lamp !== null, emitters: this.waterLights.length > 0 }, (entry, own) =>
+    const sources = {
+      sun: this.sunLight !== null,
+      lamp: this.lamp !== null,
+      emitters: this.waterLights.length > 0,
+      laser: this.laser !== null,
+    };
+    volume.encode(encoder, pipelines, this.light, sources, (entry, own) =>
       group(pipelines[entry], [...shared[entry], ...own]),
     );
   }
@@ -2718,19 +2742,24 @@ export class WaterRenderer {
       views: vizIndexOf(this.vizMode),
       liquids: this.dye || this.materials,
       open: this.diorama || this.deskFloor,
+      laser: this.laser && this.light,
     });
   }
   /** Null when the next picture can be drawn; else what it waits for. */
   pictureMissing(): Promise<void> | null {
     const uses = this.uses(),
       oil = this.materials !== null;
-    return this.finalPicture.covers(uses, oil) ? null : this.finalPicture.ask(uses, oil);
+    if (this.finalPicture.covers(uses, oil)) return null;
+    const missing = this.finalPicture.ask(uses, oil);
+    // Behind the first laser, everything with it. A failure is told when a picture needs that program: it is asked again.
+    if (uses & USES.laser) missing.then(() => this.finalPicture.ask(EVERYTHING, oil)).catch(() => {});
+    return missing;
   }
   /** Behind the first images: the same picture with objects, the first thing a visitor adds, then everything. */
   async compileRest(): Promise<void> {
     const oil = this.materials !== null;
     // One after the other: side by side they would share the processor, and objects would come later.
-    for (const uses of [this.uses() | USES.bodies, EVERYTHING]) await this.finalPicture.ask(uses, oil);
+    for (const uses of [this.uses() | USES.bodies, this.laser ? EVERYTHING : ORDINARY]) await this.finalPicture.ask(uses, oil);
   }
 
   /**
@@ -2819,7 +2848,8 @@ export class WaterRenderer {
         this.builtFrom = { frame, from };
       }
     }
-    const lightView = this.lightVolume?.view() ?? viewOf(this.noDye);
+    const lightView = this.lightVolume?.view() ?? viewOf(this.noDye),
+      laserPaths = this.lightVolume?.laserPaths ?? this.noLaser;
     const bodyBuffer = kept?.bodies ?? bodies?.buffer ?? this.emptyBodies,
       poseBuffer = kept?.poses ?? bodies?.poses ?? this.emptyPoses,
       puddle = kept?.puddle ?? this.deskWater?.volume ?? this.emptyDesk,
@@ -2910,6 +2940,7 @@ export class WaterRenderer {
             [69, { buffer: this.deskWater?.blocked ?? this.emptyDesk }],
             [70, glowView],
             [71, lightView],
+            [88, { buffer: laserPaths }],
             [77, { buffer: glassVol }],
             [78, { buffer: glassShown }],
             // The oil shader draws no pressure view: its automatic layout has no binding 57 (scenes with several

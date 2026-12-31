@@ -1,6 +1,6 @@
 import { Fragment, h } from 'preact';
 import { useId, useState } from 'preact/hooks';
-import { LIQUID_LIMITS, MAX_WATER_LIGHTS, lampLightSpec, type LightSpec, type WaterLightKind, type WaterLightSpec } from '../liquid/api';
+import { LIQUID_LIMITS, MAX_WATER_LIGHTS, lampLightSpec, laserLightSpec, type LightSpec, type WaterLightKind, type WaterLightSpec } from '../liquid/api';
 import { liquidWorkshopCopy as c } from './copy';
 import { say } from './state';
 import { ATMOSPHERES } from './atmosphere';
@@ -19,7 +19,7 @@ import {
 
 export type LightPanelProps = LightMenuProps;
 
-const { elevationDeg, colorTemperatureK, intensity, milk } = LIQUID_LIMITS.light;
+const { elevationDeg, colorTemperatureK, intensity, milk, laserFanDeg } = LIQUID_LIMITS.light;
 /** The four sliders, applied as they move (the light is presentation: no simulated state changes). */
 const SLIDERS = [
   {
@@ -134,6 +134,37 @@ export default function LightPanel({
         spot.intensity,
         `${Math.round(spot.intensity * 100)} %`,
         (power) => ({ ...light, spot: { ...spot, intensity: power } }),
+      ),
+    ];
+  };
+
+  const { laser } = light;
+  const laserSliders = (tank: NonNullable<LightPanelProps['lampTank']>) => {
+    if (!laser) return null;
+    const middle = 0.5 * (tank.min[0] + tank.max[0]),
+      reach = 0.45 * (tank.max[0] - tank.min[0]);
+    /** Where one end of the beam is along the tank. */
+    const along = (key: string, label: string, end: 'positionMetres' | 'targetMetres') => {
+      const share = Math.round(((laser[end][0] - middle) / reach) * 100);
+      return slider(key, label, { min: -100, max: 100, step: 1 }, share, `${String(share).replace('-', '−')} %`, (v) => ({
+        ...light,
+        laser: { ...laser, [end]: [middle + (v / 100) * reach, laser[end][1], laser[end][2]] },
+      }));
+    };
+    return [
+      along('laser-place', text(c.lightLaserPlace), 'positionMetres'),
+      along('laser-aim', text(c.lightLaserAim), 'targetMetres'),
+      slider('laser-fan', text(c.lightLaserFan), { ...laserFanDeg, step: 1 }, laser.fanDeg, `${laser.fanDeg}°`, (fanDeg) => ({
+        ...light,
+        laser: { ...laser, fanDeg },
+      })),
+      slider(
+        'laser-power',
+        text(c.lightLaserPower),
+        { min: 0.1, max: intensity.max, step: 0.05 },
+        laser.intensity,
+        `${Math.round(laser.intensity * 100)} %`,
+        (power) => ({ ...light, laser: { ...laser, intensity: power } }),
       ),
     ];
   };
@@ -295,11 +326,26 @@ export default function LightPanel({
             onChange: (event: Event) => {
               const on = (event.currentTarget as HTMLInputElement).checked;
               // Turned on, it darkens the room, where its beam is seen; turned off, the room lamp takes over at night.
-              apply(on ? lampLightSpec(light, lampTank) : { ...light, spot: null, roomLamp: ambiance === 'night' });
+              apply(on ? lampLightSpec(light, lampTank) : { ...light, spot: null, roomLamp: ambiance === 'night' && !laser });
             },
           }),
         ),
         lampSliders(lampTank),
+        h(
+          'label',
+          { class: 'liquid-light-toggle' },
+          h('span', null, text(c.lightLaser)),
+          h('input', {
+            type: 'checkbox',
+            checked: Boolean(laser),
+            disabled,
+            onChange: (event: Event) => {
+              const on = (event.currentTarget as HTMLInputElement).checked;
+              apply(on ? laserLightSpec(light, lampTank) : { ...light, laser: null, roomLamp: ambiance === 'night' && !spot });
+            },
+          }),
+        ),
+        laserSliders(lampTank),
         slider(
           'milk',
           text(c.lightMilk),

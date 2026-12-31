@@ -2551,7 +2551,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     // A glass aquarium carries its neons' light in its own panes (04-bodies glassLit): it keeps its own way.
     const emitters = this.lightSpec.waterLights?.length && !this.options.scene.world.glassColliderIds?.length;
     const wanted =
-      this.lightForced || this.lightSpec.spot !== null || milk > 0 || Boolean(emitters) || renderer.glow !== null;
+      this.lightForced || this.lightSpec.spot !== null || !!this.lightSpec.laser || milk > 0 || Boolean(emitters) || renderer.glow !== null;
     renderer.light = wanted
       ? { ...this.lightVolumeSpec, scatteringPerMetre: milkInWater(milk).scatter }
       : null;
@@ -3846,6 +3846,11 @@ export function blackbodyLinear(kelvin: number): V3 {
   return srgb(kelvin).map((v, i) => (Math.max(0, v) / white[i]) ** 2.2) as unknown as V3;
 }
 const LAMP_KELVIN = 4500;
+/** 532 nm, brought back into the colours a screen has. */
+const LASER_GREEN: V3 = [0.02, 1, 0.1];
+/** By eye: a beam that lights the water round it, and as much more for a fan as shows it spread over its width. */
+const LASER_POWER = 0.16,
+  LASER_FAN_POWER = 0.25;
 function applyLight(renderer: WaterRenderer, light: LightSpec): void {
   const { sun } = light;
   const dark = renderer.glow !== null; // K1: the glow is only seen in a dark room
@@ -3868,6 +3873,17 @@ function applyLight(renderer: WaterRenderer, light: LightSpec): void {
     coneDeg: spot.coneDeg,
     irradiance: blackbodyLinear(LAMP_KELVIN).map((v) => v * spot.intensity * 0.9 * Math.PI) as unknown as V3,
   };
+  const { laser } = light;
+  renderer.laser = laser
+    ? {
+        positionMetres: laser.positionMetres,
+        targetMetres: laser.targetMetres,
+        fanDeg: laser.fanDeg,
+        power: LASER_GREEN.map(
+          (v) => v * laser.intensity * LASER_POWER * (1 + laser.fanDeg * LASER_FAN_POWER),
+        ) as unknown as V3,
+      }
+    : null;
   renderer.waterLights = (light.waterLights ?? []).map((item) => ({
     kind: item.kind,
     positionMetres: item.positionMetres,

@@ -4,6 +4,7 @@ import { sceneById } from '../src/next/content/scenes';
 import { closestCover, EVERYTHING, USES, usesMask } from '../src/next/render/core/finalPicture';
 import { waterShader } from '../src/next/render/core/water';
 import { openingUses, opensWithOil } from '../src/next/liquid/openingPicture';
+import { laserLightSpec } from '../src/next/liquid/api';
 import { openingLight } from '../src/next/ui/LightMenu';
 
 const scene = (id: string) => sceneById(id)!;
@@ -21,6 +22,11 @@ describe('the final picture is compiled for what a scene uses', () => {
     expect(closestCover([EVERYTHING, 3, 1], 1)).toBe(1);
     expect(closestCover([EVERYTHING, 3], 1)).toBe(3);
     expect(closestCover([3, 1], 4)).toBeNull();
+  });
+  it('compiles the laser only for a scene that has it lit', () => {
+    const calme = scene('calme');
+    expect(openingUses(calme, openingLight(calme), { anything: true }) & USES.laser).toBe(0);
+    expect(openingUses(calme, laserLightSpec(openingLight(calme), { min: [-0.2, 0, -0.1], max: [0.2, 0.2, 0.1] }))).toBe(USES.lights | USES.laser);
   });
   it('foresees what each experience opens with', () => {
     expect(uses('calme')).toBe(0);

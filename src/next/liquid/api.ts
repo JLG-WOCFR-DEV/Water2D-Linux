@@ -455,6 +455,14 @@ export interface LightSpec {
     readonly coneDeg: number;
     readonly intensity: number;
   };
+  /** A green pointer aimed at the water: a thin beam, or a fan of them. Omitted: none. */
+  readonly laser?: null | {
+    readonly positionMetres: Vec3;
+    readonly targetMetres: Vec3;
+    /** Opening of the fan, degrees; 0: one beam. */
+    readonly fanDeg: number;
+    readonly intensity: number;
+  };
   /** Room day/night atmosphere; omitted means `'day'` (sunlit studio window). */
   readonly ambiance?: RoomAmbiance;
   /** Whole milk stirred into the tank for the eye only, millilitres per ten litres: it shows the beams. Omitted: none. */
@@ -530,6 +538,24 @@ export function lampLightSpec(light: LightSpec, tank: { readonly min: Vec3; read
   };
 }
 const LAMP_OVER_RIM_METRES = 0.07;
+/** A pointer over the rim in the dark, slanted across the tank. */
+export function laserLightSpec(light: LightSpec, tank: { readonly min: Vec3; readonly max: Vec3 }): LightSpec {
+  const across = (share: number) => tank.min[0] + share * (tank.max[0] - tank.min[0]),
+    z = 0.5 * (tank.min[2] + tank.max[2]);
+  return {
+    ...light,
+    sun: { ...light.sun, intensity: 0 },
+    laser: {
+      positionMetres: [across(0.2), tank.max[1] + LASER_OVER_RIM_METRES, z],
+      targetMetres: [across(0.62), tank.min[1], z],
+      fanDeg: 0,
+      intensity: 1,
+    },
+    ambiance: 'night',
+    roomLamp: false,
+  };
+}
+const LASER_OVER_RIM_METRES = 0.05;
 
 export interface LiquidRuntimeHandle extends GestureHistory {
   readonly apiVersion: typeof LIQUID_API_VERSION;
@@ -679,6 +705,7 @@ export const LIQUID_LIMITS = {
     colorTemperatureK: { min: 2000, max: 10000 },
     intensity: { min: 0, max: 2 },
     milk: { min: 0, max: 3 },
+    laserFanDeg: { min: 0, max: 60 },
   },
   pour: { maxEmitters: 4, rateLitresPerSecond: { min: 0.01, max: 0.5 } },
   dye: { radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } },
@@ -802,6 +829,17 @@ export function checkLight(light: LightSpec): Result<LightSpec> {
       !within(spot.intensity, limits.intensity))
   ) {
     return refusal('invalid-input', 'Invalid spot position, target, cone or intensity');
+  }
+  const { laser } = light;
+  if (
+    laser &&
+    (!finiteVec(laser.positionMetres, 3) ||
+      !finiteVec(laser.targetMetres, 3) ||
+      laser.positionMetres.every((value, index) => value === laser.targetMetres[index]) ||
+      !within(laser.fanDeg, limits.laserFanDeg) ||
+      !within(laser.intensity, limits.intensity))
+  ) {
+    return refusal('invalid-input', 'Invalid laser position, target, fan or intensity');
   }
   if (light.milk !== undefined && !within(light.milk, limits.milk)) {
     return refusal('invalid-input', 'Invalid amount of milk');

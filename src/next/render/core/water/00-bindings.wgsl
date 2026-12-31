@@ -105,6 +105,11 @@ struct Frame {
   tableSun: vec4f,
   sunMap: vec4f,
   sunRays: vec4f, // where the lattice of rays aims but for its outer ring (corner, a cell's sides), moved within a cell at each picture
+  // The laser (21-laser): its place (tank frame, m) and half the angle of its fan; its direction and the beam's width (one
+  // standard deviation, m); its power by colour, and its rays (0: off).
+  laserPlace: vec4f,
+  laserAxis: vec4f,
+  laserColour: vec4f,
 }
 struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(25) var<storage, read> J: JetPaths;

@@ -12,7 +12,7 @@ fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
 const TANK_SHAPE = 0u; // 0 box, 1 sphere, 2 cylinder
 // What the picture may meet, a bit each (finalPicture.ts): the final picture is compiled for what its scene uses, or a first
 // visit waits half a minute for the driver. Every other program keeps them all.
-const USES = 127u;
+const USES = 255u;
 const USES_BODIES = (USES & 1u) != 0u;
 const USES_BOXES = (USES & 2u) != 0u; // fixed boxes and the wave maker's plate
 const USES_LIGHTS = (USES & 4u) != 0u; // light in the water, LEDs, lamp, plankton
@@ -20,6 +20,7 @@ const USES_JETS = (USES & 8u) != 0u; // lit jets and nozzles
 const USES_VIEWS = (USES & 16u) != 0u; // the solver's values in the water
 const USES_LIQUIDS = (USES & 32u) != 0u; // dye, salt, oil, honey
 const USES_OPEN = (USES & 64u) != 0u; // water without its glass box, the desk scenes
+const USES_LASER = (USES & 128u) != 0u;
 fn bowl() -> bool { return TANK_SHAPE == 1u; }
 // K4, round vessel: an open upright cylinder of glass inscribed in the tank bounds, on a thick clear base.
 fn vessel() -> bool { return TANK_SHAPE == 2u; }

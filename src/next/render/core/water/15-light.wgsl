@@ -73,15 +73,17 @@ fn lampBulbHit(origin: vec3f, direction: vec3f) -> f32 {
   return select(1e9, span.x, span.x > 1e-4 && span.x < span.y);
 }
 fn lampHit(origin: vec3f, direction: vec3f) -> f32 {
-  if (!lampDrawn()) { return 1e9; }
+  let pointer = laserHit(origin, direction);
+  if (!lampDrawn()) { return pointer; }
   let top = lampTop(); let up = vec3f(0.0, 1.0, 0.0);
   let cap = cylinderHit(origin, direction, top, -F.spotAxis.xyz, 0.014, LAMP_NARROW);
   let cord = cylinderHit(origin, direction, top, up, 4.0, 0.0016);
-  return min(min(cap, cord), min(lampShadeHit(origin, direction), lampBulbHit(origin, direction)));
+  return min(pointer, min(min(cap, cord), min(lampShadeHit(origin, direction), lampBulbHit(origin, direction))));
 }
 fn shadeLamp(origin: vec3f, direction: vec3f, t: f32) -> vec3f {
   if (!USES_LIGHTS) { return vec3f(0.0); }
   let p = origin + direction * t;
+  if (laserHit(origin, direction) <= t) { return shadeLaser(p, direction); }
   if (lampBulbHit(origin, direction) <= t) { return F.spotColour.rgb * 9.0; } // far under its true radiance: bloom does the rest
   let up = -F.spotAxis.xyz; let reached = p - (F.spotPlace.xyz - up * LAMP_LIP);
   let height = dot(reached, up); let off = reached - height * up;
@@ -100,6 +102,7 @@ fn shadeLamp(origin: vec3f, direction: vec3f, t: f32) -> vec3f {
 const LED_INTENSITY = 0.028;  // radiance x m2 at intensity 1, set by eye beside the earlier light at 12 cm
 const NEON_INTENSITY = 0.044;
 fn emittersOn() -> bool { return lightOn() && waterLightCount() > 0u; }
+fn cellsLit() -> bool { return emittersOn() || laserOn(); } // whether castEmitters writes its cells
 struct Emitter { light: vec3f, towards: vec3f, distance: f32 } // irradiance on a disc facing it, in clear air
 fn emitterLight(i: u32, centre: vec3f, axis: vec3f, p: vec3f) -> Emitter {
   let kind = F.waterLights[3u * i].w; let size = F.waterLights[3u * i + 1u].w; let colour = F.waterLights[3u * i + 2u];
@@ -156,6 +159,7 @@ fn castEmitters(@builtin(global_invocation_id) id: vec3u) {
     }
     sum += to.light * exp(-loss) * emitterSeen(p, to);
   }
+  if (laserOn() && wet(p)) { sum += laserHalo(p); }
   textureStore(lightOut, id + vec3u(0u, 0u, u32(emitterSlices())), vec4f(sum, 0.0));
 }
 // What the panes and the underside of the surface mirror of them past the critical angle, as lamps set behind each, over
@@ -242,7 +246,7 @@ fn lightAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec
   if (travelled <= 1e-4 || all(matter <= vec3f(0.0))) { return vec3f(0.0); }
   let incoming = refract(-lightDirection(), vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR);
   let towardsEye = phase(dot(incoming, -direction), F.lightMedium.w);
-  let lamp = spotOn(); let emitters = emittersOn();
+  let lamp = spotOn(); let emitters = cellsLit();
   let shafts = lamp || F.sunLight.w > 0.5; // without them the light is smooth: longer steps, one reading less
   // K6: glowing water hides the shafts: its own light, smoother still, is read every third cell
   let cell = min(lightCell().x, min(lightCell().y, lightCell().z));
@@ -262,7 +266,9 @@ fn lightAlong(origin: vec3f, direction: vec3f, travelled: f32, transmission: vec
     light += reach * here;
     reach *= loss;
   }
-  return light * matter * ds;
+  light *= matter * ds;
+  if (laserOn()) { light += laserAlong(origin, direction, travelled, transmission, matter); }
+  return light;
 }
 
 // ---------- photons: from a plane facing the sun (id.z = 0), and from the lamp (id.z = 1) ----------
@@ -406,7 +412,7 @@ fn bornLight(@builtin(global_invocation_id) id: vec3u) {
   if (wet(p) && (!vessel() || insideVessel(p))) {
     let beam = beams(p);
     var here = beam.rgb + beam.a * F.spotColour.rgb + innerLight(p, 0.0);
-    if (emittersOn()) { here += emittersAt(p); }
+    if (cellsLit()) { here += emittersAt(p); }
     born = F.lightMedium.rgb * here / (4.0 * PI);
     if (glowing()) { born += glowSource(p); }
   }
@@ -426,7 +432,7 @@ fn floorRadiance(p: vec3f) -> vec3f {
   let incoming = refract(-lightDirection(), up, 1.0 / WATER_IOR);
   let sun = select(vec3f(0.0), sunFluence(p) * max(-incoming.y, 0.0) / PI, F.sunLight.w > 0.5);
   let lamp = select(vec3f(0.0), beams(p).a * F.spotColour.rgb * max(-spotDirection(p).y, 0.0) / PI, spotOn());
-  let emitters = select(vec3f(0.0), emittersAt(p) * (0.5 / PI), emittersOn()); // from half way up the sky on average
+  let emitters = select(vec3f(0.0), emittersAt(p) * (0.5 / PI), cellsLit()); // from half way up the sky on average
   return F.floorColour.rgb * (innerIrradiance(p, up) + sun + lamp + emitters);
 }
 // Light arriving at `start` from a cone of half-angle atan(spread). Panes and surface mirror what meets them flatter

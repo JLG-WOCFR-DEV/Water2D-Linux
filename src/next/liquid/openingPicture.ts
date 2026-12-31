@@ -1,5 +1,5 @@
 import type { SceneDoc4 } from '../scene-v2/types';
-import { EVERYTHING, usesMask } from '../render/core/finalPicture';
+import { EVERYTHING, ORDINARY, usesMask } from '../render/core/finalPicture';
 import type { LightSpec } from './api';
 import { isVerticalPour, materialCode } from './apic/materials';
 
@@ -33,14 +33,15 @@ export const opensWithOil = ({ emitters, fluidMaterials, initialFluidRegions }: 
   ].some((id) => materialCode(id) >= 3);
 
 const lit = (light: LightSpec | undefined): boolean =>
-  !!light && (!!light.waterLights?.length || light.spot !== null || (light.milk ?? 0) > 0);
+  !!light && (!!light.waterLights?.length || light.spot !== null || !!light.laser || (light.milk ?? 0) > 0);
 
 /**
  * What the first pictures of a scene use (render/core/finalPicture.ts), known before the solver exists so that their
  * program is asked for with the others. Foreseeing too little costs a wait, too much a longer compilation: never an image.
  */
 export function openingUses(scene: OpeningScene, light: LightSpec, more: OpeningAdditions = {}): number {
-  if (more.anything) return EVERYTHING;
+  const laser = light.laser || more.light?.laser;
+  if (more.anything) return laser ? EVERYTHING : ORDINARY;
   const [first] = scene.fluidMaterials;
   return usesMask({
     bodies: more.bodies || scene.bodies.length,
@@ -56,5 +57,6 @@ export function openingUses(scene: OpeningScene, light: LightSpec, more: Opening
         (region) => region.dyeConcentration > 0 || region.fluidMaterialId !== first?.id,
       ),
     open: scene.world.surface === 'desk',
+    laser,
   });
 }

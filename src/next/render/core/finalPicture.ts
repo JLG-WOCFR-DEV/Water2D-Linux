@@ -22,8 +22,12 @@ export const USES = {
   liquids: 32,
   /** Water without its glass box: the desk scenes and the view of that name. */
   open: 64,
+  /** The laser: a third more to compile, for something rarely lit. */
+  laser: 128,
 } as const;
-export const EVERYTHING = 127;
+export const EVERYTHING = 255;
+/** What is compiled behind the first images; the laser waits to be lit. */
+export const ORDINARY = EVERYTHING & ~USES.laser;
 export type Uses = Readonly<Partial<Record<keyof typeof USES, unknown>>>;
 export function usesMask(uses: Uses): number {
   return (Object.keys(USES) as (keyof typeof USES)[]).reduce(

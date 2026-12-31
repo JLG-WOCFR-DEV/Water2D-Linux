@@ -112,6 +112,7 @@ fn shadeBar(p: vec3f, n: vec3f, direction: vec3f, cut: bool, inWater: bool) -> v
   var lit = albedo * light.diffuse + glossyRadiance(reflect(direction, n), rough * rough) * specular * select(1.0, 0.25, inWater);
   if (F.sunLight.w > 0.5) { lit += light.sun * solidF0(inWater) * PI * ggxLobe(n, v, light.toward, rough * rough); }
   if (inWater && emittersOn()) { lit += albedo * emittersOnSurface(p, n); } else { lit += albedo * waterLightsDiffuse(p, n, inWater); }
+  if (lightOn() && inWater) { lit += albedo * laserOnSurface(p, n); }
   return lit;
 }
 // The slope at the end of the flume: the sand of « Plage » (shadeObstacle), dark where the wave has just been.
@@ -155,5 +156,6 @@ fn shadeRock(p: vec3f, direction: vec3f, waterBefore: bool) -> vec3f {
   var lit = albedo * light.diffuse + glossyRadiance(reflect(direction, n), rough * rough) * specular * open * select(1.0, 0.25, inWater);
   if (F.sunLight.w > 0.5) { lit += light.sun * solidF0(inWater) * PI * ggxLobe(n, v, light.toward, rough * rough); }
   if (inWater && emittersOn()) { lit += albedo * emittersOnSurface(p, n); } else { lit += albedo * waterLightsDiffuse(p, n, inWater); }
+  if (lightOn() && inWater) { lit += albedo * laserOnSurface(p, n); }
   return lit;
 }
