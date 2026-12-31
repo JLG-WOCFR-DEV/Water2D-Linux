@@ -719,6 +719,25 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
 
 // Open fraction of a MAC face against body i, from the signed distance at its four corners (Ng et al. 2009).
 fn cellOf(i: u32) -> vec3i { return vec3i(i32(i % P.dims.x), i32((i / P.dims.x) % P.dims.y), i32(i / (P.dims.x * P.dims.y))); }
+// A cell the rock almost fills is too small for a particle: read as air there, at no pressure under 8 cm of water, it drew
+// the water in for ever, and the hollow of « La crique » behind the front pane lost a third of its water in 8 s (31 December).
+// It follows the most open cell beside or above it: water if that one is. Never the one below, or the surface would climb.
+const ROCK_SLIVER = 0.35; // open share of a cell, under which it is one
+fn underRock(c: vec3i) -> bool {
+  let own = textureLoad(fixedCuts, c, 0).w;
+  if (own >= ROCK_SLIVER) { return false; }
+  var widest = own;
+  var held = 0.0;
+  for (var side = 0; side < 5; side++) {
+    let n = c + array<vec3i, 5>(vec3i(0, 1, 0), vec3i(1, 0, 0), vec3i(-1, 0, 0), vec3i(0, 0, 1), vec3i(0, 0, -1))[side];
+    if (!insideCells(n)) { continue; }
+    let open = textureLoad(fixedCuts, n, 0).w;
+    if (open <= widest) { continue; }
+    widest = open;
+    held = f32(atomicLoad(&cellCount[cellIndex(n)]));
+  }
+  return held >= max(2.0, 0.5 * widest * P.sim.z);
+}
 @compute @workgroup_size(WG)
 fn levelSet(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
@@ -742,6 +761,7 @@ fn levelSet(@builtin(global_invocation_id) id: vec3u) {
   let openFrac = select(1.0, clamp(0.5 + body.y, 0.0, 1.0), body.x >= 0.0 && body.y >= 0.0 && body.y < 0.5);
   let liquidThreshold = max(2.0, 0.5 * openFrac * P.sim.z);
   if (!insideBody && f32(atomicLoad(&cellCount[id.x])) >= liquidThreshold) { value = min(value, -0.05); }
+  if (HAS_ROCK && !insideFixed && value >= 0.0 && underRock(cellOf(id.x))) { value = -0.05; }
   if (bandEnabled()) {
     value = min(value, bandAdvectedPhi[id.x] + 1.0);
     // Extend the liquid through the solid tank. Walls are pressure boundaries, never a free surface band.
