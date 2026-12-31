@@ -15,6 +15,8 @@ export const FRAME_PADDING = 0.06;
  * 7.5 cm Eurêka cuvette showed rendering defects (inner panes, water hardly visible) that the old distance hid; it
  * stays an exception to the fill (43 %), to look at with the O1 verdict. */
 const DISTANCE_LIMITS = [0.35, 3] as const;
+/** A drinking glass is looked at from nearer than a tank. */
+export const GLASS_NEAREST_METRES = 0.2;
 
 const corners = (box: Aabb): V3[] =>
   Array.from(
@@ -56,6 +58,7 @@ export function fitOrbit(
   width: number,
   height: number,
   free: CssRect,
+  nearest: number = DISTANCE_LIMITS[0],
 ): { distance: number; target: V3 } {
   const probe = new OrbitCamera(
     [...camera.target] as unknown as V3,
@@ -95,7 +98,7 @@ export function fitOrbit(
     probe.target = probe.target.map(
       (v, a) => v + right[a] * dx * along * tanX + up[a] * dy * along * tanY,
     ) as unknown as V3;
-    probe.distance = Math.min(DISTANCE_LIMITS[1], Math.max(DISTANCE_LIMITS[0], probe.distance * scale));
+    probe.distance = Math.min(DISTANCE_LIMITS[1], Math.max(nearest, probe.distance * scale));
     if (Math.abs(scale - 1) < 1e-4 && Math.abs(dx) < 1e-4 && Math.abs(dy) < 1e-4) break;
   }
   return { distance: probe.distance, target: probe.target };

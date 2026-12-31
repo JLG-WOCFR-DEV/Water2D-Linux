@@ -1090,11 +1090,28 @@ fn leaveByEdge(origin: vec3f, direction: vec3f, weight: vec3f, normal: vec3f) ->
   leave(origin, direction, weight * through * exp(-GLASS_EDGE_ABSORB * 0.06));
   return weight * shadeEdge(vec3f(0.0), normal, direction);
 }
+// Le verre d'eau: the tap stands on the table behind the glass. It is rasterised for the eye's straight rays; a ray that left the
+// glass bent meets its upright parts here, the neck and the body, in the same chrome (render/core/tap/Tap.ts, MODEL).
+fn tapBehind(origin: vec3f, direction: vec3f) -> vec4f {
+  let s = F.frameColour.z;
+  if (!vessel() || F.tapFlags.x < 0.5 || s <= 0.0) { return vec4f(0.0); }
+  let foot = vec3f(F.frameColour.x, F.tankMin.y - baseThickness(), F.frameColour.y); let up = vec3f(0.0, 1.0, 0.0);
+  let neck = cylinderHit(origin, direction, foot, up, F.tankMax.y + 0.03 - foot.y, 0.014 * s);
+  let body = min(cylinderHit(origin, direction, foot, up, 0.0785 * s, 0.022 * s), cylinderHit(origin, direction, foot, up, 0.008 * s, 0.027 * s));
+  let t = min(neck, body);
+  if (t > 1e8) { return vec4f(0.0); }
+  let p = origin + direction * t; let off = p - foot;
+  var n = normalize(vec3f(off.x, 0.0, off.z));
+  if (length(off.xz) < select(0.0265, 0.0215, off.y > 0.0081 * s) * s && neck > t) { n = up; }
+  return vec4f(shadeSurfacePbr(n, -direction, vec3f(0.64, 0.70, 0.76), 1.0, 0.16), 1.0);
+}
 var<private> glassSeen: vec3f; // the third one's light: beside the interior, not through the glass
 fn seenBeyond() -> vec3f {
   var seen = vec3f(0.0);
   for (var i = 0u; i < 3u; i++) {
     if (any(leavingWeight[i] > vec3f(0.0))) {
+      let tap = tapBehind(leavingOrigin[i], leavingDirection[i]);
+      if (tap.a > 0.5) { if (i < 2u) { seen += leavingWeight[i] * tap.rgb; } else { glassSeen = leavingWeight[i] * tap.rgb; } continue; }
       let light = leavingWeight[i] * outside(leavingOrigin[i], leavingDirection[i]);
       if (i < 2u) { seen += light; } else { glassSeen = light; }
     }
@@ -1292,6 +1309,20 @@ fn tankRay(ray: TankRay) -> vec3f {
       // above it shows the wood, under the light that comes down through the water. The wall lets the ray out.
       let base = p.y <= F.tankMin.y + 1e-4;
       let inward = select(-tankFace(p), vec3f(0.0, 1.0, 0.0), base);
+      if (base && thickFoot()) {
+        let bent = refract(direction, inward, n1Of(inWater) / F.glass.x);
+        let mirror = interfaceFresnel(dot(-direction, inward), n1Of(inWater), F.glass.x);
+        colour += throughput * mirror * environmentRadiance(reflect(direction, inward));
+        let foot = acrossFoot(p, bent);
+        throughput *= (1.0 - mirror) * exp(-CLEAR_GLASS_ABSORB * foot.path);
+        if (foot.into == 1u) {
+          origin = foot.origin; direction = foot.direction; inWater = wet(origin + vec3f(0.0, 0.25 * F.volumeMin.w, 0.0));
+          continue;
+        }
+        if (foot.into == 0u) { leave(foot.origin, foot.direction, throughput); return colour; }
+        reachOpaque(path + limit + foot.path);
+        return colour + throughput * underFoot(foot.origin, foot.direction, path + limit);
+      }
       let glass = throughSlab(p, direction, inward, n1Of(inWater), 1.0, select(F.tankMin.w, baseThickness(), base));
       if (glass.reflectance >= 1.0) { direction = glass.reflection; origin = p + direction * nudge; skipped = nudge; continue; }
       colour += partialReflection(p + glass.reflection * nudge, glass.reflection, throughput, glass.reflectance, inWater);
@@ -1852,6 +1883,47 @@ fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
   leave(eye, direction, vec3f(1.0));
   return entry;
 }
+// Le verre d'eau: a ray in the thick clear foot of a drinking glass, sent back and forth between the table's side and the
+// water's until it comes out: by its side (0), into the vessel (1) or down on the table (2). A thin film of air lies under
+// the foot, so that seen from the side it is a mirror; its lower edge is rounded.
+fn thickFoot() -> bool { return F.frameColour.w > 3.0 * F.tankMin.w; }
+const HEEL = 0.0035; // m, radius of that edge
+struct FootRay { origin: vec3f, direction: vec3f, path: f32, into: u32 }
+fn footSide(p: vec3f) -> vec3f {
+  let off = p.xz - bowlCentre().xz; let radial = vec3f(off.x, 0.0, off.y) / max(length(off), 1e-6);
+  let down = clamp((HEEL - (p.y - F.tankMin.y + baseThickness())) / HEEL, 0.0, 0.94);
+  return radial * sqrt(1.0 - down * down) - vec3f(0.0, down, 0.0);
+}
+fn acrossFoot(start: vec3f, inGlass: vec3f) -> FootRay {
+  var p = start; var d = inGlass; var path = 0.0;
+  let bottom = F.tankMin.y - baseThickness();
+  for (var i = 0; i < 6; i++) {
+    let side = max(vesselHit(p, d, bowlRadius() + F.tankMin.w, -1e3, 1e3).y, 0.0);
+    let face = select(select(1e9, (bottom - p.y) / d.y, d.y < -1e-5), (F.tankMin.y - p.y) / d.y, d.y > 1e-5);
+    let step = min(side, max(face, 0.0));
+    p += d * step; path += step;
+    if (side <= face) {
+      let n = -footSide(p); let out = refract(d, n, F.glass.x);
+      if (dot(out, out) > 1e-8) { return FootRay(p + out * 1e-4, normalize(out), path, 0u); }
+      d = reflect(d, n);
+    } else if (d.y < 0.0) {
+      let out = refract(d, vec3f(0.0, 1.0, 0.0), F.glass.x);
+      if (dot(out, out) > 1e-8) { return FootRay(p, normalize(out), path, 2u); }
+      d.y = -d.y;
+    } else {
+      let out = refract(d, vec3f(0.0, -1.0, 0.0), F.glass.x / n1Of(wet(p + vec3f(0.0, 0.25 * F.volumeMin.w, 0.0))));
+      if (insideVessel(p) && dot(out, out) > 1e-8) { return FootRay(p + out * 1e-4, normalize(out), path, 1u); }
+      d.y = -d.y;
+    }
+    p += d * 1e-5;
+  }
+  return FootRay(p, d, path, 0u);
+}
+// The wood under the foot, in the light that comes down through the water.
+fn underFoot(at: vec3f, direction: vec3f, distance: f32) -> vec3f {
+  let above = vec3f(at.x, F.tankMin.y, at.z);
+  return sampleTable(toWorldPoint(at), distance, toWorldDir(direction)).albedo * floorLight(above, wet(above + vec3f(0.0, 0.25 * F.volumeMin.w, 0.0)));
+}
 const CLEAR_GLASS_ABSORB = 0.2 * GLASS_EDGE_ABSORB; // laboratory glass holds less iron than a window pane
 // The light the glass takes from the water beside it and gives back at its lip and at its base. A share chosen by eye.
 fn glassGlow(p: vec3f, share: f32) -> vec3f {
@@ -1897,6 +1969,19 @@ fn vesselEntry(fragment: vec4f, start: Entry) -> Entry {
     return entry;
   }
   if (point.y < F.tankMin.y) {
+    if (thickFoot()) {
+      let n = footSide(point); let facing = max(dot(-direction, n), 0.02);
+      let foot = acrossFoot(point, refract(direction, n, 1.0 / F.glass.x));
+      let mirror = interfaceFresnel(facing, 1.0, F.glass.x);
+      entry.colour = glassMirror(point, reflect(direction, n), mirror) + glassGlow(vec3f(point.x, F.tankMin.y + 0.01, point.z), 0.4);
+      entry.weight = (1.0 - mirror) * exp(-CLEAR_GLASS_ABSORB.g * foot.path);
+      if (foot.into == 1u) {
+        entry.origin = foot.origin; entry.direction = foot.direction; entry.traced = true;
+        entry.inWater = wet(foot.origin + vec3f(0.0, 0.25 * F.volumeMin.w, 0.0));
+      } else if (foot.into == 2u) { entry.colour += entry.weight * underFoot(foot.origin, foot.direction, outer.x + foot.path); }
+      else { leave(foot.origin, foot.direction, vec3f(entry.weight)); }
+      return entry;
+    }
     // By the side of the base: the ray goes down no further than the air under the glass, which sends it back up.
     let bent = refract(direction, face, 1.0 / F.glass.x);
     let mirror = interfaceFresnel(dot(-direction, face), 1.0, F.glass.x);

@@ -64,6 +64,7 @@ modules.push({
 });
 modules.push({ name: 'water-rock', from: [], code: waterShader('box', 'stone') }); // La crique
 modules.push({ name: 'water-bar', from: [], code: waterShader('box', 'painted') }); // Le canal d'essai
+modules.push({ name: 'water-vessel', from: [], code: waterShader('cylinder') }); // La mer qui s'allume, Le verre d'eau
 // The final picture compiled for less than everything (render/core/finalPicture.ts): nothing, then each use alone.
 for (const uses of [0, ...Object.values(USES)])
   modules.push({ name: `water-uses-${uses}`, from: [], code: waterShader('box', false, uses) });

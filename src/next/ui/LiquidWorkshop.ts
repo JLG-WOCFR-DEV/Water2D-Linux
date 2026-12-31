@@ -93,7 +93,7 @@ import { applyView, EXPERIENCE_VIEWS, portraitViewFor } from '../play/views';
 import { freeArea } from '../render/core/scene/framing';
 import type { CameraView } from '../render/core/math';
 import { bubbleFor } from './bubbles';
-import { openingFor } from '../play/openings';
+import { OPENING_RATES, openingFor } from '../play/openings';
 import { HELD_AT_START } from '../play/held';
 import { INVITATIONS, INVITATION_PAUSE_MS, nextInvitation, type InvitationStep } from '../play/invitations';
 import type { MoonHandle as MoonHandlePart } from './MoonHandle';
@@ -951,6 +951,7 @@ export function LiquidWorkshop({
       },
       softGlow: matchMedia('(prefers-reduced-motion: reduce)').matches,
       easeTier: EASED_EXPERIENCES.has(authoredScene.id),
+      rate: OPENING_RATES[openingKey ?? authoredScene.id],
     });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     instance.setViewAngles(portraitViewFor(authoredScene.id));

@@ -21,7 +21,7 @@ import { decodeRgbe, irradianceSh, toHalf, toRgbaHalf } from './environment/hdr'
 import { loadBakedBodies } from './bodies/visuals';
 import { fetchBinary } from './assets/fetchBinary';
 import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
-import { fetchTapParts, TAP_VERTEX_FLOATS, tapVertices, type TapParts, type TapShape } from './tap/Tap';
+import { fetchTapParts, TAP_VERTEX_FLOATS, tapScale, tapVertices, type TapParts, type TapShape } from './tap/Tap';
 import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import type { DeskWaterView } from './deskWater';
@@ -359,6 +359,8 @@ export class WaterRenderer {
   bodyLooks: Float32Array = new Float32Array(LOOK_SLOTS * 8);
   /** R3: tiles of the tank floor. */
   floorStyle: FloorStyle = 'atelier';
+  /** From the inside's floor down to the table; null: as thick as the glass. */
+  footMetres: number | null = null;
   private oilColumns: GPUTexture | null = null;
   private sceneDepth: GPUTexture | null = null;
   private frameIndex = 0;
@@ -1466,7 +1468,12 @@ export class WaterRenderer {
         DEFAULT_SCENE.frame.widthMetres,
         LOOK.exposure,
       ],
-      [...DEFAULT_SCENE.frame.colorLinear, 0],
+      [
+        this.taps[0]?.footMetres[0] ?? 0,
+        this.taps[0]?.footMetres[2] ?? 0,
+        this.taps[0] ? tapScale(this.taps[0]) : 0,
+        this.footMetres ?? glassMetres,
+      ],
       [...tableHalfSize(tank, glassMetres), this.table.loaded ? 1 : 0, LOOK.contactShadow],
       [floor.tileSizeMetres, floor.groutFraction, floor.groutContrast, this.caustics ? LOOK.caustic : 0],
       [...floor.tileLinear, floor.groutLinear ?? -1],

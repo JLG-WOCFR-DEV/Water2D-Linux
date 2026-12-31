@@ -32,6 +32,7 @@ import { vasesScene } from './vasesScene';
 import { torricelliScene } from './torricelliScene';
 import { debordementScene } from './debordementScene';
 import { AQUARIUM_TABLE_TRIALS, aquariumTableScene } from './aquariumTableScene';
+import { GLASS_ID, glassScene } from './glassScene';
 import { CUVE_ID, cuveScene, GLOWING_SEA_ID, glowingSeaScene } from './cuveScene';
 import { CIRCUIT_ID, circuitScene } from './circuitScene';
 import { MILL_ID, millScene } from './millScene';
@@ -147,6 +148,8 @@ export const T6_SCENES = Object.freeze({
   [COVE_ID]: validatedScene(COVE_ID, coveScene, 'T6'),
   [BLOWHOLE_ID]: validatedScene(BLOWHOLE_ID, blowholeScene, 'T6'),
   [FLUME_ID]: validatedScene(FLUME_ID, flumeScene, 'T6'),
+  // A drinking glass on a thick foot, filled from a tap four times slower than life.
+  [GLASS_ID]: validatedScene(GLASS_ID, glassScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({
   encre: validatedScene('encre', inkJson, 'T3'),

@@ -29,6 +29,12 @@
   avaient dépassé 30 s au rechargement, machine chargée, puis ont passé trois fois sur trois ; reste des contrôles inchangé.
   Puis version `1798706988-3f55`, révision `fbab26a5` : réfraction, grosses bulles dans la mousse, bulles sous l'eau, mêmes contrôles. **Sans le
   laser** (`feat/laser-r3v`), déjà fusionné sur la branche commune : son accord visuel reste à donner avant la prochaine publication.
+- **Le verre d'eau** (31 décembre, [journal](docs/refonte-2026-10/journal/verre-eau-2026-12.md)), branche `feat/verre-eau`, à juger :
+  50ᵉ expérience (`verre-eau`, `content/scenes/glassScene.ts`), un verre à pied épais rempli au robinet, ouvert à ×0,25 (`OPENING_RATES`).
+  `world.footMetres` (pied, tracé en vrais rayons : `thickFoot`, `06-shading.wgsl`) ; `world.pouredLitres` : une cuve ronde n'accepte un
+  robinet qu'avec sa mesure, qui règle maille et réserve. Bulles vues à travers la paroi ronde (`imageThroughWall`, toutes les cuves
+  rondes). Un filet mince se lit « peu dense » jusque dans l'eau : `bubbleWater`, `entersPool` (`08-splashes.wgsl`). Contrôle
+  `scripts/glass-check.mjs`.
 - **Réfraction et reflets** (31 décembre, [journal](docs/refonte-2026-10/journal/refraction-2026-12.md)), branche
   `feat/refraction-reflets`, accepté, fusionné, en ligne : lot 6 de l'audit, dessin seul. Ce qui se dessine par-dessus l'image et se trouve dans l'eau
   se place par `imageOf`, se cache par `imageShown` (`08-splashes.wgsl`) ; la profondeur opaque notée avec l'eau suit le rayon courbé

@@ -5,7 +5,7 @@ import pumpShader from './pump.wgsl?raw';
 import type { Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { LIQUID_LIMITS, type LiquidEvent, type PourRequest } from '../api';
-import { toCells, type ApicLayout } from './layout';
+import { toCells, VESSEL_HEADROOM_METRES, type ApicLayout } from './layout';
 import {
   MATERIALS,
   MATERIAL_IDS,
@@ -51,6 +51,9 @@ export class MaterialSystem {
   private overflowCounts = new Uint32Array(4);
   private activePopulation: number;
   private readonly events: LiquidEvent[] = [];
+  /** cells/s²: a stream looked at from near falls while it leaves the tap too, or each step's water draws away from the
+   * next and the stream comes out in beads. Zero elsewhere: the other scenes keep their state to the bit. */
+  streamFall: Vec3 = [0, 0, 0];
   private preparedEmissions: { offset: number; count: number; directed: boolean }[][] = [];
   /** Fontaine: the scene's enabled drains feed its emitters (`pump.wgsl`); null without a drain. */
   private readonly pump: {
@@ -67,6 +70,8 @@ export class MaterialSystem {
   lastJet: { id: string; request: PourRequest } | null = null;
   /** Water over the rim leaves the tank (counted, then parked). Scenes start with it as authored; `setOpenTop` changes it. */
   openTop: boolean;
+  /** Where a tap may let water out. */
+  private readonly outlets: ApicLayout['tank'];
   /** The tank has an open top, so its rim can be opened; and how the scene had it. */
   readonly canOpenTop: boolean;
   private readonly authoredOpenTop: boolean;
@@ -80,7 +85,19 @@ export class MaterialSystem {
     faceBytes: number,
     private readonly quantumSeconds = 1 / 120,
   ) {
-    this.capacity = particleCapacity(seed.length / 3, tierCount);
+    const { pouredLitres } = scene.world;
+    this.capacity = particleCapacity(
+      seed.length / 3,
+      tierCount,
+      pouredLitres ? { litres: pouredLitres, dx: layout.dxMetres } : undefined,
+    );
+    this.outlets =
+      scene.world.tankShape === 'cylinder'
+        ? {
+            min: layout.tank.min,
+            max: [layout.tank.max[0], layout.tank.max[1] + VESSEL_HEADROOM_METRES, layout.tank.max[2]],
+          }
+        : layout.tank;
     const drains = scene.drains.filter((drain) => drain.enabled).slice(0, MAX_DRAINS);
     this.clock = new PourClock(
       this.capacity,
@@ -317,7 +334,7 @@ export class MaterialSystem {
     pass.end();
   }
   start(request: PourRequest, tick: number) {
-    const result = this.clock.start(request, tick, this.layout.tank);
+    const result = this.clock.start(request, tick, this.outlets);
     if (result.ok) {
       if (request.velocityMPerSecond) this.lastJet = { id: result.value, request: structuredClone(request) };
       this.population ||= !this.pump;
@@ -376,7 +393,8 @@ export class MaterialSystem {
               Math.max(0, (emitter.positionMetres[a] - (this.layout.tank.min[a] + 0.005)) / -velocity[a]),
             );
         }
-        u.set([first, count, materialCode(emitter.materialId), emitter.velocityMPerSecond ? 1 : 0], offset);
+        u.set([first, count, materialCode(emitter.materialId)], offset);
+        f[offset + 3] = this.streamFall[1];
         f.set(
           [...p, radius / this.layout.dxMetres, ...velocity.map((v) => v / this.layout.dxMetres), spreadSeconds],
           offset + 4,

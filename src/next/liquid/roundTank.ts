@@ -1,7 +1,13 @@
 import type { Vec3 } from '../contracts/common';
+import type { SceneDoc4 } from '../scene-v2/types';
 
-/** K4: the vessel's clear base, in wall thicknesses: the table lies that far under its floor (03-geometry baseThickness). */
-export const VESSEL_BASE_WALLS = 2.5;
+/** K4: the vessel's clear base, in wall thicknesses, unless the scene gives its foot. */
+const VESSEL_BASE_WALLS = 2.5;
+/** From the inside's floor down to the table (03-geometry baseThickness). */
+export const footMetres = ({ tank, world }: Pick<SceneDoc4, 'tank' | 'world'>): number =>
+  world.tankShape === 'cylinder'
+    ? (world.footMetres ?? VESSEL_BASE_WALLS * tank.wallThicknessMetres)
+    : tank.wallThicknessMetres;
 /**
  * K5: the held gestures were set by eye in the resting tank, 18 cm of water in 60 cm. In the vessel, a spout as wide and
  * as strong threw two thirds of the water over the rim in a second and a half. Half the vessel's radius at most, and 0.7

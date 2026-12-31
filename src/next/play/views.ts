@@ -65,6 +65,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
     distance: 0.46,
     target: [0, 0.045, 0],
   },
+  // Le verre d'eau: nearly level with it, a little above the rim's ellipse: the foot, the plume and the tap in one frame.
+  'verre-eau': { yaw: 0.45, pitch: 0.16, distance: 0.25, target: [0, 0.055, 0] },
   'mer-lumineuse': {
     yaw: 0.5,
     pitch: 0.42,

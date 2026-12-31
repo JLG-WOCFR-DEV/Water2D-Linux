@@ -182,8 +182,9 @@ export function apicLayout(
     );
   }
   const boxes = fluidBoxes(scene);
-  const fluidVolume = freeFluidVolumeMetres3 ?? boxes.reduce((sum, box) => sum + volume(box), 0);
-  if (!(fluidVolume > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
+  const firstVolume = freeFluidVolumeMetres3 ?? boxes.reduce((sum, box) => sum + volume(box), 0);
+  if (!(firstVolume > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
+  const fluidVolume = firstVolume + (scene.world.pouredLitres ?? 0) / 1000;
   const tank = scene.tank.bounds;
   // O3: a long tank at a large budget would need more than maxCellsPerAxis cells; the cell grows to fit and the scene
   // then holds fewer particles than asked (the ultra tier on the solitary wave, the high tier on the beach).

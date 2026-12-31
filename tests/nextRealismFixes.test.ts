@@ -87,6 +87,8 @@ describe('Water realism fixes (ceiling, streams, bubbles/mist, seams, floating b
     expect(pump).toContain('let axial = item.velocity.xyz * (item.velocity.w * pumpHash(seed + 2u));');
     expect(materials).toContain('let axial = E.velocity.xyz * (E.velocity.w * hash(i * 2u + 2u));');
     expect(system).toContain('let spreadSeconds = this.quantumSeconds;');
+    // Le verre d'eau: seen from near, the water of a step also falls as it leaves the tap, or the stream comes in beads.
+    expect(materials).toContain('velocity.y += fall * age; offset.y += 0.5 * fall * age * age;');
   });
 
   it('keeps mist inside the tank, keeps foam off underwater glass/obstacles, and thresholds fine bubble clouds', () => {

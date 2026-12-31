@@ -26,7 +26,7 @@ fn bowl() -> bool { return TANK_SHAPE == 1u; }
 fn vessel() -> bool { return TANK_SHAPE == 2u; }
 fn insideVessel(p: vec3f) -> bool { let off = p.xz - bowlCentre().xz; return dot(off, off) < bowlRadius() * bowlRadius(); }
 // From the inside's floor down to the table: the glass under the tank.
-fn baseThickness() -> f32 { return F.tankMin.w * select(1.0, 2.5, vessel()); }
+fn baseThickness() -> f32 { return F.frameColour.w; }
 fn diorama() -> bool { return USES_OPEN && F.viewFlags.x > 0.5; }
 // Left of the divider the water stays plain, for comparison.
 var<private> plainSide: bool = false;
