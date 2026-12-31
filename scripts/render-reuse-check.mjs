@@ -190,6 +190,11 @@ const check = async () => {
     await new Promise((r) => setTimeout(r, 50));
   runtime.setTime({ paused: true, rate: 0.1 });
   runtime.benchDriven = true;
+  // The pause itself takes a picture or two to settle.
+  for (let i = 0; i < 3; i++) {
+    picture();
+    await idle();
+  }
   before = null;
   await compare(`slow motion, ${(1000 * renderer.behindSeconds).toFixed(1)} ms behind`);
   await idle();

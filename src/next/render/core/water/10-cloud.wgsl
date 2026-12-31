@@ -17,11 +17,13 @@ fn fineInCloud(radius: f32) -> bool { return F.nozzleFlange.w > 0.5 && radius < 
 fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
   let d = diffuseShown(diffuseLiveRead[live]);
   if (d.pos.w <= 0.0 || diffuseKind(d) != 2.0 || !fineInCloud(bubbleRadius(diffuseTag(d)))) { return hidden(); }
+  let image = imageOf(d.pos.xyz, v / 6u);
+  if (image.seen <= 0.0) { return hidden(); }
   let puff = min(CLOUD_PUFF * F.particle.w, CLOUD_PUFF_MAX) * (1.0 + 0.5 * plumes());
   var out: SpriteOut;
-  out.uv = spriteCorner(v);
-  out.clip = billboard(d.pos.xyz, puff, out.uv);
-  out.style = vec4f(2.0, clamp(d.pos.w, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), puff); out.world = d.pos.xyz;
+  out.uv = spriteCorner(v % 6u);
+  out.clip = billboard(image.centre, puff, out.uv);
+  out.style = vec4f(2.0, clamp(d.pos.w, 0.0, 1.0), image.seen, puff); out.world = d.pos.xyz; out.stretch = image.face;
   return out;
 }
 // Clean underwater illumination for bubbles & fine bubble clouds: silvery-cool ambient at night (no muddy brown lamp cast)
@@ -37,12 +39,17 @@ fn bubbleAmbient(world: vec3f, up: vec3f) -> vec3f {
   if (glowing()) { lit += glowSource(world) * F.glowRange.w; }
   return lit;
 }
+// The opaque thing and the water at a pixel, for a bubble: an eye in the tank's air meets the water too.
+fn bubbleDepths(pixel: vec2i) -> vec2f {
+  let depths = textureLoad(sceneDepth, pixel, 0).xy;
+  return vec2f(depths.x, select(abs(depths.y), 1e6, straightEye() && eyeInTank()));
+}
 @fragment
 fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0 || spriteHidden(in) || density(in.world) < 0.48) { discard; }
-  let depths = waterMet(textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy);
-  let seen = distance(in.world, F.eye.xyz);
+  let depths = bubbleDepths(vec2i(in.clip.xy));
+  let seen = in.style.z;
   let underwaterEye = eyeInTank() && wet(F.eye.xyz);
   // Clip underwater bubble puffs to the water silhouette so they never float in empty air above the surface.
   if (!underwaterEye && depths.y > 1e5) { discard; }
@@ -78,9 +85,9 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc. Bubbles live in the water
   // and are seen through it; the rest hides behind water nearer than it (spriteHidden).
   if (spriteHidden(in)) { discard; }
-  let depths = waterMet(textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy);
-  let seen = distance(in.world, F.eye.xyz);
   let kind = in.style.x;
+  let depths = bubbleDepths(vec2i(in.clip.xy));
+  let seen = select(distance(in.world, F.eye.xyz), in.style.z, kind == 2.0);
   let toEye = normalize(F.eye.xyz - in.world);
   if (kind == 4.0) {
     // Mist: a soft puff of droplets far smaller than a pixel. It scatters the light as foam does (diffuse, about white),

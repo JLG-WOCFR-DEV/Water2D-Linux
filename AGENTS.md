@@ -27,6 +27,10 @@
   Puis version `1798670985-7ebb`, révision `ba94f8e1` : calcul de l'eau plus rapide parmi les obstacles, mêmes contrôles.
   Puis version `1798675327-7799`, révision `fadcde50` : lumière sur le sable, la roche et les boîtes ; « bois-pierre » et « lacher-balle »
   avaient dépassé 30 s au rechargement, machine chargée, puis ont passé trois fois sur trois ; reste des contrôles inchangé.
+- **Réfraction et reflets** (31 décembre, [journal](docs/refonte-2026-10/journal/refraction-2026-12.md)), branche
+  `feat/refraction-reflets`, accepté, fusionné : lot 6 de l'audit, dessin seul. Ce qui se dessine par-dessus l'image et se trouve dans l'eau
+  se place par `imageOf`, se cache par `imageShown` (`08-splashes.wgsl`) ; la profondeur opaque notée avec l'eau suit le rayon courbé
+  (`bentOpaque`). Contrôle `scripts/refraction-check.mjs`.
 - **Lumière sur le sable, la roche et les boîtes** (31 décembre, [journal](docs/refonte-2026-10/journal/lumiere-solides-2026-12.md)),
   branche `feat/lumiere-matieres`, accepté, fusionné, en ligne : lot 5 de l'audit, dessin seul. Un solide fixe s'éclaire par `solidLight`, jamais par
   `diffuseLight` fois `causticTint` ; `causticRGB(p)` prend le vrai point, hauteur comprise. Sable par `shadeSand` (film brillant après la
