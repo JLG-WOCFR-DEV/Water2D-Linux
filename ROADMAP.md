@@ -12,7 +12,7 @@ D'après l'audit du 30 décembre. Seuls les lots 1 à 6 sont acceptés.
 | **4 · Scènes à obstacles** | Pression et densité du moulin et des bacs à boîtes | Fait ([journal](docs/refonte-2026-10/journal/scenes-obstacles-2026-12.md)) ; −7 à −15 % sur le calcul de l'eau, au bit près |
 | **5 · Lumière et matières** | Caustiques sur les pentes, sable et roche mouillés | Fait ([journal](docs/refonte-2026-10/journal/lumiere-solides-2026-12.md)) |
 | **6 · Réfraction et reflets** | Objets vus à travers l'eau, angles rasants, antialiasing | Fait ([journal](docs/refonte-2026-10/journal/refraction-2026-12.md)) ; bulles de 89 à 3 pixels de leur vraie place |
-| **7 · Écume** | Suite des radeaux de bulles | Proposé |
+| **7 · Écume** | Suite des radeaux de bulles | Fait : [grosses bulles au cœur de la mousse](docs/refonte-2026-10/journal/bulles-nichees-2026-12.md), [bulles sous l'eau](docs/refonte-2026-10/journal/bulles-verre-2026-12.md) |
 | **8 · Qualification** | GTX 1070 libre, puis M4 et Safari | Proposé |
 
 ## Point du 27 décembre 2026 · ordre des travaux

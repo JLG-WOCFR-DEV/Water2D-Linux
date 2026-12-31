@@ -123,6 +123,19 @@ const REFERENCE_DX = 0.0174; // m, cell of the 44 cm tank at 65 k, where the rat
 const BUBBLE_AIR = 0.15; // s²/m²
 const ENTRAINMENT_ONSET = 0.8; // m/s, impact speed below which a plunging jet drags no air down
 const MAX_BUBBLES_PER_ENTRY = 8u;
+// A stream that enters whole moves with itself: neither the speed against the flow around nor the crossing of the surface
+// tells its plunge. What does is the water ahead, slower and deep enough (idea of jeantimex/foam, MIT, written anew,
+// 31 December). Each particle gives its air once, over the PLUNGE_REACH cells it takes to be slowed down.
+const PLUNGE_REACH = 2.5; // solver cells
+const PLUNGE_SHARE = 0.4; // of that air: the rest is counted as its particles cross the surface (visual choice)
+fn plungeInto(p: vec3f, v: vec3f, speed: f32, up: vec3f) -> f32 {
+  if (speed < ENTRAINMENT_ONSET || dot(v, up) > -0.25 * speed) { return 0.0; }
+  let way = v / speed;
+  let ahead = p + way * PLUNGE_REACH * F.particle.w;
+  if (density(ahead) < 0.8 || density(ahead + way * 1.5 * F.particle.w) < 0.8) { return 0.0; }
+  return speed - dot(fluidVelocity(ahead), way);
+}
+fn airDrawn(speed: f32) -> f32 { return min(BUBBLE_AIR * max(speed * speed - ENTRAINMENT_ONSET * ENTRAINMENT_ONSET, 0.0), 1.0); }
 // Entrained bubbles are millimetric, 0.35 to 2.2 mm in radius, most of them under 0.5 mm; a bubble's radius follows its
 // tag. MEAN_BUBBLE_VOLUME is kept fixed so impact entrainment counts stay calibrated.
 // With the raft of bubbles the water has its say (29 December). In tap water bubbles merge as they touch: few, 0.45 to
@@ -146,6 +159,20 @@ fn diffuseKind(d: Diffuse) -> f32 { return floor(d.vel.w); }
 fn diffuseTag(d: Diffuse) -> u32 { return u32(fract(d.vel.w) * 1048576.0); }
 fn bornTag(seed: u32) -> f32 { return 0.499 * hash1(seed * 2654435761u + 977u); }
 const MEAN_BUBBLE_VOLUME = 1.38e-8; // m³
+// The flow read next to a pane is that of half a cell away, towards the pane too: bubbles were pressed into the edges of the
+// tank and rose there in columns. Water does not go through the glass: that part of the flow fades within a cell of it.
+fn besideGlass(p: vec3f, flow: vec3f) -> vec3f {
+  let low = saturate((p - F.tankMin.xyz) / F.particle.w);
+  let high = saturate((F.tankMax.xyz - p) / F.particle.w);
+  return max(flow, vec3f(0.0)) * high + min(flow, vec3f(0.0)) * low;
+}
+// What the solver's cells are too large to show of a troubled flow: it scatters bubbles that would follow one another in lines.
+const BUBBLE_WANDER = vec2f(0.02, 0.16); // m/s in still and in troubled water, drawn anew every 1/60 s
+fn bubbleWander(tag: u32, flow: vec3f, dt: f32) -> vec3f {
+  let seed = tag * 7919u + u32(F.diffuse.y);
+  let any = vec3f(hash1(seed), hash1(seed + 1u), hash1(seed + 2u)) - 0.5;
+  return any * mix(BUBBLE_WANDER.x, BUBBLE_WANDER.y, smoothstep(0.05, 0.4, length(flow))) / sqrt(max(60.0 * dt, 0.05));
+}
 // Terminal rise speed in still water (m/s) under gravity g: Stokes drag for the fine ones, the 0.23 m/s plateau of
 // millimetre bubbles in tap water (Clift, Grace & Weber 1978, "Bubbles, Drops, and Particles", ch. 7), joined harmonically.
 fn bubbleRise(radius: f32, g: f32) -> f32 {
@@ -401,12 +428,28 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
     let life = select(foamLife(hash1(seed + 24u)), 1.0 + 2.0 * hash1(seed + 24u), spot.w > 0.5);
     diffuse[slot] = Diffuse(vec4f(spot.xyz + jitter * F.particle.w, life), vec4f(v, 1.0 + spot.w + bornTag(seed + 25u)));
   }
+  let crossing = energy > 0.0 && rho >= 0.5 && dot(v, up) < 0.0 && density(p - v * dt) < 0.5; // counted below
+  if (!crossing && rho >= 0.12) { // a stream thinner than a cell reads thin
+    let closing = plungeInto(p, v, speed, up);
+    let share = PLUNGE_SHARE * min(speed * dt / (PLUNGE_REACH * F.particle.w), 1.0);
+    let count = min(u32(share * airDrawn(closing) * F.styleFoam.z * bubbleCount() * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed + 220u)), MAX_BUBBLES_PER_ENTRY);
+    if (closing > ENTRAINMENT_ONSET && count > 0u) {
+      let first = atomicAdd(&diffuseCursor, count);
+      for (var k = 0u; k < count; k++) {
+        let s = seed + 224u + 8u * k;
+        let jitter = vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5;
+        let spot = p + v / speed * (0.5 + 2.0 * hash1(s + 4u)) * F.particle.w + 1.5 * jitter * F.particle.w;
+        let deep = select(0.0, 1.0 + 2.0 * hash1(s + 5u), density(spot) > 0.75);
+        diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(spot, deep), vec4f(v * (0.4 + 0.5 * hash1(s + 6u)), 2.0 + bornTag(s + 7u)));
+      }
+    }
+  }
   if (energy <= 0.0 && crest <= 0.0) { return; }
   // Impact: a particle that crossed the surface downward this frame drags air under, as a jet plunging into a pool or a
   // splash falling back does. The air is a share of its own volume, so the count follows the jet's flow (particles per
   // second) and the square of its speed.
-  if (rho >= 0.5 && dot(v, up) < 0.0 && density(p - v * dt) < 0.5) {
-    let air = min(BUBBLE_AIR * max(relative * relative - ENTRAINMENT_ONSET * ENTRAINMENT_ONSET, 0.0), 1.0);
+  if (crossing) {
+    let air = airDrawn(relative);
     let count = min(u32(air * F.styleFoam.z * bubbleCount() * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed)), MAX_BUBBLES_PER_ENTRY);
     let first = atomicAdd(&diffuseCursor, count);
     for (var k = 0u; k < count; k++) {
@@ -515,7 +558,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // past 0.92) and still going down is air carried down, not foam: it
   // goes on as bubbles, seen through the water, which rise and burst back into foam (Ihmsen et al. 2012 class their
   // particles by depth the same way). A breaking wave thus shows its whitewater instead of foam hidden under it.
-  if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(tag * 23u)); }
+  if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = 1.0 + hash1(tag * 23u); }
   // Bubbles keep their own motion until they burst, even while a plunge carries them down through the surface layer.
   var lostFoam = false;
   var cover = 0.0;
@@ -536,7 +579,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     } else {
       let n = waterNormal(p);
       if (!freeSurfaceAir(p, n)) {
-        if (rho > 0.72) { kind = 2.0; d.pos.w = min(d.pos.w, 1.2); }
+        if (rho > 0.72) { kind = 2.0; d.pos.w = 1.2; }
         else { lostFoam = true; }
       }
       let flow = fluidVelocity(p) + foamGathering(p, cover);
@@ -552,13 +595,15 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   } else {
     if (kind == 0.0) { kind = 2.0; }
     // Each bubble rises at the speed of its radius; from about a millimetre up its path zigzags (a millimetre or two at
-    // about 7 Hz), its remaining life, spent at 0.6 per second, serving as its clock.
+    // about 7 Hz), its height serving as its clock.
     let radius = bubbleRadius(tag);
     let rise = F.styleFoam.w * bubbleRise(radius, length(gravityAt(p)));
     let side = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
-    let phase = d.pos.w * 73.0 + 6.283 * hash1(tag * 7u);
+    let phase = dot(p, up) * 190.0 + 6.283 * hash1(tag * 7u);
     let wobble = (side * sin(phase) + cross(up, side) * 0.5 * cos(phase)) * 0.3 * rise * smoothstep(0.0008, 0.002, radius);
-    v = mix(v, fluidVelocity(p) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
+    let flow = fluidVelocity(p);
+    v = mix(v, besideGlass(p, flow) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
+    p += besideGlass(p, bubbleWander(tag, flow, dt)) * dt;
   }
   p += v * dt;
   // Direct one-step projection onto the 0.5 iso-surface so foam stays glued to moving waves and crests.
@@ -591,8 +636,10 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
       p = vec3f(bowlCentre().x + out.x * most, p.y, bowlCentre().z + out.y * most);
     }
   }
-  // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
-  let decay = select(select(1.0, select(select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 1.0, F.nozzleFlange.z > 1.5), 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
+  // Foam spends its life in seconds (foamLife); mist and spray too. A bubble does not burst in the water: it ends at the
+  // surface (31 December: 14 to 22 % of them went out on their way up). Held under a roof or in a current it goes at last,
+  // within a second or so, and sooner without gravity, where none rises.
+  let decay = select(select(1.0, select(select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 1.0, F.nozzleFlange.z > 1.5), 3.2, lostFoam), kind == 1.0), select(0.6, 0.06, d.pos.w > 0.7 && length(gravityAt(p)) > 0.5), kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && (kind == 0.0 || kind == CROWN_KIND)) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind + fract(d.vel.w));
