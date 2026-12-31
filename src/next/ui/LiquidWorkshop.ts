@@ -2731,6 +2731,7 @@ export function LiquidWorkshop({
                 ? undefined
                 : scene.tank.bounds,
             disabled: !ready,
+            onOpened: () => runtimeRef.current?.prepareLaser(),
             dayCycle,
             onDayCycle: setDayCycle,
             atmosphere,

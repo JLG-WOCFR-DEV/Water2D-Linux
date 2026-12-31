@@ -609,6 +609,8 @@ export interface LiquidRuntimeHandle extends GestureHistory {
   setOverflow(open: boolean): Result<void>;
   /** Replaces lighting; requires `caustics`. */
   setLight(light: LightSpec): Result<void>;
+  /** Compiles what the laser needs, behind the picture: the wait is shorter when it is switched on. */
+  prepareLaser(): void;
   /** Returns current lighting, even while a lighting implementation is unavailable. */
   light(): LightSpec;
   /** Updates presentation view flags (glass-free diorama mode and physics field overlay). */

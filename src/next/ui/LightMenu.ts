@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   DEFAULT_LIGHT,
   MAX_WATER_LIGHTS,
@@ -320,6 +320,8 @@ export interface LightMenuProps {
   /** The tank a lamp can hang over; omitted where the light in the water is not drawn (round bowl, desk). */
   readonly lampTank?: { readonly min: Vec3; readonly max: Vec3 };
   readonly disabled: boolean;
+  /** The menu is open and the experience ready, where a laser can be lit: it may soon be asked for. */
+  readonly onOpened?: () => void;
   /** Applies a full LightSpec (sun + day/night ambiance + underwater neons/LEDs); false when refused. */
   readonly apply: (light: LightSpec) => boolean;
   /** The sun walks across the sky by itself; the visitor's hand on it stops it. */
@@ -336,6 +338,9 @@ const LightPanel = deferred<LightPanelProps>(() => import('./LightPanel').then((
 export function LightMenu(props: LightMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null),
     [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (opened && !props.disabled && props.lampTank) props.onOpened?.();
+  }, [opened, props.disabled]);
   // The presets and sliders stay open while one plays with the water; « Fermer » closes the menu.
   return h(
     'details',

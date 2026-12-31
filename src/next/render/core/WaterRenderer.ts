@@ -2767,6 +2767,11 @@ export class WaterRenderer {
     if (uses & USES.laser) missing.then(() => this.finalPicture.ask(EVERYTHING, oil)).catch(() => {});
     return missing;
   }
+  /** Before the laser is lit, what it will need: its box is in the light menu, open a few seconds before it is ticked. */
+  async compileLaser(): Promise<void> {
+    await this.compileLight();
+    await this.finalPicture.ask(this.uses() | USES.lights | USES.laser, this.materials !== null);
+  }
   /** Behind the first images: the same picture with objects, the first thing a visitor adds, then everything. */
   async compileRest(): Promise<void> {
     const oil = this.materials !== null;

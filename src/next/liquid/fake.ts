@@ -737,6 +737,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       publish({});
       return success(undefined);
     },
+    prepareLaser() {},
     light: () => structuredClone(light),
     async captureImage() {
       const state = ready();
