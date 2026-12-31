@@ -27,15 +27,17 @@
   Puis version `1798670985-7ebb`, révision `ba94f8e1` : calcul de l'eau plus rapide parmi les obstacles, mêmes contrôles.
   Puis version `1798675327-7799`, révision `fadcde50` : lumière sur le sable, la roche et les boîtes ; « bois-pierre » et « lacher-balle »
   avaient dépassé 30 s au rechargement, machine chargée, puis ont passé trois fois sur trois ; reste des contrôles inchangé.
+  Puis version `1798706988-3f55`, révision `fbab26a5` : réfraction, grosses bulles dans la mousse, bulles sous l'eau, mêmes contrôles. **Sans le
+  laser** (`feat/laser-r3v`), déjà fusionné sur la branche commune : son accord visuel reste à donner avant la prochaine publication.
 - **Réfraction et reflets** (31 décembre, [journal](docs/refonte-2026-10/journal/refraction-2026-12.md)), branche
-  `feat/refraction-reflets`, accepté, fusionné : lot 6 de l'audit, dessin seul. Ce qui se dessine par-dessus l'image et se trouve dans l'eau
+  `feat/refraction-reflets`, accepté, fusionné, en ligne : lot 6 de l'audit, dessin seul. Ce qui se dessine par-dessus l'image et se trouve dans l'eau
   se place par `imageOf`, se cache par `imageShown` (`08-splashes.wgsl`) ; la profondeur opaque notée avec l'eau suit le rayon courbé
   (`bentOpaque`). Contrôle `scripts/refraction-check.mjs`.
 - **Bulles sous l'eau** (31 décembre, [journal](docs/refonte-2026-10/journal/bulles-verre-2026-12.md)), branche `feat/bulles-fines`,
-  réunit aussi `feat/refraction-reflets` et `feat/ecume-nids`, accepté, fusionné : l'air entre où un jet rencontre une eau plus lente et profonde (`plungeInto`), une bulle ne
+  réunit aussi `feat/refraction-reflets` et `feat/ecume-nids`, accepté, fusionné, en ligne : l'air entre où un jet rencontre une eau plus lente et profonde (`plungeInto`), une bulle ne
   finit qu'à la surface, les fines se voient une par une. Dessin seul. Contrôle `scripts/bubble-fate-check.mjs`.
 - **Grosses bulles au cœur de la mousse** (31 décembre, [journal](docs/refonte-2026-10/journal/bulles-nichees-2026-12.md)), branche
-  `feat/ecume-nids`, accepté, fusionné : le rayon d'une bulle dépend de la mousse la plus mince à 12 mm autour de son centre (`foamNest`,
+  `feat/ecume-nids`, accepté, fusionné, en ligne : le rayon d'une bulle dépend de la mousse la plus mince à 12 mm autour de son centre (`foamNest`,
   `09-foam.wgsl`) ; idée de jeantimex/foam, aucun code repris. Dessin seul, durées de l'écume inchangées.
 - **Lumière sur le sable, la roche et les boîtes** (31 décembre, [journal](docs/refonte-2026-10/journal/lumiere-solides-2026-12.md)),
   branche `feat/lumiere-matieres`, accepté, fusionné, en ligne : lot 5 de l'audit, dessin seul. Un solide fixe s'éclaire par `solidLight`, jamais par

@@ -2,7 +2,7 @@
 
 ## Point du 30 décembre 2026 · rendu et moteur
 
-D'après l'audit du 30 décembre. Seuls les lots 1 à 6 sont acceptés.
+D'après l'audit du 30 décembre. Les lots 1 à 7 sont acceptés et en ligne ; suite acceptée le 31 décembre : « Le verre d'eau » (E5 à E7), puis les fentes fines des deux roches.
 
 | Lot | Contenu | État |
 | --- | --- | --- |
