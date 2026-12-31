@@ -2,7 +2,7 @@
 
 ## Point du 30 décembre 2026 · rendu et moteur
 
-D'après l'audit du 30 décembre. Les lots 1 à 7 sont acceptés et en ligne ; suite acceptée le 31 décembre : « Le verre d'eau » (E5 à E7), accepté et fusionné
+D'après l'audit du 30 décembre. Les lots 1 à 7 sont acceptés et en ligne ; suite acceptée le 31 décembre : « Le verre d'eau » (E5 à E7), accepté, fusionné et en ligne
 ([journal](docs/refonte-2026-10/journal/verre-eau-2026-12.md)), puis les fentes fines des deux roches.
 
 | Lot | Contenu | État |
@@ -18,7 +18,7 @@ D'après l'audit du 30 décembre. Les lots 1 à 7 sont acceptés et en ligne ; s
 
 ## Point du 27 décembre 2026 · ordre des travaux
 
-Cette section prime sur toutes les autres. En ligne : 49 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
+Cette section prime sur toutes les autres. En ligne : 50 expériences (la version publiée est notée en tête d'AGENTS.md). Les sept lots du 25
 décembre sont faits, sauf les appareils réels. Ni sauvegarde entre deux visites, ni essai sur téléphone (décisions de l'utilisateur).
 
 L'écume laissée sur le sable et la roche et le voile d'eau sur les vitres (`feat/sable-vitres`,

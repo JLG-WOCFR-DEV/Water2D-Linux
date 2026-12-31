@@ -29,7 +29,9 @@
   avaient dépassé 30 s au rechargement, machine chargée, puis ont passé trois fois sur trois ; reste des contrôles inchangé.
   Puis version `1798706988-3f55`, révision `fbab26a5` : réfraction, grosses bulles dans la mousse, bulles sous l'eau, mêmes contrôles. **Sans le
   laser** (`feat/laser-r3v`), déjà fusionné sur la branche commune : son accord visuel reste à donner avant la prochaine publication.
-- **Le verre d'eau** (31 décembre, [journal](docs/refonte-2026-10/journal/verre-eau-2026-12.md)), branche `feat/verre-eau`, accepté, fusionné :
+  Puis version `1798712449-e3e7` : « Le verre d'eau », 50 expériences, mêmes contrôles. Construite sur `fbab26a5` avec le verre seul (`4b8ee7b7`,
+  vignette de `ae6ed342`), donc **toujours sans le laser**, qui attend l'accord visuel de l'utilisateur.
+- **Le verre d'eau** (31 décembre, [journal](docs/refonte-2026-10/journal/verre-eau-2026-12.md)), branche `feat/verre-eau`, accepté, fusionné, en ligne :
   50ᵉ expérience (`verre-eau`, `content/scenes/glassScene.ts`), un verre à pied épais rempli au robinet, ouvert à ×0,25 (`OPENING_RATES`).
   `world.footMetres` (pied, tracé en vrais rayons : `thickFoot`, `06-shading.wgsl`) ; `world.pouredLitres` : une cuve ronde n'accepte un
   robinet qu'avec sa mesure, qui règle maille et réserve. Bulles vues à travers la paroi ronde (`imageThroughWall`, toutes les cuves
