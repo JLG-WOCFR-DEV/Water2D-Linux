@@ -30,7 +30,9 @@
   Puis version `1798706988-3f55`, révision `fbab26a5` : réfraction, grosses bulles dans la mousse, bulles sous l'eau, mêmes contrôles. **Sans le
   laser** (`feat/laser-r3v`), déjà fusionné sur la branche commune : son accord visuel reste à donner avant la prochaine publication.
   Puis version `1798712449-e3e7` : « Le verre d'eau », 50 expériences, mêmes contrôles. Construite sur `fbab26a5` avec le verre seul (`4b8ee7b7`,
-  vignette de `ae6ed342`), donc **toujours sans le laser**, qui attend l'accord visuel de l'utilisateur.
+  vignette de `ae6ed342`), sans le laser.
+  Puis version `1798720230-d127`, révision `33388733` (branche commune) : **laser vert** (`feat/laser-r3v`, accepté par l'utilisateur) et eau
+  de « La crique », 50 expériences, mêmes contrôles ; laser allumé par son bouton dans le paquet (7,8 s au premier allumage, GTX 1070).
 - **L'eau contre la roche** (31 décembre, [journal](docs/refonte-2026-10/journal/roches-2026-12.md)), branche `fix/fentes-roches`, accepté, fusionné, en
   ligne : une maille presque pleine de roche se lisait comme de l'air et vidait un creux de « La crique » ; elle suit sa voisine la
   plus ouverte (`underRock`, `HAS_ROCK`, `apic3d.wgsl`). Scènes sans roche inchangées au bit près. Contrôle `scripts/rock-gaps-check.mjs`.
