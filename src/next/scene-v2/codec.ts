@@ -404,6 +404,8 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         ...(Object.hasOwn(record(value, path), 'tankShape')
           ? { tankShape: literal('sphere', 'cylinder') }
           : {}),
+        ...(Object.hasOwn(record(value, path), 'footMetres') ? { footMetres: bounded(0.001, 0.05) } : {}),
+        ...(Object.hasOwn(record(value, path), 'pouredLitres') ? { pouredLitres: bounded(0.001, 100) } : {}),
         ...(Object.hasOwn(record(value, path), 'glow') ? { glow: literal('plankton') } : {}),
         ...(Object.hasOwn(record(value, path), 'levelMarks')
           ? {
@@ -483,6 +485,8 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         fail(path, 'a spherical tank is closed');
       if (world.tankShape === 'cylinder' && world.tankTopBoundary !== 'open')
         fail(path, 'a round vessel is open');
+      if (world.footMetres !== undefined && world.tankShape !== 'cylinder')
+        fail(path, 'only a round vessel stands on a foot');
     };
     fields.gravityFields = list(fieldCheck(dimension));
     if (Object.hasOwn(envelope, 'initialFluidRegions'))

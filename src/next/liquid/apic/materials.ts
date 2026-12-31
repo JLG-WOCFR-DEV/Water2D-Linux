@@ -19,7 +19,9 @@ export const MATERIALS = MATERIAL_IDS.map((id) => {
 export const materialCode = (id: string): number =>
   MATERIAL_IDS.indexOf(id as (typeof MATERIAL_IDS)[number]) + 1;
 export const particleLitres = (dx: number): number => (dx ** 3 / 8) * 1000;
-export const particleCapacity = (seed: number, tier: number): number => seed + Math.floor(tier / 2);
+/** Room for the water poured in: what the scene's taps hold, else half as much again as the quality asks for. */
+export const particleCapacity = (seed: number, tier: number, poured?: { litres: number; dx: number }): number =>
+  seed + (poured ? Math.round(poured.litres / particleLitres(poured.dx)) : Math.floor(tier / 2));
 /** Symmetric strain at the 3D Nyquist mode: lambda(A)=1+24a, point diagonal=1+8a.
  * Plain Jacobi reaches spectral radius 1 at a=1/8. Half weighting keeps its eigenvalues inside the unit disk.
  * This changes convergence, not mu or the backward-Euler equation.
@@ -106,6 +108,7 @@ export class PourClock {
     readonly recirculating = false,
     readonly quantumSeconds = 1 / 120,
   ) {}
+  /** `tank`: where water may be let out, the air over a round vessel's rim included. */
   start(request: PourRequest, tick: number, tank: ApicLayout['tank']): Result<string> {
     const valid = checkPour(request);
     if (!valid.ok) return valid;

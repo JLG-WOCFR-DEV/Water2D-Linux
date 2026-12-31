@@ -98,6 +98,7 @@ describe('P17 first views', () => {
       'souffleur', // Le souffleur
       'vanne', // K8
       'vases-communicants',
+      'verre-eau', // Le verre d'eau
     ]);
     const camera = new OrbitCamera(),
       before = { ...camera, target: camera.target };

@@ -1914,6 +1914,49 @@
           }
         ]
       }
+    },
+    {
+      "id": "verre-eau",
+      "tranche": "T6",
+      "title": {
+        "fr": "Le verre d’eau",
+        "en": "The glass of water"
+      },
+      "summary": {
+        "fr": "Un verre se remplit au robinet, quatre fois plus lentement que dans la vie.",
+        "en": "A glass fills from the tap, four times slower than in life."
+      },
+      "scene": "verre-eau",
+      "tools": [
+        "stir",
+        "light",
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "L’eau quitte le bec à 0,7 mètre par seconde et touche la surface deux fois plus vite. Au-delà d’environ un mètre par seconde, un filet entraîne de l’air avec lui : la surface se creuse autour de lui, se referme, et l’air se brise en bulles. Les plus grosses remontent vite. Les plus fines, larges de deux ou trois dixièmes de millimètre, montent de quelques centimètres par seconde et suivent les courants : elles s’attardent quand le robinet est fermé. Le temps passe ici quatre fois plus lentement. L’eau est calculée ; les bulles sont dessinées d’après elle et ne la poussent pas.",
+          "en": "The water leaves the spout at 0.7 metres a second and meets the surface twice as fast. Above about one metre a second a stream carries air down with it: the surface dips around it, closes, and the air breaks into bubbles. The largest rise fast. The finest, two or three tenths of a millimetre across, climb a few centimetres a second and follow the currents: they linger once the tap is shut. Time runs four times slower here. The water is computed; the bubbles are drawn from it and do not push it."
+        },
+        "sources": [
+          {
+            "title": "Air-Entrainment Mechanisms in Plunging Jets and Breaking Waves (K. T. Kiger, J. H. Duncan)",
+            "publisher": "Annual Review of Fluid Mechanics",
+            "year": 2012,
+            "url": "https://doi.org/10.1146/annurev-fluid-122109-160724"
+          },
+          {
+            "title": "Using the terminal velocity for determining the size of minute gas bubbles in water (J. Lindén)",
+            "publisher": "Physics Education, IOP Publishing",
+            "year": 2018,
+            "url": "https://doi.org/10.1088/1361-6552/aae275"
+          }
+        ]
+      }
     }
   ]
 }

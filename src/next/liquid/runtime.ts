@@ -34,7 +34,7 @@ import {
   type CompileTracker,
 } from '../runtime/compileProgress';
 import { frameBounds } from '../render/core/scene/geometry';
-import { fitOrbit, type CssRect } from '../render/core/scene/framing';
+import { fitOrbit, GLASS_NEAREST_METRES, type CssRect } from '../render/core/scene/framing';
 import { planBatch, type OpeningAction } from '../play/openings';
 
 /** A3: an orbit angle (radians). */
@@ -149,7 +149,7 @@ import { openingAt } from './apic/valve';
 import { openingUses, opensWithOil, type OpeningAdditions } from './openingPicture';
 import { drawnTaps, visitorMouth } from './taps';
 import { isVerticalPour } from './apic/materials';
-import { intoRoundTank, VESSEL_GESTURE } from './roundTank';
+import { footMetres, intoRoundTank, VESSEL_GESTURE } from './roundTank';
 import { DynamicRenderScale } from './dynamicScale';
 import { ShownTime } from './shownTime';
 import { readTrial, tabStorage, trialKey, writeTrial } from './qualityTrial';
@@ -276,6 +276,8 @@ export interface LiquidRuntimeOptions {
    * the normal one, the scene opens in the light one.
    */
   readonly easeTier?: boolean;
+  /** How fast time runs at first; omitted: as in life. */
+  readonly rate?: PlaybackRate;
   /** K7: the light of the first image; the caller sets any other light once the water is ready. */
   readonly light?: LightSpec;
   /** What the caller adds once the water is ready: the picture is compiled for it before the first image. */
@@ -493,7 +495,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.fields = options.scene.gravityFields ?? [];
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
     const tank = options.scene.tank;
-    if (tank) this.camera.floorY = tank.bounds.min[1] - tank.wallThicknessMetres + 0.02;
+    if (tank) this.camera.floorY = tank.bounds.min[1] - footMetres(options.scene) + 0.02;
+    this.timeControl = { ...this.timeControl, rate: options.rate ?? 1 };
     // Any tank other than the product tank is framed on its own bounds (small cuvettes, the long T5 channels).
     if (
       tank &&
@@ -843,6 +846,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       };
       if (!renderer.taa) this.applyRenderScale(); // `?taa=0`
       renderer.floorStyle = floorStyleOf(this.options.scene.id);
+      renderer.footMetres = footMetres(this.options.scene);
       // Spray, foam and bubbles know the box and the upright round vessel, not the bowl, where they would be drawn through
       // the glass; its ripples and caustics need a level floor under the water.
       if (this.foamless(renderer)) {
@@ -1016,6 +1020,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       width,
       height,
       this.freeCss ?? { left: 0, top: 0, right: width, bottom: height },
+      this.options.scene.world.footMetres ? GLASS_NEAREST_METRES : undefined,
     );
     this.camera.distance = fit.distance;
     this.camera.target = fit.target;
@@ -2860,8 +2865,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   private tapFraction: number | null = null;
   private drawnTaps(): TapShape[] {
-    // No glass to stand on: the bowl and the round vessel have no straight rim.
-    if (this.options.scene.world.tankShape) return [];
+    if (this.options.scene.world.tankShape === 'sphere') return []; // nothing to stand on
     return drawnTaps(this.options.scene, this.liveTankBounds(), this.sim?.jets() ?? [], this.tapOutlet());
   }
   /** Where the visitor's tap pours (tank frame): its mouth. null without a tap. */

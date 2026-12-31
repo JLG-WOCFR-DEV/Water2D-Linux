@@ -67,6 +67,7 @@ const SHOTS = [
   ['siphon', 5], // Le siphon: the vessel below the crest, the column still running
   ['souffleur', 3.2], // Le souffleur: the first high jet
   ['canal-essai', 1.22], // Le canal d'essai: the first wave thrown up by the bar
+  ['verre-eau', 2.6], // Le verre d'eau: the glass half full, the bubbles under the stream
   ['crique', 5.5], // La crique: a wave falling back white in the gully
   ['jets-torricelli', 4], // Jets de Torricelli: the three jets out, the basin still shallow
 ];

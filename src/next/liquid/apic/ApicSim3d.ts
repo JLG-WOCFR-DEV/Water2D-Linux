@@ -199,6 +199,8 @@ export const BODY_STRIDE_BYTES = 80;
 export const BODY_SURFACE_SAMPLES = SHAPE_SAMPLES;
 const VESSEL_TABLE_CELL_METRES = 0.003; // K5, at least: finer, the whole table would cost more than it shows
 const BODY_RESTITUTION = 0.25;
+/** How fast a poured stream comes down on the water: no more than a cell in a substep. */
+const POURED_METRES_PER_SECOND = 1.7;
 /**
  * Substeps per quantum in a scene with fixed boxes (journal/convergence-2026-12.md): never longer, in cells crossed,
  * than Standard's 1/240 s. The cell shrinks as the cube root of the particle budget.
@@ -1113,7 +1115,12 @@ export class ApicSim3d {
     const boxSubsteps = needsFixedBoxSubsteps(scene, boxes.value)
       ? fixedBoxSubsteps(tier, quantumSeconds)
       : tier.substepsPerQuantum;
-    if (boxSubsteps !== tier.substepsPerQuantum) tier = { ...tier, substepsPerQuantum: boxSubsteps };
+    // Le verre d'eau: its cells are 3 mm where a tank's are 11, and the stream falls 12 cm into it: more than a cell a substep.
+    const pourSubsteps = scene.world.pouredLitres
+      ? Math.ceil((POURED_METRES_PER_SECOND * quantumSeconds) / layout.value.dxMetres)
+      : 0;
+    const substeps = Math.max(boxSubsteps, pourSubsteps);
+    if (substeps !== tier.substepsPerQuantum) tier = { ...tier, substepsPerQuantum: substeps };
     // Refine physical substeps only in scenes explicitly using capillarity; QUANTUM_SECONDS never changes.
     if (scene.surfaceTension)
       tier = {
@@ -3121,6 +3128,7 @@ export class ApicSim3d {
       boxSteps.push(step);
       return step;
     };
+    if (this.scene.world.pouredLitres) this.materials.streamFall = this.gravityCells;
     const emissions = this.materials.prepare(this.ticks, quanta, stepBox);
     while (boxSteps.length < quanta) stepBox(0);
     if (this.materials.population) this.matter.enablePopulation(this.materials.capacity, this.count);

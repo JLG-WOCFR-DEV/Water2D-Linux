@@ -277,7 +277,7 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let cChurn = churn(p, speed, rho);
   let cCrest = crestPotential(p, v3, rho);
   let born = foamOf(vec3f(0.6, 1.15, 1.1));
-  let breakSrc = born * (3.0 * cChurn + 3.4 * cCrest) * F.styleWater.z * dt;
+  let breakSrc = born * (3.0 * cChurn + 3.4 * cCrest) * F.styleWater.z * foamKept() * dt;
   let rCov = 1.15 * coverCell();
   let c0 = foamCoverAt(xz);
   let cL = foamCoverAt(xz - vec2f(rCov, 0.0));
@@ -286,7 +286,7 @@ fn foamFieldStep(@builtin(global_invocation_id) id: vec3u) {
   let cD = foamCoverAt(xz + vec2f(0.0, rCov));
   let smoothCover = 0.40 * c0 + 0.15 * (cL + cR + cU + cD);
   // Lone flecks feed it too, or the first foam of a wave would stay a scatter of round patches.
-  let particleSrc = max(smoothstep(0.02, 1.2, smoothCover), 0.5 * min(smoothCover, 1.0)) * born * 2.8 * dt;
+  let particleSrc = max(smoothstep(0.02, 1.2, smoothCover), 0.5 * min(smoothCover, 1.0)) * born * select(2.8, 0.7, thickFoot()) * dt;
   // A raft drains as fast as it thickens: past a few bubbles deep little more stays, and its windows never quite close.
   let full = select(vec2f(0.7, 2.2), BATH_FULL, bath);
   var tongue = 0.0;

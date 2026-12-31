@@ -9,12 +9,12 @@ import {
   routeOf,
 } from '../src/next/play/model';
 
-it('validates the complete authored catalogue before exposing its 49 experiences', () => {
+it('validates the complete authored catalogue before exposing its 50 experiences', () => {
   const experiences = loadExperiences();
-  expect(experiences).toHaveLength(49);
+  expect(experiences).toHaveLength(50);
   expect(experiences.map((experience) => experience.id)).toContain('piscine-nuit');
   expect(experiences.map((experience) => experience.id)).toContain('mer-lumineuse');
-  expect(experiences.map((experience) => experience.id)).toEqual(expect.arrayContaining(['moulin', 'ecluse', 'siphon', 'crique', 'souffleur', 'canal-essai']));
+  expect(experiences.map((experience) => experience.id)).toEqual(expect.arrayContaining(['moulin', 'ecluse', 'siphon', 'crique', 'souffleur', 'canal-essai', 'verre-eau']));
   expect(experiences.map((experience) => experience.id)).toContain('encre');
 });
 
@@ -77,7 +77,7 @@ it('A2: groups the catalogue in the six tranches, in order, and names the browse
   const { playCopy } = await import('../src/next/ui/copy');
   const groups = byTranche(loadExperiences());
   expect(groups.map((group) => group.tranche)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6']);
-  expect(groups.flatMap((group) => group.definitions)).toHaveLength(49);
+  expect(groups.flatMap((group) => group.definitions)).toHaveLength(50);
   expect(groups[0].definitions[0].id).toBe('calme');
   for (const group of groups)
     for (const locale of ['fr', 'en'] as const)

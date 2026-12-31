@@ -49,7 +49,10 @@ export function integrateJetPaths(
         const mid = p.map((x, axis) => x + v[axis] * dt * 0.5) as unknown as V3;
         const nextA = acceleration(mid);
         const next = p.map((x, axis) => x + (v[axis] + a[axis] * dt * 0.5) * dt) as unknown as V3;
-        if (next.some((x, axis) => x < tank.min[axis] || x > tank.max[axis])) {
+        // A tap may stand over the rim: its water comes down from there.
+        if (
+          next.some((x, axis) => x < tank.min[axis] || x > Math.max(tank.max[axis], jet.nozzleMetres[axis]))
+        ) {
           stopped = true;
           break;
         }

@@ -36,8 +36,14 @@ fn emit(@builtin(global_invocation_id) id: vec3u) {
     offset = radius * (cos(angle) * u + sin(angle) * v);
   }
   let axial = E.velocity.xyz * (E.velocity.w * hash(i * 2u + 2u));
+  var velocity = E.velocity.xyz;
+  let fall = bitcast<f32>(E.range.w); // what left the tap first is already falling (streamFall)
+  if (fall != 0.0) {
+    let age = E.velocity.w * hash(i * 2u + 2u);
+    velocity.y += fall * age; offset.y += 0.5 * fall * age * age;
+  }
   storeParticle(i, Particle(vec4f(E.position.xyz + offset + axial, 1.0),
-    vec4f(E.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u))));
+    vec4f(velocity, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u))));
   particleMatter[i] = vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u));
   codes[i] = E.range.z;
   if (id.x == 0u) { atomicAdd(&overflow[4], E.range.y); }

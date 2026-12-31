@@ -9,6 +9,7 @@ import {
 } from '../render/core/tap/Tap';
 import { isVerticalPour } from './apic/materials';
 import type { JetDescriptor } from './api';
+import { footMetres } from './roundTank';
 import { shownBoxes } from './shownGlass';
 
 /**
@@ -27,7 +28,12 @@ const SAME_MOUTH_METRES = 0.002;
 export function tapStand(scene: TapScene, tank: Aabb = scene.tank.bounds): TapStand {
   const panes = shownBoxes(scene).boxes.filter((box) => box.glass);
   if (panes.length === 0)
-    return { bounds: tank, glassMetres: scene.tank.wallThicknessMetres, ceilingMetres: tank.max[1] };
+    return {
+      bounds: tank,
+      glassMetres: scene.tank.wallThicknessMetres,
+      ceilingMetres: tank.max[1],
+      ...(scene.world.tankShape === 'cylinder' ? { tableMetres: tank.min[1] - footMetres(scene) } : {}),
+    };
   const min = [...tank.min] as [number, number, number],
     max = [...tank.max] as [number, number, number];
   let glassMetres = 0;

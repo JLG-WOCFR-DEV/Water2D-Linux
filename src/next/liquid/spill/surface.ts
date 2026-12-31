@@ -1,4 +1,4 @@
-import { VESSEL_BASE_WALLS } from '../roundTank';
+import { footMetres } from '../roundTank';
 import { refusal, success, type Result, type Vec2 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { move, type SpillLedger } from './ledger';
@@ -80,7 +80,7 @@ export function vesselTable(scene: SceneDoc4, options: { readonly cellMetres: nu
       if (Math.hypot(u + 0.5 - halfU, v + 0.5 - halfV) * cell < foot) blocked[v * 2 * halfU + u] = 1;
   return {
     id: 'table',
-    originMetres: [centre[0] - halfU * cell, min[1] - VESSEL_BASE_WALLS * wall, centre[1] - halfV * cell],
+    originMetres: [centre[0] - halfU * cell, min[1] - footMetres(scene), centre[1] - halfV * cell],
     uAxis: [1, 0, 0],
     vAxis: [0, 0, 1],
     normal: [0, 1, 0],

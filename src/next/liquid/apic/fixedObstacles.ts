@@ -206,8 +206,10 @@ function vesselGeometry(
   for (const box of fluidBoxes(scene))
     if ([0, 2].some((a) => box.min[a] > min[a] + 1e-9 || box.max[a] < max[a] - 1e-9))
       return refusal('unsupported', 'In a round vessel the initial water spans the whole vessel');
-  if (scene.drains.some((drain) => drain.enabled) || scene.emitters.length)
-    return refusal('unsupported', 'A round vessel has no emitter or drain');
+  if (scene.drains.some((drain) => drain.enabled))
+    return refusal('unsupported', 'A round vessel has no drain');
+  if (scene.emitters.length && !scene.world.pouredLitres)
+    return refusal('unsupported', 'The taps of a round vessel need a measured amount of water');
   return success([
     {
       center: centre.map((v, a) => (v - layout.originMetres[a]) / layout.dxMetres) as unknown as Vec3,

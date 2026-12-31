@@ -1,6 +1,6 @@
 import { FLUME_PULSES } from '../content/scenes/flumeScene';
 import type { Vec3 } from '../contracts/common';
-import type { WaveMakerPulseSpec } from '../liquid/api';
+import type { PlaybackRate, WaveMakerPulseSpec } from '../liquid/api';
 
 const OPENING_TICK_SECONDS = 1 / 120;
 
@@ -170,6 +170,9 @@ export function openingFor(
   if (options.disabled || options.reducedMotion || options.shared) return [];
   return OPENINGS[key] ?? [];
 }
+
+/** Le verre d'eau: how fast time runs when the experience opens; the others open at life's speed. */
+export const OPENING_RATES: Readonly<Record<string, PlaybackRate>> = { 'verre-eau': 0.25 };
 
 /** Last tick of an opening (0 without one). */
 export const openingEnd = (actions: readonly OpeningAction[]): number =>

@@ -36,6 +36,8 @@ export interface TapStand {
   readonly glassMetres: number;
   /** Top of the space water may be let out in, when it is not the rim (the desk aquarium has air above it). */
   readonly ceilingMetres: number;
+  /** A round vessel has no straight rim: its taps stand on the table behind it, at this height. */
+  readonly tableMetres?: number;
 }
 export interface TapShape {
   /** Where the water leaves, tank frame. */
@@ -90,9 +92,17 @@ export function tapShapes(
           MODEL.footRadius * (scale(a.streamRadiusMetres) + scale(b.streamRadiusMetres)),
     ),
   );
+  const { bounds, glassMetres, tableMetres } = stand;
   return mouths.map(({ positionMetres, streamRadiusMetres }) => ({
     mouthMetres: positionMetres,
-    footMetres: [positionMetres[0], stand.bounds.max[1], stand.bounds.min[2] - stand.glassMetres / 2],
+    footMetres:
+      tableMetres === undefined
+        ? [positionMetres[0], bounds.max[1], bounds.min[2] - glassMetres / 2]
+        : [
+            positionMetres[0],
+            tableMetres,
+            bounds.min[2] - glassMetres - 1.6 * MODEL.footRadius * scale(streamRadiusMetres),
+          ],
     streamRadiusMetres,
     plain: crowded,
   }));
@@ -101,13 +111,14 @@ export function tapShapes(
 /** Highest point of a drawn tap (metres), for the framing. */
 export const tapTop = (shape: TapShape): number =>
   Math.max(...neckPath(shape).map((p) => p[1])) + neckRadius(shape);
-const modelScale = (shape: TapShape) => shape.streamRadiusMetres / MODEL.boreRadius;
-const neckRadius = (shape: TapShape) => modelScale(shape) * MODEL.neckRadius;
+/** The drawn tap's size against the model's. */
+export const tapScale = (shape: TapShape) => shape.streamRadiusMetres / MODEL.boreRadius;
+const neckRadius = (shape: TapShape) => tapScale(shape) * MODEL.neckRadius;
 const PLAIN_FLANGE_METRES = 0.004;
 const BEND_STEPS = 14;
 /** The neck's axis from the top of the body to the aerator: [reach from the foot, height], in metres. */
 export function neckPath(shape: TapShape): [number, number][] {
-  const s = modelScale(shape),
+  const s = tapScale(shape),
     radius = neckRadius(shape),
     reach = shape.mouthMetres[2] - shape.footMetres[2],
     start = shape.footMetres[1] + (shape.plain ? 0 : (MODEL.bodyTop - BODY_CUT) * s),
@@ -172,7 +183,7 @@ export function tapVertices(parts: TapParts, shapes: readonly TapShape[]): Float
   const out: number[] = [];
   const { color, metallic, roughness } = parts.chrome;
   for (const shape of shapes) {
-    const s = modelScale(shape),
+    const s = tapScale(shape),
       [x0, y0, z0] = shape.footMetres,
       reach = shape.mouthMetres[2] - z0;
     const put = (triangles: readonly MeshTriangle[], along: number, height: number) => {

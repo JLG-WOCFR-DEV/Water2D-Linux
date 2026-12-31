@@ -18,6 +18,10 @@ export interface SceneWorld {
   /** Bocal rond: the water lives in the sphere inscribed in the (cubic) tank bounds, closed; omitted: the box itself.
    * K4: 'cylinder' is a round vessel with a flat floor and an open rim, inscribed in the bounds. */
   readonly tankShape?: 'sphere' | 'cylinder';
+  /** Le verre d'eau: from the inside's floor down to the table, the clear foot of a round vessel; omitted: 2.5 walls. */
+  readonly footMetres?: number;
+  /** Le verre d'eau: what the scene's taps add before they run dry. The cells are then sized for the vessel once filled. */
+  readonly pouredLitres?: number;
   /** K7: water that lights up where it moves, as seawater full of plankton does; seen in a dark room only. */
   readonly glow?: 'plankton';
   /** O3: graduations on the front and back panes, shown at load (View menu); omitted: hidden until asked for. */
