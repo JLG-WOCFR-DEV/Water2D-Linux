@@ -25,8 +25,10 @@
   l'accueil n'a plus qu'un bouton, « Atelier libre » (demande de l'utilisateur), mêmes contrôles.
   Puis version `1798667027-09b3`, révision `0fdd74ef` : le rendu garde ce qui ne change pas, vues du solveur et mesures, mêmes contrôles.
   Puis version `1798670985-7ebb`, révision `ba94f8e1` : calcul de l'eau plus rapide parmi les obstacles, mêmes contrôles.
+  Puis version `1798675327-7799`, révision `fadcde50` : lumière sur le sable, la roche et les boîtes ; « bois-pierre » et « lacher-balle »
+  avaient dépassé 30 s au rechargement, machine chargée, puis ont passé trois fois sur trois ; reste des contrôles inchangé.
 - **Lumière sur le sable, la roche et les boîtes** (31 décembre, [journal](docs/refonte-2026-10/journal/lumiere-solides-2026-12.md)),
-  branche `feat/lumiere-matieres`, accepté, fusionné : lot 5 de l'audit, dessin seul. Un solide fixe s'éclaire par `solidLight`, jamais par
+  branche `feat/lumiere-matieres`, accepté, fusionné, en ligne : lot 5 de l'audit, dessin seul. Un solide fixe s'éclaire par `solidLight`, jamais par
   `diffuseLight` fois `causticTint` ; `causticRGB(p)` prend le vrai point, hauteur comprise. Sable par `shadeSand` (film brillant après la
   vague, aucun sous l'eau). Contrôle `scripts/solid-light-check.mjs`.
 - **Scènes à obstacles plus rapides** (30 décembre, [journal](docs/refonte-2026-10/journal/scenes-obstacles-2026-12.md)), branche
