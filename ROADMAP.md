@@ -2,7 +2,7 @@
 
 ## Point du 30 décembre 2026 · rendu et moteur
 
-D'après l'audit du 30 décembre. Les lots 1 à 7 sont acceptés et en ligne ; suite acceptée le 31 décembre : « Le verre d'eau » (E5 à E7), fait sur la branche `feat/verre-eau`
+D'après l'audit du 30 décembre. Les lots 1 à 7 sont acceptés et en ligne ; suite acceptée le 31 décembre : « Le verre d'eau » (E5 à E7), accepté et fusionné
 ([journal](docs/refonte-2026-10/journal/verre-eau-2026-12.md)), puis les fentes fines des deux roches.
 
 | Lot | Contenu | État |

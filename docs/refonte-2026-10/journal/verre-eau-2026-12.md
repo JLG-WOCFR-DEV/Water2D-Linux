@@ -30,4 +30,16 @@ vie. Inspiré du verre de [foam](https://github.com/jeantimex/foam), aucun code 
 | Filet en perles en qualité Haute | Toute l'eau d'un pas quittait le bec à la même vitesse ; les paquets s'écartaient en tombant | `streamFall` : la première sortie tombe déjà. Seulement avec `pouredLitres` |
 | Deux taches grises vues de haut | Bulles dont aucun rayon ne passe par la paroi, dessinées quand même | Elles ne le sont plus |
 
-MESURES
+![Le remplissage : 0,6 s, 2,6 s, 5,2 s et 9 s](verre-eau/remplissage.jpg)
+![De près à 2,6 s, de dessus à 4 s](verre-eau/pres-dessus.jpg)
+
+## Mesures et contrôles
+
+- `scripts/glass-check.mjs`, en Légère, Standard et Haute : 0,200 litre versé, rien de perdu ; niveau à 72,3 mm pour 72,2 attendus ; plus de
+  mille bulles pendant le versement, aucune quatre secondes après ; retour arrière au bit près ; ouverture à ×0,25.
+- GTX 1070, 1280 × 800 : 60 images par seconde dans les trois qualités ; le temps tient ×0,25 en Légère et en Standard, ×0,18 en Haute
+  (15 sous-pas). Première visite prête en 4 s.
+- Les autres scènes : état de l'eau identique au bit près (« Le siphon », « Le canard sous le jet », « L'aquarium qui déborde », « Le
+  moulin à eau ») ; image de « La mer qui s'allume » et de la cuve ronde identique au pixel près. Durée d'une image :
+  « La crique » 15,0 → 15,1 ms, « La mer qui s'allume » 18,8 → 19,0, « Le canard sous le jet » 20,6 → 20,5 (navigateur ouvert à côté).
+- M4 et Safari non mesurés.
