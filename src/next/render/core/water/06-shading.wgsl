@@ -523,7 +523,13 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f
 }
 // M3: a ray through a transparent body (glass/ice ball, ice cube, glass prism). Analytic chord for spheres;
 // SDF march with internal bounces and subtle prism spectral glint for baked shapes.
-struct BodyRay { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f }
+struct BodyRay { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f, inWater: bool, mirror: vec4f }
+// mirror: under water, the way of the light the face sends back and its share. The water lies there, not the room: drawn
+// with the panorama, a face seen at a grazing angle was a flat brown patch.
+// What a ray meets as it leaves the body at `at`. An ice cube floats: seen from the air, half of it stands in the water. Taken
+// for the one it came in by, the medium turned the light back inside at places that moved with every ripple, and the cube
+// flickered in brown patches (31 December). Read a cell and a quarter off the face: closer, the water lies too thin to tell.
+fn wetBeside(at: vec3f, inward: vec3f) -> bool { return wet(at - inward * 1.25 * F.volumeMin.w); }
 fn throughBody(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BodyRay {
   if (!USES_BODIES) { return BodyRay(); }
   let b = bodies[index];
@@ -532,89 +538,86 @@ fn throughBody(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BodyRay
   let c = bodyCentre(b); let r = bodyRadius(b);
   let q = bodyLocal(index, p);
   let surface = shapeSurface(b, look, visual, q);
-  let n = bodyNormal(index, visual, q, surface.bump);
+  var n = bodyNormal(index, visual, q, surface.bump);
+  // On the outline the normal, measured over a small distance, can look away from the eye: taken back to edge-on.
+  n = normalize(n - direction * max(dot(direction, n) + 0.01, 0.0));
   let outsideIor = select(1.0, WATER_IOR, inWater);
   let alpha = max(surface.roughness * surface.roughness, 0.002);
-  let entry = interfaceFresnel(dot(-direction, n), outsideIor, look.ior);
-  var reflected = glossyRadiance(reflect(direction, n), alpha) * entry;
+  // Water to ice at a grazing angle: the two bend light so nearly alike that the ray goes straight on. Mirrored there, it
+  // met the rough face again and again until it had no events left.
+  let entering = refract(direction, n, outsideIor / look.ior);
+  let straight = dot(entering, entering) < 1e-8;
+  let entry = select(interfaceFresnel(dot(-direction, n), outsideIor, look.ior), 0.0, straight);
+  let back = reflect(direction, n);
+  let mirror = vec4f(back, select(0.0, entry, inWater));
+  var reflected = vec3f(0.0);
+  if (!inWater) { reflected = glossyRadiance(back, alpha) * entry; }
   if (F.sunLight.w > 0.5) {
     let toSun = lightDirection();
     reflected += F.sunLight.rgb * 0.9 * PI * entry * ggxLobe(n, -direction, toSun, alpha) * bodyShadowExcept(p, toSun, index);
   }
   let absorption = -log(clamp(surface.albedo, vec3f(0.02), vec3f(1.0))) / 0.03;
-  // Water to ice at grazing incidence: refract returns zero. Only the reflection above survives.
-  let entering = refract(direction, n, outsideIor / look.ior);
-  if (dot(entering, entering) < 1e-8) {
-    return BodyRay(p, reflect(direction, n), reflected, vec3f(0.0));
-  }
-  var d = normalize(entering);
+  var d = direction;
+  if (!straight) { d = normalize(entering); }
   var at = p;
   var transmittance = vec3f(1.0 - entry);
+  // Turned back inside more often than we follow, the light still leaves, straight on: given up there, it was replaced by
+  // the panorama, a patch of the room's brown under the water.
   if (visual == 0u) {
     for (var bounce = 0; bounce < 2; bounce++) {
       let chord = max(sphereSpan(at, d, c, r).y, 0.0);
       transmittance *= exp(-absorption * chord);
       at = at + d * chord;
       let inward = normalize(c - at);
-      let leaving = refract(d, inward, look.ior / outsideIor);
-      if (dot(leaving, leaving) > 1e-8) {
-        transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, outsideIor);
-        return BodyRay(at + leaving * 1e-4 * r, normalize(leaving), reflected, transmittance);
-      }
-      d = reflect(d, inward);
+      let intoWater = wetBeside(at, inward);
+      let beyondIor = n1Of(intoWater);
+      let leaving = refract(d, inward, look.ior / beyondIor);
+      let turned = dot(leaving, leaving) <= 1e-8;
+      if (turned && bounce == 0) { d = reflect(d, inward); continue; }
+      if (!turned) { transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, beyondIor); d = normalize(leaving); }
+      return BodyRay(at + d * 1e-4 * r, d, reflected, transmittance, intoWater, mirror);
     }
-    return BodyRay(at, d, reflected, vec3f(0.0));
   }
-  // Baked SDF shapes (ice cube, glass prism): march inside to exit face, up to 2 internal bounces.
+  // Baked shapes (ice cube, glass prism), all convex: the way out is looked for from beyond, back towards the ray's start.
+  // From the inside, a ray that runs along a face never got to it in the steps it had.
   let squashScale = max(1.0 - length(poses[index].squash.xyz), 0.25);
-  for (var bounce = 0; bounce < 2; bounce++) {
-    let bound = max(sphereSpan(at, d, c, SHAPE_BOUND * r).y, 0.04 * r);
-    var tPrev = 0.0;
-    var t = min(0.025 * r, bound);
-    var exited = false;
-    for (var step = 0; step < 24; step++) {
+  const TURNS = 4;
+  for (var bounce = 0; bounce < TURNS; bounce++) {
+    var t = max(sphereSpan(at, d, c, SHAPE_BOUND * r).y, 0.0);
+    for (var step = 0; step < 32 && t > 0.0; step++) {
       let sd = shapeDistance(visual, bodyLocal(index, at + d * t)) * r * squashScale;
-      if (sd >= 0.0) {
-        var lo = tPrev;
-        var hi = t;
-        for (var bi = 0; bi < 3; bi++) {
-          let mid = 0.5 * (lo + hi);
-          if (shapeDistance(visual, bodyLocal(index, at + d * mid)) >= 0.0) { hi = mid; } else { lo = mid; }
-        }
-        t = hi;
-        exited = true;
-        break;
-      }
-      tPrev = t;
-      t = min(t + max(-sd * 0.85, 0.025 * r), bound);
-      if (t >= bound - 1e-5) { exited = true; break; }
+      if (sd < 0.0015 * r) { break; }
+      t -= max(sd, 0.004 * r);
     }
+    t = max(t, 0.0);
     transmittance *= exp(-absorption * t);
     at = at + d * t;
-    if (!exited) { break; }
     let inward = -bodyNormal(index, visual, bodyLocal(index, at), vec3f(0.0));
-    let leaving = refract(d, inward, look.ior / outsideIor);
-    if (dot(leaving, leaving) > 1e-8) {
-      let outDir = normalize(leaving);
-      transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, outsideIor);
-      if (visual == 5u && look.ior > 1.45) {
-        let bend = 1.0 - clamp(dot(direction, outDir), -1.0, 1.0);
-        if (bend > 0.04) {
-          let hue = clamp(outDir.y * 1.4 + outDir.x * 0.6 + 0.5, 0.0, 1.0);
-          let spectral = vec3f(
-            smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.16) * 2.4),
-            smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.5) * 2.4),
-            smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.84) * 2.4),
-          );
-          reflected += transmittance * spectral * (0.22 * bend);
-        }
+    let intoWater = wetBeside(at, inward);
+    let beyondIor = n1Of(intoWater);
+    let leaving = refract(d, inward, look.ior / beyondIor);
+    let turned = dot(leaving, leaving) <= 1e-8;
+    if (turned && bounce < TURNS - 1) { d = reflect(d, inward); at = at + d * 0.008 * r; continue; }
+    var outDir = d;
+    if (!turned) { outDir = normalize(leaving); }
+    // A ray that only skims an edge has crossed nothing: it loses nothing.
+    if (!turned && t > 0.01 * r) { transmittance *= 1.0 - interfaceFresnel(dot(d, -inward), look.ior, beyondIor); }
+    if (visual == 5u && look.ior > 1.45) {
+      let bend = 1.0 - clamp(dot(direction, outDir), -1.0, 1.0);
+      if (bend > 0.04) {
+        let hue = clamp(outDir.y * 1.4 + outDir.x * 0.6 + 0.5, 0.0, 1.0);
+        let spectral = vec3f(
+          smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.16) * 2.4),
+          smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.5) * 2.4),
+          smoothstep(0.0, 0.38, 1.0 - abs(hue - 0.84) * 2.4),
+        );
+        reflected += transmittance * spectral * (0.22 * bend);
       }
-      return BodyRay(at + outDir * 0.008 * r, outDir, reflected, transmittance);
     }
-    d = reflect(d, inward);
-    at = at + d * 0.008 * r;
+    // Clear of the face it left: along a grazing way out alone, the ray met the same body again until it had no events left.
+    return BodyRay(at - inward * 0.004 * r + outDir * 0.004 * r, outDir, reflected, transmittance, intoWater, mirror);
   }
-  return BodyRay(at, d, reflected + transmittance * glossyRadiance(d, alpha) * 0.45, vec3f(0.0));
+  return BodyRay(at, d, reflected, vec3f(0.0), inWater, mirror);
 }
 fn lightDirection() -> vec3f { return toTankDir(normalize(F.sun.xyz)); } // tank frame
 // Closed-form cosine-weighted solid angle of the tank, a box standing on the table, seen from a point of the table: soft
@@ -1271,9 +1274,12 @@ fn tankRay(ray: TankRay) -> vec3f {
       reachOpaque(path + limit);
       if (bodyLookOf(u32(body.y)).transmission > 0.5) {
         let trans = throughBody(u32(body.y), p, direction, inWater);
-        colour += throughput * trans.reflected; throughput *= trans.transmittance;
+        colour += throughput * trans.reflected;
+        if (trans.mirror.w > 0.0) { colour += partialReflection(p + trans.mirror.xyz * 1e-4, trans.mirror.xyz, throughput, trans.mirror.w, true); }
+        throughput *= trans.transmittance;
         if (all(throughput == vec3f(0.0))) { return colour; }
-        origin = trans.origin; direction = trans.direction;
+        origin = trans.origin; direction = trans.direction; inWater = trans.inWater;
+        if (inWater) { meetWater(origin); }
         continue;
       }
       return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);
@@ -1458,9 +1464,12 @@ fn oilTankRay(ray: TankRay) -> vec3f {
       reachOpaque(path + limit);
       if (bodyLookOf(u32(body.y)).transmission > 0.5) {
         let trans = throughBody(u32(body.y), p, direction, inWater);
-        colour += throughput * trans.reflected; throughput *= trans.transmittance;
+        colour += throughput * trans.reflected;
+        if (trans.mirror.w > 0.0) { colour += partialReflection(p + trans.mirror.xyz * 1e-4, trans.mirror.xyz, throughput, trans.mirror.w, true); }
+        throughput *= trans.transmittance;
         if (all(throughput == vec3f(0.0))) { return colour; }
-        origin = trans.origin; direction = trans.direction;
+        origin = trans.origin; direction = trans.direction; inWater = trans.inWater;
+        if (inWater) { meetWater(origin); }
         continue;
       }
       return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);

@@ -33,6 +33,10 @@
   vignette de `ae6ed342`), sans le laser.
   Puis version `1798720230-d127`, révision `33388733` (branche commune) : **laser vert** (`feat/laser-r3v`, accepté par l'utilisateur) et eau
   de « La crique », 50 expériences, mêmes contrôles ; laser allumé par son bouton dans le paquet (7,8 s au premier allumage, GTX 1070).
+- **Glaçons et premier laser** (31 décembre, [journal](docs/refonte-2026-10/journal/glacons-2026-12.md)), branche
+  `fix/glacons-ile-laser`, accepté, fusionné : un objet transparent relit le milieu où sort son rayon (`wetBeside`, `throughBody`) et reflète l'eau, pas
+  la pièce, quand il est dessous (`mirror`). Le laser se prépare à l'ouverture du menu Lumière (`prepareLaser`). « L'île » n'a pas le
+  défaut de « La crique ». Contrôle `scripts/clear-body-check.mjs`.
 - **L'eau contre la roche** (31 décembre, [journal](docs/refonte-2026-10/journal/roches-2026-12.md)), branche `fix/fentes-roches`, accepté, fusionné, en
   ligne : une maille presque pleine de roche se lisait comme de l'air et vidait un creux de « La crique » ; elle suit sa voisine la
   plus ouverte (`underRock`, `HAS_ROCK`, `apic3d.wgsl`). Scènes sans roche inchangées au bit près. Contrôle `scripts/rock-gaps-check.mjs`.

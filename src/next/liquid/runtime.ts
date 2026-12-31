@@ -2536,6 +2536,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   light(): LightSpec {
     return this.lightSpec;
   }
+  prepareLaser(): void {
+    // A failure is told when the laser is lit and its picture asked for.
+    if (this.ready().ok) this.renderer?.compileLaser().catch(() => {});
+  }
   /** The bowl has no foam; a round vessel none before the raft of bubbles, nor over glowing water, whose sparks it hides. */
   private foamless(renderer: WaterRenderer): boolean {
     const { tankShape, glow } = this.options.scene.world;

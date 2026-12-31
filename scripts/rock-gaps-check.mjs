@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Air drawn under the water against a rock (GPU, headless, about a minute): once the waves stop and the sea is flat, every
+// Air drawn under the water against a rock or boxes set askew (GPU, headless, about a minute): once the waves stop and the sea is flat, every
 // open place a cell and a half below its level must be drawn as water. A slot of the rock thinner than a solver cell holds
 // no particle: left empty, it mirrors the window like a bubble.
-//   node scripts/rock-gaps-check.mjs --base=http://127.0.0.1:4534 [--tier=standard] [--only=crique,souffleur,canal-essai]
+//   node scripts/rock-gaps-check.mjs --base=http://127.0.0.1:4534 [--tier=standard] [--only=crique,souffleur,canal-essai,ile]
 //     [--rest=8] [--shots=folder] [--most=1]   (cm³ of drawn air allowed)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const base = option('base', 'http://127.0.0.1:4186'),
   rest = Number(option('rest', '8')),
   most = Number(option('most', '1')),
   shots = option('shots', ''),
-  only = option('only', 'crique,souffleur,canal-essai').split(',');
+  only = option('only', 'crique,souffleur,canal-essai,ile').split(',');
 
 const lock = defaultLockPath(),
   mission = `rock-gaps-check:${process.pid}`,
@@ -43,6 +43,7 @@ async function measure(scene) {
   const seen = await page.evaluate(async (rest) => {
     const { runtime, renderer } = globalThis.__water2dDev,
       { rockDistance } = await import('/src/next/liquid/apic/rockField.ts'),
+      { fixedDistance } = await import('/src/next/liquid/apic/fixedObstacles.ts'),
       { sim } = runtime,
       { device } = sim,
       { originMetres: origin, dxMetres: dx } = sim.layout;
@@ -92,15 +93,13 @@ async function measure(scene) {
       lo = origin.map((v, a) => Math.max(v, bounds.min[a])),
       hi = bounds.max,
       step = 0.004,
-      open = (p) =>
-        rockDistance(
-          sim.rock,
-          p.map((v, a) => (v - origin[a]) / dx),
-        ) * dx;
+      open = (p) => solid(p.map((v, a) => (v - origin[a]) / dx)) * dx,
+      solid = (cell) => (sim.rock ? rockDistance(sim.rock, cell) : fixedDistance(sim.fixedBoxes, cell));
     // The level of the sea: the median, over the open columns, of the highest place still in the water.
-    const tops = [];
+    const tops = [],
+      rim = Math.min(0.03, (hi[2] - lo[2]) / 4);
     for (let x = lo[0] + 0.05; x < hi[0] - 0.05; x += 0.02)
-      for (let z = lo[2] + 0.03; z < hi[2] - 0.03; z += 0.02)
+      for (let z = lo[2] + rim; z < hi[2] - rim; z += 0.02)
         for (let y = hi[1]; y > lo[1]; y -= 0.002)
           if (density([x, y, z]) >= level) {
             if (open([x, y - 0.02, z]) > 0.02) tops.push(y);
@@ -206,7 +205,7 @@ async function measure(scene) {
 try {
   const seen = await Promise.all(only.map((scene) => measure(scene)));
   seen.forEach((s, i) => {
-    const ok = s.drawnAirCm3 <= most;
+    const ok = s.seaCm !== null && s.drawnAirCm3 <= most;
     failed ||= !ok;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${only[i]}\n     ${JSON.stringify(s)}`);
   });
