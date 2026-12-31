@@ -378,7 +378,20 @@ fn foamRaft(s: vec4f, st: FoamStrain, alive: f32, sun: vec2f, solid: f32, aa: f3
   return there * foamBubbleOptics(clamp(inside.z, 0.0, 1.0), side, solid, aa, blur);
 }
 const DOME_REST = vec2f(0.25, 0.7); // freshness of foam at rest, and of foam still beaten
+// Bubbles are born small and grow by merging, which takes foam all round to hold them while they meet: the large ones sit
+// in the heart of a thick patch, its edges and its thin strands stay fine. Read from the thinnest of four places around.
+// Idea of Foam by jeantimex (MIT, README "How a visible bubble grows", read 31 December; no code taken).
+const NEST_REACH = 0.012; // m
+const NEST_THICK = vec2f(0.2, 0.75); // D from which foam holds a bubble, and holds it fully
+const NEST_RADIUS = vec2f(1.1, 8.0); // mm, the largest a bubble gets with no foam around it, and with all it needs
+fn foamNest(uv: vec2f, tankSize: vec2f) -> f32 {
+  let r = NEST_REACH / tankSize;
+  let across = min(textureSampleLevel(foamFieldIn, clampSampler, uv + vec2f(r.x, 0.0), 0.0).x, textureSampleLevel(foamFieldIn, clampSampler, uv - vec2f(r.x, 0.0), 0.0).x);
+  let along = min(textureSampleLevel(foamFieldIn, clampSampler, uv + vec2f(0.0, r.y), 0.0).x, textureSampleLevel(foamFieldIn, clampSampler, uv - vec2f(0.0, r.y), 0.0).x);
+  return smoothstep(NEST_THICK.x, NEST_THICK.y, min(across, along));
+}
 struct FoamDomeSample {
+  collar: f32, // fine foam heaped around the foot of a large one
   inside: f32,
   m: vec2f,
   radiusM: f32,
@@ -386,25 +399,37 @@ struct FoamDomeSample {
 }
 // One layer of large bubbles. Whether a bubble is there depends on the foam at its centre, never on the pixel's: a bubble
 // is whole or absent. `lace` is where the pixel falls in the lace's tile, `size` shrinks the baked bubbles.
-fn sampleDomeLayer(uv: vec2f, back: mat2x2f, lace: vec2f, profile: vec2f, few: f32, phaseW: f32, size: f32, pxMm: f32, hazy: f32, laid: bool) -> FoamDomeSample {
+// `nest`: where the pixel is in the field, and the tank's size (0: no field here, any size may stand anywhere).
+fn sampleDomeLayer(uv: vec2f, back: mat2x2f, lace: vec2f, profile: vec2f, few: f32, phaseW: f32, size: f32, pxMm: f32, hazy: f32, laid: bool, nest: vec4f) -> FoamDomeSample {
   let s = textureSampleLevel(foamBubbles, tableSampler, uv, 1, 0.0);
   let dWorld = back * s.xy;
-  let rMm = max(length(s.xy) + s.z, 0.5);
-  let edgeMm = (rMm - length(dWorld)) * size;
+  var rMm = max(length(s.xy) + s.z, 0.5) * size;
+  let away = length(dWorld) * size;
   let aaMm = max(pxMm * 0.85, 0.06);
-  if (edgeMm < -aaMm) { return FoamDomeSample(0.0, vec2f(0.0), rMm * 0.001 * size, s.w); }
+  if (away > 1.5 * rMm + aaMm) { return FoamDomeSample(0.0, 0.0, vec2f(0.0), rMm * 0.001, s.w); }
+  var ripe = 0.0;
+  if (nest.z > 0.0) {
+    let held = foamNest(nest.xy - dWorld * 0.001 * size * F.styleFoam.x / nest.zw, nest.zw);
+    ripe = held * held;
+    rMm = min(rMm, mix(NEST_RADIUS.x * (0.7 + 0.6 * s.w), NEST_RADIUS.y, ripe));
+  }
+  let edgeMm = rMm - away;
+  let wide = 0.45 * rMm;
+  if (edgeMm < -max(aaMm, wide)) { return FoamDomeSample(0.0, 0.0, vec2f(0.0), rMm * 0.001, s.w); }
   let G = textureSampleLevel(foamBubbles, tableSampler, lace - select(dWorld, s.xy, laid) * 0.001 * size / 0.16, 2, 3.5).x;
   let T = profile.x - profile.y * G;
-  let rare = mix(1.0, 0.30, smoothstep(1.6, 3.6, rMm * size)); // the larger, the rarer
-  let chance = few * rare * smoothstep(0.0, 0.22, T) * mix(1.0, 0.30, smoothstep(0.45, 1.1, T));
-  let alive = smoothstep(0.0, 0.08, phaseW) * smoothstep(-0.03, 0.03, chance * phaseW - s.w);
-  let inside = alive * smoothstep(-aaMm, aaMm, edgeMm) * (1.0 - hazy);
-  let m = clamp(dWorld / rMm, vec2f(-1.0), vec2f(1.0));
-  return FoamDomeSample(inside, m, rMm * 0.001 * size, s.w);
+  let rare = mix(1.0, 0.30, smoothstep(1.6, 3.6, rMm) * (1.0 - 0.6 * ripe)); // the larger, the rarer
+  let chance = few * rare * smoothstep(0.0, 0.22, T) * mix(1.0, mix(0.30, 0.8, ripe), smoothstep(0.45, 1.1, T));
+  let alive = smoothstep(0.0, 0.08, phaseW) * smoothstep(-0.03, 0.03, chance * phaseW - s.w) * (1.0 - hazy);
+  let inside = alive * smoothstep(-aaMm, aaMm, edgeMm);
+  let collar = alive * smoothstep(-wide, -0.1 * wide, edgeMm) * smoothstep(1.4, 2.8, rMm) * select(0.0, 1.0, nest.z > 0.0);
+  return FoamDomeSample(collar, inside, clamp(dWorld * size / rMm, vec2f(-1.0), vec2f(1.0)), rMm * 0.001, s.w);
 }
 fn largerDome(a: FoamDomeSample, b: FoamDomeSample) -> FoamDomeSample {
-  if (b.inside > a.inside) { return b; }
-  return a;
+  var best = a;
+  if (b.inside > a.inside) { best = b; }
+  best.collar = max(a.collar, b.collar);
+  return best;
 }
 fn foamShadeBubbles(
   worldP: vec3f,
@@ -599,22 +624,28 @@ fn foamShadeBubbles(
   let rest = 1.0 - foamOf(vec3f(0.55, 1.0, 0.0)) * smoothstep(DOME_REST.x, DOME_REST.y, fresh);
   let few = foamOf(vec3f(1.25, 0.75, 0.5)) * (1.0 - 0.45 * fresh) * rest;
   let grown = 0.91 * mix(0.6, 1.0, rest);
-  var best = FoamDomeSample(0.0, vec2f(0.0), 0.001, 0.0);
+  var best = FoamDomeSample(0.0, 0.0, vec2f(0.0), 0.001, 0.0);
+  let nest = select(vec4f(0.0), vec4f(fieldUv, tankSize), onFieldSurface && !bathFoam());
   let hazy = smoothstep(1.6, 3.0, pxMm);
   if (hazy < 1.0) {
     let laceUvA = posA / laceTile;
     let laceUvB = (posB + vec2f(0.41, 0.23)) / laceTile;
     best = largerDome(
-      sampleDomeLayer((posBubbleA + vec2f(0.31, 0.57)) / domeTile, stBubA.back, laceUvA, profile, few, wA, grown, pxMm, hazy, laid),
-      sampleDomeLayer((posBubbleB + vec2f(0.73, 0.19)) / domeTile, stBubB.back, laceUvB, profile, few, wB, grown, pxMm, hazy, laid));
+      sampleDomeLayer((posBubbleA + vec2f(0.31, 0.57)) / domeTile, stBubA.back, laceUvA, profile, few, wA, grown, pxMm, hazy, laid, nest),
+      sampleDomeLayer((posBubbleB + vec2f(0.73, 0.19)) / domeTile, stBubB.back, laceUvB, profile, few, wB, grown, pxMm, hazy, laid, nest));
     // Many more small ones between them, as everywhere in real foam.
     let fineHazy = smoothstep(0.5, 1.0, pxMm);
     if (best.inside < 0.5 && fineHazy < 1.0) {
       let small = 0.36;
       best = largerDome(best, largerDome(
-        sampleDomeLayer((posBubbleA + vec2f(0.11, 0.87)) / (domeTile * small), stBubA.back, laceUvA, profile, few * 1.2, wA, 0.91 * small, pxMm, fineHazy, laid),
-        sampleDomeLayer((posBubbleB + vec2f(0.53, 0.39)) / (domeTile * small), stBubB.back, laceUvB, profile, few * 1.2, wB, 0.91 * small, pxMm, fineHazy, laid)));
+        sampleDomeLayer((posBubbleA + vec2f(0.11, 0.87)) / (domeTile * small), stBubA.back, laceUvA, profile, few * 1.2, wA, 0.91 * small, pxMm, fineHazy, laid, nest),
+        sampleDomeLayer((posBubbleB + vec2f(0.53, 0.39)) / (domeTile * small), stBubB.back, laceUvB, profile, few * 1.2, wB, 0.91 * small, pxMm, fineHazy, laid, nest)));
     }
+  }
+  if (best.collar > 0.0) {
+    let heap = best.collar * mix(0.62 + 0.38 * parts.x - 0.25 * parts.y, 0.8, blur) * (1.0 - cover);
+    cover += heap;
+    light += baseLight * heap;
   }
   let dome = best.inside;
   if (dome > 0.003) {
@@ -630,7 +661,8 @@ fn foamShadeBubbles(
     let rimAa = clamp(pxMetres / radius, 0.03, 0.5);
     let ring = smoothstep(0.90 - 1.6 * rimAa, 0.98 - 0.4 * rimAa, edge) / (1.0 + 2.0 * rimAa);
     let film = 0.02 + ring * mix(0.55 + 0.35 * smoothstep(-0.4, 0.9, side), 0.95, closed);
-    let through = mix(0.12, 0.30, closed); // the finer bubbles left under the dome
+    // The finer bubbles left under the dome. A large one has pushed them aside: on photographs it is a dark window.
+    let through = mix(0.12, 0.30, closed) * (1.0 - select(0.0, 0.65, nest.z > 0.0) * smoothstep(0.0018, 0.0042, radius));
     // Interference colours want a film under about a micron, which only a surfactant holds: soap in the bath. In tap or sea
     // water the film breaks while still thick or shows them for an instant: the bubble mirrors the room, uncoloured.
     let colour = mix(vec3f(1.0), foamIridescence(mix(0.35, 1.35, fract(seed * 7.3 + 0.12 * m.y)), facing), foamOf(vec3f(0.0, 0.0, 0.75)));
