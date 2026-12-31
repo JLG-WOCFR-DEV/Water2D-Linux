@@ -31,6 +31,9 @@
   laser** (`feat/laser-r3v`), déjà fusionné sur la branche commune : son accord visuel reste à donner avant la prochaine publication.
   Puis version `1798712449-e3e7` : « Le verre d'eau », 50 expériences, mêmes contrôles. Construite sur `fbab26a5` avec le verre seul (`4b8ee7b7`,
   vignette de `ae6ed342`), donc **toujours sans le laser**, qui attend l'accord visuel de l'utilisateur.
+- **L'eau contre la roche** (31 décembre, [journal](docs/refonte-2026-10/journal/roches-2026-12.md)), branche `fix/fentes-roches`, accepté, fusionné, en
+  ligne : une maille presque pleine de roche se lisait comme de l'air et vidait un creux de « La crique » ; elle suit sa voisine la
+  plus ouverte (`underRock`, `HAS_ROCK`, `apic3d.wgsl`). Scènes sans roche inchangées au bit près. Contrôle `scripts/rock-gaps-check.mjs`.
 - **Le verre d'eau** (31 décembre, [journal](docs/refonte-2026-10/journal/verre-eau-2026-12.md)), branche `feat/verre-eau`, accepté, fusionné, en ligne :
   50ᵉ expérience (`verre-eau`, `content/scenes/glassScene.ts`), un verre à pied épais rempli au robinet, ouvert à ×0,25 (`OPENING_RATES`).
   `world.footMetres` (pied, tracé en vrais rayons : `thickFoot`, `06-shading.wgsl`) ; `world.pouredLitres` : une cuve ronde n'accepte un

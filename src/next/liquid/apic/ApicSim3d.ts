@@ -1580,6 +1580,7 @@ export class ApicSim3d {
         USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
         CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null),
         FIXED_CAVITY: Number(this.cavity),
+        HAS_ROCK: Number(this.rockTexture !== null),
         GLASS_BOXES: this.glassBoxes,
         LIVELY_SPEED: this.glassBoxes ? LIVELY_METRES_PER_SECOND / this.layout.dxMetres : 0,
         ROUND_DAMPING: this.roundWall ? ROUND_DAMPING_PER_SECOND : 0,

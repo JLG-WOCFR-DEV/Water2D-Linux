@@ -6,6 +6,8 @@ override CORRECT_DENSITY_AT_FIXED: bool = false;
 // Bocal rond: the fixed obstacle is the spherical wall around the water; the density correction then works right up
 // to it, in both signs (densityRhs).
 override FIXED_CAVITY: bool = false;
+// La crique: a rock stands in the water, its cells cut anyhow (underRock, apic3d.wgsl).
+override HAS_ROCK: bool = false;
 struct FixedBox { center: vec4f, extent: vec4f, a0: vec4f, a1: vec4f, a2: vec4f }
 struct FixedBoxes { counts: vec4u, items: array<FixedBox,8> }
 @group(0) @binding(41) var<uniform> F: FixedBoxes;
