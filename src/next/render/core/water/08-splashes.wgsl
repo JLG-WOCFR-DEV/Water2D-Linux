@@ -123,6 +123,19 @@ const REFERENCE_DX = 0.0174; // m, cell of the 44 cm tank at 65 k, where the rat
 const BUBBLE_AIR = 0.15; // s²/m²
 const ENTRAINMENT_ONSET = 0.8; // m/s, impact speed below which a plunging jet drags no air down
 const MAX_BUBBLES_PER_ENTRY = 8u;
+// A stream that enters whole moves with itself: neither the speed against the flow around nor the crossing of the surface
+// tells its plunge. What does is the water ahead, slower and deep enough (idea of jeantimex/foam, MIT, written anew,
+// 31 December). Each particle gives its air once, over the PLUNGE_REACH cells it takes to be slowed down.
+const PLUNGE_REACH = 2.5; // solver cells
+const PLUNGE_SHARE = 0.4; // of that air: the rest is counted as its particles cross the surface (visual choice)
+fn plungeInto(p: vec3f, v: vec3f, speed: f32, up: vec3f) -> f32 {
+  if (speed < ENTRAINMENT_ONSET || dot(v, up) > -0.25 * speed) { return 0.0; }
+  let way = v / speed;
+  let ahead = p + way * PLUNGE_REACH * F.particle.w;
+  if (density(ahead) < 0.8 || density(ahead + way * 1.5 * F.particle.w) < 0.8) { return 0.0; }
+  return speed - dot(fluidVelocity(ahead), way);
+}
+fn airDrawn(speed: f32) -> f32 { return min(BUBBLE_AIR * max(speed * speed - ENTRAINMENT_ONSET * ENTRAINMENT_ONSET, 0.0), 1.0); }
 // Entrained bubbles are millimetric, 0.35 to 2.2 mm in radius, most of them under 0.5 mm; a bubble's radius follows its
 // tag. MEAN_BUBBLE_VOLUME is kept fixed so impact entrainment counts stay calibrated.
 // With the raft of bubbles the water has its say (29 December). In tap water bubbles merge as they touch: few, 0.45 to
@@ -146,6 +159,20 @@ fn diffuseKind(d: Diffuse) -> f32 { return floor(d.vel.w); }
 fn diffuseTag(d: Diffuse) -> u32 { return u32(fract(d.vel.w) * 1048576.0); }
 fn bornTag(seed: u32) -> f32 { return 0.499 * hash1(seed * 2654435761u + 977u); }
 const MEAN_BUBBLE_VOLUME = 1.38e-8; // m³
+// The flow read next to a pane is that of half a cell away, towards the pane too: bubbles were pressed into the edges of the
+// tank and rose there in columns. Water does not go through the glass: that part of the flow fades within a cell of it.
+fn besideGlass(p: vec3f, flow: vec3f) -> vec3f {
+  let low = saturate((p - F.tankMin.xyz) / F.particle.w);
+  let high = saturate((F.tankMax.xyz - p) / F.particle.w);
+  return max(flow, vec3f(0.0)) * high + min(flow, vec3f(0.0)) * low;
+}
+// What the solver's cells are too large to show of a troubled flow: it scatters bubbles that would follow one another in lines.
+const BUBBLE_WANDER = vec2f(0.02, 0.16); // m/s in still and in troubled water, drawn anew every 1/60 s
+fn bubbleWander(tag: u32, flow: vec3f, dt: f32) -> vec3f {
+  let seed = tag * 7919u + u32(F.diffuse.y);
+  let any = vec3f(hash1(seed), hash1(seed + 1u), hash1(seed + 2u)) - 0.5;
+  return any * mix(BUBBLE_WANDER.x, BUBBLE_WANDER.y, smoothstep(0.05, 0.4, length(flow))) / sqrt(max(60.0 * dt, 0.05));
+}
 // Terminal rise speed in still water (m/s) under gravity g: Stokes drag for the fine ones, the 0.23 m/s plateau of
 // millimetre bubbles in tap water (Clift, Grace & Weber 1978, "Bubbles, Drops, and Particles", ch. 7), joined harmonically.
 fn bubbleRise(radius: f32, g: f32) -> f32 {
@@ -401,12 +428,28 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
     let life = select(foamLife(hash1(seed + 24u)), 1.0 + 2.0 * hash1(seed + 24u), spot.w > 0.5);
     diffuse[slot] = Diffuse(vec4f(spot.xyz + jitter * F.particle.w, life), vec4f(v, 1.0 + spot.w + bornTag(seed + 25u)));
   }
+  let crossing = energy > 0.0 && rho >= 0.5 && dot(v, up) < 0.0 && density(p - v * dt) < 0.5; // counted below
+  if (!crossing && rho >= 0.12) { // a stream thinner than a cell reads thin
+    let closing = plungeInto(p, v, speed, up);
+    let share = PLUNGE_SHARE * min(speed * dt / (PLUNGE_REACH * F.particle.w), 1.0);
+    let count = min(u32(share * airDrawn(closing) * F.styleFoam.z * bubbleCount() * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed + 220u)), MAX_BUBBLES_PER_ENTRY);
+    if (closing > ENTRAINMENT_ONSET && count > 0u) {
+      let first = atomicAdd(&diffuseCursor, count);
+      for (var k = 0u; k < count; k++) {
+        let s = seed + 224u + 8u * k;
+        let jitter = vec3f(hash1(s + 1u), hash1(s + 2u), hash1(s + 3u)) - 0.5;
+        let spot = p + v / speed * (0.5 + 2.0 * hash1(s + 4u)) * F.particle.w + 1.5 * jitter * F.particle.w;
+        let deep = select(0.0, 1.0 + 2.0 * hash1(s + 5u), density(spot) > 0.75);
+        diffuse[(first + k) % u32(F.diffuse.z)] = Diffuse(vec4f(spot, deep), vec4f(v * (0.4 + 0.5 * hash1(s + 6u)), 2.0 + bornTag(s + 7u)));
+      }
+    }
+  }
   if (energy <= 0.0 && crest <= 0.0) { return; }
   // Impact: a particle that crossed the surface downward this frame drags air under, as a jet plunging into a pool or a
   // splash falling back does. The air is a share of its own volume, so the count follows the jet's flow (particles per
   // second) and the square of its speed.
-  if (rho >= 0.5 && dot(v, up) < 0.0 && density(p - v * dt) < 0.5) {
-    let air = min(BUBBLE_AIR * max(relative * relative - ENTRAINMENT_ONSET * ENTRAINMENT_ONSET, 0.0), 1.0);
+  if (crossing) {
+    let air = airDrawn(relative);
     let count = min(u32(air * F.styleFoam.z * bubbleCount() * pow(F.particle.w, 3.0) / MEAN_BUBBLE_VOLUME + hash1(seed)), MAX_BUBBLES_PER_ENTRY);
     let first = atomicAdd(&diffuseCursor, count);
     for (var k = 0u; k < count; k++) {
@@ -515,7 +558,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   // past 0.92) and still going down is air carried down, not foam: it
   // goes on as bubbles, seen through the water, which rise and burst back into foam (Ihmsen et al. 2012 class their
   // particles by depth the same way). A breaking wave thus shows its whitewater instead of foam hidden under it.
-  if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = min(d.pos.w, 1.5 + 1.5 * hash1(tag * 23u)); }
+  if (kind == 1.0 && rho > 0.92 && dot(v, up) < -0.1) { kind = 2.0; d.pos.w = 1.0 + hash1(tag * 23u); }
   // Bubbles keep their own motion until they burst, even while a plunge carries them down through the surface layer.
   var lostFoam = false;
   var cover = 0.0;
@@ -536,7 +579,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     } else {
       let n = waterNormal(p);
       if (!freeSurfaceAir(p, n)) {
-        if (rho > 0.72) { kind = 2.0; d.pos.w = min(d.pos.w, 1.2); }
+        if (rho > 0.72) { kind = 2.0; d.pos.w = 1.2; }
         else { lostFoam = true; }
       }
       let flow = fluidVelocity(p) + foamGathering(p, cover);
@@ -552,13 +595,15 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   } else {
     if (kind == 0.0) { kind = 2.0; }
     // Each bubble rises at the speed of its radius; from about a millimetre up its path zigzags (a millimetre or two at
-    // about 7 Hz), its remaining life, spent at 0.6 per second, serving as its clock.
+    // about 7 Hz), its height serving as its clock.
     let radius = bubbleRadius(tag);
     let rise = F.styleFoam.w * bubbleRise(radius, length(gravityAt(p)));
     let side = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
-    let phase = d.pos.w * 73.0 + 6.283 * hash1(tag * 7u);
+    let phase = dot(p, up) * 190.0 + 6.283 * hash1(tag * 7u);
     let wobble = (side * sin(phase) + cross(up, side) * 0.5 * cos(phase)) * 0.3 * rise * smoothstep(0.0008, 0.002, radius);
-    v = mix(v, fluidVelocity(p) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
+    let flow = fluidVelocity(p);
+    v = mix(v, besideGlass(p, flow) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
+    p += besideGlass(p, bubbleWander(tag, flow, dt)) * dt;
   }
   p += v * dt;
   // Direct one-step projection onto the 0.5 iso-surface so foam stays glued to moving waves and crests.
@@ -591,8 +636,10 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
       p = vec3f(bowlCentre().x + out.x * most, p.y, bowlCentre().z + out.y * most);
     }
   }
-  // Foam spends its life in seconds (foamLife); mist and spray too; bubbles at 0.6 per second (their wobble clock).
-  let decay = select(select(1.0, select(select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 1.0, F.nozzleFlange.z > 1.5), 3.2, lostFoam), kind == 1.0), 0.6, kind == 2.0);
+  // Foam spends its life in seconds (foamLife); mist and spray too. A bubble does not burst in the water: it ends at the
+  // surface (31 December: 14 to 22 % of them went out on their way up). Held under a roof or in a current it goes at last,
+  // within a second or so, and sooner without gravity, where none rises.
+  let decay = select(select(1.0, select(select(mix(FOAM_ALONE, FOAM_IN_RAFT, smoothstep(0.25, 1.5, cover)), 1.0, F.nozzleFlange.z > 1.5), 3.2, lostFoam), kind == 1.0), select(0.6, 0.06, d.pos.w > 0.7 && length(gravityAt(p)) > 0.5), kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
   if (p.y <= F.tankMin.y + 0.003 && (kind == 0.0 || kind == CROWN_KIND)) { d.pos.w = 0.0; }
   d.vel = vec4f(v, kind + fract(d.vel.w));
@@ -607,11 +654,11 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
 struct SpriteOut {
   @builtin(position) clip: vec4f,
   @location(0) uv: vec2f,
-  @location(1) @interpolate(flat) style: vec4f, // kind (0 spray, 1 foam, 2 bubble, 3 droplet), opacity, view depth, radius (droplet: how much it overlaps others, 0 to 1)
+  @location(1) @interpolate(flat) style: vec4f, // kind (0 spray, 1 foam, 2 bubble, 3 droplet), opacity, distance from the eye (bubble: along the bent path), radius (droplet: how much it overlaps others, 0 to 1)
   @location(2) world: vec3f,
   @location(3) @interpolate(flat) normal: vec3f, // foam: the water's outward normal, the plane of its disc; droplet: screen axis of its streak (xy), half-length in radii (z); spray, mist: velocity (m/s)
   @location(4) @interpolate(flat) foam: vec2f, // foam: its own offset in the bubble pattern, its remaining life (s); bubble: radius (m)
-  @location(5) @interpolate(flat) stretch: f32, // foam: how much longer than wide the patch is drawn (R5)
+  @location(5) @interpolate(flat) stretch: f32, // foam: how much longer than wide the patch is drawn (R5); bubble: the side it is seen through (waterSide)
 }
 fn billboard(centre: vec3f, radius: f32, corner: vec2f) -> vec4f {
   let view = (F.view * vec4f(centre, 1.0)).xyz;
@@ -732,11 +779,108 @@ fn diffuseShown(i: u32) -> Diffuse {
   d.pos = vec4f(d.pos.xyz + d.vel.xyz * F.tapFlags.z, d.pos.w);
   return d;
 }
+// ---- What is under the water is not seen where it is ----
+// The picture bends the camera's ray at the glass and at the surface; a bubble drawn straight ahead stood up to several
+// centimetres away from the thing it touches (31 December). An eye outside the water sees one image of it through each
+// pane and one through the surface: a sprite is drawn once for each, where the bent ray through its centre meets the eye.
+// A pixel shows an image only if the water it met first lies on that image's side (imageShown): cut along the tank's edge.
+const IMAGES = 3u; // the pane across x, the pane across z, the surface
+struct Image { centre: vec3f, seen: f32, face: f32 } // where to draw it; how far along the bent path (0: no image); its side
+// Not in the round tanks, which draw no bubble, nor among the glass boxes of a desk.
+fn bends() -> bool { return !bowl() && !vessel() && !deskFloor(); }
+fn straightEye() -> bool { return !bends() || (eyeInTank() && wet(F.eye.xyz)); }
+// `up` metres from the eye to a flat face, `down` from the face to the thing behind it, `across` between their feet: how
+// far across the ray goes before the face (Snell, through `glass` metres of pane; the sum only grows, so bisected).
+fn bentAcross(up: f32, down: f32, across: f32, glass: f32) -> f32 {
+  var lo = 0.0; var hi = across;
+  for (var i = 0; i < 14; i++) {
+    let x = 0.5 * (lo + hi);
+    let s2 = x * x / (x * x + up * up);
+    let s = sqrt(s2);
+    let far = x + glass * s / sqrt(F.glass.x * F.glass.x - s2) + down * s / sqrt(WATER_IOR * WATER_IOR - s2);
+    if (far > across) { hi = x; } else { lo = x; }
+  }
+  return 0.5 * (lo + hi);
+}
+// The image of p through the plane `at` on `axis`, its water on the other side from the eye.
+fn imageThrough(p: vec3f, axis: u32, at: f32, glass: f32) -> Image {
+  var none = Image(p, 0.0, 0.0);
+  let eye = F.eye.xyz;
+  let side = sign(eye[axis] - at);
+  let up = (eye[axis] - at) * side - glass;
+  let down = (at - p[axis]) * side;
+  if (up <= 1e-3 || down < 0.0) { return none; }
+  var flat = p - eye; flat[axis] = 0.0;
+  let across = length(flat);
+  let x = bentAcross(up, down, across, glass);
+  var toFace = flat * (x / max(across, 1e-6)); toFace[axis] = -side * up;
+  let before = length(toFace);
+  let s2 = x * x / (before * before);
+  let after = glass / sqrt(1.0 - s2 / (F.glass.x * F.glass.x)) + down / sqrt(1.0 - s2 / (WATER_IOR * WATER_IOR));
+  // As large as it looks: the water brings it nearer, by its index straight ahead.
+  return Image(eye + toFace * ((before + after / WATER_IOR) / before), before + after, 0.0);
+}
+fn pixelOf(p: vec3f) -> vec2i {
+  let c = F.proj * (F.view * vec4f(p, 1.0));
+  if (c.w <= 1e-4) { return vec2i(-1); }
+  return vec2i(floor((vec2f(0.5, -0.5) * c.xy / c.w + 0.5) * F.viewport.xy));
+}
+// The water the eye meets first at a pixel, inside the tank too, where it is noted below zero (waterDepthOut).
+fn firstWaterAt(pixel: vec2i) -> f32 {
+  let size = vec2i(textureDimensions(sceneDepth));
+  if (any(pixel < vec2i(0)) || any(pixel >= size)) { return 1e6; }
+  return abs(textureLoad(sceneDepth, pixel, 0).y);
+}
+// Which side of the tank the first water of a ray lies on: 1 to 4 its panes, 5 the surface.
+fn waterSide(p: vec3f) -> f32 {
+  if (eyeInTank()) { return 5.0; }
+  let near = 1.5e-3;
+  if (F.eye.x < F.tankMin.x && p.x < F.tankMin.x + near) { return 1.0; }
+  if (F.eye.x > F.tankMax.x && p.x > F.tankMax.x - near) { return 2.0; }
+  if (F.eye.z < F.tankMin.z && p.z < F.tankMin.z + near) { return 3.0; }
+  if (F.eye.z > F.tankMax.z && p.z > F.tankMax.z - near) { return 4.0; }
+  return 5.0;
+}
+fn imageOf(p: vec3f, which: u32) -> Image {
+  let eye = F.eye.xyz;
+  if (straightEye()) { return Image(p, select(0.0, distance(p, eye), which == 0u), 0.0); }
+  let glass = select(F.tankMin.w, 0.0, diorama());
+  if (which < 2u) {
+    let axis = 2u * which;
+    let low = eye[axis] < F.tankMin[axis];
+    if (!low && eye[axis] < F.tankMax[axis]) { return Image(p, 0.0, 0.0); }
+    var image = imageThrough(p, axis, select(F.tankMax[axis], F.tankMin[axis], low), glass);
+    image.face = f32(2u * which) + select(2.0, 1.0, low);
+    return image;
+  }
+  if (eye.y <= p.y) { return Image(p, 0.0, 0.0); }
+  // The surface is as high as the picture shows it there: over the thing first, then where its image falls.
+  var level = p.y;
+  for (var i = 1; i < 24; i++) { level += 2.0 * F.volumeMin.w; if (level > F.tankMax.y || density(vec3f(p.x, level, p.z)) < F.volumeDims.w) { break; } }
+  var image = imageThrough(p, 1u, level, 0.0);
+  for (var i = 0; i < 3 && image.seen > 0.0; i++) {
+    let water = firstWaterAt(pixelOf(image.centre));
+    if (water > 1e5) { break; }
+    let met = eye + normalize(image.centre - eye) * water;
+    if (waterSide(met) < 5.0) { break; }
+    image = imageThrough(p, 1u, max(met.y, p.y), 0.0);
+  }
+  image.face = 5.0;
+  return image;
+}
+// Whether the pixel looks in by the side this image is seen through.
+fn imageShown(pixel: vec2i, face: f32) -> bool {
+  if (face < 0.5) { return true; }
+  let water = firstWaterAt(pixel);
+  return water < 1e5 && waterSide(F.eye.xyz + cameraDirection(vec2f(pixel) + 0.5) * water) == face;
+}
+
 @vertex
 fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> SpriteOut {
   let d = diffuseShown(diffuseLiveRead[live]); // the ring slot
   if (d.pos.w <= 0.0) { return hidden(); }
   let kind = diffuseKind(d);
+  if (v >= 6u && kind != 2.0) { return hidden(); }
   let tag = diffuseTag(d); // size, radius and lace follow the particle, not its slot
   // A foam disc lying in the surface covers less of the screen than a camera-facing patch did; keep it tight to waves.
   var size = select(select(0.0018, 0.0052, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(tag * 31u));
@@ -747,7 +891,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
   // Opt-in ?foam=bubbles: widen foam splats slightly so neighbors coalesce into a continuous density sheet carved by lace.
   if (kind == 1.0 && F.nozzleFlange.z > 1.5) { size *= 1.45; }
   var out: SpriteOut;
-  out.uv = spriteCorner(v);
+  out.uv = spriteCorner(v % 6u);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;
   out.foam = vec2f(97.0 * hash1(tag * 13u), d.pos.w);
   if (kind == 1.0) {
@@ -769,7 +913,10 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) 
     // A bubble at its own radius, flattened along the vertical from a millimetre or so as real ones are. One smaller than
     // a pixel and a half is drawn that wide, fainter by what it lacks (w), so a cloud of fine bubbles reads as a haze.
     let radius = bubbleRadius(tag);
-    let view = (F.view * vec4f(d.pos.xyz, 1.0)).xyz;
+    let image = imageOf(d.pos.xyz, v / 6u);
+    if (image.seen <= 0.0) { return hidden(); }
+    out.style.z = image.seen; out.stretch = image.face;
+    let view = (F.view * vec4f(image.centre, 1.0)).xyz;
     let drawn = max(radius, 1.5 * 2.0 * -view.z / (F.proj[1][1] * F.viewport.y));
     let vertical = (F.view * vec4f(upAxis(d.pos.xyz), 0.0)).xy;
     let upward = select(vec2f(0.0, 1.0), normalize(vertical), length(vertical) > 1e-3);
@@ -832,9 +979,10 @@ fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
 // water nearer than it (foam, which lies on the surface, within a voxel of it).
 fn spriteHidden(in: SpriteOut) -> bool {
   let depths = waterMet(textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy);
-  let seen = distance(in.world, F.eye.xyz);
   let kind = in.style.x;
+  let seen = select(distance(in.world, F.eye.xyz), in.style.z, kind == 2.0); // a bubble along the bent path
   if (seen > depths.x) { return true; }
+  if (kind == 2.0 && !imageShown(vec2i(in.clip.xy), in.stretch)) { return true; }
   let jet = textureLoad(jetDepth, vec2i(in.clip.xy), 0).x;
   if (jet > 0.0 && -(F.view * vec4f(in.world, 1.0)).z > jet + 0.3 * F.particle.w) { return true; }
   if (kind == 2.0 || F.jetCounts.z > 0.5 || seen <= depths.y + select(0.25, 1.0, kind == 1.0) * F.volumeMin.w) { return false; }

@@ -117,6 +117,8 @@ export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** Droplets a lone particle of water is drawn as, at most (08-splashes.wgsl DROP_PARTS). */
 const DROP_PARTS = 12;
+/** Images of a bubble the water may show: through two panes and through the surface (08-splashes.wgsl IMAGES). */
+const IMAGES = 3;
 /** 11-jets.wgsl jetDraw: capsules (5 words), padding, full-screen passes (4), lone drops (5), padding. */
 const JET_DRAW_BYTES = 80;
 /** P18: fixed boxes drawn at once (the solver's limit, water/*.wgsl MAX_OBSTACLES). */
@@ -415,6 +417,8 @@ export class WaterRenderer {
   taa = true;
   /** R9: back-advect water pixels by local fluid velocity in TAA + medium/depth rejection. */
   fluidVelocityTaa = true;
+  /** The history of what is seen through the water follows it, not the water (taa.wgsl); off for comparison. */
+  bentTaa = true;
   /** R16: the history survives where a 3×3 neighbour matches its medium and depth (the jitter moves every contour by a
    * fraction of a pixel); false = rejected as soon as the pixel itself changes medium or depth (R9, until 16 December). */
   taaEdgeHistory = true;
@@ -459,6 +463,7 @@ export class WaterRenderer {
     index: number;
     valid: boolean;
     prevViewProj: Mat4;
+    prevEye: V3;
     uniform: GPUBuffer;
     /** The view of what is kept, made the first time it is asked for. */
     seen?: { readonly picture: GPUTexture; readonly uniform: GPUBuffer };
@@ -863,7 +868,7 @@ export class WaterRenderer {
       usage:
         GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
-    device.queue.writeBuffer(this.diffuseDraw, 0, new Uint32Array([6, 0, 0, 0, 0, 6, 0, 0, 0, 0]));
+    device.queue.writeBuffer(this.diffuseDraw, 0, new Uint32Array([6, 0, 0, 0, 0, 6 * IMAGES, 0, 0, 0, 0]));
     this.diffuseCursor = device.createBuffer({
       label: 'water diffuse cursor',
       size: 16,
@@ -3199,7 +3204,7 @@ export class WaterRenderer {
         viewProj = multiply(camera.proj, view);
       const eye = transformPoint(invert(toRoom), camera.eye),
         weight = taa.valid ? TAA_BLEND : 0;
-      const data = new Float32Array(52);
+      const data = new Float32Array(64);
       data.set(taa.prevViewProj, 0);
       data.set(invert(viewProj), 16);
       data.set([...eye, weight], 32);
@@ -3212,10 +3217,16 @@ export class WaterRenderer {
           volume.dims[1] * volume.voxel,
           volume.dims[2] * volume.voxel,
           // Flags (taa.wgsl): 1 fluid velocity, 2 edge history (R16).
-          (this.fluidVelocityTaa ? 1 : 0) + (this.taaEdgeHistory ? 2 : 0),
+          // 8: what is under the water is followed along its bent ray (bends, 08-splashes.wgsl).
+          (this.fluidVelocityTaa ? 1 : 0) +
+            (this.taaEdgeHistory ? 2 : 0) +
+            (this.bentTaa && this.shape === 'box' && !this.deskFloor ? 8 : 0),
         ],
         48,
       );
+      data.set([...taa.prevEye, 0], 52);
+      data.set([...tank.min, 0], 56);
+      data.set([...tank.max, 0], 60);
       this.device.queue.writeBuffer(taa.uniform, 0, data);
       const [previous, next] =
         taa.index % 2 === 0 ? [taa.history[0], taa.history[1]] : [taa.history[1], taa.history[0]];
@@ -3250,7 +3261,7 @@ export class WaterRenderer {
           }),
           uniform: this.device.createBuffer({
             label: 'taa history seen uniform',
-            size: 208,
+            size: 256,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
           }),
         });
@@ -3277,6 +3288,7 @@ export class WaterRenderer {
         shown = seen.picture;
       }
       taa.prevViewProj = viewProj;
+      taa.prevEye = eye;
       taa.valid = true;
       taa.index++;
       resolved = next;
@@ -3575,11 +3587,12 @@ export class WaterRenderer {
       index: 0,
       valid: false,
       prevViewProj: new Float32Array(16),
+      prevEye: [0, 0, 0],
       width,
       height,
       uniform: this.device.createBuffer({
         label: 'taa uniform',
-        size: 208,
+        size: 256,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       }),
     };

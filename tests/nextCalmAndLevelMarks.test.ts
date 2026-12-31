@@ -67,7 +67,7 @@ describe('O3: water against a fixed obstacle (the partition of the communicating
   it('sees a solid that touches a pane wet beside water at its height, and finds no water surface inside it', () => {
     expect(shading.match(/= wetAtGlass\(/g)?.length).toBe(3);
     expect(shading).toMatch(/if \(insideObstacle\(q, 0\.0\) < 0\) \{[^{}]*for[^]*?return wet\(clamp\(/);
-    expect(shading).toContain('if (plate > 2e-5) { t = marchSurface(origin, direction, limit, inWater); }');
+    expect(shading).toContain('if (plate > 2e-5 && limit >= 0.0) { t = marchSurface(origin, direction, limit, inWater); }');
   });
 });
 

@@ -294,6 +294,7 @@ fn beadVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Bea
 }
 @vertex
 fn sparkVs(@builtin(vertex_index) v: u32, @builtin(instance_index) live: u32) -> BeadOut {
+  if (v >= 6u) { return noBead(); } // nothing bends here: one image of each
   let d = diffuseShown(diffuseLiveRead[live]);
   if (d.pos.w <= 0.0) { return noBead(); }
   let kind = diffuseKind(d);
